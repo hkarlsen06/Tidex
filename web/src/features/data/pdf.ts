@@ -2,10 +2,11 @@ import type { jsPDF } from "jspdf";
 import { t } from "@/i18n";
 import { endTimeText } from "@/features/shifts/time";
 import { formatDay, formatNumber } from "./format";
+import { englishLabel, englishLocale, PDF_LABELS, type PdfLabel, printsIn } from "./pdfLanguage";
 import { type DateRange, periodText } from "./period";
 import { type ExportedShift, type ShiftReport, totalsOf } from "./report";
 
-/** The TTF files as binary strings: Inter, subset to Latin so Norwegian letters render. */
+/** The TTF files as binary strings: Inter, subset to Latin, Greek and Cyrillic (fonts/subset.py). */
 export type PdfFonts = { regular: string; semibold: string; bold: string };
 
 export type PdfInput = {
@@ -74,16 +75,18 @@ const trimLabel = (text: string) => text.replace(/^[:\s ]+|[:\s ]+$/g, "");
 /** Draws the report. Fonts, locale and the brand mark come in as data, so this runs anywhere. */
 export async function buildPdf(input: PdfInput): Promise<Blob> {
   const { jsPDF: PDF } = await import("jspdf");
-  const { report, range, locale, userName, userContact } = input;
+  const { report, range, userName, userContact } = input;
   const { shifts, currency } = report;
 
-  const title = t("data.export.pdf.documentTitle");
   const doc = new PDF({ unit: "pt", format: "a4", orientation: "portrait", compress: true });
+  const hasGlyph = registerFonts(doc, input.fonts);
+  // A language the fonts can't print gets the report in English, with English dates and digits.
+  const ownLanguage = printsIn(hasGlyph, PDF_LABELS.map((key) => t(key)), input.locale);
+  const locale = ownLanguage ? input.locale : englishLocale(input.locale);
+  const label = ownLanguage ? (key: PdfLabel) => t(key) : englishLabel;
+
+  const title = label("data.export.pdf.documentTitle");
   doc.setProperties({ title, author: userName || "Tidex", creator: "Tidex" });
-  for (const weight of ["regular", "semibold", "bold"] as const) {
-    doc.addFileToVFS(FILE[weight], input.fonts[weight]);
-    doc.addFont(FILE[weight], FAMILY[weight], "normal");
-  }
 
   const text = (value: string, rect: Rect, style: Style) => draw(doc, value, rect, style);
   const totals = totalsOf(shifts);
@@ -92,9 +95,9 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
 
   const countOf = (type: ExportedShift["type"]) => shifts.filter((shift) => shift.type === type).length;
   const shiftTypeText = [
-    `${t("data.export.pdf.weekdays")} ${countOf(0)}`,
-    `${t("data.export.pdf.saturdays")} ${countOf(1)}`,
-    `${t("data.export.pdf.sundaysHolidays")} ${countOf(2)}`,
+    `${label("data.export.pdf.weekdays")} ${countOf(0)}`,
+    `${label("data.export.pdf.saturdays")} ${countOf(1)}`,
+    `${label("data.export.pdf.sundaysHolidays")} ${countOf(2)}`,
   ].join("   ·   ");
 
   // Month subtotals only help when the report spans more than one month.
@@ -110,13 +113,13 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
   // width, so the money columns stay against the right edge.
   const JOB_WIDTH = 81;
   const columns: Column[] = [
-    { title: t("data.export.table.date"), width: 60, align: "left" },
-    { title: `${t("data.export.table.start")}–${t("data.export.table.end")}`, width: showsJob ? 80 : 80 + JOB_WIDTH, align: "left" },
-    ...(showsJob ? [{ title: t("data.export.table.job"), width: JOB_WIDTH, align: "left" } satisfies Column] : []),
-    { title: t("data.export.table.hours"), width: 54, align: "right" },
-    { title: t("data.export.table.base"), width: 78, align: "right" },
-    { title: t("data.export.table.supplement"), width: 78, align: "right" },
-    { title: t("data.export.table.total"), width: 84, align: "right" },
+    { title: label("data.export.table.date"), width: 60, align: "left" },
+    { title: `${label("data.export.table.start")}–${label("data.export.table.end")}`, width: showsJob ? 80 : 80 + JOB_WIDTH, align: "left" },
+    ...(showsJob ? [{ title: label("data.export.table.job"), width: JOB_WIDTH, align: "left" } satisfies Column] : []),
+    { title: label("data.export.table.hours"), width: 54, align: "right" },
+    { title: label("data.export.table.base"), width: 78, align: "right" },
+    { title: label("data.export.table.supplement"), width: 78, align: "right" },
+    { title: label("data.export.table.total"), width: 84, align: "right" },
   ];
   const hoursColumn = columns.length - 4;
   const totalColumn = columns.length - 1;
@@ -173,10 +176,10 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
     const nameDetail = userName && userContact ? userContact : undefined;
     const generated = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", calendar: "gregory" }).format(report.generatedAt);
     const fields: Field[] = [
-      { label: t("data.export.pdf.periodLabel"), value: periodLine, width: 205 },
-      { label: trimLabel(t("data.export.pdf.exportedLabel")), value: generated, width: 140 },
+      { label: label("data.export.pdf.periodLabel"), value: periodLine, width: 205 },
+      { label: trimLabel(label("data.export.pdf.exportedLabel")), value: generated, width: 140 },
     ];
-    if (nameValue) fields.unshift({ label: t("data.export.pdf.nameLabel"), value: nameValue, detail: nameDetail, width: 170 });
+    if (nameValue) fields.unshift({ label: label("data.export.pdf.nameLabel"), value: nameValue, detail: nameDetail, width: 170 });
 
     let x = MARGIN;
     for (const field of fields) {
@@ -196,11 +199,11 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
 
     // Widths add up to the content width and leave room for six-figure amounts.
     const figures: Field[] = [
-      { label: trimLabel(t("data.export.pdf.totalPay")), value: money(totals.total), width: 125 },
-      { label: t("data.export.pdf.basePay"), value: money(totals.base), width: 125 },
-      { label: t("data.export.pdf.supplements"), value: money(totals.supplement), width: 110 },
-      { label: t("stats.hours"), value: formatNumber(totals.hours, 2, locale), width: 85 },
-      { label: t("stats.shifts"), value: String(shifts.length), width: 70 },
+      { label: trimLabel(label("data.export.pdf.totalPay")), value: money(totals.total), width: 125 },
+      { label: label("data.export.pdf.basePay"), value: money(totals.base), width: 125 },
+      { label: label("data.export.pdf.supplements"), value: money(totals.supplement), width: 110 },
+      { label: label("stats.hours"), value: formatNumber(totals.hours, 2, locale), width: 85 },
+      { label: label("stats.shifts"), value: String(shifts.length), width: 70 },
     ];
     let x = MARGIN;
     figures.forEach((figure, index) => {
@@ -300,12 +303,26 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
   line(MARGIN, PAGE_WIDTH - MARGIN, y, TEXT, 1);
   y += 4;
   const totalRowHeight = TOTALS_HEIGHT - 10;
-  text(trimLabel(t("data.export.pdf.sumLabel")), { x: MARGIN + CELL_PADDING, y, w: 200, h: totalRowHeight }, S.total);
+  text(trimLabel(label("data.export.pdf.sumLabel")), { x: MARGIN + CELL_PADDING, y, w: 200, h: totalRowHeight }, S.total);
   [formatNumber(totals.hours, 2, locale), formatNumber(totals.base, 0, locale), formatNumber(totals.supplement, 0, locale), formatNumber(totals.total, 0, locale)].forEach(
     (value, offset) => text(value, cell(hoursColumn + offset, totalRowHeight), { ...S.total, align: "right" }),
   );
 
   return doc.output("blob");
+}
+
+/** Adds the three weights. Returns whether all of them hold a character, by its code point. */
+export function registerFonts(doc: jsPDF, fonts: PdfFonts): (code: number) => boolean {
+  const weights = Object.keys(FAMILY) as Weight[];
+  for (const weight of weights) {
+    doc.addFileToVFS(FILE[weight], fonts[weight]);
+    doc.addFont(FILE[weight], FAMILY[weight], "normal");
+  }
+  const parsed = weights.map((weight) => {
+    const font = doc.setFont(FAMILY[weight], "normal").getFont() as unknown as { metadata: { characterToGlyph(code: number): number } };
+    return font.metadata;
+  });
+  return (code) => parsed.every((font) => font.characterToGlyph(code) !== 0);
 }
 
 function setStyle(doc: jsPDF, style: Style) {
