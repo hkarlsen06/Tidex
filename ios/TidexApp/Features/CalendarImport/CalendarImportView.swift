@@ -41,6 +41,9 @@ internal final class CalendarImportModel {
 
   internal func fetchShifts() async {
     errorMessage = nil
+    // A list from an earlier link must not stay under a link that failed.
+    foundShifts = []
+    hasFetched = false
     guard let url = ICSShiftParser.feedURL(from: link) else {
       errorMessage = String(localized: .calendarImportErrorInvalidLink)
       return
