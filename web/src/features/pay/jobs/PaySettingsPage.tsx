@@ -124,6 +124,7 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
   const [jobSheet, setJobSheet] = useState<"edit" | "setup" | null>(null);
   const [busy, setBusy] = useState(false);
   const presentation = usePresentation();
+  const [deletingEntry, setDeletingEntry] = useState(false);
   // A sheet opens without the last error; the editor and the correction sheet show `error` as theirs.
   const sheet = {
     ...presentation,
@@ -227,7 +228,10 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
       destructive: true,
     });
     if (!confirmed) return;
+    // The entry's sheet stays until the delete ends, so this close can't hit a sheet opened later.
+    setDeletingEntry(true);
     const failed = await actions.deleteSnapshot(snapshot);
+    setDeletingEntry(false);
     if (failed) setError(failed);
     sheet.close();
   }
@@ -358,6 +362,7 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
             shiftCount={shiftCount(entry.snapshot)}
             onCorrect={() => sheet.present({ kind: "editor", route: { kind: "correct", snapshot: entry.snapshot } })}
             onDelete={() => void deleteEntry(entry.snapshot)}
+            deleting={deletingEntry}
             onClose={sheet.close}
           />
         )}

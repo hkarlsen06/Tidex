@@ -16,16 +16,18 @@ export type WageEntryDetailSheetProps = {
   onCorrect: () => void;
   /** The caller asks for confirmation. */
   onDelete: () => void;
+  /** The delete is on its way; the sheet stays until it ends. */
+  deleting: boolean;
   onClose: () => void;
 };
 
 /** One history entry's period, changes and settings, with the actions to correct or delete it (WageEntryDetailSheet.swift). */
-export function WageEntryDetailSheet({ open, entry, currency, shiftCount, onCorrect, onDelete, onClose }: WageEntryDetailSheetProps) {
+export function WageEntryDetailSheet({ open, entry, currency, shiftCount, onCorrect, onDelete, deleting, onClose }: WageEntryDetailSheetProps) {
   const summary = paySettingsSummary(currency);
   const { snapshot } = entry;
   const baseline = isBaseline(snapshot);
   return (
-    <PaySheet open={open} onOpenChange={(next) => !next && onClose()} title={entry.title}>
+    <PaySheet open={open} onOpenChange={(next) => !next && onClose()} title={entry.title} dismissible={!deleting}>
       <div className="flex flex-col gap-6 pt-2">
         <PaySettingsSection>
           <PaySettingsSummaryRow title={t("settings.pay.entry.period")} value={entry.dateRange} />
@@ -51,12 +53,12 @@ export function WageEntryDetailSheet({ open, entry, currency, shiftCount, onCorr
         </PaySettingsSection>
 
         <div className="flex flex-col gap-2">
-          <Button variant="secondary" block onClick={onCorrect} data-testid="pay-history.entry.correct">
+          <Button variant="secondary" block onClick={onCorrect} disabled={deleting} data-testid="pay-history.entry.correct">
             <Pencil className="size-4" aria-hidden />
             {baseline ? t("settings.pay.entry.editStartingPay") : t("settings.pay.entry.correct")}
           </Button>
           {!baseline && (
-            <Button variant="plain" block className="text-danger" onClick={onDelete} data-testid="pay-history.entry.delete">
+            <Button variant="plain" block className="text-danger" onClick={onDelete} loading={deleting} data-testid="pay-history.entry.delete">
               <Trash2 className="size-4" aria-hidden />
               {t("settings.pay.editor.delete")}
             </Button>
