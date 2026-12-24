@@ -102,6 +102,16 @@ describe("tariff pay", () => {
     expect(taxed.overtime).toEqual(tariff.overtime);
   });
 
+  test("another level on the same agreement keeps overtime the user changed, and another agreement brings its own", () => {
+    // Overtime turned off in the pay editor, which marks it as no longer the agreement's.
+    const own = { enabled: false, weeklyThresholdHours: 40, retainSupplements: false, rules: [], followsAgreement: false };
+    const base = { ...newPay({ tariff_type_id: "hk_retail", tariff_level: retail.version.categories[0]!.level }), overtime: own };
+    const on = { date: "2026-12-01", currency: "kr" };
+    expect(snapshotFields(settings({ tariff_type_id: "hk_retail", tariff_level: level }), base, on).overtime).toEqual(own);
+    const other = snapshotFields(settings({ tariff_type_id: "butikk_nho", tariff_level: 1 }), base, on);
+    expect(other.overtime).toMatchObject({ enabled: true, followsAgreement: true });
+  });
+
   test("negative and three-digit tariff levels are accepted when the tariff has them", () => {
     const entry = tariffCatalogue.find((e) => e.version.categories.some((c) => c.level >= 100))!;
     const high = entry.version.categories.find((c) => c.level >= 100)!.level;

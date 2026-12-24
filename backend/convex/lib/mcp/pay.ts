@@ -314,8 +314,12 @@ export function snapshotFields(settings: PaySettings, base: StoredSnapshot | nul
     if (on.currency !== "kr") throw new ToolError("Tariff pay needs a job paid in kr. Pass hourly_wage for custom pay.");
     // Another level on the same agreement keeps the user's own wage above the table. Another
     // agreement has another table, so it starts at the table rate.
-    const kept = !isCustom(base) && base?.tariff_type_id === pay.tariff_type_id ? base.wage_addition : undefined;
-    payFields = tariffPay(pay, on.date, local ?? localRules(storedRules(base)), kept);
+    const sameAgreement = !isCustom(base) && base?.tariff_type_id === pay.tariff_type_id;
+    payFields = tariffPay(pay, on.date, local ?? localRules(storedRules(base)), sameAgreement ? base.wage_addition : undefined);
+    // Overtime the user changed on this agreement stays theirs through a level change, as in the
+    // pay editor. followsAgreement is false only on overtime the user changed.
+    const stored = base?.overtime as Partial<OvertimeConfig> | null | undefined;
+    if (sameAgreement && stored?.followsAgreement === false) payFields.overtime = clone(stored) as OvertimeConfig;
   } else if (pay?.type === "custom") {
     const keep = isCustom(base);
     if (pay.hourly_wage === undefined && !keep) {
