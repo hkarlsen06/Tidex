@@ -329,7 +329,7 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
 
   private var taxSummary: String {
     if data.taxEnabled {
-      return "\(Int(data.taxPercentage))%"
+      return "\(formatTaxValue(data.taxPercentage))%"
     }
     return String(localized: .onboardingSettingsTaxDisabledSummary)
   }
