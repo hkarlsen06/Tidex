@@ -6,6 +6,7 @@ import { nextRevision } from "./lib/revision";
 import { checkColumns } from "./lib/columns";
 import { publicRow, reject, requireExpectedUser } from "./lib/syncWrite";
 import { claimUpload, discardUpload, MAX_UPLOAD_BYTES, markUsed, openUploadIntent } from "./lib/uploadIntents";
+import { ATTACHMENT_TYPES } from "./messages";
 import schema from "./schema";
 
 // One row per user, keyed by user_id. Same contract as lib/syncWrite.ts without remove:
@@ -248,7 +249,7 @@ export const setProfilePicture = mutation({
     await requireSettings(ctx, user.id);
     const { file } = claim;
     if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) return await discardUpload(ctx, storage_id, "file_too_large");
-    if (!file.contentType?.startsWith("image/")) return await discardUpload(ctx, storage_id, "unsupported_file_type");
+    if (!ATTACHMENT_TYPES.has(file.contentType ?? "")) return await discardUpload(ctx, storage_id, "unsupported_file_type");
     const url = await swapProfilePicture(ctx, storage_id);
     await markUsed(ctx, claim.intent, storage_id);
     return { url };

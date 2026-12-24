@@ -7,6 +7,7 @@ import { buildICalendarFeed } from "./lib/calendarFeed/ics";
 import { normalizeCalendarFeedLocale } from "./lib/calendarFeed/locale";
 import { projectRecurringShifts } from "./lib/calendarFeed/project";
 import { isSignedByClerk } from "./lib/clerkWebhook";
+import { ATTACHMENT_TYPES } from "./messages";
 import {
   endpoint as mcpEndpoint,
   methodNotAllowed as mcpMethodNotAllowed,
@@ -53,7 +54,7 @@ http.route({
     const blob = storageId === null ? null : await ctx.storage.get(storageId);
     if (blob === null) return new Response("Not found", { status: 404 });
     return new Response(blob, {
-      headers: { "Content-Type": blob.type, "Cache-Control": "private, max-age=86400" },
+      headers: { "Content-Type": blob.type, "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" },
     });
   }),
 });
@@ -106,7 +107,8 @@ http.route({
     if (blob.size === 0 || blob.size > 5 * 1024 * 1024) {
       return new Response("Image size exceeds the 5 MB limit", { status: 413 });
     }
-    if (!blob.type.startsWith("image/")) return new Response("Not an image", { status: 415 });
+    // Stored files are served from the web app's site, so only the formats the apps send. An SVG can run script.
+    if (!ATTACHMENT_TYPES.has(blob.type)) return new Response("Not a supported image", { status: 415 });
     const storageId = await ctx.storage.store(blob);
     try {
       const url = await ctx.runMutation(internal.userSettings.storeProfilePicture, { storage_id: storageId });
