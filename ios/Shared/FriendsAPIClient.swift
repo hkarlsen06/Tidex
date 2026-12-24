@@ -634,10 +634,14 @@ enum FriendsAPIClient {
         ))
     }
 
+    /// `clientId` names this share. Pass the same one when the user retries after a failure:
+    /// the server stores a message once per client id, so a send whose reply was lost does not
+    /// arrive twice.
     static func sendSharedImage(
       to recipientUserId: String,
       message: String,
-      imageData: Data
+      imageData: Data,
+      clientId: String
     ) async throws {
       try await FriendsAPIClient.requireToken()
 
@@ -649,7 +653,7 @@ enum FriendsAPIClient {
       try await send(
         SendArgs(
           thread_id: thread.threadId,
-          client_id: UUID().uuidString.lowercased(),
+          client_id: clientId,
           body: trimmedMessage.isEmpty ? nil : trimmedMessage,
           attachments: [
             SendAttachment(

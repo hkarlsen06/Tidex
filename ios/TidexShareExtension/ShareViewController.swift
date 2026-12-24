@@ -56,6 +56,8 @@ private final class ShareExtensionViewModel {
 
   private weak var extensionContext: NSExtensionContext?
   private var sharedImageData: Data?
+  /// One id for every attempt to send this share, so a retry can't deliver it twice.
+  private let sendClientId = UUID().uuidString.lowercased()
 
   var canSend: Bool {
     selectedRecipient != nil && sharedImageData != nil && !isLoading && !isSending
@@ -111,7 +113,8 @@ private final class ShareExtensionViewModel {
       try await ShareExtensionMessagingClient.sendSharedImage(
         to: recipient.id,
         message: messageText,
-        imageData: sharedImageData
+        imageData: sharedImageData,
+        clientId: sendClientId
       )
 
       extensionContext?.completeRequest(returningItems: nil)
