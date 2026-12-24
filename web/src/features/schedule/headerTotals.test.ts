@@ -48,6 +48,14 @@ describe("calendar header totals", () => {
     expect(headerTotals({ ...base, monthShifts: [shift("a", 1000)], copyPreview })).toMatchObject({ style: "delta", primary: 1800, secondary: 800 });
   });
 
+  test("copying adds the overtime the copies cause on saved shifts, also from outside the month", () => {
+    const monthShifts = [shift("a", 1000)];
+    const copyRepriced = new Map([["a", shift("a", 1200)]]);
+    const inside = new Map([["2026-12-08", { net: 800, conflict: false }]]);
+    expect(headerTotals({ ...base, monthShifts, copyPreview: inside, copyRepriced })).toMatchObject({ style: "delta", primary: 2000, secondary: 1000 });
+    expect(headerTotals({ ...base, monthShifts, copyPreview: new Map(), copyRepriced })).toMatchObject({ style: "delta", primary: 1200, secondary: 200 });
+  });
+
   test("an empty month shows no amount", () => {
     expect(headerTotals({ ...base, monthShifts: [] })).toMatchObject({ primary: null, secondary: null });
   });

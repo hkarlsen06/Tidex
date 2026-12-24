@@ -5,9 +5,14 @@ import { browserTimeZone, type PricedShift, usePayrollInput } from "@/features/s
 
 /** What a copy would earn on one target date, and whether it would overlap an existing shift. */
 export type PreviewDay = { net: number; conflict: boolean };
-export type CopyPreview = { byDate: ReadonlyMap<string, PreviewDay>; conflictCount: number };
+export type CopyPreview = {
+  byDate: ReadonlyMap<string, PreviewDay>;
+  conflictCount: number;
+  /** The saved shifts as priced beside the copies, by id: a copy can move one into overtime. */
+  repriced: ReadonlyMap<string, PricedShift>;
+};
 
-export const NO_PREVIEW: CopyPreview = { byDate: new Map(), conflictCount: 0 };
+export const NO_PREVIEW: CopyPreview = { byDate: new Map(), conflictCount: 0, repriced: new Map() };
 
 /**
  * Prices the copies the way the engine will once they are saved: each target gets a stand-in
@@ -23,9 +28,11 @@ export function useCopyPreview(source: PricedShift | null, targets: readonly str
     const priced = computeShiftsInRange({ ...input, shifts: [...input.shifts, ...rows] as never }, range.start, range.end, timeZone);
     const { conflictingIds } = analyzeShiftConflicts(priced);
     const byDate = new Map<string, PreviewDay>();
+    const repriced = new Map<string, PricedShift>();
     for (const shift of priced) {
+      repriced.set(shift.shift.id, shift);
       if (shift.shift.id.startsWith("copy-preview-")) byDate.set(shift.shift.shift_date, { net: shiftNetPay(shift), conflict: conflictingIds.has(shift.shift.id) });
     }
-    return { byDate, conflictCount: [...byDate.values()].filter((day) => day.conflict).length };
+    return { byDate, conflictCount: [...byDate.values()].filter((day) => day.conflict).length, repriced };
   }, [input, source, targets, range.start, range.end, timeZone]);
 }

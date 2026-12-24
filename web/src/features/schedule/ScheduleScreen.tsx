@@ -246,6 +246,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
       selectedShifts: a.countedSelection,
       selectedCount: interaction.kind === "selecting" ? interaction.dates.length : 0,
       copyPreview: inMonth,
+      copyRepriced: preview.repriced,
       copyTaxEnabled: copying ? interaction.source.taxEnabled : false,
       jobs: [...data.jobsById.values()],
       fallbackCurrency: data.currencyOf(null),

@@ -28,6 +28,8 @@ type Input = {
   selectedCount: number;
   /** Copy targets inside the month with their priced stand-ins, while copying. */
   copyPreview: ReadonlyMap<string, PreviewDay> | null;
+  /** The saved shifts as priced beside the copies, by id. */
+  copyRepriced?: ReadonlyMap<string, PricedShift>;
   copyTaxEnabled: boolean;
   jobs: readonly PayJobRow[];
   fallbackCurrency: string;
@@ -39,7 +41,8 @@ const positive = (amount: number) => (amount > 0 ? amount : null);
 
 /**
  * What the calendar header shows. The month total stays leading. Opposite it: the before-tax
- * amount, else the selection total, else (while copying) the amount the copies add. Dates the
+ * amount, else the selection total, else (while copying) the amount the copies add, which
+ * includes the overtime they cause on saved shifts (DraftShiftPricing). Dates the
  * copy would overlap add nothing; iOS keeps the lower-paying of the two there, which the
  * preview doesn't price separately.
  */
@@ -50,10 +53,15 @@ export function headerTotals(input: Input): HeaderTotals {
   const base = { currency: month.primary.currency, secondaryCurrency: month.primary.currency, mixedCurrency: month.hasMixedCurrency, selectionCount: null, breakdown: month.hasMixedCurrency ? month.secondary : [] };
 
   const added = input.copyPreview ? [...input.copyPreview.values()].reduce((sum, day) => (day.conflict ? sum : sum + day.net), 0) : 0;
-  if (input.copyPreview && input.copyPreview.size > 0) {
-    const afterTax = month.primary.hasTaxEnabled || input.copyTaxEnabled;
-    const total = month.primary.displayAmount + added;
-    return { ...base, primary: positive(total), secondary: positive(added), style: "delta", primaryIsAfterTax: afterTax };
+  if (input.copyPreview) {
+    const repriced = aggregate(input.monthShifts.map((shift) => input.copyRepriced?.get(shift.shift.id) ?? shift));
+    // A target outside the month can still move the month's shifts into overtime.
+    const change = repriced.primary.displayAmount - month.primary.displayAmount;
+    if (input.copyPreview.size > 0 || change !== 0) {
+      const afterTax = month.primary.hasTaxEnabled || input.copyTaxEnabled;
+      const total = month.primary.displayAmount + change + added;
+      return { ...base, primary: positive(total), secondary: positive(change + added), style: "delta", primaryIsAfterTax: afterTax };
+    }
   }
 
   if (input.selectedCount > 0) {
