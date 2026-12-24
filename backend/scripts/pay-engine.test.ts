@@ -313,6 +313,32 @@ describe("clock and calendar", () => {
     expect(shifts.get("saturday")!.computed.gross).toBe(3206.25);
   });
 
+  // Havana's clocks go from 01:00 back to 00:00 on Sunday 7 November 2027, so Sunday is 25 hours
+  // long and Monday starts at the night shift's minute 1500. Monday has 3 hours when the second
+  // shift starts, and reaches 7.5 hours 270 minutes into it.
+  test("a day whose midnight repeats starts at the first one", () => {
+    const shifts = priced(
+      input({
+        snapshots: [
+          snapshot("pay", "work", {
+            hourly_wage: 300,
+            overtime: { ...overtime, weeklyThresholdHours: 40, dailyThresholdHours: 7.5 },
+          }),
+        ],
+        shifts: [
+          shift("sunday-night", "work", "2027-11-07", "20:00", "04:00"),
+          shift("monday", "work", "2027-11-08", "05:00", "13:00"),
+        ],
+      }),
+      2027,
+      11,
+      "America/Havana",
+    );
+    expect(shifts.get("sunday-night")!.computed.overtimeMinutes).toBe(0);
+    expect(shifts.get("monday")!.computed.overtimeMinutes).toBe(210);
+    expect(shifts.get("monday")!.computed.gross).toBe(2925);
+  });
+
   test("a shift is earned once it has ended in the user's zone", () => {
     const payroll = input({
       snapshots: [snapshot("pay", "work")],

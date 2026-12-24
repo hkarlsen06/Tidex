@@ -553,7 +553,9 @@ enum SharingComputeCore {
       let scoped = snapshotsForJob(jobId: shift.jobId, context: context)
       let snapshot = snapshotForDate(shift.shiftDate, from: scoped)
       let config = runtimeOvertimeConfig(snapshot?.effectiveOvertime)
-      guard let shiftDayStart = dateFromISO(shift.shiftDate) else { continue }
+      guard let shiftDayStart = dateFromISO(shift.shiftDate).map(dayCalendar.dayStart) else {
+        continue
+      }
 
       for period in shift.computed.wagePeriods {
         let absoluteStart = shiftDayStart.addingTimeInterval(period.fromMin * 60)
@@ -1585,7 +1587,7 @@ extension SharingComputeCore {
 
 /// Where local days start for overtime, as `zonedCalendar` in
 /// backend/convex/lib/shared/payroll/dates.ts gives them. A day starts at its first instant, also
-/// where the clocks skip midnight, as in Cairo and Santiago.
+/// where the clocks skip midnight (Cairo, Santiago) or repeat it (Havana, the Azores).
 struct PayrollDayCalendar {
   private let calendar: Calendar
 
@@ -1595,7 +1597,8 @@ struct PayrollDayCalendar {
     self.calendar = calendar
   }
 
-  /// The first instant of `date`'s day.
+  /// The first instant of `date`'s day. A formatter reads a date whose midnight repeats as the
+  /// second 00:00, an hour into the day.
   func dayStart(for date: Date) -> Date {
     calendar.startOfDay(for: date)
   }

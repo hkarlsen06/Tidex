@@ -34,8 +34,9 @@ final class PayEngineVectorTests: XCTestCase {
     XCTAssertEqual(PayLimits.dailyOvertimeHours, limits.dailyOvertimeHours)
   }
 
-  /// Overtime counts hours per local day. The rows are days whose midnight the clocks skip, in
-  /// zones a test can't move the pay code to, so this checks the calendar the pay code counts on.
+  /// Overtime counts hours per local day. The rows are days whose midnight the clocks skip or
+  /// repeat, in zones a test can't move the pay code to, so this checks the calendar the pay
+  /// code counts on.
   func testLocalDaysStartWhereTheSharedEngineStartsThem() throws {
     let instants = ISO8601DateFormatter()
     instants.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

@@ -1320,17 +1320,23 @@ function retailHolidayScenario(): Scenario {
 
 /**
  * Overtime counts hours per local day. On these days the clocks skip midnight, so the day starts
- * at 01:00, and the app's calendar must start each day where this engine's does. Oslo is here as
- * the ordinary case.
+ * at 01:00, or repeat it, so the day has two. The app's calendar must start each day where this
+ * engine's does. Oslo is here as the ordinary case.
  */
 const CALENDAR_DAYS: [timeZone: string, date: string][] = [
   ["Europe/Oslo", "2026-03-29"],
+  ["Europe/Oslo", "2026-10-25"],
   ["Africa/Cairo", "2026-04-23"],
   ["Africa/Cairo", "2026-04-24"],
   ["America/Santiago", "2026-09-06"],
   ["Asia/Beirut", "2026-03-29"],
   ["America/Havana", "2026-03-08"],
   ["Atlantic/Azores", "2026-03-29"],
+  ["America/Havana", "2026-11-01"],
+  ["America/Havana", "2027-11-06"],
+  ["America/Havana", "2027-11-07"],
+  ["Atlantic/Azores", "2026-10-24"],
+  ["Atlantic/Azores", "2026-10-25"],
 ];
 
 function calendarVectors() {
