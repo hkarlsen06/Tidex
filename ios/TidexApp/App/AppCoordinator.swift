@@ -988,10 +988,12 @@ final class AppCoordinator {
         return
       }
 
-      await AppDelegate.shared?.registerCachedAPNsTokenIfNeeded()
       // An impersonation can expire while the app is in the background.
       await ImpersonationManager.shared.refresh()
       guard self.userId == userId else { return }
+
+      // Runs beside the sync so fresh data doesn't wait for it. Returning early cancels it.
+      async let pushRegistration: Void? = AppDelegate.shared?.registerCachedAPNsTokenIfNeeded()
 
       await syncCoordinator.loadTrackingState(userId: userId)
       _ = await syncCoordinator.sync(reason: .foreground, userId: userId)
@@ -1006,6 +1008,7 @@ final class AppCoordinator {
       // Re-evaluate completed-shift celebration after foreground sync (or sync skip).
       if let currentUserId = self.userId, currentUserId != userId { return }
       ShiftCompletionCelebrationManager.shared.checkForCelebrationFromLocal(userId: userId)
+      _ = await pushRegistration
     } catch {
       // Work cancelled by resign-active or background is not a session failure.
       guard !Task.isCancelled else { return }
