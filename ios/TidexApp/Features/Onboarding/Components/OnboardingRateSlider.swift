@@ -391,17 +391,23 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
       .frame(maxWidth: style == .compact ? compactInputWidth : fullInputWidth)
       .payNumberField(isFocused: isInputFocused)
       .onSubmit { applyCustomValue() }
+      // The decimal pad has no return key, so a Save tapped while typing must find the wage here.
+      .onChange(of: inputText) { useTypedValue() }
       .onChange(of: isInputFocused) { _, focused in
         if !focused { applyCustomValue() }
       }
   }
 
+  private func useTypedValue() {
+    guard let parsed = HourlyRateInputFormatter.parse(inputText) else { return }
+    // Allow any positive value 0-10000 when manually entered (not limited by slider range).
+    let clamped = min(max(parsed, 0), 10_000)  // swiftlint:disable:this explicit_type_interface no_magic_numbers
+    let typed: Double = HourlyRateInputFormatter.roundedToCents(clamped)
+    if typed != value { value = typed }
+  }
+
   private func applyCustomValue() {
-    if let parsed = HourlyRateInputFormatter.parse(inputText) {
-      // Allow any positive value 0-10000 when manually entered (not limited by slider range).
-      let clamped = min(max(parsed, 0), 10_000)  // swiftlint:disable:this explicit_type_interface no_magic_numbers
-      value = HourlyRateInputFormatter.roundedToCents(clamped)
-    }
+    useTypedValue()
     showingCustomInput = false
     isInputFocused = false
   }

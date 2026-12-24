@@ -115,6 +115,8 @@ struct SupplementValueSection: View {
       .accessibilityLabel(Text(.onboardingSupplementsValueLabel))
       .frame(maxWidth: inputWidth)
       .payNumberField(isFocused: isValueInputFocused)
+      // A Save tapped while the field has focus must find the typed number.
+      .onChange(of: valueInputText) { useTypedValue() }
       .onChange(of: isValueInputFocused) { _, focused in
         if !focused {
           applyValueInput()
@@ -155,7 +157,7 @@ struct SupplementValueSection: View {
     value.formatted(.number.precision(.fractionLength(0...2)).locale(.appLocale))
   }
 
-  private func applyValueInput() {
+  private func useTypedValue() {
     // Parse the input, handling both comma and period as decimal separator
     let normalized = valueInputText.replacingOccurrences(of: ",", with: ".")
     if let parsed = Double(normalized) {
@@ -164,6 +166,10 @@ struct SupplementValueSection: View {
       let rounded = (clamped * 100).rounded() / 100
       rule.value = rounded
     }
+  }
+
+  private func applyValueInput() {
+    useTypedValue()
     showingValueInput = false
     isValueInputFocused = false
   }

@@ -587,6 +587,8 @@ struct SupplementRuleEditorSheet: View {
       .background(Color.tidexSurfacePrimary)
       .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
       .tidexFieldOutline(isFocused: isValueInputFocused, cornerRadius: CornerRadius.xs)
+      // A Save tapped while the field has focus must find the typed number.
+      .onChange(of: valueInputText) { useTypedValue() }
       .onChange(of: isValueInputFocused) { _, focused in
         if !focused {
           applyValueInput()
@@ -677,13 +679,17 @@ struct SupplementRuleEditorSheet: View {
     value.formatted(.number.precision(.fractionLength(0...2)).locale(.appLocale))
   }
 
-  private func applyValueInput() {
+  private func useTypedValue() {
     let normalized = valueInputText.replacingOccurrences(of: ",", with: ".")
     if let parsed = Double(normalized) {
       let clamped = min(max(parsed, valueRange.lowerBound), valueRange.upperBound)
       let rounded = (clamped * 100).rounded() / 100
       value = rounded
     }
+  }
+
+  private func applyValueInput() {
+    useTypedValue()
     showingValueInput = false
     isValueInputFocused = false
   }

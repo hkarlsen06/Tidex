@@ -277,6 +277,8 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
       .accessibilityLabel(Text(.onboardingSettingsTaxPercentage))
       .frame(maxWidth: taxInputWidth)
       .payNumberField(isFocused: isTaxInputFocused)
+      // A Save tapped while the field has focus must find the typed number.
+      .onChange(of: taxInputText) { useTypedValue() }
       .onChange(of: isTaxInputFocused) { _, focused in
         if !focused {
           applyTaxInput()
@@ -522,7 +524,7 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
     value.formatted(.number.precision(.fractionLength(0...1)).locale(.appLocale))
   }
 
-  private func applyTaxInput() {
+  private func useTypedValue() {
     // Parse the input, handling both comma and period as decimal separator
     let normalized = taxInputText.replacingOccurrences(of: ",", with: ".")
     if let parsed = Double(normalized) {
@@ -531,6 +533,10 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
       let rounded = (clamped * 10).rounded() / 10
       data.taxPercentage = rounded
     }
+  }
+
+  private func applyTaxInput() {
+    useTypedValue()
     showingTaxInput = false
     isTaxInputFocused = false
   }
