@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Splash } from "@/app/screens/Splash";
 import { t } from "@/i18n";
-import { finalizeNavigate } from "./clerkErrors";
+import { clerkMessage, finalizeNavigate } from "./clerkErrors";
 import { authNotice } from "./draft";
 
 /**
@@ -38,13 +38,22 @@ function ContinueSignUp() {
   const navigate = useNavigate();
   useEffect(() => {
     (async () => {
-      if (signUp.missingFields.includes("legal_accepted")) await signUp.update({ legalAccepted: true });
-      if (signUp.status === "complete") {
-        await signUp.finalize({ navigate: finalizeNavigate });
-        void navigate({ to: "/", replace: true });
-      } else {
-        void navigate({ to: "/sign-up", replace: true });
+      try {
+        if (signUp.missingFields.includes("legal_accepted")) {
+          const { error } = await signUp.update({ legalAccepted: true });
+          if (error) throw error;
+        }
+        if (signUp.status === "complete") {
+          const { error } = await signUp.finalize({ navigate: finalizeNavigate });
+          if (error) throw error;
+          void navigate({ to: "/", replace: true });
+          return;
+        }
+      } catch (error) {
+        // Without this the splash stays up. Create account shows why and starts the attempt again.
+        authNotice.set(clerkMessage(error));
       }
+      void navigate({ to: "/sign-up", replace: true });
     })();
   }, [signUp, navigate]);
   return <Splash />;

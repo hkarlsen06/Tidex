@@ -24,7 +24,7 @@ import {
   useStepStartsAtTop,
 } from "./components";
 import { carriedShift } from "@/features/onboarding/storage";
-import { authDraft } from "./draft";
+import { authDraft, authNotice } from "./draft";
 import { useFunnel } from "@/features/onboarding/useFunnel";
 import { PasswordToggle } from "./PasswordToggle";
 import { useCooldown } from "./useCooldown";
@@ -47,7 +47,7 @@ export function SignUp() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => authNotice.take());
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const cooldown = useCooldown();

@@ -20,7 +20,7 @@ export const authDraft = {
 
 let notice: string | null = null;
 
-/** A message for the next Log in screen, such as an Apple or Google attempt that did not finish. */
+/** A message for the next Log in or Create account screen, such as an Apple or Google attempt that did not finish. */
 export const authNotice = {
   set(message: string) {
     notice = message;
