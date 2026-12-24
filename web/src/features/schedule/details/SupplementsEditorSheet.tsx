@@ -165,7 +165,7 @@ export function SupplementsEditorSheet({
                             <p className="text-footnote text-text-2">
                               {[
                                 ruleValue(rule, currency),
-                                rule.local ? t("supplements.local") : rule.isCustom ? t("supplements.custom") : t("supplements.tariff"),
+                                rule.local ? t("supplements.local") : rule.isCustom ? t("supplements.custom") : t(isAgreement ? "supplements.tariff" : "supplements.job"),
                                 ...(combinationOf(rule) === "addsOnTop" ? [t("supplements.addOnTop.tag")] : []),
                               ].join(" · ")}
                             </p>
