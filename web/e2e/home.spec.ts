@@ -23,6 +23,17 @@ const ymd = (year: number, month: number, day: number) => {
   const d = new Date(Date.UTC(year, month - 1, day));
   return d.toISOString().slice(0, 10);
 };
+
+/**
+ * Holds the browser on the 10th of this month at noon and returns that day. Payday on the 28th
+ * can move back to the 24th, and on the day itself the payday sheet covers Home, so the payout
+ * tests run on a day that is never one.
+ */
+async function pinBeforePayday(page: Page) {
+  const { year, month } = osloNow();
+  await page.clock.setFixedTime(new Date(`${ymd(year, month, 10)}T12:00:00`));
+  return { year, month, day: 10 };
+}
 const monthsBack = (year: number, month: number, n: number) => {
   const d = new Date(Date.UTC(year, month - 1 - n, 1));
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 };
@@ -353,7 +364,7 @@ test("Save in Clock Out Review says so when a stored shift took the clock-in ove
 });
 
 test("the payout card opens its details, and an adjustment changes the payout", async ({ page, accounts }) => {
-  const now = osloNow();
+  const now = await pinBeforePayday(page);
   // Payday on the 28th: before it, the next payout pays last month; after it, this month.
   const paysLastMonth = now.day <= 24;
   const payMonth = paysLastMonth ? monthsBack(now.year, now.month, 1) : { year: now.year, month: now.month };
@@ -400,7 +411,7 @@ test("the payout card opens its details, and an adjustment changes the payout", 
 });
 
 test("editing an adjustment keeps its job and payment day", async ({ page, accounts }) => {
-  const now = osloNow();
+  const now = await pinBeforePayday(page);
   const payMonth = now.day <= 24 ? monthsBack(now.year, now.month, 1) : { year: now.year, month: now.month };
   const payoutMonth = monthsBack(payMonth.year, payMonth.month, -1);
   const user = await accounts.create();
@@ -440,7 +451,7 @@ test("editing an adjustment keeps its job and payment day", async ({ page, accou
 });
 
 test("an adjustment in another currency stays apart from the job's pay", async ({ page, accounts }) => {
-  const now = osloNow();
+  const now = await pinBeforePayday(page);
   const payMonth = now.day <= 24 ? monthsBack(now.year, now.month, 1) : { year: now.year, month: now.month };
   const payoutMonth = monthsBack(payMonth.year, payMonth.month, -1);
   const user = await accounts.create();
