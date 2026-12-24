@@ -7,7 +7,7 @@ import { conflictingDates, existingSlots } from "@/features/shifts/projection";
 import { shiftLengthMinutes, storedEndTime } from "@/features/shifts/time";
 import type { MessageKey } from "@/i18n";
 import type { AddDraft } from "./model";
-import type { AddData, AddPricing } from "./useAddData";
+import type { AddData } from "./useAddData";
 
 // AddShiftViewModel.paymentSuggestionReason: a single optional offer to record the shift as a
 // wage adjustment, for a day that looks like a payment rather than worked hours.
@@ -36,11 +36,18 @@ export function isUnusuallyLarge(gross: number, comparable: readonly number[]): 
 }
 
 /** The suggestion for the single chosen day, or null. Its gross is what the shift would pay. */
-export function usePaymentSuggestion(draft: AddDraft, job: JobRow | null, data: AddData | undefined, pricing: AddPricing | undefined): PaymentSuggestion | null {
+export function usePaymentSuggestion(draft: AddDraft, job: JobRow | null, data: AddData | undefined): PaymentSuggestion | null {
   const input = usePayrollInput();
   const date = draft.mode === "single" && draft.dates.length === 1 ? draft.dates[0]! : null;
   const { start, end } = draft;
-  const gross = date ? (pricing?.gross.get(date) ?? null) : null;
+  // Priced here, not taken from the calendar's month, which may not be the chosen day's.
+  const gross = useMemo(() => {
+    if (!input || !date || !start || !end || !job || !data?.configured.has(job.id)) return null;
+    const row = { id: `draft:${date}`, job_id: job.id, shift_date: date, start_time: start, end_time: storedEndTime(end, start) };
+    const priced = computeShiftsInRange({ ...input, shifts: [...input.shifts, row] }, date, date, browserTimeZone());
+    const own = priced.find((shift) => shift.shift.id === row.id);
+    return own ? shiftGrossPay(own) : null;
+  }, [input, date, start, end, job, data]);
 
   return useMemo(() => {
     if (!date || !start || !end || !job || !data) return null;

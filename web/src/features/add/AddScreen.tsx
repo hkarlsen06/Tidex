@@ -98,7 +98,7 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
   const jobConfigured = jobId !== null && (data?.configured.has(jobId) ?? false);
   const currency = job?.currency ?? DEFAULT_CURRENCY.value;
   const pricing = useAddPricing(draft, jobId, jobConfigured, year, month);
-  const payment = usePaymentSuggestion(draft, job, data, pricing);
+  const payment = usePaymentSuggestion(draft, job, data);
   const blockers = submitBlockers(draft, { activeJobCount: jobs.length, jobId });
   const content = hasContent(draft, today);
 
