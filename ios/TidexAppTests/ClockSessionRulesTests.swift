@@ -201,6 +201,82 @@ internal final class ClockSessionRulesTests: XCTestCase {
     XCTAssertNil(idle)
   }
 
+  /// `session.test.ts` in the web app checks the same hand-overs.
+  internal func testAClockSessionHandsItsTimeToTheRunningShiftWithoutLosingOrMovingIt() throws {
+    func session(_ date: String, _ time: String, job: String?) throws -> TemporaryClockSession {
+      let start: Date = try XCTUnwrap(Date.fromDateAndTime(date, time: time))
+      return TemporaryClockSession(
+        id: "clock-1", userId: "user-1", jobId: job, startedAt: start.addingTimeInterval(20),
+        createdAt: start)
+    }
+    func handOver(
+      _ session: TemporaryClockSession, _ date: String, _ start: String, _ end: String,
+      job: String
+    ) -> ClockSessionRules.HandOver {
+      ClockSessionRules.handOver(
+        session: session,
+        ongoing: TestFixtures.shift(shiftDate: date, startTime: start, endTime: end, jobId: job),
+        ongoingJobId: job)
+    }
+
+    XCTAssertEqual(
+      handOver(
+        try session("2026-03-03", "07:30", job: "a"), "2026-03-03", "08:00", "16:00", job: "a"),
+      .backfill(start: "07:30"), "clocked in early for the same job")
+    XCTAssertEqual(
+      handOver(
+        try session("2026-03-03", "08:10", job: "a"), "2026-03-03", "08:00", "16:00", job: "a"),
+      .clear, "the shift already holds the session's time")
+    XCTAssertEqual(
+      handOver(
+        try session("2026-03-02", "23:30", job: "a"), "2026-03-03", "00:00", "08:00", job: "a"),
+      .saveBefore(shiftDate: "2026-03-02", startTime: "23:30", endTime: "24:00"),
+      "clocked in before midnight for a shift that starts at midnight")
+    XCTAssertEqual(
+      handOver(
+        try session("2026-03-03", "07:30", job: "a"), "2026-03-03", "08:00", "16:00", job: "b"),
+      .saveBefore(shiftDate: "2026-03-03", startTime: "07:30", endTime: "08:00"),
+      "time for one job is not moved into another job's shift")
+    XCTAssertEqual(
+      handOver(
+        try session("2026-03-03", "09:00", job: "a"), "2026-03-03", "08:00", "16:00", job: "b"),
+      .keep, "clocked in for one job while another job's shift runs")
+    XCTAssertEqual(
+      handOver(
+        try session("2026-03-03", "22:00", job: "a"), "2026-03-03", "23:00", "22:30", job: "a"),
+      .saveBefore(shiftDate: "2026-03-03", startTime: "22:00", endTime: "23:00"),
+      "an earlier start would end the overnight shift on the day it starts")
+    XCTAssertEqual(
+      handOver(
+        try session("2026-03-02", "21:00", job: "a"), "2026-03-03", "02:00", "08:00", job: "b"),
+      .saveBefore(shiftDate: "2026-03-02", startTime: "21:00", endTime: "02:00"),
+      "the saved time runs past midnight on the day it began")
+  }
+
+  internal func testAClockSessionHandsOverToARunningShiftOnItsOwnJobFirst() throws {
+    let now: Date = try XCTUnwrap(Date.fromDateAndTime("2026-03-03", time: "09:00"))
+    let start: Date = try XCTUnwrap(Date.fromDateAndTime("2026-03-03", time: "07:45"))
+    let session: TemporaryClockSession = TemporaryClockSession(
+      id: "clock-1", userId: "user-1", jobId: "b", startedAt: start, createdAt: start)
+    let other: ShiftRow = TestFixtures.shift(
+      id: "other", shiftDate: "2026-03-03", startTime: "06:00", endTime: "14:00", jobId: "a")
+    let own: ShiftRow = TestFixtures.shift(
+      id: "own", shiftDate: "2026-03-03", startTime: "08:00", endTime: "16:00")
+    let ended: ShiftRow = TestFixtures.shift(
+      id: "ended", shiftDate: "2026-03-03", startTime: "00:00", endTime: "08:30", jobId: "b")
+
+    XCTAssertEqual(
+      ClockSessionRules.handOverTarget(
+        in: [other, own, ended], session: session, defaultJobId: "b", at: now)?.id,
+      "own", "a shift without a job belongs to the default job")
+    XCTAssertEqual(
+      ClockSessionRules.handOverTarget(
+        in: [other, ended], session: session, defaultJobId: "b", at: now)?.id,
+      "other")
+    XCTAssertNil(
+      ClockSessionRules.handOverTarget(in: [ended], session: session, defaultJobId: "b", at: now))
+  }
+
   deinit {
     // Required by SwiftLint for XCTestCase subclasses.
   }

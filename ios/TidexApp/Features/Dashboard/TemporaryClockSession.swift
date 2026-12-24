@@ -258,6 +258,7 @@ final class ClockSessionReconciler {  // swiftlint:disable:this explicit_acl exp
 
   private let clockSessionStore: TemporaryClockSessionStore
   private let shiftsRepository: ShiftsRepository
+  private let jobsRepository: JobsRepository
   private var isReconciling = false  // swiftlint:disable:this explicit_type_interface
 
   private func notifyShiftsDidChange(context: ShiftChangeContext = .fullReload) {  // swiftlint:disable:this line_length type_contents_order
@@ -266,10 +267,12 @@ final class ClockSessionReconciler {  // swiftlint:disable:this explicit_acl exp
 
   init(  // swiftlint:disable:this explicit_acl
     clockSessionStore: TemporaryClockSessionStore? = nil,
-    shiftsRepository: ShiftsRepository? = nil
+    shiftsRepository: ShiftsRepository? = nil,
+    jobsRepository: JobsRepository? = nil
   ) {
     self.clockSessionStore = clockSessionStore ?? TemporaryClockSessionStore.shared
     self.shiftsRepository = shiftsRepository ?? ShiftsRepository.shared
+    self.jobsRepository = jobsRepository ?? JobsRepository.shared
   }
 
   /// Reconcile temporary clock sessions against persisted ongoing shifts.
@@ -292,31 +295,25 @@ final class ClockSessionReconciler {  // swiftlint:disable:this explicit_acl exp
       return
     }
 
+    let activeJobs: [Job] = jobsRepository.getNonDeletedJobs(for: userId)
+      .filter { $0.archived_at == nil && $0.deleted_at == nil }
+    let defaultJobId: String? = activeJobs.first(where: \.is_default)?.id ?? activeJobs.first?.id
     guard
-      let ongoingShift = await findPersistedOngoingShift(for: userId, at: referenceDate)
+      let ongoingShift = await findPersistedOngoingShift(
+        for: temporarySession, defaultJobId: defaultJobId, at: referenceDate)
     else {
       await ensureTemporaryLiveActivity(for: temporarySession)
       return
     }
 
-    let sessionDate = temporarySession.startedAt.toISODateString()  // swiftlint:disable:this explicit_type_interface
-    let sessionStartTime = Self.timeString(from: temporarySession.startedAt)  // swiftlint:disable:this explicit_type_interface line_length
-    let ongoingStartTime = String(ongoingShift.start_time.prefix(5))  // swiftlint:disable:this explicit_type_interface line_length no_magic_numbers
+    let sessionDate: String = temporarySession.startedAt.toISODateString()
+    let ongoingJobId: String? = ongoingShift.job_id ?? defaultJobId
 
-    let shouldBackfillStartTime =  // swiftlint:disable:this explicit_type_interface
-      sessionDate == ongoingShift.shift_date && sessionStartTime < ongoingStartTime
-
-    if shouldBackfillStartTime {
-      do {
-        _ = try await shiftsRepository.updateShift(
-          id: ongoingShift.id,
-          startTime: sessionStartTime
-        )
-      } catch {
-        clockSessionLogger.error(
-          "Foreground clock handoff update failed: \(error.localizedDescription)")  // swiftlint:disable:this line_length multiline_arguments_brackets
-        return
-      }
+    let handOver: ClockSessionRules.HandOver = ClockSessionRules.handOver(
+      session: temporarySession, ongoing: ongoingShift, ongoingJobId: ongoingJobId)
+    guard await save(handOver, of: temporarySession, to: ongoingShift, jobId: ongoingJobId) else {
+      await ensureTemporaryLiveActivity(for: temporarySession)
+      return
     }
 
     cancelTemporarySession(temporarySession)
@@ -324,6 +321,48 @@ final class ClockSessionReconciler {  // swiftlint:disable:this explicit_acl exp
     notifyShiftsDidChange(context: .affecting(isoDate: sessionDate))
     await ((UIApplication.shared.delegate as? AppDelegate) ?? AppDelegate.shared)?
       .checkAndStartLiveActivityIfNeeded()
+  }
+
+  /// Saves what the hand-over needs. False keeps the session: it runs on beside another job's
+  /// shift, or a save failed and the time can still be clocked out by hand.
+  private func save(  // swiftlint:disable:this type_contents_order
+    _ handOver: ClockSessionRules.HandOver,
+    of session: TemporaryClockSession,
+    to ongoingShift: ShiftRow,
+    jobId ongoingJobId: String?
+  ) async -> Bool {
+    do {
+      switch handOver {
+      case .keep:
+        return false
+
+      case .clear:
+        return true
+
+      case .backfill(let start):
+        _ = try await shiftsRepository.updateShift(id: ongoingShift.id, startTime: start)
+        return true
+
+      case .saveBefore(let shiftDate, let startTime, let endTime):
+        guard let date = Date.fromISODateString(shiftDate) else {
+          return false
+        }
+        // The session's id makes a repeated save return the same shift.
+        _ = try await shiftsRepository.createShift(
+          shiftId: session.id,
+          userId: session.userId,
+          jobId: session.jobId ?? ongoingJobId,
+          shiftDate: date,
+          startTime: startTime,
+          endTime: endTime,
+          creationMethod: "clock"
+        )
+        return true
+      }
+    } catch {
+      clockSessionLogger.error("Foreground clock handoff failed: \(error.localizedDescription)")
+      return false
+    }
   }
 
   private func cancelTemporarySession(_ session: TemporaryClockSession) {  // swiftlint:disable:this type_contents_order
@@ -355,35 +394,20 @@ final class ClockSessionReconciler {  // swiftlint:disable:this explicit_acl exp
     )
   }
 
-  private func findPersistedOngoingShift(for userId: String, at referenceDate: Date) async  // swiftlint:disable:this line_length type_contents_order
-    -> ShiftRow?
-  {
+  private func findPersistedOngoingShift(  // swiftlint:disable:this type_contents_order
+    for session: TemporaryClockSession, defaultJobId: String?, at referenceDate: Date
+  ) async -> ShiftRow? {
     let calendar = Calendar.gregorianCurrent  // swiftlint:disable:this explicit_type_interface
     let startDate = calendar.date(byAdding: .day, value: -1, to: referenceDate) ?? referenceDate  // swiftlint:disable:this explicit_type_interface line_length
     let endDate = calendar.date(byAdding: .day, value: 1, to: referenceDate) ?? referenceDate  // swiftlint:disable:this explicit_type_interface line_length
     let shifts = await shiftsRepository.getShiftsOffMain(  // swiftlint:disable:this explicit_type_interface
-      for: userId,
+      for: session.userId,
       startDate: startDate,
       endDate: endDate
     )
 
-    return
-      shifts
-      .sorted { lhs, rhs in
-        if lhs.shift_date == rhs.shift_date {
-          return lhs.start_time < rhs.start_time
-        }
-        return lhs.shift_date < rhs.shift_date
-      }
-      .first(where: { Self.isShiftOngoing($0, at: referenceDate) })
-  }
-
-  private static func isShiftOngoing(_ shift: ShiftRow, at date: Date) -> Bool {
-    ClockSessionRules.isShiftOngoing(shift, at: date)
-  }
-
-  private static func timeString(from date: Date) -> String {
-    ClockSessionRules.timeString(from: date)
+    return ClockSessionRules.handOverTarget(
+      in: shifts, session: session, defaultJobId: defaultJobId, at: referenceDate)
   }
 
   private static func hasExceededMaxDuration(
