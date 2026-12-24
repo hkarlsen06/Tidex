@@ -132,6 +132,8 @@ export async function sharedSchedule(
       : scheduleTimeZone(ctx, ownerId),
   ]);
   const monthGoal = goalMonth === undefined ? undefined : settings?.monthly_goals_by_month?.[goalMonth];
+  // A goal is an income figure, so it follows the owner's earnings choice, as wages do.
+  const showGoals = requestedShowEarnings;
   const profilePictureUrl =
     settings === null
       ? null
@@ -146,9 +148,12 @@ export async function sharedSchedule(
           created_at: settings.created_at ?? null,
           updated_at: settings.updated_at,
           last_active: settings.last_active ?? null,
-          monthly_goal:
-            Number.isInteger(monthGoal) && monthGoal >= 0 ? monthGoal : (settings.monthly_goal ?? null),
-          monthly_goals_by_month: settings.monthly_goals_by_month,
+          monthly_goal: !showGoals
+            ? null
+            : Number.isInteger(monthGoal) && monthGoal >= 0
+              ? monthGoal
+              : (settings.monthly_goal ?? null),
+          monthly_goals_by_month: showGoals ? settings.monthly_goals_by_month : null,
           default_shifts_view: settings.default_shifts_view ?? null,
           profile_picture_url: profilePictureUrl,
           payroll_day: settings.payroll_day ?? null,
@@ -257,7 +262,7 @@ export async function sharedSchedule(
     )
     .map((j) => {
       const { revision, ...job } = publicRow(j);
-      return job;
+      return showGoals ? job : { ...job, monthly_goal: null };
     });
 
   const payload = { owner_time_zone: ownerTimeZone, show_earnings: showEarnings, settings: settingsJson, shifts, recurring_shifts: recurring, snapshots, jobs };
