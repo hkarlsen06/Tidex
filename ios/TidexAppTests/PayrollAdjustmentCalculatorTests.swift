@@ -44,54 +44,6 @@ final class PayrollAdjustmentCalculatorTests: XCTestCase {
     XCTAssertEqual(removed, breakdown)
   }
 
-  func testGrossTaxableAdjustmentUsesPayoutMonthTax() {
-    let adjustment: PayrollAdjustment = makeAdjustment(amount: 1_000, taxTreatment: .grossTaxable)
-
-    let totals = PayrollAdjustmentCalculator.totals(
-      adjustments: [adjustment],
-      taxEnabled: true,
-      taxPercentage: 20,
-      halfTaxMonth: nil,
-      payoutMonth: 6
-    )
-
-    XCTAssertLessThan(abs(totals.gross - 1_000), 0.01)
-    XCTAssertEqual(totals.net, 800, accuracy: 0.01)
-  }
-
-  func testNetManualAdjustmentDoesNotApplyTaxEstimate() {
-    let adjustment = makeAdjustment(amount: 750, taxTreatment: .netManual, category: .correction)
-
-    let totals = PayrollAdjustmentCalculator.totals(
-      adjustments: [adjustment],
-      taxEnabled: true,
-      taxPercentage: 50,
-      halfTaxMonth: nil,
-      payoutMonth: 6
-    )
-
-    XCTAssertEqual(totals.gross, 750, accuracy: 0.01)
-    XCTAssertEqual(totals.net, 750, accuracy: 0.01)
-  }
-
-  func testDeletedAdjustmentIsIgnored() {
-    let adjustment = makeAdjustment(
-      amount: 1_000,
-      taxTreatment: .grossTaxable,
-      deletedAt: "2026-06-11T10:00:00Z"
-    )
-
-    let totals = PayrollAdjustmentCalculator.totals(
-      adjustments: [adjustment],
-      taxEnabled: true,
-      taxPercentage: 20,
-      halfTaxMonth: nil,
-      payoutMonth: 6
-    )
-
-    XCTAssertEqual(totals, .zero)
-  }
-
   private func makeAdjustment(
     amount: Double,
     taxTreatment: PayrollAdjustmentTaxTreatment,

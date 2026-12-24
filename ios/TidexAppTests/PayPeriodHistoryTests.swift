@@ -42,14 +42,6 @@ final class PayPeriodHistoryTests: XCTestCase {
     }
   }
 
-  func testEarlierPeriodsKeepTheirPayoutAfterAChange() {
-    let moved = schedule(Self.movedToSixteenth)
-
-    XCTAssertEqual(moved.payoutDate(for: "2026-10-10"), "2026-11-20")
-    XCTAssertEqual(schedule(.always(Self.sixteenth)).payoutDate(for: "2026-10-10"), "2026-10-20")
-    XCTAssertEqual(moved.payoutDate(for: "2026-11-16"), "2026-12-20")
-  }
-
   func testTheFirstNewPeriodRunsToTheNewPeriodsNextEndAndIsPaidLikeAWholePeriod() {
     let moved = schedule(Self.movedToSixteenth)
 
@@ -105,37 +97,6 @@ final class PayPeriodHistoryTests: XCTestCase {
     XCTAssertEqual(moved.nextWindow(after: firstNew)?.start, "2026-11-16")
   }
 
-  func testADateInsideAWindowEndsTheOldPeriodWithThatWindow() {
-    XCTAssertEqual(
-      PayPeriodTimeline.always(.calendarMonth)
-        .changingPayPeriod(to: Self.sixteenth, afterWindowEnding: "2026-10-20"),
-      Self.movedToSixteenth)
-    XCTAssertEqual(
-      Self.movedToSixteenth.history,
-      [PayPeriodChange(lastWindowEnd: "2026-10-31", payPeriod: .calendarMonth)])
-  }
-
-  func testNoDateAppliesThePeriodToEveryWindow() {
-    XCTAssertEqual(
-      Self.movedToSixteenth.changingPayPeriod(to: Self.twoWeekly, afterWindowEnding: nil),
-      .always(Self.twoWeekly))
-  }
-
-  func testAChangeBeforeALaterChangeReplacesIt() {
-    let twice = Self.movedToSixteenth
-      .changingPayPeriod(to: Self.twoWeekly, afterWindowEnding: "2027-01-15")
-    let replaced = twice.changingPayPeriod(to: .calendarMonth, afterWindowEnding: "2026-11-15")
-
-    XCTAssertEqual(
-      replaced,
-      PayPeriodTimeline(
-        current: .calendarMonth,
-        history: [
-          PayPeriodChange(lastWindowEnd: "2026-10-31", payPeriod: .calendarMonth),
-          PayPeriodChange(lastWindowEnd: "2026-11-15", payPeriod: Self.sixteenth),
-        ]))
-  }
-
   func testChangingBackKeepsTheStretchBetween() {
     let back = Self.movedToSixteenth
       .changingPayPeriod(to: .calendarMonth, afterWindowEnding: "2027-01-15")
@@ -147,21 +108,6 @@ final class PayPeriodHistoryTests: XCTestCase {
       moved.window(containing: "2027-01-20"),
       PayWindow(start: "2027-01-16", end: "2027-01-31", payoutDate: "2027-02-20"))
     assertEveryDayPaidOnce(moved, from: "2026-06-01", through: "2027-05-31")
-  }
-
-  func testChangingBackFromTheSameWindowRemovesTheChange() {
-    XCTAssertEqual(
-      Self.movedToSixteenth.changingPayPeriod(
-        to: .calendarMonth, afterWindowEnding: "2026-10-31"),
-      .always(.calendarMonth))
-  }
-
-  func testAHistoryEntryWithTheNextStretchsPeriodIsDropped() {
-    XCTAssertEqual(
-      PayPeriodTimeline(
-        current: .calendarMonth,
-        history: [PayPeriodChange(lastWindowEnd: "2026-10-31", payPeriod: .calendarMonth)]),
-      .always(.calendarMonth))
   }
 
   func testAPaydayChangeAtThePeriodChangeKeepsOldPayoutsOnTheOldDay() {

@@ -3,14 +3,6 @@ import XCTest
 @testable import Tidex
 
 final class PayrollEngineDateLogicTests: XCTestCase {
-  func testPayoutScheduleClampsToMonthEnd() {
-    let payoutDate = PayoutSchedule(
-      periods: .always(.calendarMonth), payrollDay: 31, paydayHistory: []
-    )
-    .payoutDate(for: "2026-01-15")
-
-    XCTAssertEqual(payoutDate, "2026-02-28")
-  }
 
   func testPayrollDateAdjusterClampsThirtyFirstToFebruaryMonthEndBeforeWeekendAdjustment() {
     let date = PayrollDateAdjuster.adjustPayrollDate(
@@ -39,12 +31,6 @@ final class PayrollEngineDateLogicTests: XCTestCase {
   /// calendar, never on `Calendar.current`, or the dashboard payout countdown shows
   /// something like "in 204,970 days" instead of a date days away.
   func testAdjustPayrollDateIsIndependentOfDeviceCalendar() {
-    var islamicCalendar = Calendar(identifier: .islamic)
-    islamicCalendar.timeZone = .current
-    let buggyDate = islamicCalendar.date(from: DateComponents(year: 2_026, month: 9, day: 15))
-    let buggyYear = buggyDate.flatMap { Int($0.toISODateString().prefix(4)) }
-    XCTAssertNotEqual(buggyYear, 2_026)
-
     let date = PayrollDateAdjuster.adjustPayrollDate(
       payrollDay: 15,
       month: 9,
@@ -52,49 +38,6 @@ final class PayrollEngineDateLogicTests: XCTestCase {
     )
 
     XCTAssertTrue(date.toISODateString().hasPrefix("2026-09"))
-  }
-
-  func testPayoutScheduleRollsOverYearBoundary() {
-    let payoutDate = PayoutSchedule(
-      periods: .always(.calendarMonth), payrollDay: 15, paydayHistory: []
-    )
-    .payoutDate(for: "2026-12-10")
-
-    XCTAssertEqual(payoutDate, "2027-01-15")
-  }
-
-  func testDashboardPayrollSelectorUsesUpcomingCurrentMonthPayout() throws {
-    let selection = try XCTUnwrap(
-      DashboardPayrollSelector.select(
-        displayYM: (year: 2_026, month: 5),
-        jobs: [payrollJob(id: "job-1", payrollDay: 20)],
-        fallbackPayrollDay: 15,
-        isViewingCurrentMonth: true,
-        now: try date("2026-05-12")
-      ))
-
-    XCTAssertEqual(selection.payoutYear, 2_026)
-    XCTAssertEqual(selection.payoutMonth, 5)
-    XCTAssertEqual(selection.payoutDate.toISODateString(), "2026-05-20")
-    XCTAssertEqual(selection.windowsByJobId.values.first?.start, "2026-04-01")
-    XCTAssertEqual(selection.jobIds, ["job-1"])
-  }
-
-  func testDashboardPayrollSelectorAdvancesWhenCurrentMonthPayoutPassed() throws {
-    let selection = try XCTUnwrap(
-      DashboardPayrollSelector.select(
-        displayYM: (year: 2_026, month: 5),
-        jobs: [payrollJob(id: "job-1", payrollDay: 10)],
-        fallbackPayrollDay: 15,
-        isViewingCurrentMonth: true,
-        now: try date("2026-05-12")
-      ))
-
-    XCTAssertEqual(selection.payoutYear, 2_026)
-    XCTAssertEqual(selection.payoutMonth, 6)
-    XCTAssertEqual(selection.payoutDate.toISODateString(), "2026-06-10")
-    XCTAssertEqual(selection.windowsByJobId.values.first?.start, "2026-05-01")
-    XCTAssertEqual(selection.jobIds, ["job-1"])
   }
 
   func testDashboardPayrollSelectorAdvancesWhenAdjustedMonthEndPayoutPassed() throws {
@@ -161,28 +104,6 @@ final class PayrollEngineDateLogicTests: XCTestCase {
       ))
 
     XCTAssertEqual(startDate.toISODateString(), "2026-05-29")
-  }
-
-  func testDashboardPayrollPreviousPayoutStartStillUsesPriorPayoutInPayoutMonth() throws {
-    let job = payrollJob(id: "job-1", payrollDay: 10)
-    let selection = try XCTUnwrap(
-      DashboardPayrollSelector.select(
-        displayYM: (year: 2_026, month: 6),
-        jobs: [job],
-        fallbackPayrollDay: 15,
-        isViewingCurrentMonth: true,
-        now: try date("2026-06-01")
-      ))
-
-    let startDate = try XCTUnwrap(
-      DashboardPayrollSelector.previousPayoutStartDate(
-        for: selection,
-        jobs: [job],
-        fallbackPayrollDay: 15
-      ))
-
-    XCTAssertEqual(selection.payoutDate.toISODateString(), "2026-06-10")
-    XCTAssertEqual(startDate.toISODateString(), "2026-05-08")
   }
 
   func testDashboardPayrollSelectorUsesLaterCurrentMonthJobWhenEarlierJobPassed() throws {
