@@ -372,6 +372,17 @@ final class AuthSessionManager {
     localPresentationSession()?.normalizedUserId
   }
 
+  /// The Tidex user this device resolved last, whatever Clerk's session is now. Cleanup after
+  /// Clerk dropped the session uses it to say whose local data is left, when `localSession()`
+  /// no longer answers. Nil once `clearCachedUser()` has run.
+  var lastResolvedUserId: String? {
+    if let cachedUser { return cachedUser.normalizedId }
+    guard let data = defaults.data(forKey: Self.cachedUserKey),
+      let stored = try? JSONDecoder().decode(StoredUser.self, from: data)
+    else { return nil }
+    return stored.user.normalizedId
+  }
+
   /// Clears the extensions' token on sign-out.
   func clearSharedKeychain() {
     lastToken = nil

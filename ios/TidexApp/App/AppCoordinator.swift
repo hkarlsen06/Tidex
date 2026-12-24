@@ -469,7 +469,11 @@ final class AppCoordinator {
       applySignedOutState()
       return
     }
-    let signedOutUserId = userId
+    // On the terms screen at launch the profile hasn't loaded and userId is nil. The stored
+    // user still names the owner until the cleanup below forgets it.
+    let signedOutUserId = Self.signOutUserId(
+      current: userId, local: nil,
+      offlineFallback: { AuthSessionManager.shared.lastResolvedUserId })
     runTrackedTask { [weak self] in
       guard let self else { return }
       // The server calls need a session, but the device-local cleanup still applies.
