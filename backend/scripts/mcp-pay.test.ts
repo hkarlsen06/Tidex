@@ -171,6 +171,25 @@ describe("custom pay", () => {
     expect(updated.overtime.weeklyThresholdHours).toBe(37.5);
   });
 
+  test("new overtime hours keep the overtime rates the user set in the app", () => {
+    // One rate of 40% all week, with supplements kept on overtime hours, as the pay editor saves it.
+    const own = {
+      enabled: true,
+      weeklyThresholdHours: 40,
+      dailyThresholdHours: 9,
+      retainSupplements: true,
+      rules: [{ days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00", percent: 40 }],
+    };
+    const base = { ...newPay({ hourly_wage: 215, break_enabled: false }), overtime: own };
+    const on = { date: "2026-12-01", currency: "kr" };
+    expect(snapshotFields(settings({ overtime_weekly_hours: 37.5 }), base, on).overtime).toEqual({ ...own, weeklyThresholdHours: 37.5 });
+    expect(snapshotFields(settings({ overtime_enabled: true }), base, on).overtime).toEqual(own);
+    const { dailyThresholdHours: _removed, ...weeklyOnly } = own;
+    expect(snapshotFields(settings({ overtime_daily_hours: 0 }), base, on).overtime).toEqual(weeklyOnly);
+    // Overtime that was off has no rates of its own, so it gets the standard ones.
+    expect(snapshotFields(settings({ overtime_enabled: true }), newPay({ hourly_wage: 215 }), on).overtime.rules).toHaveLength(4);
+  });
+
   test("a supplement adds its amount per hour in its window, including across midnight", () => {
     const night = storedSnapshot(
       "w1",

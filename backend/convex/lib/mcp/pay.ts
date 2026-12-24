@@ -119,6 +119,28 @@ export function seededOvertime(weeklyThresholdHours = 40, dailyThresholdHours?: 
   };
 }
 
+/**
+ * Overtime turned on, or given new hours. Overtime that is already on keeps the rates and options
+ * the user set in the pay editor, and only the hours given change. Overtime that was off gets the
+ * app's seeded rules.
+ */
+function enabledOvertime(
+  choice: { weekly_threshold_hours?: number; daily_threshold_hours?: number },
+  stored: Partial<OvertimeConfig> | null | undefined,
+): OvertimeConfig {
+  const weekly = choice.weekly_threshold_hours ?? stored?.weeklyThresholdHours ?? 40;
+  const daily = choice.daily_threshold_hours ?? stored?.dailyThresholdHours;
+  if (stored?.enabled !== true || !Array.isArray(stored.rules)) return seededOvertime(weekly, daily);
+  const { dailyThresholdHours: storedDaily, dailyThresholdFrom: storedFrom, ...rest } = clone(stored) as OvertimeConfig;
+  return {
+    ...rest,
+    weeklyThresholdHours: weekly,
+    ...(daily ? { dailyThresholdHours: daily } : {}),
+    // The first day of a daily limit belongs to those hours, as in the pay editor.
+    ...(daily && daily === storedDaily && storedFrom !== undefined ? { dailyThresholdFrom: storedFrom } : {}),
+  };
+}
+
 const BREAK_METHODS = ["proportional", "base_only", "end_of_shift", "fixed_offset"] as const;
 const BREAK_DEFAULTS = { method: "proportional" as BreakMethod, threshold_hours: 5.5, deduction_minutes: 30 };
 const MAX_SUPPLEMENT_RULES = 50;
@@ -315,10 +337,7 @@ export function snapshotFields(settings: PaySettings, base: StoredSnapshot | nul
             ? clone(base!.overtime as OvertimeConfig)
             : OVERTIME_OFF
           : overtime.enabled
-            ? seededOvertime(
-              overtime.weekly_threshold_hours ?? (keep ? baseOvertime?.weeklyThresholdHours : undefined) ?? 40,
-              overtime.daily_threshold_hours ?? (keep ? baseOvertime?.dailyThresholdHours : undefined),
-            )
+            ? enabledOvertime(overtime, keep ? baseOvertime : undefined)
             : OVERTIME_OFF,
     };
   } else {
@@ -877,7 +896,12 @@ const flatPayProperties = {
       "Replaces the job's earlier local supplements and keeps the agreement's own rules. Only for tariff pay. " +
       "Without adds_on_top, only the higher of an overlapping local and agreement supplement is paid.",
   },
-  overtime_enabled: { type: "boolean", description: "Enable standard weekly overtime rules (50% weekdays before 21:00, 100% evenings/Sundays/holidays)." },
+  overtime_enabled: {
+    type: "boolean",
+    description:
+      "Turns overtime on or off. Overtime that was off gets the standard rules (50% weekdays before 21:00, 100% evenings/Sundays/holidays). " +
+      "Overtime that is already on keeps its rates.",
+  },
   overtime_weekly_hours: { type: "number", exclusiveMinimum: 0, maximum: 168, description: "Weekly hours before overtime starts (default 40)." },
   overtime_daily_hours: {
     type: "number",
