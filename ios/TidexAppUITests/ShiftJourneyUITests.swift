@@ -170,6 +170,8 @@ final class ShiftJourneyUITests: XCTestCase {
     let persisted = XCTNSPredicateExpectation(
       predicate: NSPredicate(format: "label == %@", expectedStore), object: store)
     XCTAssertEqual(XCTWaiter.wait(for: [persisted], timeout: timeout), .completed, store.label)
+    // The closing Add screen still names the unsaved shift's pay on this day.
+    XCTAssertTrue(offer.waitForNonExistence(timeout: timeout), app.debugDescription)
     XCTAssertTrue(emptyDay.waitForExistence(timeout: timeout), app.debugDescription)
     XCTAssertFalse(
       app.descendants(matching: .any)
