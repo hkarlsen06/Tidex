@@ -119,6 +119,14 @@ The 37.5-hour entries are unchanged. The security entries already add 14.50 unco
 
 Sources: [Energistasjonsoverenskomsten 2024-2026](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/bensinstasjonoversenskomsten-virkehk/energistasjonsoverkomsten-2024-2026-virke-hk2.pdf), [Overenskomst for Renholdsbedrifter 2026-2028](https://arbeidsmandsforbundet.no/wp-content/uploads/2026/12/Renholdsbedrifter-2026-2028.pdf), [Virke's protocol of 18 June 2026](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/renholdsoverenskomsten-naf/protokoll-18.06.26---hovedoppgjoret-2026---renholdsoverenskomsten-virke-naf.pdf), read on 24 December 2026. A second reader found the clauses without seeing the catalogue.
 
+## Cleaning overtime after midnight
+
+Overenskomst for Renholdsbedrifter (NHO) section 7 point 5: "a) For de arbeidede overtidstimer: 50 prosent. b) For overtidsarbeid på søn- og helligdager samt på dager før disse: 100 prosent. c) For overtidsarbeid etter kl. 21.00: 100 prosent av normallønnsats". Renholdsoverenskomsten (Virke) section 7: "For overtidsarbeid før kl. 21.00 - 50 % ... etter kl. 21.00 - 100 % av normallønnssats".
+
+Neither says when "etter kl. 21.00" ends. Read by the clock, it ends at midnight and an overtime hour at 02:00 on a weekday pays 50%. Read with section 8, where the night supplement runs from 21:00 to 06:00, it lasts until 06:00 and that hour pays 100%. A search on 24 December 2026 found no guidance from NHO Service og Handel, Virke or Norsk Arbeidsmandsforbund. The catalogue keeps 50% from 00:00 to 21:00 and 100% from 21:00 to 24:00, which both readings owe, and the coverage note of the eight cleaning entries names the other reading.
+
+Sources: [Overenskomst for Renholdsbedrifter 2026-2028](https://arbeidsmandsforbundet.no/wp-content/uploads/2026/12/Renholdsbedrifter-2026-2028.pdf) and [Renholdsoverenskomsten Virke 2024-2026](https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/renholdsoverenskomsten-2024-2026-virke-naf.pdf), read on 24 December 2026.
+
 ## Rules the notes name and Tidex doesn't calculate
 
 Three coverage notes were added on 24 December 2026. They change no pay.

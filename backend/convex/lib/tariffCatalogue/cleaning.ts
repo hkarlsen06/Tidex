@@ -17,6 +17,11 @@ import {
   type CatalogueEntry,
 } from "./model";
 
+/** Section 7 pays 100% "etter kl. 21.00" with no end time. Tidex pays it to midnight, and the note names the other reading. */
+const nightOvertimeEn =
+  "Overtime after 21:00 pays 100% until midnight and 50% from midnight. The agreement states no end time, so if your employer pays 100% through the night, change the overtime rates.";
+const nightOvertimeNb =
+  "Overtid etter kl. 21 gir 100 % fram til midnatt og 50 % fra midnatt. Avtalen oppgir ingen sluttid, så betaler arbeidsgiveren din 100 % gjennom natten, endrer du overtidssatsene.";
 export const cleaningTariffs: CatalogueEntry[] = [];
 for (const employer of ["nho", "virke"])
   for (const hours of [37.5, 35.5, 33.6]) {
@@ -116,8 +121,8 @@ for (const employer of ["nho", "virke"])
       categories,
       rules,
       overtime,
-      noteEn: `${scopeEn} Qualified categories include fagbrev. Reduced-week rates include statutory conversion. ${hours === 37.5 ? "" : `${flatFagbrevEn(15.5)} `}${employer === "nho" ? `Overtime starts after 9 hours in a day or ${hours} hours in a week.` : "Weekly overtime only."} Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. ${mayEvesNoteEn()}`,
-      noteNb: `${scopeNb} Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. ${hours === 37.5 ? "" : `${flatFagbrevNb(15.5)} `}${employer === "nho" ? `Overtid begynner etter 9 timer på en dag eller ${String(hours).replace(".", ",")} timer i uken.` : "Bare ukentlig overtid."} Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. ${mayEvesNoteNb()}`,
+      noteEn: `${scopeEn} Qualified categories include fagbrev. Reduced-week rates include statutory conversion. ${hours === 37.5 ? "" : `${flatFagbrevEn(15.5)} `}${employer === "nho" ? `Overtime starts after 9 hours in a day or ${hours} hours in a week.` : "Weekly overtime only."} Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. ${mayEvesNoteEn()} ${nightOvertimeEn}`,
+      noteNb: `${scopeNb} Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. ${hours === 37.5 ? "" : `${flatFagbrevNb(15.5)} `}${employer === "nho" ? `Overtid begynner etter 9 timer på en dag eller ${String(hours).replace(".", ",")} timer i uken.` : "Bare ukentlig overtid."} Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. ${mayEvesNoteNb()} ${nightOvertimeNb}`,
     });
     cleaningTariffs.push(adult);
     if (hours === 37.5) {
@@ -140,9 +145,9 @@ for (const employer of ["nho", "virke"])
             retainedSupplements: rules,
           },
           noteEn:
-            `Published apprentice rates for 37.5-hour weeks. Overtime uses the unskilled adult entry wage, including its supplements. Work-plan triggers and local arrangements require manual adjustment. ${mayEvesNoteEn()}`,
+            `Published apprentice rates for 37.5-hour weeks. Overtime uses the unskilled adult entry wage, including its supplements. Work-plan triggers and local arrangements require manual adjustment. ${mayEvesNoteEn()} ${nightOvertimeEn}`,
           noteNb:
-            `Publiserte lærlingesatser for 37,5-timersuke. Overtid bruker begynnerlønnen for ufaglærte voksne, med tilhørende tillegg. Arbeidsplan og lokale avtaler må tilpasses manuelt. ${mayEvesNoteNb()}`,
+            `Publiserte lærlingesatser for 37,5-timersuke. Overtid bruker begynnerlønnen for ufaglærte voksne, med tilhørende tillegg. Arbeidsplan og lokale avtaler må tilpasses manuelt. ${mayEvesNoteNb()} ${nightOvertimeNb}`,
         }),
       );
     }
