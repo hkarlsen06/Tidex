@@ -5,7 +5,8 @@ import SwiftData
 
 /// SwiftData model for locally persisted notification preferences
 /// Maps to the `notification_preferences` table
-/// Note: iOS is the source of truth for notification preferences
+/// The row has no revision or per-field dirty tracking: a push sends every synced field, and a
+/// pull replaces them unless the row is dirty. `smartNotificationsEnabled` stays on the device.
 @Model
 final class LocalNotificationPreferences {
   // MARK: - Primary Key
@@ -35,7 +36,7 @@ final class LocalNotificationPreferences {
 
   // MARK: - Sync Metadata
 
-  /// Current sync status (clean or dirty - no conflict detection since iOS is source of truth)
+  /// Current sync status (clean or dirty, no conflict detection)
   var syncStatusRaw: String
 
   /// When the user last modified this record locally
@@ -119,7 +120,7 @@ extension LocalNotificationPreferences {
 
   /// Update from server row (preserves local changes if dirty)
   func updateFromServer(row: NotificationPreferencesRow, serverUpdatedAt: Date) {
-    // Only update if not dirty (iOS is source of truth)
+    // An edit that has not been pushed wins over the server row.
     guard syncStatus == .clean else { return }
 
     self.shiftRemindersEnabled = row.shift_reminders_enabled

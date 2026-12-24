@@ -80,7 +80,7 @@ extension SyncCoordinator {
         table: .notificationPreferences, rowsPushed: 0, newConflicts: 0, rebased: 0)
     }
 
-    // iOS is the source of truth, so every push sends all fields.
+    // The row has no per-field dirty tracking, so every push sends all fields.
     let returnedRow: SyncNotificationPreferencesRow =
       try await SyncConvex.upsertNotificationPreferences(
         owner: userId,

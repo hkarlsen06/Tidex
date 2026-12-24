@@ -831,6 +831,59 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
     XCTAssertEqual(preferences.syncStatus, .clean)
   }
 
+  // MARK: - Notification preferences changed on another device
+
+  private func serverPreferences(sharedShiftsEnabled: Bool, reminderMinutes: [Int])
+    -> NotificationPreferencesRow
+  {
+    NotificationPreferencesRow(
+      user_id: userId,
+      shared_shifts_enabled: sharedShiftsEnabled,
+      shift_reminders_enabled: true,
+      shift_reminder_minutes_array: reminderMinutes,
+      updated_at: "2026-03-02T10:00:00.000Z"
+    )
+  }
+
+  private func storedPreferences(in context: ModelContext) throws -> LocalNotificationPreferences {
+    try XCTUnwrap(try context.fetch(FetchDescriptor<LocalNotificationPreferences>()).first)
+  }
+
+  internal func testPulledNotificationPreferencesReplaceSyncedLocalOnes() throws {
+    let context = ModelContext(try makeContainer())
+    context.insert(LocalNotificationPreferences(userId: "USER-1", syncStatus: .clean))
+    try context.save()
+
+    // The web app turned friend shift alerts off and changed the reminder time.
+    try NotificationPreferencesRepository.applyServerRow(
+      serverPreferences(sharedShiftsEnabled: false, reminderMinutes: [60]),
+      serverUpdatedAt: Date(), in: context)
+
+    let stored = try storedPreferences(in: context)
+    XCTAssertFalse(
+      stored.sharedShiftsEnabled,
+      "Kept at the old value, the phone's next edit would send it back and undo the web change")
+    XCTAssertEqual(stored.shiftReminderMinutesArray, [60])
+    XCTAssertEqual(stored.syncStatus, .clean)
+  }
+
+  internal func testPulledNotificationPreferencesDoNotReplaceAnUnsentEdit() throws {
+    let context = ModelContext(try makeContainer())
+    context.insert(
+      LocalNotificationPreferences(
+        userId: "USER-1", shiftReminderMinutesArray: [120], syncStatus: .dirty))
+    try context.save()
+
+    try NotificationPreferencesRepository.applyServerRow(
+      serverPreferences(sharedShiftsEnabled: false, reminderMinutes: [60]),
+      serverUpdatedAt: Date(), in: context)
+
+    let stored = try storedPreferences(in: context)
+    XCTAssertEqual(stored.shiftReminderMinutesArray, [120])
+    XCTAssertTrue(stored.sharedShiftsEnabled)
+    XCTAssertEqual(stored.syncStatus, .dirty)
+  }
+
   // MARK: - Pull poison row
 
   internal func testConvexCursorResetStartsEveryTableAtZeroOnce() {

@@ -1,6 +1,6 @@
 import Foundation
-import os.log
 import SwiftData
+import os.log
 
 private let logger = Logger(
   subsystem: "com.tidex.app", category: "NotificationPreferencesRepository")
@@ -8,7 +8,7 @@ private let logger = Logger(
 // MARK: - Notification Preferences Repository
 
 /// Local-first repository for notification preferences
-/// iOS is the source of truth for notification preferences
+/// A pulled server row replaces the local one unless it holds an edit that has not been pushed.
 /// All reads come from SwiftData; network calls are handled by SyncCoordinator
 /// Automatically triggers sync after mutations for immediate upload
 @MainActor
@@ -216,41 +216,46 @@ final class NotificationPreferencesRepository {
 
   // MARK: - Sync Support
 
-  /// Save preferences from server response
-  /// iOS is source of truth - only creates new record if none exists locally
-  /// Never updates existing local data from server
+  /// Applies a pulled server row to the local preferences.
   /// - Parameters:
   ///   - row: Server response row
   ///   - serverUpdatedAt: Server's updated_at timestamp
   func saveFromServer(row: NotificationPreferencesRow, serverUpdatedAt: Date) {
-    let context = localStore.mainContext
-    let normalizedUserId = row.user_id.uppercased()
-
-    // iOS is source of truth - only create new record if none exists locally
-    if getPreferences(for: normalizedUserId) != nil {
-      return
-    }
-
-    // Insert new record from server (first sync after install/login)
-    let preferences = LocalNotificationPreferences(
-      userId: normalizedUserId,
-      shiftRemindersEnabled: row.shift_reminders_enabled,
-      shiftReminderMinutesArray: row.shift_reminder_minutes_array
-        ?? LocalNotificationPreferences.defaultReminderMinutes,
-      sharedShiftsEnabled: row.shared_shifts_enabled,
-      serverUpdatedAt: serverUpdatedAt,
-      syncStatus: .clean,
-      localUpdatedAt: Date()
-    )
-    context.insert(preferences)
-
     do {
-      try context.save()
-      logger.debug("Created notification preferences from server for user: \(normalizedUserId)")
+      try Self.applyServerRow(row, serverUpdatedAt: serverUpdatedAt, in: localStore.mainContext)
     } catch {
       logger.error(
         "Failed to save notification preferences from server: \(error.localizedDescription)")
     }
+  }
+
+  /// Applies a pulled server row in `context`. Without local preferences it stores the server
+  /// row. Local preferences take the server values unless they hold an edit that has not been
+  /// pushed. Kept at their old values, the phone's next edit would send every field back and
+  /// undo a change made in the web app or on another phone.
+  nonisolated static func applyServerRow(
+    _ row: NotificationPreferencesRow, serverUpdatedAt: Date, in context: ModelContext
+  ) throws {
+    let normalizedUserId = row.user_id.uppercased()
+    let descriptor = FetchDescriptor<LocalNotificationPreferences>(
+      predicate: #Predicate { $0.userId == normalizedUserId }
+    )
+    if let existing = try context.fetch(descriptor).first {
+      existing.updateFromServer(row: row, serverUpdatedAt: serverUpdatedAt)
+    } else {
+      context.insert(
+        LocalNotificationPreferences(
+          userId: normalizedUserId,
+          shiftRemindersEnabled: row.shift_reminders_enabled,
+          shiftReminderMinutesArray: row.shift_reminder_minutes_array
+            ?? LocalNotificationPreferences.defaultReminderMinutes,
+          sharedShiftsEnabled: row.shared_shifts_enabled,
+          serverUpdatedAt: serverUpdatedAt,
+          syncStatus: .clean,
+          localUpdatedAt: Date()
+        ))
+    }
+    try context.save()
   }
 
   /// Get dirty preferences for a user (needs to be pushed)
