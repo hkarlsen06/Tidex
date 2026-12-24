@@ -245,6 +245,10 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
     return !failed;
   }
 
+  // The job as it is once the confirmation is answered, not as it was when it opened.
+  const live = useRef({ job, canArchive });
+  live.current = { job, canArchive };
+
   async function archive() {
     const confirmed = await confirm({
       title: t("settings.pay.jobActions.archiveConfirmTitle"),
@@ -252,7 +256,9 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
       confirmLabel: t("settings.pay.jobActions.archive"),
       cancelLabel: t("common.cancel"),
     });
-    if (confirmed && (await runJobAction(() => actions.archive(job)))) void navigate({ to: "/settings/jobs" });
+    // Another device may have made this job the default meanwhile, and the default can't be archived.
+    if (!confirmed || !live.current.canArchive) return;
+    if (await runJobAction(() => actions.archive(live.current.job))) void navigate({ to: "/settings/jobs" });
   }
 
   const presented = sheet.sheet;
