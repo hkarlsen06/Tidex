@@ -41,15 +41,13 @@ extension LocalStoreActor {
   ///   - showEarnings: Whether earnings are visible for this share
   ///   - year: Year
   ///   - month: Month (1-12)
-  ///   - forceReplace: If true, replace cache even when new data is empty (default false)
   internal func saveSharedShifts(
     _ shifts: [SharedShiftData],
     ownerId: String,
     viewerId: String,
     showEarnings: Bool,
     year: Int,
-    month: Int,
-    forceReplace: Bool = false
+    month: Int
   ) throws {
     let zoneKey = "friends.sharedCalendarCacheZone.\(viewerId)"
     let viewerZone = TimeZone.current.identifier
@@ -70,20 +68,8 @@ extension LocalStoreActor {
     )
     let existing = try modelContext.fetch(descriptor)
 
-    // Don't delete existing cached data if new data is empty (unless forced)
-    // This prevents data loss when the API returns an empty array due to errors
-    if shifts.isEmpty, !existing.isEmpty, !forceReplace {
-      kLocalStoreLogger.warning(
-        """
-        API returned empty shared shifts for \(year)-\(month) \
-        (owner: \(ownerId.prefix(kLogIdentifierPrefixLength))...), \
-        keeping \(existing.count) cached shifts
-        """
-      )
-      return
-    }
-
-    // Delete existing shifts
+    // An empty month replaces the cache too. A failed fetch throws and never gets here, so
+    // empty means the friend has no shifts left in the month.
     for item in existing {
       modelContext.delete(item)
     }

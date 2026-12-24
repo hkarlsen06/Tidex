@@ -93,6 +93,7 @@
 		AA31C0073055000000B4C5D6 /* CalendarSubscriptionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA31C0083055000000B4C5D6 /* CalendarSubscriptionStoreTests.swift */; };
 		AB5C10013070000000F1E2D3 /* FriendShiftTimingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5C10023070000000F1E2D3 /* FriendShiftTimingTests.swift */; };
 		AC0DE0013070000000F1E2D3 /* FriendsWidgetStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0DE0023070000000F1E2D3 /* FriendsWidgetStorageTests.swift */; };
+		AC0DE0053070000000F1E2D3 /* SharedShiftsCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0DE0063070000000F1E2D3 /* SharedShiftsCacheTests.swift */; };
 		AC0DE0033070000000F1E2D3 /* PendingDeviceUnregistrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0DE0043070000000F1E2D3 /* PendingDeviceUnregistrationTests.swift */; };
 		ABCD10003052000000B4C5D6 /* EmploymentDataCompletedAverageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD10013052000000B4C5D6 /* EmploymentDataCompletedAverageTests.swift */; };
 		ABCD20023070000000ABCDEF /* TidexSiriIntents.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = ABCD20013070000000ABCDEF /* TidexSiriIntents.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -284,6 +285,7 @@
 		AAE5FF58725F2F0724396956 /* PayrollEngineConflictOvertimeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PayrollEngineConflictOvertimeTests.swift; sourceTree = "<group>"; };
 		AB5C10023070000000F1E2D3 /* FriendShiftTimingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FriendShiftTimingTests.swift; sourceTree = "<group>"; };
 		AC0DE0023070000000F1E2D3 /* FriendsWidgetStorageTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FriendsWidgetStorageTests.swift; sourceTree = "<group>"; };
+		AC0DE0063070000000F1E2D3 /* SharedShiftsCacheTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedShiftsCacheTests.swift; sourceTree = "<group>"; };
 		AC0DE0043070000000F1E2D3 /* PendingDeviceUnregistrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PendingDeviceUnregistrationTests.swift; sourceTree = "<group>"; };
 		ABCD10013052000000B4C5D6 /* EmploymentDataCompletedAverageTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EmploymentDataCompletedAverageTests.swift; sourceTree = "<group>"; };
 		ABCD20013070000000ABCDEF /* TidexSiriIntents.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TidexSiriIntents.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -541,6 +543,7 @@
 				86C644A5A93C12DDD06C7136 /* PayrollTotalsTests.swift */,
 				AB5C10023070000000F1E2D3 /* FriendShiftTimingTests.swift */,
 				AC0DE0023070000000F1E2D3 /* FriendsWidgetStorageTests.swift */,
+				AC0DE0063070000000F1E2D3 /* SharedShiftsCacheTests.swift */,
 				AC0DE0043070000000F1E2D3 /* PendingDeviceUnregistrationTests.swift */,
 				88F1A2B43040111100A1B2C4 /* FriendsListOrderingTests.swift */,
 				A1B2C3D53031111100A1B2C4 /* AccessibilityTests.swift */,
@@ -1189,6 +1192,7 @@
 				B75A10013060000100A1B2C3 /* SharedKeychainAccessTokenPayloadTests.swift in Sources */,
 				AB5C10013070000000F1E2D3 /* FriendShiftTimingTests.swift in Sources */,
 				AC0DE0013070000000F1E2D3 /* FriendsWidgetStorageTests.swift in Sources */,
+				AC0DE0053070000000F1E2D3 /* SharedShiftsCacheTests.swift in Sources */,
 				AC0DE0033070000000F1E2D3 /* PendingDeviceUnregistrationTests.swift in Sources */,
 				ABCD20113070000000ABCDEF /* SiriMessageRecipientMatcherTests.swift in Sources */,
 				A6CDA42D359126A57E237759 /* MessageRecipientResolverTests.swift in Sources */,
