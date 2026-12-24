@@ -136,3 +136,23 @@ test("a shift starts its activity in time zones where its date is two days behin
   }
   expect(pushed).toEqual(["Honolulu", "Tongatapu"]);
 });
+
+test("the purge deletes closed deliveries 30 days after their last update and keeps open ones", async () => {
+  const now = new Date("2026-06-10T12:00:00.000Z");
+  setSystemTime(now);
+  const t = convexTest(schema, modules);
+  await t.run(async (ctx) => {
+    for (const [status, age] of [
+      ["starting", 31], ["active", 31], ["ending", 31], ["ended", 31], ["failed", 31], ["ended", 29], ["failed", 29],
+    ] as const) {
+      const at = new Date(now.getTime() - age * 86_400_000).toISOString();
+      await ctx.db.insert("live_activity_deliveries", {
+        id: `${status}-${age}`, push_device_id: "device", shift_id: `shift-${status}-${age}`, status, attempts: 1, created_at: at, updated_at: at,
+      });
+    }
+  });
+
+  await t.mutation(internal.maintenance.purgeLiveActivityDeliveries, {});
+  const left = await t.run((ctx) => ctx.db.query("live_activity_deliveries").collect());
+  expect(left.map((d) => d.id).sort()).toEqual(["active-31", "ended-29", "ending-31", "failed-29", "starting-31"]);
+});

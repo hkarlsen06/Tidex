@@ -105,6 +105,24 @@ export const purgeEndedSessions = internalMutation({
   },
 });
 
+/** New in Convex: closed Live Activity deliveries 30 days after their last update. Open ones stay. */
+export const purgeLiveActivityDeliveries = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = ago(30 * DAY_MS);
+    let used = 0;
+    for (const status of ["ended", "failed"] as const) {
+      const old = await ctx.db
+        .query("live_activity_deliveries")
+        .withIndex("by_status_updated_at", (q) => q.eq("status", status).lt("updated_at", cutoff))
+        .take(BATCH - used);
+      used += await deleteAll(ctx, old.map((r) => r._id));
+      if (used >= BATCH) break;
+    }
+    if (used >= BATCH) await ctx.scheduler.runAfter(0, internal.maintenance.purgeLiveActivityDeliveries, {});
+  },
+});
+
 /** purge-auth-diagnostic-events: older than 90 days. */
 export const purgeDiagnostics = internalMutation({
   args: {},
