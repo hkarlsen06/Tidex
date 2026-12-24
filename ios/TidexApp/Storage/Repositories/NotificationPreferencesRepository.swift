@@ -81,16 +81,7 @@ final class NotificationPreferencesRepository {
 
     // Create new preferences with defaults (always use normalized userId)
     let context = localStore.mainContext
-    let preferences = LocalNotificationPreferences(
-      userId: normalizedUserId,
-      shiftRemindersEnabled: true,
-      shiftReminderMinutesArray: LocalNotificationPreferences.defaultReminderMinutes,
-      sharedShiftsEnabled: true,
-      smartNotificationsEnabled: true,
-      serverUpdatedAt: Date(),
-      syncStatus: .dirty,  // Mark as dirty so it gets pushed to server
-      localUpdatedAt: Date()
-    )
+    let preferences = LocalNotificationPreferences.defaults(for: normalizedUserId)
 
     context.insert(preferences)
 

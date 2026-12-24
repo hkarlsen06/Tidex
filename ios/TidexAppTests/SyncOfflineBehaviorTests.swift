@@ -884,6 +884,26 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
     XCTAssertEqual(stored.syncStatus, .dirty)
   }
 
+  internal func testDefaultNotificationPreferencesGiveWayToTheServerRow() async throws {
+    let container = try makeContainer()
+    let context = ModelContext(container)
+    // On a new device a screen can read the preferences before the first pull has stored them.
+    context.insert(LocalNotificationPreferences.defaults(for: userId))
+    try context.save()
+
+    let hasPending = try await LocalStoreActor(modelContainer: container)
+      .hasPendingChanges(userId: userId)
+    XCTAssertFalse(hasPending, "Pushed, the defaults would replace the preferences on the server")
+
+    try NotificationPreferencesRepository.applyServerRow(
+      serverPreferences(sharedShiftsEnabled: false, reminderMinutes: [60]),
+      serverUpdatedAt: Date(), in: context)
+
+    let stored = try storedPreferences(in: context)
+    XCTAssertFalse(stored.sharedShiftsEnabled)
+    XCTAssertEqual(stored.shiftReminderMinutesArray, [60])
+  }
+
   // MARK: - Pull poison row
 
   internal func testConvexCursorResetStartsEveryTableAtZeroOnce() {

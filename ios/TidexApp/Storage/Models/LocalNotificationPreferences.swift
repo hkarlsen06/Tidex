@@ -80,6 +80,23 @@ final class LocalNotificationPreferences {
 
   /// Default reminder minutes (5 hours before shift)
   static let defaultReminderMinutes: [Int] = [300]
+
+  /// The preferences a user has before choosing any. They are not an edit, so they stay clean:
+  /// the server uses the same defaults without a row, and on a new device a screen can ask for
+  /// the preferences before the first pull. Pushed, the defaults would replace the ones the
+  /// user saved on the server.
+  static func defaults(for userId: String) -> LocalNotificationPreferences {
+    LocalNotificationPreferences(
+      userId: userId.uppercased(),
+      shiftRemindersEnabled: true,
+      shiftReminderMinutesArray: defaultReminderMinutes,
+      sharedShiftsEnabled: true,
+      smartNotificationsEnabled: true,
+      serverUpdatedAt: Date(),
+      syncStatus: .clean,
+      localUpdatedAt: Date()
+    )
+  }
 }
 
 // MARK: - Server Response Model
