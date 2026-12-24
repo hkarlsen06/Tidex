@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { internal } from "../convex/_generated/api";
+import { setPay } from "../convex/lib/mcp/pay";
 import schema from "../convex/schema";
 
 // The write tools' mutations against convex-test's database, so each test reads back the rows
@@ -80,5 +81,33 @@ describe("update_shift on one date of a repeating shift", () => {
     const series = await t.run((ctx) => ctx.db.query("recurring_shifts").withIndex("by_uuid", (q) => q.eq("id", "rec-1")).unique());
     expect(series?.date_specific_notes).toEqual({ "2026-11-13": "Bring keys" });
     expect(series?.exclusions).toEqual([]);
+  });
+});
+
+describe("set_pay on a job with dated pay changes", () => {
+  const run = (t: Awaited<ReturnType<typeof account>>, args: Record<string, unknown>) => {
+    const parsed = setPay.parse({ job: JOB, ...args });
+    if (parsed.action !== "set") throw new Error("expected set");
+    return t.mutation(internal.mcpPay.setPay, { user_id: USER, job: JOB, from_date: parsed.from_date, settings: parsed.settings, today: "2026-12-15" });
+  };
+
+  test("a change that later entries override says which dates still have their own pay", async () => {
+    const t = await account();
+    await t.run((ctx) => ctx.db.insert("wage_snapshots", wage("wage-june", { from_date: "2026-06-01", hourly_wage: 220 })));
+
+    // Base pay covers the days before 1 June, so today's tax stays 30.
+    const base = await run(t, { tax_percent: 35 });
+    expect(base.job.current_pay).toMatchObject({ hourly_wage: 220, tax_percent: 30 });
+    expect(base.later_pay_changes).toEqual(["2026-06-01"]);
+    expect(base.note).toContain("2026-06-01");
+
+    const march = await run(t, { from_date: "2026-03-01", tax_percent: 35 });
+    expect(march.later_pay_changes).toEqual(["2026-06-01"]);
+
+    // Nothing starts after the newest entry, so the change holds from its date on.
+    const newest = await run(t, { from_date: "2026-06-01", tax_percent: 35 });
+    expect(newest.job.current_pay).toMatchObject({ tax_percent: 35 });
+    expect("later_pay_changes" in newest).toBe(false);
+    expect("note" in newest).toBe(false);
   });
 });

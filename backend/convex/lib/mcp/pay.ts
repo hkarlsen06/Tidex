@@ -1144,6 +1144,8 @@ export const setPay = {
     description:
       "Sets a job's base pay (omit from_date), sets or updates pay starting on from_date (e.g. a raise), or removes a dated pay change (pass from_date and remove: true). " +
       "Pass only the fields to change; omitted pay, tax and break fields stay as they are on that date. " +
+      "Base pay covers the dates before the first dated change, and each dated change holds until the next one, so a change to base pay reprices earlier shifts. " +
+      "For a raise or a new tax rate from a date on, pass from_date. The result lists later_pay_changes that keep their own settings. " +
       "Omit job to update the default job. " +
       "The result has a warnings list when a local supplement is paid on top of an agreement supplement for the same hours. Tell the user, because both are paid.",
     inputSchema: {
