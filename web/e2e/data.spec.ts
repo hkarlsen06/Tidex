@@ -168,7 +168,7 @@ test("CSV export of a month matches the engine's rows and totals", async ({ page
   expect(csv.endsWith("\n")).toBe(true);
   expect(csv).not.toContain("\r");
   const lines = csv.trimEnd().split("\n");
-  expect(lines[0]).toBe("Date;Day;Job;Start;End;Hours;Base Pay;Suppl.;Total");
+  expect(lines[0]).toBe("Date;Day;Job;Start;End;Hours;Base Pay;Suppl.;Total;Currency");
 
   const { all, included, jobNames } = await engineShifts(accounts, user, month.from, month.to);
   // The overlapping pair counts once; the engine drops the one that pays less.
@@ -177,7 +177,7 @@ test("CSV export of a month matches the engine's rows and totals", async ({ page
   expect(rows).toHaveLength(included.length);
 
   included.forEach((priced, index) => {
-    const [date, day, job, start, end, hours, base, supplement, total] = rows[index];
+    const [date, day, job, start, end, hours, base, supplement, total, currency] = rows[index];
     const [y, m, d] = priced.shift.shift_date.split("-");
     expect(date).toBe(`${Number(m)}/${Number(d)}/${y}`);
     expect(day).toBe(new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" }).format(new Date(`${priced.shift.shift_date}T00:00:00Z`)));
@@ -187,6 +187,7 @@ test("CSV export of a month matches the engine's rows and totals", async ({ page
     expect(base).toBe(priced.computed.basePay.toFixed(2));
     expect(supplement).toBe(priced.computed.supplementPay.toFixed(2));
     expect(total).toBe(priced.computed.gross.toFixed(2));
+    expect(currency).toBe("kr");
   });
 
   // The night shift keeps its start date and ends before it starts on the clock.
@@ -195,11 +196,11 @@ test("CSV export of a month matches the engine's rows and totals", async ({ page
   expect(night?.[2]).toBe(JOB_B);
   expect(rows.map((row) => row[2])).toContain(JOB_A);
 
-  // The last row sums the rows above it.
+  // The last row sums the rows above it, which are all in one currency.
   const totals = lines.at(-1)!.split(";");
   expect(totals.slice(0, 5)).toEqual(["Total", "", "", "", ""]);
   const sum = (column: number) => rows.reduce((acc, row) => acc + Number(row[column]), 0).toFixed(2);
-  expect(totals.slice(5)).toEqual([sum(5), sum(6), sum(7), sum(8)]);
+  expect(totals.slice(5)).toEqual([sum(5), sum(6), sum(7), sum(8), "kr"]);
   const engineTotal = included.reduce((acc, priced) => acc + priced.computed.gross, 0);
   expect(totals[8]).toBe(engineTotal.toFixed(2));
 });
@@ -339,7 +340,7 @@ test.describe("in Norwegian", () => {
     await shot(page, "data", "norwegian");
 
     const csv = (await exportAs(page, /Eksporter til CSV/)).bytes.toString("utf8").trimEnd().split("\n");
-    expect(csv[0]).toBe("Dato;Dag;Jobb;Start;Slutt;Timer;Grunnlønn;Tillegg;Total");
+    expect(csv[0]).toBe("Dato;Dag;Jobb;Start;Slutt;Timer;Grunnlønn;Tillegg;Total;Valuta");
     const [y, m, d] = [month.year, month.month, firstWeekday(month.year, month.month, 1)];
     expect(csv[1].startsWith(`${d}.${m}.${y};man.;`)).toBe(true);
     expect(csv.at(-1)!.startsWith("Sum;;;;;")).toBe(true);
