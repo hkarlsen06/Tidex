@@ -184,6 +184,8 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
 
   /// Whether the user has explicitly modified rules (added, edited, or deleted)
   @State private var userHasModifiedRules: Bool = false
+  /// Going back to the job's supplements is a change to save, also when none of them cover the shift.
+  @State private var hasResetToStandard: Bool = false
 
   /// Whether delete confirmation is showing
   @State private var ruleToDelete: CustomSupplementRuleWithId?
@@ -224,7 +226,7 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
     if hadCustomSupplements { return true }
 
     // If user explicitly modified rules (added, edited, or deleted), allow save
-    if userHasModifiedRules { return true }
+    if userHasModifiedRules || hasResetToStandard { return true }
 
     // Otherwise, only if we have non-empty rules (tariff loaded, not yet modified)
     return !rules.isEmpty
@@ -523,6 +525,7 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
       shiftDate: shift.shiftDate
     )
     nonApplicableRules = []
+    hasResetToStandard = hadCustomSupplements || hasResetToStandard
     hadCustomSupplements = false  // Treat as if we never had custom supplements
     userHasModifiedRules = false
   }
