@@ -210,6 +210,8 @@ export const applyClerkProfile = internalMutation({
   handler: async (ctx, { clerk_user_id, email, name }) => {
     const user = await userByClerkId(ctx, clerk_user_id);
     if (user === null) return null;
+    // A ban closes every function the user calls. This one writes to their row too.
+    if (user.banned_at !== undefined) throw new ConvexError({ code: "not_authorized" });
     const nextName = name === "" ? undefined : name;
     if (user.name === nextName && (email === undefined || user.email === email)) return null;
     await ctx.db.patch(user._id, {
