@@ -100,7 +100,7 @@ export function ShareImage() {
         title={t("share.title")}
         actions={
           <>
-            <Button variant="plain" onClick={() => void dismiss()}>
+            <Button variant="plain" disabled={sending} onClick={() => void dismiss()}>
               {t("share.action.dismiss")}
             </Button>
             <Button className="min-h-11 px-5 py-2" disabled={!image || !selected || loading} loading={sending} onClick={() => void send()}>
