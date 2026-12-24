@@ -74,6 +74,7 @@ export function FeedbackScreen() {
           >
             <textarea
               value={text}
+              readOnly={sending}
               onChange={(event) => setText(event.target.value)}
               placeholder={t("feedback.placeholder")}
               aria-label={t("feedback.title")}
