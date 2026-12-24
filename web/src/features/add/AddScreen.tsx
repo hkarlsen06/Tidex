@@ -167,8 +167,17 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
     fail(saved.length > 0);
   };
 
-  const fail = (partial: boolean) =>
-    setFailure({ message: lastError.current ?? t("common.error.generic"), partial });
+  // A save that fails after the screen has gone has no banner to show in, so it shows as a toast.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => void (mounted.current = false);
+  }, []);
+  const fail = (partial: boolean) => {
+    const message = lastError.current ?? t("common.error.generic");
+    if (mounted.current) setFailure({ message, partial });
+    else toast.error(partial ? `${t("addShift.single.partialSave")}\n${message}` : message);
+  };
 
   const submitEvent = async () => {
     const { event } = draft;
