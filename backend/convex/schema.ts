@@ -128,6 +128,7 @@ export default defineSchema({
     payday_history: v.optional(v.array(v.object({ until: v.string(), payroll_day: v.number() }))),
   })
     .index("by_uuid", ["id"])
+    .index("by_deleted_at", ["deleted_at"])
     .index("by_user_revision", ["user_id", "revision"]),
 
   user_shifts: defineTable({
@@ -146,6 +147,7 @@ export default defineSchema({
     revision: v.number(),
   })
     .index("by_uuid", ["id"])
+    .index("by_deleted_at", ["deleted_at"])
     .index("by_user_revision", ["user_id", "revision"])
     .index("by_user_shift_date", ["user_id", "shift_date"])
     .index("by_job", ["job_id"]),
@@ -167,6 +169,7 @@ export default defineSchema({
     revision: v.number(),
   })
     .index("by_uuid", ["id"])
+    .index("by_deleted_at", ["deleted_at"])
     .index("by_user_revision", ["user_id", "revision"])
     .index("by_user_start_date", ["user_id", "start_date"]),
 
@@ -190,6 +193,7 @@ export default defineSchema({
     revision: v.number(),
   })
     .index("by_uuid", ["id"])
+    .index("by_deleted_at", ["deleted_at"])
     .index("by_user_revision", ["user_id", "revision"])
     .index("by_job", ["job_id"]),
 
@@ -221,6 +225,7 @@ export default defineSchema({
     revision: v.number(),
   })
     .index("by_uuid", ["id"])
+    .index("by_deleted_at", ["deleted_at"])
     .index("by_user_revision", ["user_id", "revision"])
     .index("by_user_job_from_date", ["user_id", "job_id", "from_date"])
     .index("by_job", ["job_id"]),
@@ -248,6 +253,7 @@ export default defineSchema({
     revision: v.number(),
   })
     .index("by_uuid", ["id"])
+    .index("by_deleted_at", ["deleted_at"])
     .index("by_user_revision", ["user_id", "revision"])
     .index("by_job", ["job_id"]),
 
@@ -393,6 +399,7 @@ export default defineSchema({
     revision: v.number(),
   })
     .index("by_uuid", ["id"])
+    .index("by_deleted_at", ["deleted_at"])
     .index("by_thread_revision", ["thread_id", "revision"])
     .index("by_thread_created_at", ["thread_id", "created_at", "id"])
     .index("by_thread_sender_client", ["thread_id", "sender_user_id", "client_id"])
@@ -812,6 +819,7 @@ export default defineSchema({
   })
     .index("by_uuid", ["id"])
     .index("by_status_due_at", ["status", "due_at"])
+    .index("by_status_created_at", ["status", "created_at"])
     .index("by_idempotency_key", ["idempotency_key"])
     .index("by_recipient_type_thread", ["recipient_id", "notification_type", "thread_id", "status", "created_at"])
     .index("by_recipient_message", ["recipient_id", "data_payload.message_id"])

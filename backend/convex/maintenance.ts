@@ -7,10 +7,6 @@ import { INTENT_RETENTION_MS, isReferenced } from "./lib/uploadIntents";
 // Ports of the pg_cron purge jobs, plus the two Convex adds. crons.ts runs them at
 // the same UTC times. Each run deletes a batch and schedules itself again while there
 // is more, so one run never goes past a mutation's write limit.
-//
-// ponytail: the soft-delete purge scans each synced table, because nothing indexes
-// deleted_at. user_shifts, the largest, had 3,283 rows in October 2026. Add a
-// deleted_at index when a scan gets slow.
 
 const BATCH = 500;
 // isReferenced reads four indexes per file, so a file batch stays well under the read limit.
@@ -30,17 +26,20 @@ export const purgeSoftDeletes = internalMutation({
     const cutoff = ago(30 * DAY_MS);
     let used = 0;
     for (const table of ["events", "payroll_adjustments", "user_shifts", "recurring_shifts", "wage_snapshots", "jobs"] as const) {
-      const expired = [];
-      for await (const row of ctx.db.query(table)) {
-        if (row.deleted_at !== undefined && row.deleted_at < cutoff) expired.push(row._id);
-        if (used + expired.length >= BATCH) break;
-      }
-      used += await deleteAll(ctx, expired);
+      // Live rows have no deleted_at and sort before every string, so the lower bound skips them.
+      const expired = await ctx.db
+        .query(table)
+        .withIndex("by_deleted_at", (q) => q.gte("deleted_at", "").lt("deleted_at", cutoff))
+        .take(BATCH - used);
+      used += await deleteAll(ctx, expired.map((r) => r._id));
       if (used >= BATCH) break;
     }
     if (used < BATCH) {
-      for await (const m of ctx.db.query("messages")) {
-        if (m.deleted_at === undefined || m.deleted_at >= cutoff) continue;
+      const expired = await ctx.db
+        .query("messages")
+        .withIndex("by_deleted_at", (q) => q.gte("deleted_at", "").lt("deleted_at", cutoff))
+        .take(BATCH - used);
+      for (const m of expired) {
         for (const a of await ctx.db
           .query("message_attachments")
           .withIndex("by_message", (q) => q.eq("message_id", m.id))
@@ -55,8 +54,8 @@ export const purgeSoftDeletes = internalMutation({
           await ctx.db.delete(r._id);
         }
         await ctx.db.delete(m._id);
-        if (++used >= BATCH) break;
       }
+      used += expired.length;
     }
     if (used >= BATCH) await ctx.scheduler.runAfter(0, internal.maintenance.purgeSoftDeletes, {});
   },
@@ -68,12 +67,20 @@ export const cleanupOutbox = internalMutation({
   handler: async (ctx) => {
     const sentCutoff = ago(30 * DAY_MS);
     const dueCutoff = ago(42 * DAY_MS);
-    const old = [];
-    for await (const n of ctx.db.query("notifications_outbox")) {
-      if ((n.status === "sent" && n.created_at < sentCutoff) || (n.status !== "sent" && n.due_at < dueCutoff)) old.push(n._id);
-      if (old.length >= BATCH) break;
+    const sent = await ctx.db
+      .query("notifications_outbox")
+      .withIndex("by_status_created_at", (q) => q.eq("status", "sent").lt("created_at", sentCutoff))
+      .take(BATCH);
+    let used = await deleteAll(ctx, sent.map((n) => n._id));
+    for (const status of ["pending", "sending", "failed", "skipped"] as const) {
+      if (used >= BATCH) break;
+      const old = await ctx.db
+        .query("notifications_outbox")
+        .withIndex("by_status_due_at", (q) => q.eq("status", status).lt("due_at", dueCutoff))
+        .take(BATCH - used);
+      used += await deleteAll(ctx, old.map((n) => n._id));
     }
-    if ((await deleteAll(ctx, old)) >= BATCH) await ctx.scheduler.runAfter(0, internal.maintenance.cleanupOutbox, {});
+    if (used >= BATCH) await ctx.scheduler.runAfter(0, internal.maintenance.cleanupOutbox, {});
   },
 });
 
