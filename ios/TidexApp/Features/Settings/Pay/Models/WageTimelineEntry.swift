@@ -322,8 +322,8 @@ enum WageTimelineProcessor {
         WageChange(
           description: String(
             localized: .timelineTaxChange(
-              FormatterCache.percentagePoints(previous.effectiveTaxPercentage),
-              FormatterCache.percentagePoints(current.effectiveTaxPercentage))),
+              Self.taxPercentage(previous.effectiveTaxPercentage),
+              Self.taxPercentage(current.effectiveTaxPercentage))),
           type: .tax
         ))
     }
@@ -393,6 +393,11 @@ enum WageTimelineProcessor {
     }
 
     return changes
+  }
+
+  /// A tax rate as it was entered: 22 %, or 22.5 % when it has a fraction.
+  private static func taxPercentage(_ value: Double) -> String {
+    (value / 100).formatted(.percent.precision(.fractionLength(0...2)).locale(Locale.appLocale))
   }
 
   private static func formatHourlyAmount(_ amount: String, currency: String) -> String {
