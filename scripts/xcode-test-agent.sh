@@ -14,6 +14,9 @@ fi
 #   1. build-for-testing in the host build queue
 #   2. test-without-building on the destination, under its simulator lock from
 #      scripts/lock, or in ios-agent's queue for a phone
+# Before phase 1, scripts/app-typecheck checks the app files this worktree
+# changed, so a compile error stops the run in seconds instead of after the
+# queue. XCODE_TEST_AGENT_TYPECHECK=0 skips it.
 # Audited suites prefer the approved spare returned by ios-agent; full suites
 # and UI tests use the simulator. An explicit destination is preserved.
 # Physical app data is never reset.
@@ -215,7 +218,27 @@ COMPILED=0
 TESTED=0
 SIMULATOR=""
 
+# Type-checks this worktree's app files outside the queue. Fails only on errors
+# a build would report too: a new image, project setting or package resolves
+# only in a build, and so does anything while the worktree has no build.
+typecheck_passes() {
+  local base status=0
+  [ "${XCODE_TEST_AGENT_TYPECHECK:-1}" = 1 ] && [ -z "${CI:-}" ] && [ -x ./scripts/app-typecheck ] || return 0
+  base="$(git merge-base HEAD main 2>/dev/null)" || return 0
+  if { git diff --name-only "$base" -- ios; git ls-files --others --exclude-standard -- ios; } |
+    grep -E '\.xcassets/|\.pbxproj$|\.xcconfig$|Package\.(resolved|swift)$' >/dev/null; then
+    return 0
+  fi
+  ./scripts/app-typecheck >"$LOG_FILE" 2>&1 || status=$?
+  [ "$status" = 1 ] || return 0
+  xa_log "the changed app files do not compile, so nothing was queued. XCODE_TEST_AGENT_TYPECHECK=0 skips this check"
+  return 1
+}
+
+EXIT_CODE=0
+typecheck_passes || EXIT_CODE=65
 set +e
+if [ "$EXIT_CODE" -eq 0 ]; then
 xa_configure build-for-testing
 QUEUE_START="$(date +%s)"
 "${XA_XCODEBUILD[@]}" ${XA_ARGS[@]+"${XA_ARGS[@]}"} \
@@ -235,6 +258,7 @@ xa_stop_heartbeat
 COMPILE_START="$(xa_started "$QUEUE_START")"
 QUEUED=$((COMPILE_START - QUEUE_START))
 COMPILED=$(($(date +%s) - COMPILE_START))
+fi
 
 PARSED_BUNDLE="$BUILD_BUNDLE"
 if [ "$EXIT_CODE" -eq 0 ]; then

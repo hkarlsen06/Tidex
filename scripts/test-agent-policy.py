@@ -366,6 +366,16 @@ elif args[:2] == ["simctl", "io"] and "screenshot" in args:
     check_cancel("xcode-build-agent.sh")
     check_cancel("xcode-test-agent.sh")
 
+    if REPO == "Tidex":
+        # A compile error stops the run before the queue. A type check that cannot answer does not.
+        executable(scripts / "app-typecheck", '#!/bin/sh\necho "Example.swift:1:1: error: mock type error"\nexit "$POLICY_TYPECHECK"\n')
+        unit = "-only-testing:TidexAppTests/Example"
+        result, commands = run("xcode-test-agent.sh", "--json", unit, expected=65, POLICY_TYPECHECK="1")
+        assert not builds(commands), commands
+        assert "mock type error" in json.loads(result.stdout.splitlines()[-1])["errors"][0], result.stdout
+        check_test((unit,), expected_physical=False, POLICY_TYPECHECK="2")
+        check_test((unit,), expected_physical=False, POLICY_TYPECHECK="1", XCODE_TEST_AGENT_TYPECHECK="0")
+
     for jobs in ("0", "-2", "x", "1.5", "01"):
         result = subprocess.run(["bash", "-c", 'source "$1"', "test", str(scripts / "lib/xcode-agent-throttle.sh")],
                                 env=dict(base_env, XCODE_AGENT_JOBS=jobs), capture_output=True, text=True)
