@@ -156,13 +156,6 @@ final class EventReminderScheduler {
     if count > 0 { logger.info("Cancelled \(count) event reminder notifications") }
   }
 
-  func cancelReminders(forEventId eventId: String) async {
-    let count = await UNUserNotificationCenter.current().removePendingRequests(withPrefixes: [
-      "\(Self.identifierPrefix)\(eventId)-"
-    ])
-    if count > 0 { logger.debug("Cancelled \(count) reminders for event \(eventId.prefix(8))") }
-  }
-
   private func scheduleNotification(for event: EventRow, schedule: EventReminderSchedule) async
     -> Bool
   {

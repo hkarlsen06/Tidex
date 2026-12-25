@@ -124,13 +124,6 @@ internal enum UserSettingsField: String, Codable, CaseIterable {
   case theme = "theme"
 }
 
-/// Field keys for tracking dirty fields on LocalNotificationPreferences
-internal enum NotificationPreferencesField: String, Codable, CaseIterable {
-  case sharedShiftsEnabled = "shared_shifts_enabled"
-  case shiftReminderMinutesArray = "shift_reminder_minutes_array"
-  case shiftRemindersEnabled = "shift_reminders_enabled"
-}
-
 internal let syncLogger = Logger(subsystem: "no.tidex.app", category: "Sync")
 
 // MARK: - JSON Coding Helpers

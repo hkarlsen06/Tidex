@@ -178,22 +178,6 @@ internal enum SyncConvex {
     try await ConvexAPI.app.query("sync:revisions")
   }
 
-  /// Every row of a table for the signed-in user, deleted rows included. Pages until the server
-  /// says it is done, so a table with more than one page of rows is read in full.
-  static func pullAll<Row: Decodable & Sendable>(_ table: SyncTable, pageSize: Int = 500)
-    async throws -> [Row]
-  {
-    var rows: [Row] = []
-    var cursor: Int64 = 0
-    while true {
-      let page: SyncPullPage<Row> = try await pull(table, after: cursor, limit: pageSize)
-      rows += page.rows
-      // A page that does not move the cursor would repeat for ever.
-      if page.done || page.cursor <= cursor { return rows }
-      cursor = page.cursor
-    }
-  }
-
   /// Convex rejects `null` for an optional field, so a nil value leaves its key out.
   /// `owner` is the user id of the local row, here and in `update`, `remove` and `currentRow`.
   /// The server refuses the write with `wrong_user` when someone else is signed in, so a row

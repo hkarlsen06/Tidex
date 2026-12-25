@@ -921,10 +921,5 @@ struct LoadingView: View {
         height: picture.map { Int($0.size.height * $0.scale) }
       )
     }
-
-    func downloadAttachmentData(path _: String) async -> Data {
-      await Task.yield()
-      return Data()
-    }
   }
 #endif

@@ -295,11 +295,6 @@ private final class MockFriendsMessagesRepository: FriendsMessagesRepositoryProv
   func saveMessagingSyncState(_: FriendMessagingSyncState) async {
     await Task.yield()
   }
-
-  func deleteThread(id: String, viewerUserId _: String) async {
-    await Task.yield()
-    threads[id] = nil
-  }
 }
 
 @MainActor
@@ -431,11 +426,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
   {
     await Task.yield()
     XCTFail("Unexpected call to uploadImageAttachment in FriendNotificationMessagePrefetcherTests")
-    throw TestError.failed
-  }
-  func downloadAttachmentData(path _: String) async throws -> Data {
-    await Task.yield()
-    XCTFail("Unexpected call to downloadAttachmentData in FriendNotificationMessagePrefetcherTests")
     throw TestError.failed
   }
 

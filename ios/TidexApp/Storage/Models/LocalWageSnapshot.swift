@@ -125,21 +125,6 @@ final class LocalWageSnapshot {
     fromDate == nil
   }
 
-  /// Whether this snapshot is soft-deleted
-  var isDeleted: Bool {
-    serverDeletedAt != nil
-  }
-
-  /// Whether this snapshot has been deleted locally and is waiting to sync
-  var isPendingDelete: Bool {
-    syncStatusRaw == "pendingDelete"
-  }
-
-  /// Whether this snapshot should appear in regular user-facing reads
-  var isVisible: Bool {
-    serverDeletedAt == nil && !isPendingDelete
-  }
-
   // MARK: - Initialization
 
   init(

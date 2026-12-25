@@ -68,7 +68,7 @@ struct WorkPatternAnalyzer {
         logger.info("No shifts available for pattern analysis")
         return .noShifts
       }
-      return analyzeShiftTimes(shifts, now: now)
+      return analyzeShiftTimes(shifts)
     }.value
   }
 
@@ -143,8 +143,7 @@ struct WorkPatternAnalyzer {
   }
 
   private nonisolated static func analyzeShiftTimes(
-    _ shifts: [ShiftTime],
-    now: Date
+    _ shifts: [ShiftTime]
   ) -> AnalysisResult {
     let calendar = Calendar.gregorianCurrent
 

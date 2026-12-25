@@ -459,10 +459,6 @@ private final class InMemoryCalendarSubscriptionTokenStore: CalendarSubscription
     tokens.removeValue(forKey: key(userId: userId, subscriptionId: metadata.id))
   }
 
-  func clearAllTokens() {
-    tokens.removeAll()
-  }
-
   private func key(userId: String, subscriptionId: String) -> String {
     "\(userId):\(subscriptionId)"
   }

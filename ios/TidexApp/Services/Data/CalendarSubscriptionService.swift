@@ -139,7 +139,6 @@ protocol CalendarSubscriptionTokenStoring {
     -> CalendarSubscriptionKeychainToken?
   func saveToken(_ token: CalendarSubscriptionKeychainToken) throws
   func deleteToken(userId: String, metadata: CalendarSubscriptionMetadata)
-  func clearAllTokens()
 }
 
 final class CalendarSubscriptionKeychainStore: CalendarSubscriptionTokenStoring, Sendable {

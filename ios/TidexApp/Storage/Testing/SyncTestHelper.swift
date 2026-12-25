@@ -358,18 +358,6 @@
         log(.error, "Sync failed", details: String(describing: result.outcome))
       }
     }
-
-    /// Log a conflict resolution
-    func logConflictResolved(entityType: String, entityId: String, resolution: ConflictResolution) {
-      let resolutionStr = resolution == .keepLocal ? "Keep iPhone" : "Keep Web"
-      log(
-        .conflict, "Conflict resolved",
-        details: """
-          Type: \(entityType)
-          ID: \(entityId.prefix(8))...
-          Resolution: \(resolutionStr)
-          """)
-    }
   }
 
   // MARK: - Supporting Types

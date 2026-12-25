@@ -620,9 +620,5 @@ private final class OutboxStubService: FriendsMessagingServiceProviding {
   func blockUserPair(otherUserId _: String) async throws {
     throw OutboxStubError.unsupported
   }
-
-  func downloadAttachmentData(path _: String) async throws -> Data {
-    Data()
-  }
 }
 // swiftlint:enable async_without_await

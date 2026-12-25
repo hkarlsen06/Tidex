@@ -17,7 +17,6 @@ protocol FriendsMessagesRepositoryProviding: AnyObject {
     async
   func saveThreadState(_ state: FriendThreadState) async
   func saveMessagingSyncState(_ state: FriendMessagingSyncState) async
-  func deleteThread(id: String, viewerUserId: String) async
   func deleteMessage(id: String, viewerUserId: String) async
   func deleteSentMessagesMissingFromSnapshot(
     _ snapshot: FriendThreadSyncSnapshot,
@@ -400,15 +399,6 @@ extension FriendsMessagesRepository {
       try await storeActor.saveMessagingSyncState(state)
     } catch {
       logger.error("Failed to save messaging sync state: \(error.localizedDescription)")
-    }
-  }
-
-  func deleteThread(id: String, viewerUserId: String) async {
-    do {
-      try await storeActor.deleteThread(id: id, viewerUserId: viewerUserId)
-      logger.info("Deleted thread \(id, privacy: .private)")
-    } catch {
-      logger.error("Failed to delete thread: \(error.localizedDescription)")
     }
   }
 

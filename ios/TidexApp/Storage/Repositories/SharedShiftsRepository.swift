@@ -155,15 +155,6 @@ final class SharedShiftsRepository {
     }
   }
 
-  func clearAllCachedData(for viewerId: String) async {
-    do {
-      try await localStore.storeActor.clearSharedData(for: viewerId)
-      logger.info("Cleared all shared data cache for viewer")
-    } catch {
-      logger.error("Failed to clear shared data cache: \(error.localizedDescription)")
-    }
-  }
-
   // MARK: - Fetch Record Operations
 
   /// Check whether a specific owner/month has been fetched before.

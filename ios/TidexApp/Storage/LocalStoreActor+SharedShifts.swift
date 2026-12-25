@@ -96,39 +96,6 @@ extension LocalStoreActor {
     UserDefaults.standard.set(viewerZone, forKey: zoneKey)
   }
 
-  /// Clear all shared data for a viewer
-  internal func clearSharedData(for viewerId: String) throws {
-    let sharerDescriptor = FetchDescriptor<LocalSharer>(
-      predicate: #Predicate { $0.viewerId == viewerId }
-    )
-    for sharer in try modelContext.fetch(sharerDescriptor) {
-      modelContext.delete(sharer)
-    }
-
-    let shiftDescriptor = FetchDescriptor<LocalSharedShift>(
-      predicate: #Predicate { $0.viewerId == viewerId }
-    )
-    for shift in try modelContext.fetch(shiftDescriptor) {
-      modelContext.delete(shift)
-    }
-
-    let previewDescriptor = FetchDescriptor<LocalShiftPreview>(
-      predicate: #Predicate { $0.viewerId == viewerId }
-    )
-    for preview in try modelContext.fetch(previewDescriptor) {
-      modelContext.delete(preview)
-    }
-
-    let fetchRecordDescriptor = FetchDescriptor<LocalSharedShiftFetchRecord>(
-      predicate: #Predicate { $0.viewerId == viewerId }
-    )
-    for record in try modelContext.fetch(fetchRecordDescriptor) {
-      modelContext.delete(record)
-    }
-
-    try modelContext.save()
-  }
-
   // MARK: - Shift Preview Operations
 
   /// Save shift previews to cache, replacing existing entries for this viewer

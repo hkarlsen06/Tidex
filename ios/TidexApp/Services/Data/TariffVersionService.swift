@@ -223,10 +223,4 @@ actor TariffVersionService {
       "Latest tariff version for \(tariffType): \(latest.id) (effective \(latest.effective_date))")
     return latest
   }
-
-  /// Check if the cache is valid for tariff types
-  var hasValidTypesCache: Bool {
-    guard let timestamp = typesCacheTimestamp else { return false }
-    return Date().timeIntervalSince(timestamp) < cacheValiditySeconds
-  }
 }

@@ -43,7 +43,6 @@ protocol FriendsMessagingServiceProviding: AnyObject {
   /// the id of the stored file that `sendMessage` passes on to the server.
   func uploadImageAttachment(threadId: String, image: ImageAttachment) async throws
     -> FriendOutgoingAttachment
-  func downloadAttachmentData(path: String) async throws -> Data
 }
 
 extension FriendsMessagingServiceProviding {

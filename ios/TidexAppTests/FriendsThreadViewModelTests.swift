@@ -2287,11 +2287,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     )
   }
 
-  func downloadAttachmentData(path _: String) async -> Data {
-    await Task.yield()
-    return Data()
-  }
-
   func fetchInboxSyncSnapshotV2(limit _: Int, before _: FriendThreadCursor?) async throws
     -> FriendInboxSyncSnapshot
   {

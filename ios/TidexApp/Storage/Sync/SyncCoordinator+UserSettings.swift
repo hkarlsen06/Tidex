@@ -100,7 +100,6 @@ extension SyncCoordinator {
       return .success
     case .conflict(let serverRow):
       return try await handleUserSettingsPushConflict(
-        settings: settings,
         serverRow: serverRow,
         userId: userId,
         storeActor: storeActor,
@@ -159,13 +158,12 @@ extension SyncCoordinator {
       syncCoordinatorLogger.warning(
         "User settings for \(userId.prefix(8)) already exist on server, merging")
       return try await handleUserSettingsPushConflict(
-        settings: settings, serverRow: serverRow, userId: userId, storeActor: storeActor,
+        serverRow: serverRow, userId: userId, storeActor: storeActor,
         isRetry: false)
     }
   }
 
   private func handleUserSettingsPushConflict(
-    settings: LocalUserSettings,
     serverRow: SyncUserSettingsRow?,
     userId: String,
     storeActor: LocalStoreActor,
