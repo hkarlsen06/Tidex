@@ -355,7 +355,9 @@ enum SharingComputeCore {
     )
   }
 
-  static func enforceHiddenEarnings(on shifts: [SharingComputedShift]) -> [SharingComputedShift] {
+  private static func enforceHiddenEarnings(on shifts: [SharingComputedShift])
+    -> [SharingComputedShift]
+  {
     shifts.map { shift in
       SharingComputedShift(
         id: shift.id,
@@ -441,7 +443,7 @@ enum SharingComputeCore {
     let wageSnapshot = snapshotForDate(shift.shiftDate, from: scopedSnapshots)
     let taxSnapshot = snapshotForDate(payoutDate, from: scopedSnapshots)
 
-    var computed = computeShift(shift: shift, snapshot: wageSnapshot, mode: mode)
+    let computed = computeShift(shift: shift, snapshot: wageSnapshot, mode: mode)
 
     let taxEnabled = mode == .hidden ? false : (taxSnapshot?.effectiveTaxEnabled ?? false)
     let job = effectiveJobId.flatMap { context.jobsById[$0] }
@@ -453,19 +455,6 @@ enum SharingComputeCore {
     let taxPercentage =
       taxEnabled
       ? clampedTaxPercentage / (halfTaxMonth != nil && halfTaxMonth == payoutMonth ? 2 : 1) : 0
-
-    if mode == .hidden {
-      computed = SharingComputedShiftComputed(
-        durationHours: computed.durationHours,
-        paidHours: computed.paidHours,
-        basePay: 0,
-        supplementPay: 0,
-        gross: 0,
-        wagePeriods: [],
-        originalWagePeriods: [],
-        breakAudit: computed.breakAudit
-      )
-    }
 
     return SharingComputedShift(
       id: shift.id,

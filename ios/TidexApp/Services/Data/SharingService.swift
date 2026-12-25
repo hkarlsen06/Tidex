@@ -433,16 +433,12 @@ final class SharingService {
   ) async -> SharedShiftsResponse {
     await Task.detached(priority: .userInitiated) {
       let mode: SharingRPCMode = payloadRow.showEarnings ? .visible : .hidden
-      var computedShifts = SharingComputeCore.computeMonthShifts(
+      let computedShifts = SharingComputeCore.computeMonthShifts(
         payload: payloadRow.payloadInput,
         year: year,
         month: month,
         mode: mode
       )
-
-      if !payloadRow.showEarnings {
-        computedShifts = SharingComputeCore.enforceHiddenEarnings(on: computedShifts)
-      }
 
       let shifts = computedShifts.map { computed in
         var shift = Self.mapComputedShiftToSharedShiftData(computed)
@@ -513,16 +509,12 @@ final class SharingService {
           || !payloadRow.recurringShifts.isEmpty
 
         let mode: SharingRPCMode = payloadRow.showEarnings ? .visible : .hidden
-        var shifts = SharingComputeCore.computeShiftsInRange(
+        let shifts = SharingComputeCore.computeShiftsInRange(
           payload: payloadRow.payloadInput,
           startDate: startDate,
           endDate: endDate,
           mode: mode
         )
-
-        if !payloadRow.showEarnings {
-          shifts = SharingComputeCore.enforceHiddenEarnings(on: shifts)
-        }
 
         let preview = SharingComputeCore.selectPreview(
           sharerId: sharerId,
