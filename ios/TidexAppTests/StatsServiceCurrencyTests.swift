@@ -44,8 +44,6 @@ final class StatsServiceCurrencyTests: XCTestCase {
         XCTAssertNil(service.stats)
         XCTAssertNil(service.statsUserId)
         XCTAssertNil(service.statsJobId)
-        XCTAssertNil(service.error)
-        XCTAssertFalse(service.isLoading)
       }
     }
   }

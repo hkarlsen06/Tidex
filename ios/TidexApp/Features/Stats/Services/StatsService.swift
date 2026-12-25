@@ -86,8 +86,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
   private(set) var stats: StatsData?  // swiftlint:disable:this explicit_acl
   private(set) var statsUserId: String?
   private(set) var statsJobId: String?
-  private(set) var isLoading = false  // swiftlint:disable:this explicit_acl explicit_type_interface
-  private(set) var error: Error?  // swiftlint:disable:this explicit_acl
 
   // MARK: - Private State
 
@@ -124,13 +122,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
 
     computationGeneration += 1
     let generation = computationGeneration
-    isLoading = true
-    error = nil
-    defer {
-      if generation == computationGeneration {
-        isLoading = false
-      }
-    }
 
     do {
       let userId = try await userIdProvider()  // swiftlint:disable:this explicit_type_interface
@@ -387,15 +378,9 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       return result.statsData
     } catch is CancellationError {
       throw CancellationError()
-    } catch let error as StatsServiceError {
-      try checkCurrentComputation(generation)
-      self.error = error
-      throw error
     } catch {
       try checkCurrentComputation(generation)
-      let wrappedError = StatsServiceError.computationFailed(underlying: error)  // swiftlint:disable:this explicit_type_interface line_length
-      self.error = wrappedError
-      throw wrappedError
+      throw error as? StatsServiceError ?? .computationFailed(underlying: error)
     }
   }
 
@@ -406,13 +391,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
 
     computationGeneration += 1
     let generation = computationGeneration
-    isLoading = true
-    error = nil
-    defer {
-      if generation == computationGeneration {
-        isLoading = false
-      }
-    }
 
     do {
       let userId = try await userIdProvider()  // swiftlint:disable:this explicit_type_interface
@@ -495,15 +473,9 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       return result.data
     } catch is CancellationError {
       throw CancellationError()
-    } catch let error as StatsServiceError {
-      try checkCurrentComputation(generation)
-      self.error = error
-      throw error
     } catch {
       try checkCurrentComputation(generation)
-      let wrappedError = StatsServiceError.computationFailed(underlying: error)  // swiftlint:disable:this explicit_type_interface line_length
-      self.error = wrappedError
-      throw wrappedError
+      throw error as? StatsServiceError ?? .computationFailed(underlying: error)
     }
   }
 
@@ -513,8 +485,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     stats = nil
     statsUserId = nil
     statsJobId = nil
-    isLoading = false
-    error = nil
     fullYearCache.removeAll(keepingCapacity: true)
   }
 
