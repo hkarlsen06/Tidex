@@ -9,8 +9,6 @@ struct TimeRangeCount: Identifiable, Hashable {
   let startTime: String
   let endTime: String
   let count: Int
-
-  var displayLabel: String { "\(startTime)-\(endTime)" }
 }
 
 /// Maximum number of time range chips to display
@@ -103,7 +101,7 @@ struct RecentTimesChips: View {
     // Convert to array and sort by count (most used first)
     timeRangeCounts = counts.values
       .map { TimeRangeCount(startTime: $0.startTime, endTime: $0.endTime, count: $0.count) }
-      .sorted { $0.count > $1.count }
+      .sorted { ($1.count, $0.id) < ($0.count, $1.id) }
   }
 }
 
@@ -156,9 +154,7 @@ private struct RecentTimeChip: View {
 #Preview {
   VStack(spacing: Spacing.mlg) {
     RecentTimesChips(
-      onSelect: { range in
-        print("Selected: \(range.displayLabel)")
-      }
+      onSelect: { _ in }
     )
     .padding(.horizontal, Spacing.md)
     .background(Color.tidexBackground)
