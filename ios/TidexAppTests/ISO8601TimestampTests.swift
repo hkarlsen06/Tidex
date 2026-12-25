@@ -11,23 +11,19 @@ internal final class ISO8601TimestampTests: XCTestCase {
     }
   }
 
-  /// A sync cursor must come back as the exact Postgres value. A millisecond cursor sorts before
-  /// its own row, and the pull then fetches that row and every row tied with it again.
-  internal func testMicrosecondStringKeepsPostgresPrecision() throws {
+  internal func testStringKeepsMilliseconds() throws {
     let inputs = [
-      "2026-02-26T14:10:15.909073+00:00": "2026-02-26T14:10:15.909073Z",
-      "2026-09-28T10:15:30.123999+00:00": "2026-09-28T10:15:30.123999Z",
-      "2026-09-28T10:15:30.000001+00:00": "2026-09-28T10:15:30.000001Z",
-      "2026-09-28T10:15:30.999999+00:00": "2026-09-28T10:15:30.999999Z",
-      "2026-09-28T10:15:30Z": "2026-09-28T10:15:30.000000Z",
-      "2026-09-28T12:15:30.5+02:00": "2026-09-28T10:15:30.500000Z",
-      "2024-02-29T23:59:59.999999Z": "2024-02-29T23:59:59.999999Z",
-      "1969-12-31T23:59:59.500Z": "1969-12-31T23:59:59.500000Z",
-      "2026-09-28T05:15:30.25-05:00": "2026-09-28T10:15:30.250000Z",
+      "2026-09-28T10:15:30.123Z": "2026-09-28T10:15:30.123Z",
+      "2026-09-28T10:15:30.007Z": "2026-09-28T10:15:30.007Z",
+      "2026-09-28T10:15:30Z": "2026-09-28T10:15:30.000Z",
+      "2026-09-28T12:15:30.5+02:00": "2026-09-28T10:15:30.500Z",
+      "2024-02-29T23:59:59.999Z": "2024-02-29T23:59:59.999Z",
+      "1969-12-31T23:59:59.500Z": "1969-12-31T23:59:59.500Z",
+      "2026-09-28T05:15:30.25-05:00": "2026-09-28T10:15:30.250Z",
     ]
     for (input, expected) in inputs {
       let date = try XCTUnwrap(ISO8601Timestamp.date(from: input), input)
-      XCTAssertEqual(ISO8601Timestamp.microsecondString(from: date), expected, input)
+      XCTAssertEqual(ISO8601Timestamp.string(from: date), expected, input)
     }
     XCTAssertNil(ISO8601Timestamp.date(from: "2026-02-29T10:00:00Z"))
     XCTAssertEqual(

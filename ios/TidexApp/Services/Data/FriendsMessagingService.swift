@@ -508,7 +508,7 @@ struct ConvexTimestamp: Decodable, Equatable, Sendable {
   /// The string a pagination cursor sends. The server compares cursors with the stored
   /// timestamps as text, so it has the same millisecond format.
   static func string(from date: Date) -> String {
-    String(ISO8601Timestamp.microsecondString(from: date).dropLast(4)) + "Z"
+    ISO8601Timestamp.string(from: date)
   }
 }
 

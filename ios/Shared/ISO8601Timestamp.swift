@@ -24,25 +24,10 @@ enum ISO8601Timestamp {
 
   /// Formats with millisecond precision, e.g. `2026-09-28T10:15:30.123Z`.
   static func string(from date: Date) -> String {
-    if let fast = formatFastUTC(date: date, fractionDigits: 3) {
+    if let fast = formatFastUTC(date: date) {
       return fast
     }
     return fractional.format(date)
-  }
-
-  /// Formats with microsecond precision, e.g. `2026-09-28T10:15:30.123456Z`.
-  /// Postgres stores microseconds. A sync cursor needs all of them, because a millisecond cursor
-  /// sorts before its own row, so `updated_at > cursor` returns that row again and every row
-  /// that shares its timestamp.
-  static func microsecondString(from date: Date) -> String {
-    if let fast = formatFastUTC(date: date, fractionDigits: 6) {
-      return fast
-    }
-    let micros = (date.timeIntervalSince1970 * 1_000_000).rounded()
-    let seconds = (micros / 1_000_000).rounded(.down)
-    let fraction = Int(micros - seconds * 1_000_000)
-    let wholeSeconds = whole.format(Date(timeIntervalSince1970: seconds)).dropLast()  // drops "Z"
-    return wholeSeconds + String(format: ".%06dZ", fraction)
   }
 
   // MARK: - Fast UTF-8 RFC3339 Path
@@ -171,19 +156,16 @@ enum ISO8601Timestamp {
 }
 
 extension ISO8601Timestamp {
-  private static func formatFastUTC(date: Date, fractionDigits: Int) -> String? {
+  private static func formatFastUTC(date: Date) -> String? {
     let rawSeconds = date.timeIntervalSince1970
     guard rawSeconds.isFinite else { return nil }
 
-    let scale: Double = fractionDigits == 6 ? 1_000_000 : 1_000
-    let scaleInt: Int64 = fractionDigits == 6 ? 1_000_000 : 1_000
-    let scaledRounded = (rawSeconds * scale).rounded()
+    let milliseconds = (rawSeconds * 1_000).rounded()
     // Keep well within exact Double integer range (2^53) and 4-digit year range (0000...9999).
-    guard scaledRounded >= -62_167_219_200 * scale,
-      scaledRounded < 253_402_300_800 * scale
+    guard milliseconds >= -62_167_219_200_000, milliseconds < 253_402_300_800_000
     else { return nil }
 
-    let (wholeSeconds, fraction) = euclideanDivMod(Int64(scaledRounded), by: scaleInt)
+    let (wholeSeconds, fraction) = euclideanDivMod(Int64(milliseconds), by: 1_000)
     let (days, secondsOfDay64) = euclideanDivMod(wholeSeconds, by: 86_400)
     let civil = civilFromDays(days)
     guard (0...9_999).contains(civil.year) else { return nil }
@@ -191,8 +173,7 @@ extension ISO8601Timestamp {
     return renderUTCString(
       civil: civil,
       secondsOfDay: Int(secondsOfDay64),
-      fraction: Int(fraction),
-      fractionDigits: fractionDigits
+      fraction: Int(fraction)
     )
   }
 
@@ -208,13 +189,12 @@ extension ISO8601Timestamp {
   private static func renderUTCString(
     civil: CivilDate,
     secondsOfDay: Int,
-    fraction: Int,
-    fractionDigits: Int
+    fraction: Int
   ) -> String {
     let hour = secondsOfDay / 3_600
     let minute = (secondsOfDay % 3_600) / 60
     let second = secondsOfDay % 60
-    let length = 21 + fractionDigits  // "YYYY-MM-DDTHH:MM:SS." (20) + fraction + "Z" (1)
+    let length = 24  // "YYYY-MM-DDTHH:MM:SS.mmmZ"
 
     return String(unsafeUninitializedCapacity: length) { buffer in
       writeFourDigits(civil.year, to: buffer, at: 0)
@@ -229,12 +209,9 @@ extension ISO8601Timestamp {
       buffer[16] = 0x3A  // ':'
       writeTwoDigits(second, to: buffer, at: 17)
       buffer[19] = 0x2E  // '.'
-      var remaining = fraction
-      for offset in stride(from: fractionDigits - 1, through: 0, by: -1) {
-        buffer[20 + offset] = UInt8(0x30 + (remaining % 10))
-        remaining /= 10
-      }
-      buffer[20 + fractionDigits] = 0x5A  // 'Z'
+      buffer[20] = UInt8(0x30 + fraction / 100)
+      writeTwoDigits(fraction % 100, to: buffer, at: 21)
+      buffer[23] = 0x5A  // 'Z'
       return length
     }
   }
