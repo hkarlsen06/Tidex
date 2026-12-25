@@ -418,7 +418,7 @@ function ThreadHeader({
   const Heading = variant === "page" ? "h1" : "h2";
   const person = (
     <>
-      <Avatar src={avatar} name={chatInitials(name)} size={36} decorative />
+      <Avatar src={avatar} fallback={chatInitials(name)} size={36} decorative />
       <Heading dir="auto" className="min-w-0 truncate text-headline text-text">{firstName(name)}</Heading>
     </>
   );

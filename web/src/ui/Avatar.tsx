@@ -13,12 +13,15 @@ export function initials(name: string | null | undefined): string {
 export function Avatar({
   src,
   name,
+  fallback = initials(name),
   size = 40,
   decorative,
   className,
 }: {
   src?: string | null;
   name?: string | null;
+  /** Letters shown without a picture, when they differ from the name's initials. */
+  fallback?: string;
   /** Diameter in px. */
   size?: number;
   /** Hidden from assistive tech when a label next to it already names the person. */
@@ -34,7 +37,7 @@ export function Avatar({
       {src && <AvatarImage key={src} src={src} alt="" className="size-full animate-fade-in object-cover" referrerPolicy="no-referrer" />}
       {/* Drawn as generated content: initials inside a labelled link or button are a picture, not
           words a speech-input user would say to press it (2.5.3). */}
-      <AvatarFallback delay={src ? 300 : undefined} data-initials={initials(name)} className="font-semibold before:content-[attr(data-initials)]" />
+      <AvatarFallback delay={src ? 300 : undefined} data-initials={fallback} className="font-semibold before:content-[attr(data-initials)]" />
     </Root>
   );
 }

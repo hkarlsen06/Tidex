@@ -269,7 +269,7 @@ export const MessageRow = memo(function MessageRow({
       {!mine && (
         <div className="w-7 shrink-0 pt-0.5">
           {showsAvatar && (
-            <Avatar src={counterpartAvatar} name={chatInitials(counterpartName)} size={28} decorative className="text-[11px]" />
+            <Avatar src={counterpartAvatar} fallback={chatInitials(counterpartName)} size={28} decorative className="text-[11px]" />
           )}
         </div>
       )}
@@ -373,7 +373,7 @@ export const MessageRow = memo(function MessageRow({
 export function TypingRow({ joins, name, avatar }: { joins: boolean; name: string; avatar: string | null }) {
   return (
     <div className="flex w-full gap-2 px-(--chat-inset) pt-1 pb-2" role="status" aria-label={t("friends.accessibility.typing", firstName(name))}>
-      <div className="w-7 shrink-0 pt-0.5">{!joins && <Avatar src={avatar} name={chatInitials(name)} size={28} decorative />}</div>
+      <div className="w-7 shrink-0 pt-0.5">{!joins && <Avatar src={avatar} fallback={chatInitials(name)} size={28} decorative />}</div>
       <div className={cn("flex items-center bg-surface px-4 py-3.5", corners(joins ? "trailing" : "standalone", false))} data-testid="typing-indicator">
         <TypingDots className="gap-[5px]" dotClassName="size-[7px]" />
       </div>

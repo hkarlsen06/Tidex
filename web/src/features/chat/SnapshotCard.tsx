@@ -55,7 +55,7 @@ export function SnapshotCard({
     <div className={cn("flex w-[min(300px,100%)] min-w-0 flex-col gap-1", mine ? "items-end" : "items-start", className)} data-testid="shift-snapshot">
       {showsOwner && (
         <span className={cn("flex max-w-full items-center gap-1.5 px-1 text-caption font-semibold text-text-3", mine && "flex-row-reverse")}>
-          <Avatar src={snapshot.owner_avatar_url} name={chatInitials(snapshot.owner_display_name)} size={20} decorative className="text-[9px]" />
+          <Avatar src={snapshot.owner_avatar_url} fallback={chatInitials(snapshot.owner_display_name)} size={20} decorative className="text-[9px]" />
           <span dir="auto" className="truncate">{owner}</span>
         </span>
       )}

@@ -75,7 +75,7 @@ function Row({
           selected && "bg-surface-2",
         )}
       >
-        <Avatar src={avatar} name={chatInitials(name)} size={48} decorative />
+        <Avatar src={avatar} fallback={chatInitials(name)} size={48} decorative />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className={cn("user-label min-w-0 flex-1 truncate text-body text-text", unread && "font-semibold")}>{name}</span>
