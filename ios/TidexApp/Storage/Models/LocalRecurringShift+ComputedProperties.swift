@@ -14,73 +14,42 @@ extension LocalRecurringShift {
     set { dirtyFields = encodeDirtyFields(newValue) }
   }
 
+  /// Decodes a stored column. When it is corrupt, falls back to the last synced server row.
+  private func recovered<Value: Decodable>(
+    _ data: Data?,
+    _ field: String,
+    from snapshotData: (RecurringShiftServerSnapshot) -> Data?,
+    usable: (Value) -> Value? = { $0 }
+  ) -> Value? {
+    guard let data else { return nil }
+    func decode(_ data: Data) -> Value? {
+      (try? kSyncJSONDecoder.decode(Value.self, from: data)).flatMap(usable)
+    }
+    if let value = decode(data) { return value }
+    guard let snapshot = RecurringShiftServerSnapshot.decode(from: lastSyncedSnapshot),
+      let fallback = snapshotData(snapshot).flatMap(decode)
+    else { return nil }
+    syncLogger.warning(
+      "Recovered corrupt \(field, privacy: .public) for recurring shift \(self.id) from last synced snapshot"
+    )
+    return fallback
+  }
+
   /// Decoded selected days
   internal var decodedSelectedDays: SelectedDays {
-    if let decoded = try? kSyncJSONDecoder.decode(SelectedDays.self, from: selectedDays),
-      !decoded.isEmpty
-    {
-      return decoded
-    }
-
-    if let snapshot = RecurringShiftServerSnapshot.decode(from: lastSyncedSnapshot),
-      let fallback = try? kSyncJSONDecoder.decode(SelectedDays.self, from: snapshot.selectedDays),
-      !fallback.isEmpty
-    {
-      syncLogger.warning(
-        "Recovered corrupt selectedDays for recurring shift \(self.id) from last synced snapshot"
-      )
-      return fallback
-    }
-
-    return [:]
+    recovered(
+      selectedDays, "selectedDays", from: { $0.selectedDays }, usable: { $0.isEmpty ? nil : $0 })
+      ?? [:]
   }
 
   /// Decoded end condition
   internal var decodedEndCondition: EndCondition? {
-    guard let data: Data = endCondition else {
-      return nil
-    }
-    if let decoded = try? kSyncJSONDecoder.decode(EndCondition.self, from: data) {
-      return decoded
-    }
-
-    if let snapshot = RecurringShiftServerSnapshot.decode(from: lastSyncedSnapshot),
-      let fallback = snapshot.endCondition.flatMap({ endCondition in
-        try? kSyncJSONDecoder.decode(EndCondition.self, from: endCondition)
-      })
-    {
-      syncLogger.warning(
-        "Recovered corrupt endCondition for recurring shift \(self.id) from last synced snapshot"
-      )
-      return fallback
-    }
-
-    return nil
+    recovered(endCondition, "endCondition", from: { $0.endCondition })
   }
 
   /// Decoded exclusions
   internal var decodedExclusions: [String] {
-    get {
-      guard let data: Data = exclusions else {
-        return []
-      }
-      if let decoded = try? kSyncJSONDecoder.decode([String].self, from: data) {
-        return decoded
-      }
-
-      if let snapshot = RecurringShiftServerSnapshot.decode(from: lastSyncedSnapshot),
-        let fallback = snapshot.exclusions.flatMap({ exclusions in
-          try? kSyncJSONDecoder.decode([String].self, from: exclusions)
-        })
-      {
-        syncLogger.warning(
-          "Recovered corrupt exclusions for recurring shift \(self.id) from last synced snapshot"
-        )
-        return fallback
-      }
-
-      return []
-    }
+    get { recovered(exclusions, "exclusions", from: { $0.exclusions }) ?? [] }
     set {
       exclusions = newValue.isEmpty ? nil : (try? kCanonicalJSONEncoder.encode(newValue))
     }
@@ -89,30 +58,9 @@ extension LocalRecurringShift {
   /// Decoded date-specific supplements
   internal var decodedDateSpecificSupplements: [String: CustomSupplementsData] {
     get {
-      guard let data: Data = dateSpecificSupplements else {
-        return [:]
-      }
-      if let decoded = try? kSyncJSONDecoder.decode(
-        [String: CustomSupplementsData].self,
-        from: data
-      ) {
-        return decoded
-      }
-
-      if let snapshot = RecurringShiftServerSnapshot.decode(from: lastSyncedSnapshot),
-        let fallback = snapshot.dateSpecificSupplements.flatMap({ supplements in
-          try? kSyncJSONDecoder.decode([String: CustomSupplementsData].self, from: supplements)
-        })
-      {
-        syncLogger.warning(
-          """
-          Recovered corrupt dateSpecificSupplements for recurring shift \(self.id) from last synced snapshot
-          """
-        )
-        return fallback
-      }
-
-      return [:]
+      recovered(
+        dateSpecificSupplements, "dateSpecificSupplements", from: { $0.dateSpecificSupplements })
+        ?? [:]
     }
     set {
       dateSpecificSupplements =
@@ -123,30 +71,9 @@ extension LocalRecurringShift {
   /// Decoded date-specific pause windows
   internal var decodedDateSpecificPauseWindows: DateSpecificPauseWindows {
     get {
-      guard let data: Data = dateSpecificPauseWindows else {
-        return [:]
-      }
-      if let decoded = try? kSyncJSONDecoder.decode(DateSpecificPauseWindows.self, from: data),
-        let normalized = PauseWindowSupport.normalize(decoded)
-      {
-        return normalized
-      }
-
-      if let snapshot = RecurringShiftServerSnapshot.decode(from: lastSyncedSnapshot),
-        let fallback = snapshot.dateSpecificPauseWindows.flatMap({ pauseWindows in
-          try? kSyncJSONDecoder.decode(DateSpecificPauseWindows.self, from: pauseWindows)
-        }),
-        let normalized = PauseWindowSupport.normalize(fallback)
-      {
-        syncLogger.warning(
-          """
-          Recovered corrupt dateSpecificPauseWindows for recurring shift \(self.id) from last synced snapshot
-          """
-        )
-        return normalized
-      }
-
-      return [:]
+      recovered(
+        dateSpecificPauseWindows, "dateSpecificPauseWindows", from: { $0.dateSpecificPauseWindows },
+        usable: { PauseWindowSupport.normalize($0) }) ?? [:]
     }
     set {
       dateSpecificPauseWindows = PauseWindowSupport.normalize(newValue).flatMap { pauseWindows in
@@ -158,30 +85,9 @@ extension LocalRecurringShift {
   /// Decoded date-specific notes
   internal var decodedDateSpecificNotes: [String: String] {
     get {
-      guard let data: Data = dateSpecificNotes else {
-        return [:]
-      }
-      if let decoded = try? kSyncJSONDecoder.decode([String: String].self, from: data),
-        let normalized = ShiftNoteSupport.normalizeDateSpecificNotes(decoded)
-      {
-        return normalized
-      }
-
-      if let snapshot = RecurringShiftServerSnapshot.decode(from: lastSyncedSnapshot),
-        let fallback = snapshot.dateSpecificNotes.flatMap({ notes in
-          try? kSyncJSONDecoder.decode([String: String].self, from: notes)
-        }),
-        let normalized = ShiftNoteSupport.normalizeDateSpecificNotes(fallback)
-      {
-        syncLogger.warning(
-          """
-          Recovered corrupt dateSpecificNotes for recurring shift \(self.id) from last synced snapshot
-          """
-        )
-        return normalized
-      }
-
-      return [:]
+      recovered(
+        dateSpecificNotes, "dateSpecificNotes", from: { $0.dateSpecificNotes },
+        usable: { ShiftNoteSupport.normalizeDateSpecificNotes($0) }) ?? [:]
     }
     set {
       dateSpecificNotes = ShiftNoteSupport.normalizeDateSpecificNotes(newValue).flatMap { notes in
