@@ -277,32 +277,6 @@ async function withRetry(fn, maxRetries = 3) {
 }
 
 /**
- * Extract JSON from potentially messy response
- */
-function extractJson(text) {
-  const firstBrace = text.indexOf("{");
-  const lastBrace = text.lastIndexOf("}");
-
-  if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
-    throw new Error("No valid JSON object found in response");
-  }
-
-  let jsonText = text.slice(firstBrace, lastBrace + 1);
-
-  try {
-    return JSON.parse(jsonText);
-  } catch {
-    // Try fixing common issues
-    jsonText = jsonText
-      .replace(/[\u201C\u201D]/g, '"')
-      .replace(/[\u2018\u2019]/g, "'")
-      .replace(/,(\s*[}\]])/g, "$1");
-
-    return JSON.parse(jsonText);
-  }
-}
-
-/**
  * Translate metadata using OpenAI Responses API
  */
 async function translateMetadata(sourceMetadata, norwegianMetadata, targetLocale, languageName, fields = TRANSLATED_FIELDS) {
@@ -383,41 +357,17 @@ No markdown, no explanation, just the JSON object.`;
       return json;
     });
 
-    // Extract parsed payload
-    let parsed = null;
-    if (response?.output_parsed && typeof response.output_parsed === "object") {
-      parsed = response.output_parsed;
-    } else {
-      const output = Array.isArray(response?.output) ? response.output : [];
-      for (const item of output) {
-        for (const block of Array.isArray(item?.content) ? item.content : []) {
-          if (block?.parsed && typeof block.parsed === "object") {
-            parsed = block.parsed;
-            break;
-          }
-        }
-        if (parsed) break;
+    const text = (response?.output ?? [])
+      .flatMap((item) => item.content ?? [])
+      .find((block) => typeof block.text === "string")?.text;
+    if (text) {
+      try {
+        return JSON.parse(text);
+      } catch (parseError) {
+        // A reply cut off at max_output_tokens is not whole JSON.
+        if (attempt === maxAttempts - 1) throw parseError;
+        continue;
       }
-    }
-
-    if (parsed) return parsed;
-
-    // Fall back to text extraction
-    try {
-      let text = response?.output_text;
-      if (!text) {
-        const output = Array.isArray(response?.output) ? response.output : [];
-        for (const item of output) {
-          for (const block of Array.isArray(item?.content) ? item.content : []) {
-            if (typeof block?.text === "string") { text = block.text; break; }
-          }
-          if (text) break;
-        }
-      }
-      if (text) return extractJson(text.trim());
-    } catch (parseError) {
-      if (attempt === maxAttempts - 1) throw parseError;
-      continue;
     }
     if (attempt === maxAttempts - 1) {
       const reason = response?.incomplete_details?.reason;
