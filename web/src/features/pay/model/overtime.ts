@@ -1,6 +1,6 @@
 // Port of OvertimeConfig (Models/WageSnapshot.swift) and Settings/Pay/Models/OvertimeRates.swift.
 import { formatMinutes } from "@/features/shifts/time";
-import { isValidDailyThreshold, isValidDailyThresholdFrom, normalizeOvertime, PAY_LIMITS } from "@payroll";
+import { clockMinutes, isValidOvertimeRule, normalizeOvertime, PAY_LIMITS, runtimeOvertimeConfig } from "@payroll";
 import { newId } from "@/data/ids";
 import type { OvertimeConfig, OvertimeDraft, OvertimeRule, OvertimeRuleDraft } from "./types";
 
@@ -21,71 +21,23 @@ const sameDays = (a: readonly number[], b: readonly number[]) => {
 };
 const isAllDays = (days: readonly number[]) => sameDays(days, ALL_DAYS);
 
-/** "HH:mm" to minutes after midnight. 24:00 is allowed, nothing later. */
-export function timeToMinutes(value: string): number | null {
-  const parts = value.split(":");
-  if (parts.length !== 2 || !/^[+-]?\d+$/.test(parts[0]) || !/^[+-]?\d+$/.test(parts[1])) return null;
-  const hours = Number(parts[0]);
-  const minutes = Number(parts[1]);
-  if (minutes < 0 || minutes >= 60 || hours < 0 || hours > 24 || (hours === 24 && minutes !== 0)) return null;
-  return hours * 60 + minutes;
-}
-
-export function isValidRule(rule: OvertimeRule): boolean {
-  if (rule.days.length === 0 || !rule.days.every((day) => ALL_DAYS.includes(day))) return false;
-  if (!Number.isFinite(rule.percent) || rule.percent <= 0) return false;
-  const from = timeToMinutes(rule.from);
-  const to = timeToMinutes(rule.to);
-  if (from === null || to === null) return false;
-  return from < to && to <= DAY_MINUTES;
-}
-
 const isHolidayOnlyRule = (rule: Pick<OvertimeRule, "appliesOnHolidays" | "days">) =>
   rule.appliesOnHolidays && isAllDays(rule.days);
 
-/** The intervals payroll reads for one day: set-date rules never count, and a holiday-only rule counts only on holidays. */
-function intervals(rules: readonly OvertimeRule[], day: number, holiday: boolean, validOnly: boolean): [number, number][] {
+/** The intervals of readable rules payroll reads for one day: set-date rules never count, and a holiday-only rule counts only on holidays. */
+function intervals(rules: readonly OvertimeRule[], day: number, holiday: boolean): [number, number][] {
   const result: [number, number][] = [];
   for (const rule of rules) {
     if (rule.dates != null || !rule.days.includes(day)) continue;
-    if (validOnly && !isValidRule(rule)) continue;
+    if (!isValidOvertimeRule(rule)) continue;
     if (holiday) {
       if (!rule.appliesOnHolidays) continue;
     } else if (isHolidayOnlyRule(rule)) {
       continue;
     }
-    const from = timeToMinutes(rule.from);
-    const to = timeToMinutes(rule.to);
-    if (from === null || to === null) continue;
-    result.push([from, to]);
+    result.push([clockMinutes(rule.from)!, clockMinutes(rule.to)!]);
   }
   return result;
-}
-
-function coversFullDay(list: [number, number][]): boolean {
-  let coveredUntil = 0;
-  for (const [from, to] of [...list].sort((a, b) => a[0] - b[0])) {
-    if (from > coveredUntil) return false;
-    coveredUntil = Math.max(coveredUntil, to);
-    if (coveredUntil >= DAY_MINUTES) return true;
-  }
-  return false;
-}
-
-const rulesCoverFullDay = (rules: readonly OvertimeRule[], holiday: boolean) =>
-  ALL_DAYS.every((day) => coversFullDay(intervals(rules, day, holiday, false)));
-
-/** The config payroll would run, or null when payroll ignores it. */
-export function runtimeEnabledConfig(config: OvertimeConfig): OvertimeConfig | null {
-  if (!config.enabled) return null;
-  if (!Number.isFinite(config.weeklyThresholdHours) || config.weeklyThresholdHours <= 0) return null;
-  if (config.dailyThresholdHours != null && !isValidDailyThreshold(config.dailyThresholdHours)) return null;
-  if (config.dailyThresholdFrom != null && !isValidDailyThresholdFrom(config.dailyThresholdFrom)) return null;
-  if (config.premiumBaseMultiplier != null && !(Number.isFinite(config.premiumBaseMultiplier) && config.premiumBaseMultiplier > 0)) return null;
-  if (config.baseRate != null && !(Number.isFinite(config.baseRate) && config.baseRate > 0)) return null;
-  if (!config.rules.every(isValidRule)) return null;
-  if (!rulesCoverFullDay(config.rules, false) || !rulesCoverFullDay(config.rules, true)) return null;
-  return config;
 }
 
 /** The daily limit the editor accepts, which is narrower than what the engines read. */
@@ -93,7 +45,7 @@ export const isDailyThresholdInEditorRange = (hours: number) =>
   Number.isFinite(hours) && hours >= PAY_LIMITS.dailyOvertimeHours.min && hours <= PAY_LIMITS.dailyOvertimeHours.max;
 
 export const isOvertimeValidForEditing = (config: OvertimeConfig) =>
-  !config.enabled || (runtimeEnabledConfig(config) !== null && (config.dailyThresholdHours == null || isDailyThresholdInEditorRange(config.dailyThresholdHours)));
+  !config.enabled || (runtimeOvertimeConfig(config) !== null && (config.dailyThresholdHours == null || isDailyThresholdInEditorRange(config.dailyThresholdHours)));
 
 // MARK: - Rule drafts
 
@@ -242,8 +194,8 @@ export const NEW_RATE: OvertimeRate = { days: weekRate(ALL_DAYS), start: 21 * 60
 /** Nil for a calendar rule and for a rule whose times payroll can't read. */
 export function rateFromDraft(rule: OvertimeRuleDraft): OvertimeRate | null {
   if (isCalendarRule(rule)) return null;
-  const start = timeToMinutes(rule.from);
-  const end = timeToMinutes(rule.to);
+  const start = clockMinutes(rule.from);
+  const end = clockMinutes(rule.to);
   if (start === null || end === null || !(start < end)) return null;
   const holidayOnly = rule.appliesOnHolidays && isAllDays(rule.days);
   return {
@@ -293,7 +245,7 @@ export function overtimeRows(rules: readonly OvertimeRuleDraft[]): OvertimeRow[]
       const morning = mornings.get(rule.id);
       const rate = rates.get(rule.id) ?? null;
       if (!morning || !rate) return { ruleIds: [rule.id], rate, rule };
-      return { ruleIds: [rule.id, morning.id], rate: { ...rate, end: timeToMinutes(morning.to) ?? rate.end }, rule };
+      return { ruleIds: [rule.id, morning.id], rate: { ...rate, end: clockMinutes(morning.to) ?? rate.end }, rule };
     });
   const isHoliday = (row: OvertimeRow) => row.rate?.days.kind === "publicHolidays";
   return [...rows.filter((row) => !isHoliday(row)), ...rows.filter(isHoliday)];
@@ -327,11 +279,11 @@ function firstGapIn(list: [number, number][]): { start: number; end: number } | 
 /** The first hours no rule covers. Payroll ignores overtime until every hour has a rate. */
 export function firstOvertimeGap(rules: readonly OvertimeRule[]): OvertimeGap | null {
   for (const day of ALL_DAYS) {
-    const gap = firstGapIn(intervals(rules, day, false, true));
+    const gap = firstGapIn(intervals(rules, day, false));
     if (gap) return { kind: "day", day, ...gap };
   }
   for (const day of ALL_DAYS) {
-    if (firstGapIn(intervals(rules, day, true, true))) return { kind: "publicHolidays" };
+    if (firstGapIn(intervals(rules, day, true))) return { kind: "publicHolidays" };
   }
   return null;
 }
@@ -341,7 +293,7 @@ export function hasOvertimeOverlap(rules: readonly OvertimeRule[]): boolean {
   for (const day of ALL_DAYS) {
     for (const holiday of [false, true]) {
       let coveredUntil = 0;
-      for (const [from, to] of intervals(rules, day, holiday, true).sort((a, b) => a[0] - b[0])) {
+      for (const [from, to] of intervals(rules, day, holiday).sort((a, b) => a[0] - b[0])) {
         if (from < coveredUntil) return true;
         coveredUntil = Math.max(coveredUntil, to);
       }

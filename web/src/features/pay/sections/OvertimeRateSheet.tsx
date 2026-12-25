@@ -1,3 +1,4 @@
+import { clockMinutes } from "@payroll";
 import { formatMinutes } from "@/features/shifts/time";
 import { useState } from "react";
 import { t } from "@/i18n";
@@ -8,7 +9,7 @@ import { NumberField } from "@/ui/Field";
 import { ListSection, ToggleRow } from "@/ui/List";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Sheet, SheetActions } from "@/ui/Sheet";
-import { ALL_DAYS, DAY_MINUTES, isAllDay, isRateValid, NEW_RATE, type OvertimeRate, PUBLIC_HOLIDAYS, runsPastMidnight, timeToMinutes, weekRate } from "../model/overtime";
+import { ALL_DAYS, DAY_MINUTES, isAllDay, isRateValid, NEW_RATE, type OvertimeRate, PUBLIC_HOLIDAYS, runsPastMidnight, weekRate } from "../model/overtime";
 import { Chip, DayPicker, Group, useOpenGeneration } from "./controls";
 import { overtimePercent } from "./overtimeText";
 
@@ -65,12 +66,12 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
   // An end at midnight is the end of the day, like the iOS picker.
   const timeValue = (minutes: number) => formatMinutes(minutes % DAY_MINUTES);
   const setStart = (time: string | null) => {
-    const minutes = time === null ? null : timeToMinutes(time);
+    const minutes = time === null ? null : clockMinutes(time);
     setNoTime((held) => ({ ...held, start: minutes === null }));
     if (minutes !== null) setRate((r) => ({ ...r, start: minutes }));
   };
   const setEnd = (time: string | null) => {
-    const minutes = time === null ? null : timeToMinutes(time);
+    const minutes = time === null ? null : clockMinutes(time);
     setNoTime((held) => ({ ...held, end: minutes === null }));
     if (minutes !== null) setRate((r) => ({ ...r, end: minutes === 0 ? DAY_MINUTES : minutes }));
   };

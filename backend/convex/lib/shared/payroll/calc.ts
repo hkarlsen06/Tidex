@@ -524,7 +524,8 @@ export function payTotals(periods: WagePeriod[]) {
   };
 }
 
-function runtimeOvertimeConfig(
+/** The config payroll runs, or null when payroll ignores it. */
+export function runtimeOvertimeConfig(
   config: OvertimeConfig | null,
 ): OvertimeConfig | null {
   if (!config?.enabled) return null;
@@ -547,7 +548,7 @@ function runtimeOvertimeConfig(
   return config;
 }
 
-function isValidOvertimeRule(rule: OvertimeRule): boolean {
+export function isValidOvertimeRule(rule: OvertimeRule): boolean {
   const from = clockMinutes(rule.from);
   const to = clockMinutes(rule.to);
   return rule.days.length > 0 &&

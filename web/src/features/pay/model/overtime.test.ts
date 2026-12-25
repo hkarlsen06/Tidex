@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { PRESET_OVERTIME_CONFIG } from "@payroll";
+import { clockMinutes, PRESET_OVERTIME_CONFIG } from "@payroll";
 import {
   DISABLED_OVERTIME,
   firstOvertimeGap,
@@ -15,7 +15,6 @@ import {
   PUBLIC_HOLIDAYS,
   rateToRules,
   replaceOvertimeRow,
-  timeToMinutes,
   weekRate,
   withDailyThreshold,
   type OvertimeRate,
@@ -86,11 +85,11 @@ test("normalizeOvertime follows the Swift decoder defaults", () => {
   expect(normalizeOvertime({ enabled: true, weeklyThresholdHours: 37.5, rules: [] }).retainSupplements).toBe(false);
 });
 
-test("timeToMinutes accepts 24:00 and nothing later", () => {
-  expect(timeToMinutes("24:00")).toBe(1440);
-  expect(timeToMinutes("24:01")).toBeNull();
-  expect(timeToMinutes("07:60")).toBeNull();
-  expect(timeToMinutes("7")).toBeNull();
+test("clockMinutes accepts 24:00 and nothing later", () => {
+  expect(clockMinutes("24:00")).toBe(1440);
+  expect(clockMinutes("24:01")).toBeNull();
+  expect(clockMinutes("07:60")).toBeNull();
+  expect(clockMinutes("7")).toBeNull();
 });
 
 test("a rate past midnight splits in two and lists as one row again", () => {

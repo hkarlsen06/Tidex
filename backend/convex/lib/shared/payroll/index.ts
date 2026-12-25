@@ -13,6 +13,7 @@ export * from "./pauseWindows";
 export * from "./payChange";
 export * from "./payout";
 export * from "./payPeriod";
+export { clockMinutes } from "./periods";
 export * from "./presets";
 export * from "./revision";
 export * from "./rows";

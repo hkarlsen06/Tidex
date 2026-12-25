@@ -1,7 +1,8 @@
 // Port of PaySettingsSummary in Components/PaySettingsSummaryRow.swift: the one-line text for each part of a snapshot.
+import { runtimeOvertimeConfig } from "@payroll";
 import { currentLocale, t } from "@/i18n";
 import type { WageSnapshotRow } from "@/data/reads";
-import { normalizeOvertime, runtimeEnabledConfig } from "../model/overtime";
+import { normalizeOvertime } from "../model/overtime";
 import type { OvertimeConfig } from "../model/types";
 import type { StoredPayPeriod } from "../model/schedule";
 import { supplementRates } from "../model/supplementRates";
@@ -58,7 +59,7 @@ export function paySettingsSummary(currency: string) {
     },
     supplements: (snapshot: WageSnapshotRow) => t("settings.pay.review.rules", supplementRates(snapshot.supplements?.rules ?? []).length),
     overtime(snapshot: WageSnapshotRow) {
-      const config = runtimeEnabledConfig(normalizeOvertime(snapshot.overtime));
+      const config = runtimeOvertimeConfig(normalizeOvertime(snapshot.overtime));
       if (!config) return t("settings.pay.review.off");
       return overtimeRateText(config);
     },

@@ -1,7 +1,7 @@
 import { ChevronDown, Plus, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { overtimeHourlyPay, overtimePremiumBase, PAY_LIMITS } from "@payroll";
+import { clockMinutes, isValidOvertimeRule, overtimeHourlyPay, overtimePremiumBase, PAY_LIMITS } from "@payroll";
 import { localDate } from "@/features/shifts/dates";
 import { endTimeText } from "@/features/shifts/time";
 import { currentLocale, t } from "@/i18n";
@@ -18,12 +18,10 @@ import {
   isCalendarRule,
   isRateValid,
   isDailyThresholdInEditorRange,
-  isValidRule,
   overtimeRows,
   overtimeRuleFromDraft,
   replaceOvertimeRow,
   sameRate,
-  timeToMinutes,
   weekRate,
   withDailyThreshold,
   ALL_DAYS,
@@ -76,7 +74,7 @@ export function OvertimeEditorSection({ value, onChange, onEnabledChange, curren
       const { min, max } = PAY_LIMITS.dailyOvertimeHours;
       return t("settings.pay.editor.overtime.dailyThresholdInvalid", formatHours(min), formatHours(max));
     }
-    if (!rules.every(isValidRule)) return t("settings.pay.editor.overtime.unreadable");
+    if (!rules.every(isValidOvertimeRule)) return t("settings.pay.editor.overtime.unreadable");
     const gap = firstOvertimeGap(rules);
     if (!gap) return null;
     if (gap.kind === "publicHolidays") return t("settings.pay.editor.overtime.holidayGap");
@@ -208,7 +206,7 @@ function CalendarRow({ rule, pay }: { rule: OvertimeRuleDraft; pay: string | nul
   const dates = [...new Set(rule.dates ?? rule.excludedDates ?? [])].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
   const upcoming = dates.filter((d) => d >= localDate());
   const shown = upcoming.length > 0 ? upcoming : dates;
-  const time = overtimeTimes(timeToMinutes(rule.from) ?? 0, timeToMinutes(rule.to) ?? DAY_MINUTES);
+  const time = overtimeTimes(clockMinutes(rule.from) ?? 0, clockMinutes(rule.to) ?? DAY_MINUTES);
   const title = rule.dates != null ? shown.slice(0, 3).map((d) => formatDate(d, false)).join(", ") + (shown.length > 3 ? " …" : "") : overtimeDays(rule.days);
   const subtitle = rule.dates != null ? time : t("settings.pay.editor.overtime.exceptDates", time);
   const list = shown.map((d) => formatDate(d, true)).join(", ");

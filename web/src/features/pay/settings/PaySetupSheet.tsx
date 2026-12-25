@@ -6,8 +6,8 @@ import { Button } from "@/ui/Button";
 import { itemTitleKey, type PayChangeItem } from "../model/changeItems";
 import { createDraft } from "../model/draft";
 import { PaySheet } from "../PaySheet";
-import { overtimeHourlyPay } from "@payroll";
-import { overtimeRows, runtimeEnabledConfig } from "../model/overtime";
+import { overtimeHourlyPay, runtimeOvertimeConfig } from "@payroll";
+import { overtimeRows } from "../model/overtime";
 import { settingsFromRow } from "../model/settings";
 import { adjustedPayout, firstUnpaidWindow, paydayForWindowEnding, periodOn, windowContaining, type PayoutSchedule } from "../model/schedule";
 import { supplementRates } from "../model/supplementRates";
@@ -71,7 +71,7 @@ export function PaySetupSheet({ open, item, date, today, snapshots, schedule, cu
 
   const overtime = (snapshot: WageSnapshotRow): ReactNode => {
     const draft = createDraft(snapshot, false);
-    const config = runtimeEnabledConfig(settingsFromRow(snapshot).overtime);
+    const config = runtimeOvertimeConfig(settingsFromRow(snapshot).overtime);
     if (!config) return <PaySettingsText>{t("settings.pay.review.off")}</PaySettingsText>;
     return (
       <>
