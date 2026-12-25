@@ -17,12 +17,6 @@ enum AdaptiveMaxWidth {
   /// Max width for onboarding content screens
   static let content: CGFloat = 560
 
-  /// Max width for full-width onboarding containers
-  static let onboarding: CGFloat = 600
-
-  /// Max width for card-based layouts
-  static let card: CGFloat = 520
-
   /// Max width for main tab content (matches tab bar width on iPad)
   static let tabContent: CGFloat = 500
 }
@@ -75,12 +69,6 @@ extension View {
   func adaptiveContentWidth() -> some View {
     adaptiveMaxWidth(AdaptiveMaxWidth.content)
   }
-
-  /// Constrains the view to card-appropriate width for iPad
-  /// Best for card-based layouts in auth flows
-  func adaptiveCardWidth() -> some View {
-    adaptiveMaxWidth(AdaptiveMaxWidth.card)
-  }
 }
 
 private struct AdaptiveToolbarTransaction: ViewModifier {
@@ -127,11 +115,6 @@ extension View {
       .padding()
       .background(Color.green.opacity(0.2))
       .adaptiveContentWidth()
-
-    Text("Card Width (520pt)")
-      .padding()
-      .background(Color.orange.opacity(0.2))
-      .adaptiveCardWidth()
   }
   .frame(maxWidth: .infinity, maxHeight: .infinity)
   .background(Color.gray.opacity(0.1))

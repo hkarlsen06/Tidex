@@ -92,9 +92,6 @@ enum CalendarCellContent: Equatable {
   /// Display hours (start and end times)
   case hours(HoursData, color: Color = .tidexTextPrimary, secondaryColor: Color? = nil)
 
-  /// Display earnings amount
-  case earnings(Double, color: Color = .tidexTextPrimary)
-
   /// Display earnings with optional before-tax breakdown
   case earningsBreakdown(
     CalendarEarningsData,
@@ -322,18 +319,6 @@ struct CalendarDayCell<Content: View>: View {
             crossesMidnight: hoursData.crossesMidnight
           )))
 
-    case .earnings(let amount, let color):
-      let formattedAmount = CalendarGridHelper.formatCompactCurrency(amount)
-      metricContainer(lineCount: 1) { fontSize in
-        calendarMetricText(
-          formattedAmount,
-          color: color,
-          fontSize: fontSize,
-          fontWeight: .semibold
-        )
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-      }
-
     case .earningsBreakdown(let earnings, let color, let beforeTaxColor):
       Group {
         if earnings.hasTaxEnabled {
@@ -509,12 +494,6 @@ extension CalendarDayCell where Content == EmptyView {
         dayInfo: .inMonth(id: 1, dayNumber: 1, dateISO: "2025-01-01", weekNumber: 1),
         style: .default,
         content: .hours(HoursData(start: "9:00", end: "17:00", crossesMidnight: false))
-      )
-
-      CalendarDayCell(
-        dayInfo: .inMonth(id: 2, dayNumber: 2, dateISO: "2025-01-02", weekNumber: nil),
-        style: .today(),
-        content: .earnings(1_500, color: .tidexTextPrimary)
       )
 
       CalendarDayCell(

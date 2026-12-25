@@ -13,22 +13,11 @@ import SwiftUI
 // MonthNavigationDirection is defined in MonthSwipeGesture.swift
 // This file provides animation utilities for month transitions
 
-// MARK: - Animation State Environment
-
-extension EnvironmentValues {
-  /// Whether a month transition animation is currently in progress
-  /// Use this to defer data updates until animation completes
-  @Entry var isMonthAnimating: Bool = false
-}
-
 // MARK: - Layout Constants
 
 /// Layout constants for the floating MonthPicker above the tab bar
 enum MonthPickerLayout {
   private static let cornerRadiusDivisor: CGFloat = 2
-
-  internal static let enabledOpacity: Double = 1
-  internal static let disabledOpacity: Double = 0.6
 
   /// Horizontal padding for the MonthPicker pill
   /// This value is calculated so the edges of the MonthPicker align with
@@ -59,8 +48,6 @@ enum MonthPickerLayout {
 
 /// Configuration for month transition animations
 struct MonthTransitionConfig {
-  /// Duration of the transition (in seconds)
-  let duration: Double
   /// Spring response for the animation
   let springResponse: Double
   /// Spring damping fraction
@@ -75,7 +62,6 @@ struct MonthTransitionConfig {
   let isCompact: Bool
 
   static let `default` = Self(
-    duration: 0.35,
     springResponse: 0.35,
     dampingFraction: 0.85,
     slideOffset: 60,
@@ -84,18 +70,7 @@ struct MonthTransitionConfig {
     isCompact: false
   )
 
-  static let fast = Self(
-    duration: 0.25,
-    springResponse: 0.25,
-    dampingFraction: 0.9,
-    slideOffset: 40,
-    textOffset: 15,
-    staggerDelay: 0.03,
-    isCompact: false
-  )
-
   static let compact = Self(
-    duration: 0.3,
     springResponse: 0.3,
     dampingFraction: 0.85,
     slideOffset: 40,

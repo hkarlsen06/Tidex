@@ -166,31 +166,6 @@ extension Date {
     return (start: startDate, end: endDate)
   }
 
-  // MARK: - Weekday
-
-  /// Get weekday (1-7 where 1=Monday, 7=Sunday) matching TypeScript conventions
-  var tidexWeekday: Int {
-    var calendar = Self.gregorianCalendar
-    calendar.timeZone = Date.localTimeZone
-    let weekday = calendar.component(.weekday, from: self)
-    // Calendar: 1=Sunday, 2=Monday, ..., 7=Saturday
-    // Tidex: 1=Monday, ..., 7=Sunday
-    return weekday == 1 ? 7 : weekday - 1
-  }
-
-  /// Get weekday from ISO date string (1-7 where 1=Monday, 7=Sunday)
-  static func weekdayFromISO(_ dateString: String) -> Int {
-    guard let date = fromISODateString(dateString) else { return 1 }
-    return date.tidexWeekday
-  }
-
-  /// Get weekday key (0-6 where 0=Sunday) for recurring shift selected_days
-  var recurringWeekdayKey: Int {
-    var calendar = Self.gregorianCalendar
-    calendar.timeZone = Date.localTimeZone
-    return calendar.component(.weekday, from: self) - 1
-  }
-
   // MARK: - Days Between
 
   /// Calculate days between two ISO date strings

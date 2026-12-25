@@ -657,31 +657,3 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     }
   }
 }
-
-// MARK: - Convenience Initializers
-
-extension CachedAsyncImage where Placeholder == EmptyView {
-  init(
-    url: URL?,
-    @ViewBuilder content: @escaping (Image) -> Content
-  ) {
-    self.init(
-      url: url,
-      syncToNotificationServiceCache: false,
-      content: content,
-      placeholder: { EmptyView() }
-    )
-  }
-}
-
-extension CachedAsyncImage
-where Content == Image, Placeholder == ProgressView<EmptyView, EmptyView> {
-  init(url: URL?) {
-    self.init(
-      url: url,
-      syncToNotificationServiceCache: false,
-      content: { $0 },
-      placeholder: { ProgressView() }
-    )
-  }
-}

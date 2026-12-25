@@ -9,13 +9,10 @@ enum HapticType {
   case medium  // Moderate feedback
   case heavy  // Strong feedback
   case selection  // Selection changes
-  case hold  // Firm, pronounced feedback (like pressing down)
-  case release  // Soft, gentle feedback (like releasing a press)
 }
 
 @MainActor
 enum Haptics {
-  // swiftlint:disable:next cyclomatic_complexity
   static func play(_ type: HapticType) {
     switch type {
     case .success:
@@ -38,12 +35,6 @@ enum Haptics {
 
     case .selection:
       UISelectionFeedbackGenerator().selectionChanged()
-
-    case .hold:
-      UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 1.0)
-
-    case .release:
-      UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.7)
     }
   }
 

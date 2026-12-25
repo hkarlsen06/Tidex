@@ -27,16 +27,6 @@ extension Color {
     Color("LaunchBackground")
   }
 
-  /// Legacy alias retained only to provide compiler guidance.
-  @available(
-    *, unavailable, renamed: "tidexTextReversedByTheme",
-    message:
-      "Use tidexTextReversedByTheme for theme-reversed text, or role tokens (tidexTextOnBrand/tidexTextOnWarning/tidexTextOnDanger/tidexTextOnSuccess) for filled controls."
-  )
-  static var tidexTextInverse: Color {
-    tidexTextReversedByTheme
-  }
-
   // tidexPurple comes from the TidexPurple color asset (light #6239BF, dark #A58CDD).
 
   /// Employment analytics accent - a muted violet, apart from the pay blue and from the green
@@ -79,47 +69,17 @@ extension Color {
   /// Dark mode surface primary - lifted ink surface
   static let tidexDarkSurfacePrimary = Color(red: 0.082, green: 0.114, blue: 0.165)
 
-  /// Light mode surface secondary - neutral gray for nested controls
-  static let tidexLightSurfaceSecondary = Color(red: 0.914, green: 0.922, blue: 0.929)
-
-  /// Dark mode surface secondary - blue-gray for nested controls
-  static let tidexDarkSurfaceSecondary = Color(red: 0.125, green: 0.169, blue: 0.235)
-
   /// Light mode text primary
   static let tidexLightTextPrimary = Color(red: 0.133, green: 0.149, blue: 0.176)
 
   /// Dark mode text primary
   static let tidexDarkTextPrimary = Color(red: 0.953, green: 0.957, blue: 0.965)
 
-  /// Light mode text secondary
-  static let tidexLightTextSecondary = Color(red: 0.318, green: 0.345, blue: 0.380)
-
-  /// Dark mode text secondary
-  static let tidexDarkTextSecondary = Color(red: 0.741, green: 0.765, blue: 0.796)
-
-  /// Light mode text muted - readable neutral gray
-  static let tidexLightTextMuted = Color(red: 0.384, green: 0.412, blue: 0.451)
-
-  /// Dark mode text muted
-  static let tidexDarkTextMuted = Color(red: 0.604, green: 0.639, blue: 0.686)
-
   /// Light mode brand blue - WCAG AA with tidexTextOnBrand
   static let tidexLightBlue = Color(red: 0.145, green: 0.388, blue: 0.922)
 
   /// Dark mode brand blue - WCAG AA with tidexTextOnBrand
   static let tidexDarkBlue = tidexLightBlue
-
-  /// Light mode border - WCAG non-text boundary against light surfaces (#7F858E)
-  static let tidexLightBorder = Color(red: 0.498, green: 0.522, blue: 0.557)
-
-  /// Dark mode border - WCAG non-text boundary against dark surfaces (#767E89)
-  static let tidexDarkBorder = Color(red: 0.463, green: 0.494, blue: 0.537)
-
-  /// Light mode subtle border - intentionally shares the compliant surface boundary color.
-  static let tidexLightBorderSubtle = tidexLightBorder
-
-  /// Dark mode subtle border - intentionally shares the compliant surface boundary color.
-  static let tidexDarkBorderSubtle = tidexDarkBorder
 
   /// Default glass surface tint, matched to the lifted surface color.
   static var tidexGlassSurface: Color {

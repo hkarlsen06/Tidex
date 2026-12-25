@@ -21,34 +21,9 @@ extension Font {
   // MARK: - Display (Large Numbers)
   // These use scaled fonts to maintain visual impact while respecting Dynamic Type
 
-  /// 56pt semibold - Extra large currency displays (scales with Dynamic Type)
-  static var tidexDisplay: Font {
-    scaledFont(baseSize: 56, weight: .semibold, relativeTo: .largeTitle)
-  }
-
-  /// 56pt semibold - Dashboard stat values (scales with Dynamic Type)
-  static var tidexStat: Font {
-    scaledFont(baseSize: 56, weight: .semibold, relativeTo: .largeTitle)
-  }
-
-  /// 40pt semibold - Secondary stat values (scales with Dynamic Type)
-  static var tidexStatSecondary: Font {
-    scaledFont(baseSize: 40, weight: .semibold, relativeTo: .title)
-  }
-
-  /// 104pt bold - Celebration amount (scales with Dynamic Type)
-  static var tidexCelebrationAmount: Font {
-    scaledFont(baseSize: 104, weight: .bold, relativeTo: .largeTitle)
-  }
-
   /// 72pt medium - Hero total card amount (scales with Dynamic Type)
   static var tidexHeroAmount: Font {
     scaledFont(baseSize: 72, weight: .medium, relativeTo: .largeTitle)
-  }
-
-  /// 48pt semibold - Paycheck/display amounts (scales with Dynamic Type)
-  static var tidexAmountDisplay: Font {
-    scaledFont(baseSize: 48, weight: .semibold, relativeTo: .largeTitle)
   }
 
   /// 32pt semibold - Large amounts (scales with Dynamic Type)
@@ -148,46 +123,16 @@ extension Font {
 
   // MARK: - Monospaced
 
-  /// 28pt bold monospaced - Percentage displays (scales with Dynamic Type)
-  static var tidexMonoDisplay: Font {
-    scaledFont(baseSize: 28, weight: .bold, relativeTo: .title2, design: .monospaced)
-  }
-
   /// 24pt semibold monospaced - MFA codes, security codes (scales with Dynamic Type)
   static var tidexMonoTitle: Font {
     scaledFont(baseSize: 24, weight: .semibold, relativeTo: .title3, design: .monospaced)
   }
 
-  /// 16pt bold monospaced - Chart labels
-  static let tidexMonoBody = Font.system(.callout, design: .monospaced).weight(.bold)
-
-  /// 14pt medium monospaced - Code labels
-  static let tidexMonoLabel = Font.system(.subheadline, design: .monospaced).weight(.medium)
-
   /// 13pt medium monospaced - Time chips, code
   static let tidexMonoCaption = Font.system(.footnote, design: .monospaced).weight(.medium)
 
-  /// 13pt semibold monospaced - Emphasized code
-  static let tidexMonoCaptionStrong = Font.system(.footnote, design: .monospaced).weight(.semibold)
-
   /// 13pt regular monospaced - Code blocks
   static let tidexMonoCaptionRegular = Font.system(.footnote, design: .monospaced)
-
-  /// 11pt regular monospaced - Tool status
-  static let tidexMonoMicro = Font.system(.caption2, design: .monospaced)
-
-  /// 10pt regular monospaced - Tiny tool status (scales with Dynamic Type)
-  static var tidexMonoMicro2: Font {
-    scaledFont(baseSize: 10, weight: .regular, relativeTo: .caption2, design: .monospaced)
-  }
-
-  // MARK: - Prices
-
-  /// 22pt bold - Primary price display
-  static let tidexPrice = Font.system(.title3, design: .default).weight(.bold)
-
-  /// 12pt regular - Price period labels (e.g., "/month")
-  static let tidexPricePeriod = Font.system(.caption, design: .default)
 }
 
 // MARK: - TextStyle UIKit Bridge

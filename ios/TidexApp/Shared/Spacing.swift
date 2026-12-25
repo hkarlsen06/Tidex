@@ -71,15 +71,4 @@ enum Spacing {
 
   /// Large icon size (32pt)
   static let iconSizeLarge: CGFloat = 32
-
-  // MARK: - Layout Constants
-
-  /// Standard vertical content padding
-  static let contentVertical: CGFloat = 16
-
-  /// Card internal padding
-  static let cardPadding: CGFloat = 24
-
-  /// Bottom scroll margin (for floating elements)
-  static let bottomScrollMargin: CGFloat = 80
 }

@@ -29,15 +29,6 @@ enum AppTheme: String, CaseIterable {
     }
   }
 
-  /// Convert to SwiftUI ColorScheme for .preferredColorScheme modifier
-  var colorScheme: ColorScheme? {
-    switch self {
-    case .system: return nil  // Let system decide
-    case .light: return .light
-    case .dark: return .dark
-    }
-  }
-
   /// Convert to UIKit UIUserInterfaceStyle for window override
   var userInterfaceStyle: UIUserInterfaceStyle {
     switch self {
@@ -75,11 +66,6 @@ final class AppearanceManager {
 
   /// The current calendar content color style
   private(set) var calendarContentColorStyle: CalendarContentColorStyle = .workplace
-
-  /// The color scheme to apply (nil means follow system)
-  var colorScheme: ColorScheme? {
-    theme.colorScheme
-  }
 
   // MARK: - Private Properties
 

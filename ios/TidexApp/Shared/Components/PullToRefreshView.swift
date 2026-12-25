@@ -6,13 +6,6 @@
 // swiftlint:disable file_name prefer_self_in_static_references type_contents_order
 import SwiftUI
 
-// MARK: - Pull to Refresh Configuration
-
-/// Kept for API compatibility with existing call sites.
-struct PullToRefreshConfig {
-  static let `default` = Self()
-}
-
 // MARK: - Pull to Refresh Container
 
 /// A thin native `.refreshable` wrapper for non-scrollable content.
@@ -21,24 +14,9 @@ struct PullToRefreshContainer<Content: View>: View {
 
   // MARK: - Properties
 
+  var alignment: Alignment = .top
   let onRefresh: () async -> Void
-  let config: PullToRefreshConfig
-  let alignment: Alignment
   @ViewBuilder let content: () -> Content
-
-  // MARK: - Initialization
-
-  init(
-    config: PullToRefreshConfig = .default,
-    alignment: Alignment = .top,
-    onRefresh: @escaping () async -> Void,
-    @ViewBuilder content: @escaping () -> Content
-  ) {
-    self.config = config
-    self.alignment = alignment
-    self.onRefresh = onRefresh
-    self.content = content
-  }
 
   // MARK: - Body
 
@@ -61,48 +39,13 @@ struct PullToRefreshContainer<Content: View>: View {
   }
 }
 
-// MARK: - View Extension
-
-extension View {
-  /// Adds pull-to-refresh functionality to non-scrollable content.
-  /// For scrollable content, prefer applying `.refreshable` directly.
-  func pullToRefresh(
-    config: PullToRefreshConfig = .default,
-    onRefresh: @escaping () async -> Void
-  ) -> some View {
-    PullToRefreshContainer(config: config, onRefresh: onRefresh) {
-      self
-    }
-  }
-}
-
 // MARK: - Preview
 
 #Preview {
-  struct PreviewContainer: View {
-    @State private var refreshCount = 0
-
-    var body: some View {
-      ZStack {
-        Color.tidexBackground
-          .ignoresSafeArea()
-
-        VStack(spacing: Spacing.mlg) {
-          Text("Pull down to refresh")
-            .font(.headline)
-            .foregroundStyle(Color.tidexTextPrimary)
-
-          Text("Refreshed \(refreshCount) times")
-            .font(.subheadline)
-            .foregroundStyle(Color.tidexTextSecondary)
-        }
-      }
-      .pullToRefresh {
-        try? await Task.sleep(for: .milliseconds(1_500))
-        refreshCount += 1
-      }
-    }
+  PullToRefreshContainer {
+    try? await Task.sleep(for: .milliseconds(1_500))
+  } content: {
+    Text("Pull down to refresh")
   }
-
-  return PreviewContainer()
+  .background(Color.tidexBackground)
 }

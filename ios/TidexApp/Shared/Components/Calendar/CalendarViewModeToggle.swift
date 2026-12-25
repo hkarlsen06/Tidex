@@ -12,18 +12,7 @@ import SwiftUI
 /// Native segmented picker, so the Liquid Glass thumb can be dragged between segments.
 struct CalendarViewModeToggle: View {
   @Binding var viewMode: CalendarViewMode
-  let currency: String
-  let showMoneyOption: Bool
-
-  init(
-    viewMode: Binding<CalendarViewMode>,
-    currency: String,
-    showMoneyOption: Bool = true
-  ) {
-    self._viewMode = viewMode
-    self.currency = currency
-    self.showMoneyOption = showMoneyOption
-  }
+  var showMoneyOption = true
 
   var body: some View {
     AdaptiveCalendarPicker(selection: $viewMode, options: options)
@@ -46,18 +35,15 @@ struct CalendarViewModeToggle: View {
 #Preview {
   VStack(spacing: Spacing.mlg) {
     CalendarViewModeToggle(
-      viewMode: .constant(.hours),
-      currency: "kr"
+      viewMode: .constant(.hours)
     )
 
     CalendarViewModeToggle(
-      viewMode: .constant(.money),
-      currency: "kr"
+      viewMode: .constant(.money)
     )
 
     CalendarViewModeToggle(
       viewMode: .constant(.hours),
-      currency: "kr",
       showMoneyOption: false
     )
   }

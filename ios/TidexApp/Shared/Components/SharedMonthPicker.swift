@@ -15,15 +15,12 @@ internal struct SharedMonthPicker: View {
       ),
       config: .default,
       onPrevious: {
-        AppearanceTracker.shared.reset()
         monthContext.goToPreviousMonth()
       },
       onNext: {
-        AppearanceTracker.shared.reset()
         monthContext.goToNextMonth()
       },
       onNavigateToMonth: { year, month in
-        AppearanceTracker.shared.reset()
         monthContext.navigateTo(year: year, month: month)
       },
       isLoading: false
