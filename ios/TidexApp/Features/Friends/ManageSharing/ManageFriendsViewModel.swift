@@ -168,6 +168,32 @@ final class ManageSharingViewModel {
 // MARK: - Actions
 
 extension ManageSharingViewModel {
+  /// Sends one friend action to the server and reloads the friends. A failure takes back the
+  /// optimistic change and sets `errorMessage`.
+  /// - Returns: Whether the server accepted it.
+  @discardableResult
+  private func perform(
+    _ action: String, on friend: Friend, haptic: HapticType = .success,
+    fallback: LocalizedStringResource, revert: () -> Void = {}, call: () async throws -> Void
+  ) async -> Bool {
+    actionInProgress = friend.id
+    defer { actionInProgress = nil }
+
+    do {
+      try await call()
+      await reconcileAfterSuccessfulAction()
+      logger.info("Completed \(action) for \(friend.id)")
+      Haptics.play(haptic)
+      return true
+    } catch {
+      revert()
+      logger.error("Failed to \(action): \(error.localizedDescription)")
+      errorMessage = userFacingActionError(for: error, fallback: fallback)
+      Haptics.play(.error)
+      return false
+    }
+  }
+
   // MARK: - Toggle Earnings Visibility
 
   /// Toggle whether a recipient can see my earnings
@@ -180,24 +206,13 @@ extension ManageSharingViewModel {
 
     // Optimistic update
     applyOptimisticEarningsUpdate(friendId: friend.id, showEarnings: newValue)
-    actionInProgress = friend.id
 
-    do {
-      try await sharingService.toggleShareEarnings(recipientId: friend.id, showEarnings: newValue)
-      await reconcileAfterSuccessfulAction()
-      logger.info("Toggled earnings for \(friend.id) to \(newValue)")
-      Haptics.play(.selection)
-    } catch {
-      applyOptimisticEarningsUpdate(friendId: friend.id, showEarnings: !newValue)
-      logger.error("Failed to toggle earnings: \(error.localizedDescription)")
-      errorMessage = userFacingActionError(
-        for: error,
-        fallback: .sharingErrorUpdateSettings
-      )
-      Haptics.play(.error)
-    }
-
-    actionInProgress = nil
+    await perform(
+      "toggle earnings", on: friend, haptic: .selection, fallback: .sharingErrorUpdateSettings,
+      revert: { applyOptimisticEarningsUpdate(friendId: friend.id, showEarnings: !newValue) },
+      call: {
+        try await sharingService.toggleShareEarnings(recipientId: friend.id, showEarnings: newValue)
+      })
   }
 
   private func applyOptimisticEarningsUpdate(friendId: String, showEarnings: Bool) {
@@ -217,39 +232,25 @@ extension ManageSharingViewModel {
     guard actionInProgress == nil else { return }
     let newValue = !isHiddenInFriendsTab(for: friend)
 
-    actionInProgress = friend.id
-
     if friend.sharesWithMe != nil {
       applyOptimisticHiddenUpdate(friendId: friend.id, hidden: newValue)
 
-      do {
-        if newValue {
-          try await sharingService.hideSharer(ownerId: friend.id)
-        } else {
-          try await sharingService.showSharer(ownerId: friend.id)
-        }
-        await reconcileAfterSuccessfulAction()
-        logger.info("Toggled hidden for \(friend.id) to \(newValue)")
-        Haptics.play(.selection)
-      } catch {
-        applyOptimisticHiddenUpdate(friendId: friend.id, hidden: !newValue)
-        logger.error("Failed to toggle hidden: \(error.localizedDescription)")
-        errorMessage = userFacingActionError(
-          for: error,
-          fallback: .sharingErrorUpdateSettings
-        )
-        Haptics.play(.error)
-      }
-
-      actionInProgress = nil
+      await perform(
+        "toggle hidden", on: friend, haptic: .selection, fallback: .sharingErrorUpdateSettings,
+        revert: { applyOptimisticHiddenUpdate(friendId: friend.id, hidden: !newValue) },
+        call: {
+          if newValue {
+            try await sharingService.hideSharer(ownerId: friend.id)
+          } else {
+            try await sharingService.showSharer(ownerId: friend.id)
+          }
+        })
       return
     }
 
-    guard friend.iShareWith != nil else {
-      actionInProgress = nil
-      return
-    }
+    guard friend.iShareWith != nil else { return }
 
+    actionInProgress = friend.id
     applyOptimisticOutgoingHiddenUpdate(friendId: friend.id, hidden: newValue)
 
     do {
@@ -302,24 +303,11 @@ extension ManageSharingViewModel {
 
     // Optimistic update
     applyOptimisticMutedUpdate(friendId: friend.id, muted: newValue)
-    actionInProgress = friend.id
 
-    do {
-      try await sharingService.toggleSharerMuted(ownerId: friend.id, muted: newValue)
-      await reconcileAfterSuccessfulAction()
-      logger.info("Toggled muted for \(friend.id) to \(newValue)")
-      Haptics.play(.selection)
-    } catch {
-      applyOptimisticMutedUpdate(friendId: friend.id, muted: !newValue)
-      logger.error("Failed to toggle muted: \(error.localizedDescription)")
-      errorMessage = userFacingActionError(
-        for: error,
-        fallback: .sharingErrorUpdateNotifications
-      )
-      Haptics.play(.error)
-    }
-
-    actionInProgress = nil
+    await perform(
+      "toggle muted", on: friend, haptic: .selection, fallback: .sharingErrorUpdateNotifications,
+      revert: { applyOptimisticMutedUpdate(friendId: friend.id, muted: !newValue) },
+      call: { try await sharingService.toggleSharerMuted(ownerId: friend.id, muted: newValue) })
   }
 
   private func applyOptimisticMutedUpdate(friendId: String, muted: Bool) {
@@ -343,24 +331,13 @@ extension ManageSharingViewModel {
 
     // Optimistic update
     applyOptimisticOwnerMutedUpdate(friendId: friend.id, ownerMuted: newValue)
-    actionInProgress = friend.id
 
-    do {
-      try await sharingService.toggleOwnerMuted(viewerId: friend.id, ownerMuted: newValue)
-      await reconcileAfterSuccessfulAction()
-      logger.info("Toggled owner_muted for \(friend.id) to \(newValue)")
-      Haptics.play(.selection)
-    } catch {
-      applyOptimisticOwnerMutedUpdate(friendId: friend.id, ownerMuted: !newValue)
-      logger.error("Failed to toggle owner_muted: \(error.localizedDescription)")
-      errorMessage = userFacingActionError(
-        for: error,
-        fallback: .sharingErrorUpdateNotifications
-      )
-      Haptics.play(.error)
-    }
-
-    actionInProgress = nil
+    await perform(
+      "toggle owner_muted", on: friend, haptic: .selection,
+      fallback: .sharingErrorUpdateNotifications,
+      revert: { applyOptimisticOwnerMutedUpdate(friendId: friend.id, ownerMuted: !newValue) },
+      call: { try await sharingService.toggleOwnerMuted(viewerId: friend.id, ownerMuted: newValue) }
+    )
   }
 
   private func applyOptimisticOwnerMutedUpdate(friendId: String, ownerMuted: Bool) {
@@ -383,35 +360,19 @@ extension ManageSharingViewModel {
     guard friend.iShareWith != nil else { return false }
 
     // Optimistic update: remove iShareWith
-    let originalFriend = friend
     applyOptimisticRemoveShare(friendId: friend.id)
-    actionInProgress = friend.id
-
-    var succeeded = false
-    do {
-      try await sharingService.removeShare(recipientId: friend.id)
-      if friend.isOutgoingOnly {
-        if let userId = await bestEffortCurrentUserId() {
-          visibilityStore.setOutgoingFriendHidden(false, friendId: friend.id, viewerId: userId)
+    return await perform(
+      "remove share", on: friend, fallback: .sharingErrorRemoveShare,
+      revert: { revertOptimisticRemove(originalFriend: friend) },
+      call: {
+        try await sharingService.removeShare(recipientId: friend.id)
+        if friend.isOutgoingOnly {
+          if let userId = await bestEffortCurrentUserId() {
+            visibilityStore.setOutgoingFriendHidden(false, friendId: friend.id, viewerId: userId)
+          }
+          hiddenOutgoingFriendIds.remove(friend.id)
         }
-        hiddenOutgoingFriendIds.remove(friend.id)
-      }
-      await reconcileAfterSuccessfulAction()
-      logger.info("Removed share with \(friend.id)")
-      Haptics.play(.success)
-      succeeded = true
-    } catch {
-      revertOptimisticRemove(originalFriend: originalFriend)
-      logger.error("Failed to remove share: \(error.localizedDescription)")
-      errorMessage = userFacingActionError(
-        for: error,
-        fallback: .sharingErrorRemoveShare
-      )
-      Haptics.play(.error)
-    }
-
-    actionInProgress = nil
-    return succeeded
+      })
   }
 
   private func applyOptimisticRemoveShare(friendId: String) {
@@ -439,29 +400,11 @@ extension ManageSharingViewModel {
     guard friend.sharesWithMe != nil else { return false }
 
     // Optimistic update: remove sharesWithMe
-    let originalFriend = friend
     applyOptimisticRemoveSharer(friendId: friend.id)
-    actionInProgress = friend.id
-
-    var succeeded = false
-    do {
-      try await sharingService.removeSharer(ownerId: friend.id)
-      await reconcileAfterSuccessfulAction()
-      logger.info("Removed sharer \(friend.id)")
-      Haptics.play(.success)
-      succeeded = true
-    } catch {
-      revertOptimisticRemove(originalFriend: originalFriend)
-      logger.error("Failed to remove sharer: \(error.localizedDescription)")
-      errorMessage = userFacingActionError(
-        for: error,
-        fallback: .sharingErrorRemovePerson
-      )
-      Haptics.play(.error)
-    }
-
-    actionInProgress = nil
-    return succeeded
+    return await perform(
+      "remove sharer", on: friend, fallback: .sharingErrorRemovePerson,
+      revert: { revertOptimisticRemove(originalFriend: friend) },
+      call: { try await sharingService.removeSharer(ownerId: friend.id) })
   }
 
   private func applyOptimisticRemoveSharer(friendId: String) {
@@ -544,30 +487,16 @@ extension ManageSharingViewModel {
   func blockFriend(_ friend: Friend) async -> Bool {
     guard actionInProgress == nil else { return false }
 
-    actionInProgress = friend.id
-
-    var succeeded = false
-    do {
-      try await sharingService.blockFriend(userId: friend.id)
-      await reconcileAfterSuccessfulAction()
+    let succeeded = await perform(
+      "block friend", on: friend, fallback: .sharingErrorUpdateSettings,
+      call: { try await sharingService.blockFriend(userId: friend.id) })
+    if succeeded {
       NotificationCenter.default.post(
         name: Notification.Name("friendsVisibilityChanged"),
         object: nil,
         userInfo: ["blockedUserId": friend.id, "source": "manageSheetBootstrapApplied"]
       )
-      logger.info("Blocked friend \(friend.id)")
-      Haptics.play(.success)
-      succeeded = true
-    } catch {
-      logger.error("Failed to block friend: \(error.localizedDescription)")
-      errorMessage = userFacingActionError(
-        for: error,
-        fallback: .sharingErrorUpdateSettings
-      )
-      Haptics.play(.error)
     }
-
-    actionInProgress = nil
     return succeeded
   }
 
@@ -576,28 +505,18 @@ extension ManageSharingViewModel {
   func unblockFriend(_ friend: Friend) async {
     guard actionInProgress == nil else { return }
 
-    actionInProgress = friend.id
+    if await perform(
+      "unblock friend", on: friend, fallback: .sharingErrorUpdateSettings,
+      call: { try await sharingService.unblockFriend(userId: friend.id) })
+    {
 
-    do {
-      try await sharingService.unblockFriend(userId: friend.id)
-      await reconcileAfterSuccessfulAction()
       NotificationCenter.default.post(
         name: Notification.Name("friendsVisibilityChanged"),
         object: nil,
         userInfo: ["unblockedUserId": friend.id, "source": "manageSheetBootstrapApplied"]
       )
-      logger.info("Unblocked friend \(friend.id)")
-      Haptics.play(.success)
-    } catch {
-      logger.error("Failed to unblock friend: \(error.localizedDescription)")
-      errorMessage = userFacingActionError(
-        for: error,
-        fallback: .sharingErrorUpdateSettings
-      )
-      Haptics.play(.error)
     }
 
-    actionInProgress = nil
   }
 
   // MARK: - Derived State
