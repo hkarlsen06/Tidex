@@ -196,7 +196,7 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
       guard !Task.isCancelled else { return }  // swiftlint:disable:this conditional_returns_on_newline
       await viewModel.refreshClockState()
       guard !Task.isCancelled else { return }  // swiftlint:disable:this conditional_returns_on_newline
-      await viewModel.preloadClockSelectableJobs()
+      _ = await viewModel.clockSelectableJobs()
     }
   }
 

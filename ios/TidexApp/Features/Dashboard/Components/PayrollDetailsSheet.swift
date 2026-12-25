@@ -1019,7 +1019,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
   }
 
   private var parsedAmount: Double? {
-    Double(normalizedAmountText(amountText))
+    Double(amountText.replacingOccurrences(of: ",", with: "."))
   }
 
   private var canSave: Bool {
@@ -1211,16 +1211,12 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
     Task {
       do {
         try await onSave(draft)
-        await MainActor.run {
-          isSaving = false
-          dismiss()
-        }
+        isSaving = false
+        dismiss()
       } catch {
-        await MainActor.run {
-          isSaving = false
-          errorMessage = ErrorTranslations.translate(
-            error, fallback: .dashboardPayrollDetailsAdjustmentSaveFailed)
-        }
+        isSaving = false
+        errorMessage = ErrorTranslations.translate(
+          error, fallback: .dashboardPayrollDetailsAdjustmentSaveFailed)
       }
     }
   }
@@ -1233,16 +1229,12 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
     Task {
       do {
         try await onDelete()
-        await MainActor.run {
-          isSaving = false
-          dismiss()
-        }
+        isSaving = false
+        dismiss()
       } catch {
-        await MainActor.run {
-          isSaving = false
-          errorMessage = ErrorTranslations.translate(
-            error, fallback: .dashboardPayrollDetailsAdjustmentSaveFailed)
-        }
+        isSaving = false
+        errorMessage = ErrorTranslations.translate(
+          error, fallback: .dashboardPayrollDetailsAdjustmentSaveFailed)
       }
     }
   }
@@ -1329,11 +1321,6 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
     }
 
     return result
-  }
-
-  private func normalizedAmountText(_ value: String) -> String {
-    value
-      .replacingOccurrences(of: ",", with: ".")
   }
 
   private func dismissKeyboard() {

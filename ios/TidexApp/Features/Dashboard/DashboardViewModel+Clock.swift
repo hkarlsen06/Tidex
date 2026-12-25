@@ -147,7 +147,7 @@ extension DashboardViewModel {
       session = storedSession
     }
 
-    if hasExceededMaxDuration(session, at: Date())
+    if ClockSessionRules.hasExceededMaxDuration(session, at: Date())
       || ClockSessionRules.exceedsMaxDuration(from: start, to: end)
     {
       throw ClockError.maxDurationExceeded
@@ -246,10 +246,6 @@ extension DashboardViewModel {
     }
   }
 
-  func preloadClockSelectableJobs() async {  // swiftlint:disable:this explicit_acl type_contents_order
-    _ = await clockSelectableJobs()
-  }
-
   func preferredClockJobId(for session: TemporaryClockSession) -> String? {  // swiftlint:disable:this explicit_acl line_length type_contents_order
     let selectableJobs = sortClockJobs(displayJobs)  // swiftlint:disable:this explicit_type_interface
     let defaultJobId = selectableJobs.first(where: \.is_default)?.id  // swiftlint:disable:this explicit_type_interface
@@ -278,7 +274,7 @@ extension DashboardViewModel {
     }
 
     if let session = clockSessionStore.activeSession(for: userId) {
-      if hasExceededMaxDuration(session, at: referenceDate) {
+      if ClockSessionRules.hasExceededMaxDuration(session, at: referenceDate) {
         cancelTemporarySession(session)
       } else {
         activeClockState = .temporary(session)
@@ -303,12 +299,6 @@ extension DashboardViewModel {
     ((UIApplication.shared.delegate as? AppDelegate) ?? AppDelegate.shared)?.endLiveActivity(
       for: session.id)  // swiftlint:disable:this multiline_arguments_brackets
     clockSessionStore.clear(for: session.userId)
-  }
-
-  private func hasExceededMaxDuration(_ session: TemporaryClockSession, at referenceDate: Date)  // swiftlint:disable:this line_length type_contents_order
-    -> Bool
-  {
-    ClockSessionRules.hasExceededMaxDuration(session, at: referenceDate)
   }
 
   private func findPersistedOngoingShift(for userId: String, at referenceDate: Date) async  // swiftlint:disable:this line_length type_contents_order

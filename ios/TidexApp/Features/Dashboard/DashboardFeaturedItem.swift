@@ -86,15 +86,9 @@ enum DashboardFeaturedItemSelector {  // swiftlint:disable:this explicit_acl exp
       )
 
     case (.some(let shiftCandidate), .some(let eventCandidate)):  // swiftlint:disable:this pattern_matching_keywords
-      if shouldPrioritizeShift(shiftCandidate.shift, over: eventCandidate.event) {
-        return DashboardFeaturedSelection(
-          item: .shift(shiftCandidate.shift),
-          isToday: shiftCandidate.shift.shiftDate == todayISO,
-          isBestShift: false
-        )
-      }
-
-      if shiftCandidate.startDate <= eventCandidate.sortDate {
+      if shouldPrioritizeShift(shiftCandidate.shift, over: eventCandidate.event)
+        || shiftCandidate.startDate <= eventCandidate.sortDate
+      {
         return DashboardFeaturedSelection(
           item: .shift(shiftCandidate.shift),
           isToday: shiftCandidate.shift.shiftDate == todayISO,
@@ -118,7 +112,8 @@ enum DashboardFeaturedItemSelector {  // swiftlint:disable:this explicit_acl exp
       .compactMap { shift -> ShiftCandidate? in
         guard
           let startDate = Date.fromDateAndTime(shift.shiftDate, time: shift.startTime),
-          let endDate = shiftEndDate(for: shift)
+          let endDate = Date.shiftEndDate(
+            shiftDate: shift.shiftDate, startTime: shift.startTime, endTime: shift.endTime)
         else {
           return nil
         }
@@ -142,7 +137,7 @@ enum DashboardFeaturedItemSelector {  // swiftlint:disable:this explicit_acl exp
     events
       .compactMap { event -> EventCandidate? in
         guard let endDate = eventEndDate(for: event), endDate > now else { return nil }  // swiftlint:disable:this conditional_returns_on_newline line_length
-        let coveredDateISO = coveredDateISO(for: event, todayISO: todayISO) ?? event.start_date  // swiftlint:disable:this explicit_type_interface line_length
+        let coveredDateISO = eventCovers(event, dateISO: todayISO) ? todayISO : event.start_date  // swiftlint:disable:this explicit_type_interface line_length
         guard let sortDate = eventSortDate(for: event, coveredDateISO: coveredDateISO) else {
           return nil
         }
@@ -163,18 +158,6 @@ enum DashboardFeaturedItemSelector {  // swiftlint:disable:this explicit_acl exp
     event.is_all_day && eventCovers(event, dateISO: shift.shiftDate)
   }
 
-  private static func shiftEndDate(for shift: ShiftWithComputations) -> Date? {
-    guard var endDate = Date.fromDateAndTime(shift.shiftDate, time: shift.endTime) else {
-      return nil
-    }
-
-    if shift.endTime <= shift.startTime {
-      endDate = Calendar.gregorianCurrent.date(byAdding: .day, value: 1, to: endDate) ?? endDate
-    }
-
-    return endDate
-  }
-
   private static func eventSortDate(for event: EventRow, coveredDateISO: String) -> Date? {
     if event.is_all_day {
       return Date.fromISODateString(coveredDateISO)
@@ -192,14 +175,6 @@ enum DashboardFeaturedItemSelector {  // swiftlint:disable:this explicit_acl exp
 
     guard let endTime = event.end_time else { return nil }  // swiftlint:disable:this conditional_returns_on_newline
     return Date.fromDateAndTime(event.end_date, time: endTime)
-  }
-
-  private static func coveredDateISO(for event: EventRow, todayISO: String) -> String? {
-    if eventCovers(event, dateISO: todayISO) {
-      return todayISO
-    }
-
-    return event.start_date
   }
 
   private static func eventCovers(_ event: EventRow, dateISO: String) -> Bool {

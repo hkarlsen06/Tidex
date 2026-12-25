@@ -34,10 +34,6 @@ struct EmptyShiftCard: View {
         .shimmer()
       } else if let onAddShift {
         addShiftButton(action: onAddShift)
-      } else {
-        Text(.shiftsEmptyNoShifts)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextSecondary)
       }
     }
     .frame(maxWidth: .infinity, minHeight: ShiftCardMetrics.regularCardMinHeight)

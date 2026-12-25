@@ -79,15 +79,7 @@ internal enum CelebrationDetector {
   internal static func selectHighestEarningShift(from shifts: [ShiftWithComputations])
     -> ShiftWithComputations?
   {
-    guard !shifts.isEmpty else {
-      return nil
-    }
-
-    let maxGross: Double = shifts.map(\.grossPay).max() ?? 0
-    if maxGross == 0 {
-      return shifts.min { $0.shiftDate < $1.shiftDate }
-    }
-
+    let maxGross: Double? = shifts.map(\.grossPay).max()
     return
       shifts
       .filter { $0.grossPay == maxGross }

@@ -242,9 +242,6 @@ extension DashboardViewModel {
   private func performRefresh() async {  // swiftlint:disable:this type_contents_order
     dashboardViewModelLogger.info("🔄 Pull-to-refresh: triggering sync then local reload")
 
-    // Store current data as fallback in case of failure
-    let previousDashboardData = dashboardData  // swiftlint:disable:this explicit_type_interface
-
     do {
       if cachedUserId == nil {
         guard let userId = try await getCurrentUserId() else {
@@ -280,16 +277,7 @@ extension DashboardViewModel {
     } catch {
       dashboardViewModelLogger.error("❌ Pull-to-refresh failed: \(error.localizedDescription)")
 
-      // Restore previous data so UI doesn't break
-      if let previousDashboardData {
-        applyDashboardData(previousDashboardData)
-      } else {
-        self.dashboardData = nil
-      }
-
-      // Don't show error state - just log it and keep showing previous data
-      // The user can try again, but they'll still see their data
-      dashboardViewModelLogger.info("📦 Restored previous data after refresh failure")
+      // The user can try again and still sees the data from before.
     }
   }
 
