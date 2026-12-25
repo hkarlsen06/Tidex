@@ -1121,9 +1121,15 @@ struct FriendsThreadView: View {
       if isOnScreen { announceLatestIncomingMessage() }
     }
 
+    let newIDs = Set(newValue).subtracting(oldValue)
     let appendOutcome = FriendsThreadIncomingAppendResolver.resolve(
       previousMessageCount: oldValue.count,
       unreadIncomingCount: unreadIncomingCount,
+      newIncomingCount: viewModel.messages.count {
+        $0.senderUserId != viewModel.viewerUserId
+          && newIDs.contains(
+            FriendsThreadMessagePresentationID.make(for: $0, viewerUserId: viewModel.viewerUserId))
+      },
       isIncoming: true,
       isPinnedToBottom: shouldAutoFollowLatest
     )

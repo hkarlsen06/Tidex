@@ -3,6 +3,22 @@ import XCTest
 @testable import Tidex
 
 final class FriendsChatMessageGroupingTests: XCTestCase {
+  func testDeletingTheNewestMessageIsNotANewMessage() {
+    let change = FriendsThreadMessageListChangeResolver.resolve(
+      oldMessageIDs: ["a", "b", "c"], newMessageIDs: ["a", "b"],
+      lastMessageSenderId: "friend-1", viewerUserId: "viewer")
+
+    XCTAssertEqual(change, .none)
+  }
+
+  func testUnreadCountAddsEveryNewMessage() {
+    let outcome = FriendsThreadIncomingAppendResolver.resolve(
+      previousMessageCount: 4, unreadIncomingCount: 1, newIncomingCount: 3,
+      isIncoming: true, isPinnedToBottom: false)
+
+    XCTAssertEqual(outcome.unreadIncomingCount, 4)
+  }
+
   func testShouldNotGroupMessagesOutsideGroupingWindow() {
     let first = makeMessage(
       id: "message-1",

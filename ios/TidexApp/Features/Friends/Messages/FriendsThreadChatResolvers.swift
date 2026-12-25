@@ -377,7 +377,9 @@ enum FriendsThreadMessageListChangeResolver {
   }
 
   static func isAppendedMessage(oldMessageIDs: [String], newMessageIDs: [String]) -> Bool {
-    newMessageIDs.last != oldMessageIDs.last || oldMessageIDs.isEmpty
+    // After the newest message is deleted, the last one is an older message, not a new one.
+    guard let last = newMessageIDs.last else { return false }
+    return !oldMessageIDs.contains(last)
   }
 }
 
@@ -391,6 +393,7 @@ enum FriendsThreadIncomingAppendResolver {
   static func resolve(
     previousMessageCount: Int,
     unreadIncomingCount: Int,
+    newIncomingCount: Int,
     isIncoming: Bool,
     isPinnedToBottom: Bool
   ) -> FriendsThreadIncomingAppendOutcome {
@@ -419,7 +422,7 @@ enum FriendsThreadIncomingAppendResolver {
     }
 
     return FriendsThreadIncomingAppendOutcome(
-      unreadIncomingCount: unreadIncomingCount + 1,
+      unreadIncomingCount: unreadIncomingCount + newIncomingCount,
       showsNewMessagesPill: true,
       shouldPlayFeedback: true
     )
