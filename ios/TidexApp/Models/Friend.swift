@@ -146,7 +146,7 @@ struct Friend: Codable, Identifiable, Equatable {
     return name.components(separatedBy: " ").first ?? name
   }
 
-  /// Display name for the friend (firstName > username > email username > phone > "Unknown")
+  /// Display name for the friend (firstName > username > email username > "Unknown")
   var displayName: String {
     if let firstName, !firstName.isEmpty {
       return firstName
@@ -156,9 +156,6 @@ struct Friend: Codable, Identifiable, Equatable {
     }
     if let email, !email.isEmpty {
       return email.components(separatedBy: "@").first ?? email
-    }
-    if let phone, !phone.isEmpty {
-      return formatPhoneNumber(phone)
     }
     return String(localized: .shareRecipientUnknown)
   }
@@ -170,7 +167,7 @@ struct Friend: Codable, Identifiable, Equatable {
 
   /// Initials for avatar placeholder
   var initials: String {
-    let name = firstName ?? username ?? email ?? phone ?? "?"
+    let name = firstName ?? username ?? email ?? "?"
     let components = name.components(separatedBy: " ")
     if components.count >= 2 {
       let first = components[0].prefix(1)
@@ -180,26 +177,14 @@ struct Friend: Codable, Identifiable, Equatable {
     return String(name.prefix(2)).uppercased()
   }
 
-  /// Contact info to display (username, email, or phone), avoiding duplication with display name
+  /// Contact info to display (username or email), avoiding duplication with display name
   var contactInfo: String? {
     if let username = formattedUsername {
       return firstName?.isEmpty == false ? username : nil
     }
 
-    // If we have firstName, show email or phone as secondary info
-    if let firstName, !firstName.isEmpty {
-      if let email, !email.isEmpty {
-        return email
-      }
-      if let phone, !phone.isEmpty {
-        return formatPhoneNumber(phone)
-      }
-    }
-    // If email is display name, show phone if available
-    if let email, !email.isEmpty {
-      if let phone, !phone.isEmpty {
-        return formatPhoneNumber(phone)
-      }
+    if let firstName, !firstName.isEmpty, let email, !email.isEmpty {
+      return email
     }
     return nil
   }
@@ -263,31 +248,6 @@ struct Friend: Codable, Identifiable, Equatable {
     )
   }
 
-  // MARK: - Helpers
-
-  /// Format phone number for display (Norwegian format)
-  private func formatPhoneNumber(_ phone: String) -> String {
-    let digits = phone.replacingOccurrences(of: "[^0-9]", with: "", options: .regularExpression)
-
-    // Remove country code if present
-    let localNumber: String
-    // swiftlint:disable:next no_magic_numbers
-    if digits.hasPrefix("47"), digits.count == 10 {
-      localNumber = String(digits.dropFirst(2))
-    } else {
-      localNumber = digits
-    }
-
-    // Format as XXX XX XXX
-    if localNumber.count == 8 {
-      let part1 = localNumber.prefix(3)
-      let part2 = localNumber.dropFirst(3).prefix(2)
-      let part3 = localNumber.dropFirst(5)
-      return "\(part1) \(part2) \(part3)"
-    }
-
-    return phone
-  }
 }
 
 // MARK: - API Response Types

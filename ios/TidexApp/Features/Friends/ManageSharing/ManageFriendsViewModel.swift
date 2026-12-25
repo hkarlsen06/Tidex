@@ -97,24 +97,8 @@ final class ManageSharingViewModel {
       await onBootstrapRefresh?(bootstrap)
       logger.info(
         "Loaded \(self.friends.count) friends and \(self.blockedFriends.count) blocked friends")
-    } catch is CancellationError {
-      // Task was cancelled (e.g., user released pull-to-refresh early)
-      // This is not an error, just log and return without showing error message
+    } catch  where ErrorTranslations.isCancellation(error) {
       logger.info("loadFriends was cancelled")
-    } catch let error as SharingServiceError {
-      // Check if the underlying error is a cancellation
-      if case .networkError(let underlying) = error,
-        (underlying as? URLError)?.code == .cancelled
-      {
-        logger.info("loadFriends network request was cancelled")
-      } else if ErrorTranslations.isOffline(error) {
-        logger.info("Using existing sharing management state while offline")
-        areServerActionsUnavailable = true
-        await loadLocalVisibilityPreferencesIfPossible()
-      } else {
-        logger.error("Failed to load friends (SharingServiceError): \(error)")
-        errorMessage = ErrorTranslations.translate(error, fallback: .sharingErrorLoadFriends)
-      }
     } catch  where ErrorTranslations.isOffline(error) {
       logger.info("Using existing sharing management state while offline")
       areServerActionsUnavailable = true
@@ -502,8 +486,8 @@ extension ManageSharingViewModel {
     } else {
       friends.append(originalFriend)
       friends.sort { a, b in
-        let aName = (a.firstName ?? a.email ?? a.phone ?? "").lowercased()
-        let bName = (b.firstName ?? b.email ?? b.phone ?? "").lowercased()
+        let aName = (a.firstName ?? a.email ?? "").lowercased()
+        let bName = (b.firstName ?? b.email ?? "").lowercased()
         return aName.localizedCompare(bName) == .orderedAscending
       }
     }

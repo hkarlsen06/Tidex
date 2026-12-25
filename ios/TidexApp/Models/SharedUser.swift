@@ -4,23 +4,6 @@ import Foundation
 
 /// A user who has shared their shifts with the current user
 internal struct SharedUser: Codable, Identifiable, Equatable, Hashable {
-  private enum CodingKeys: String, CodingKey {
-    case id
-    case email
-    case phone
-    case username
-    case firstName
-    case profilePictureUrl
-    case oauthAvatarUrl
-    case sharedAt
-    case showEarnings
-    case hidden
-    case hasSharedCalendarContent
-    case latestSharedShiftDate
-    case hasRecurringSharedShifts
-    case blocked
-  }
-
   private static let minimumInitialsComponentCount: Int = 2
   private static let initialsLength: Int = 2
 
@@ -87,7 +70,6 @@ internal struct SharedUser: Codable, Identifiable, Equatable, Hashable {
     showEarnings = try container.decode(Bool.self, forKey: .showEarnings)
     hidden =
       try container.decodeIfPresent(Bool.self, forKey: .hidden)
-      ?? container.decodeIfPresent(Bool.self, forKey: .blocked)
       ?? false
     hasSharedCalendarContent =
       try container.decodeIfPresent(Bool.self, forKey: .hasSharedCalendarContent)
@@ -101,25 +83,7 @@ internal struct SharedUser: Codable, Identifiable, Equatable, Hashable {
       ?? false
   }
 
-  internal func encode(to encoder: Encoder) throws {
-    var container: KeyedEncodingContainer<CodingKeys> =
-      encoder.container(keyedBy: CodingKeys.self)
-    try container.encode(id, forKey: .id)
-    try container.encodeIfPresent(email, forKey: .email)
-    try container.encodeIfPresent(phone, forKey: .phone)
-    try container.encodeIfPresent(username, forKey: .username)
-    try container.encodeIfPresent(firstName, forKey: .firstName)
-    try container.encodeIfPresent(profilePictureUrl, forKey: .profilePictureUrl)
-    try container.encodeIfPresent(oauthAvatarUrl, forKey: .oauthAvatarUrl)
-    try container.encode(sharedAt, forKey: .sharedAt)
-    try container.encode(showEarnings, forKey: .showEarnings)
-    try container.encode(hidden, forKey: .hidden)
-    try container.encode(hasSharedCalendarContent, forKey: .hasSharedCalendarContent)
-    try container.encodeIfPresent(latestSharedShiftDate, forKey: .latestSharedShiftDate)
-    try container.encode(hasRecurringSharedShifts, forKey: .hasRecurringSharedShifts)
-  }
-
-  /// Display name for the sharer (firstName > username > email > phone > "Unknown")
+  /// Display name for the sharer (firstName > username > email > "Unknown")
   internal var displayName: String {
     if let firstName, !firstName.isEmpty {
       return firstName
@@ -129,9 +93,6 @@ internal struct SharedUser: Codable, Identifiable, Equatable, Hashable {
     }
     if let email, !email.isEmpty {
       return email.components(separatedBy: "@").first ?? email
-    }
-    if let phone, !phone.isEmpty {
-      return phone
     }
     return String(localized: .shareRecipientUnknown)
   }
@@ -149,7 +110,7 @@ internal struct SharedUser: Codable, Identifiable, Equatable, Hashable {
 
   /// Initials for avatar placeholder
   internal var initials: String {
-    let name: String = firstName ?? username ?? email ?? phone ?? "?"
+    let name: String = firstName ?? username ?? email ?? "?"
     let components: [String] = name.components(separatedBy: " ")
     if components.count >= Self.minimumInitialsComponentCount {
       let first: Substring = components[0].prefix(1)
@@ -159,30 +120,16 @@ internal struct SharedUser: Codable, Identifiable, Equatable, Hashable {
     return String(name.prefix(Self.initialsLength)).uppercased()
   }
 
-  /// Contact info to display (username, email, or phone)
+  /// Contact info to display (username or email)
   /// Returns nil if the contact info would duplicate the display name
   internal var contactInfo: String? {
     if let username = formattedUsername {
       return firstName?.isEmpty == false ? username : nil
     }
 
-    // If we have email and it's not already used as displayName
-    if let email, !email.isEmpty {
-      if let firstName, !firstName.isEmpty {
-        // firstName is used as display name, so show email
-        return email
-      }
-      // Email is used as display name, don't duplicate
-      return nil
-    }
-    // If we have phone and it's not already used as displayName
-    if let phone, !phone.isEmpty {
-      if let firstName, !firstName.isEmpty {
-        // firstName is used as display name, so show phone
-        return phone
-      }
-      // Phone is used as display name, don't duplicate
-      return nil
+    // Email is the display name without a first name, so it isn't repeated then.
+    if let firstName, !firstName.isEmpty, let email, !email.isEmpty {
+      return email
     }
     return nil
   }

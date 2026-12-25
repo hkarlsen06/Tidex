@@ -325,7 +325,7 @@ final class SharingViewModel: MonthNavigable {
     if sharersLoadTask == task { sharersLoadTask = nil }
   }
 
-  // swiftlint:disable:next cyclomatic_complexity function_body_length
+  // swiftlint:disable:next function_body_length
   private func performSharersLoad() async {
     sharersLoadErrorMessage = nil
 
@@ -389,21 +389,11 @@ final class SharingViewModel: MonthNavigable {
       isLoadingPreviews = false
       await persistShiftPreviews(bootstrap.previews, userId: userId)
 
-    } catch is CancellationError {
-      // Task was cancelled (e.g., user released pull-to-refresh early)
-      // This is not an error, just log and return
+    } catch  where ErrorTranslations.isCancellation(error) {
       logger.info("loadSharers was cancelled")
       isLoadingSharers = false
       isLoadingPreviews = false
     } catch {
-      // Check if the underlying error is a cancellation (URLError.cancelled)
-      if let urlError = error as? URLError, urlError.code == .cancelled {
-        logger.info("loadSharers network request was cancelled")
-        isLoadingSharers = false
-        isLoadingPreviews = false
-        return
-      }
-
       logger.error("Failed to load sharers: \(error.localizedDescription)")
       sharersLoadErrorMessage = ErrorTranslations.translate(
         SharingError.loadFailed(underlying: error), fallback: .commonErrorGeneric)
@@ -698,10 +688,8 @@ final class SharingViewModel: MonthNavigable {
   }
 
   private func handleSharedShiftsLoadError(_ error: Error) {
-    if error is CancellationError {
+    if ErrorTranslations.isCancellation(error) {
       logger.info("Shared shifts load cancelled")
-    } else if let urlError = error as? URLError, urlError.code == .cancelled {
-      logger.info("Shared shifts network request cancelled")
     } else {
       logger.error("Failed to load shared shifts: \(error.localizedDescription)")
       sharedShiftsLoadErrorMessage = ErrorTranslations.translate(
