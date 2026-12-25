@@ -374,80 +374,12 @@ extension SmartNotificationScheduler {
     )
     let recurringPatterns = RecurringShiftsRepository.shared.getRecurringShifts(for: userId)
 
-    return await Self.computeUpcomingShiftDatesOffMain(
-      realShifts: realShifts,
-      recurringPatterns: recurringPatterns,
-      startDate: startDate,
-      endDate: endDate
-    )
-  }
-
-  private nonisolated static func computeUpcomingShiftDatesOffMain(
-    realShifts: [ShiftRow],
-    recurringPatterns: [RecurringShiftRow],
-    startDate: Date,
-    endDate: Date
-  ) async -> Set<String> {
-    await Task.detached(priority: .utility) {
-      Self.computeUpcomingShiftDates(
-        realShifts: realShifts,
-        recurringPatterns: recurringPatterns,
-        startDate: startDate,
-        endDate: endDate
-      )
+    return await Task.detached(priority: .utility) {
+      Set(
+        WorkPatternAnalyzer.shiftsInRange(
+          realShifts: realShifts, recurringPatterns: recurringPatterns,
+          startDate: startDate, endDate: endDate
+        ).map(\.shift_date))
     }.value
-  }
-
-  private nonisolated static func computeUpcomingShiftDates(
-    realShifts: [ShiftRow],
-    recurringPatterns: [RecurringShiftRow],
-    startDate: Date,
-    endDate: Date
-  ) -> Set<String> {
-    let realDates: Set<String> = Set(realShifts.map(\.shift_date))
-    let monthsInRange = getMonthsInRange(startDate: startDate, endDate: endDate)
-
-    var virtualDates: [String] = []
-    for (year, month) in monthsInRange {
-      for recurring in recurringPatterns {
-        let generated = RecurringShiftGenerator.generateVirtualShiftsForMonth(
-          year: year,
-          month: month,
-          recurring: recurring
-        )
-
-        for virtual in generated {
-          guard let virtualDate = Date.fromISODateString(virtual.date),
-            virtualDate >= startDate,
-            virtualDate <= endDate
-          else {
-            continue
-          }
-          virtualDates.append(virtual.date)
-        }
-      }
-    }
-
-    let dedupedVirtuals = Set(virtualDates.filter { !realDates.contains($0) })
-    return realDates.union(dedupedVirtuals)
-  }
-
-  private nonisolated static func getMonthsInRange(startDate: Date, endDate: Date) -> [(Int, Int)] {
-    var months: [(Int, Int)] = []
-    let calendar = Calendar.gregorianCurrent
-
-    var current =
-      calendar.date(from: calendar.dateComponents([.year, .month], from: startDate)) ?? startDate
-    let endMonth =
-      calendar.date(from: calendar.dateComponents([.year, .month], from: endDate)) ?? endDate
-
-    while current <= endMonth {
-      let year = calendar.component(.year, from: current)
-      let month = calendar.component(.month, from: current)
-      months.append((year, month))
-      current = calendar.date(byAdding: .month, value: 1, to: current) ?? current
-    }
-
-    return months
   }
 }

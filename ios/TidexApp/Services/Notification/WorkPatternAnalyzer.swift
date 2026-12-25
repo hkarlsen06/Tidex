@@ -59,19 +59,16 @@ struct WorkPatternAnalyzer {
     )
     let recurringPatterns = RecurringShiftsRepository.shared.getRecurringShifts(for: userId)
 
-    let shifts = await combinedShiftsOffMain(
-      realShifts: realShifts,
-      recurringPatterns: recurringPatterns,
-      startDate: startDate,
-      endDate: endDate
-    )
-    guard !shifts.isEmpty else {
-      logger.info("No shifts available for pattern analysis")
-      return .noShifts
-    }
-
     return await Task.detached(priority: .utility) {
-      analyzeShiftTimes(shifts, now: now)
+      let shifts = shiftTimes(
+        of: shiftsInRange(
+          realShifts: realShifts, recurringPatterns: recurringPatterns,
+          startDate: startDate, endDate: endDate))
+      guard !shifts.isEmpty else {
+        logger.info("No shifts available for pattern analysis")
+        return .noShifts
+      }
+      return analyzeShiftTimes(shifts, now: now)
     }.value
   }
 
@@ -83,28 +80,14 @@ struct WorkPatternAnalyzer {
     let endMinutes: Int
   }
 
-  private nonisolated static func combinedShiftsOffMain(
+  /// The saved shifts in the range, plus the dates repeating shifts fall on that have no saved
+  /// shift of their own.
+  nonisolated static func shiftsInRange(
     realShifts: [ShiftRow],
     recurringPatterns: [RecurringShiftRow],
     startDate: Date,
     endDate: Date
-  ) async -> [ShiftTime] {
-    await Task.detached(priority: .utility) {
-      combinedShifts(
-        realShifts: realShifts,
-        recurringPatterns: recurringPatterns,
-        startDate: startDate,
-        endDate: endDate
-      )
-    }.value
-  }
-
-  private nonisolated static func combinedShifts(
-    realShifts: [ShiftRow],
-    recurringPatterns: [RecurringShiftRow],
-    startDate: Date,
-    endDate: Date
-  ) -> [ShiftTime] {
+  ) -> [ShiftRow] {
     let realDates: Set<String> = Set(realShifts.map(\.shift_date))
     let monthsInRange = getMonthsInRange(startDate: startDate, endDate: endDate)
 
@@ -134,12 +117,14 @@ struct WorkPatternAnalyzer {
     }
 
     let dedupedVirtuals = virtualShifts.filter { !realDates.contains($0.shift_date) }
-    let allShifts = realShifts + dedupedVirtuals
+    return realShifts + dedupedVirtuals
+  }
 
+  private nonisolated static func shiftTimes(of shifts: [ShiftRow]) -> [ShiftTime] {
     var results: [ShiftTime] = []
-    results.reserveCapacity(allShifts.count)
+    results.reserveCapacity(shifts.count)
 
-    for shift in allShifts {
+    for shift in shifts {
       guard let startMinutes = parseMinutes(shift.start_time),
         let endMinutes = parseMinutes(shift.end_time)
       else {
