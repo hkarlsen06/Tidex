@@ -652,6 +652,8 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       hasher.combine(snapshot.break_method ?? "")
       hasher.combine(snapshot.effectiveBreakThresholdHours)
       hasher.combine(snapshot.effectiveBreakDeductionMinutes)
+      hasher.combine(snapshot.break_offset_minutes)
+      hasher.combine(snapshot.wage_addition)
       hasher.combine(String(describing: snapshot.supplements.rules))
       hasher.combine(snapshot.overtime.enabled)
       hasher.combine(snapshot.overtime.weeklyThresholdHours)
