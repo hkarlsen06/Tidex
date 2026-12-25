@@ -107,6 +107,7 @@ final class ResetPasswordViewModel {
 
   /// Verify the code from the reset email
   func verifyOTP() async {
+    guard !isLoading else { return }
     clearMessages()
     fieldErrors.clear()
 
@@ -186,7 +187,8 @@ final class ResetPasswordViewModel {
       successMessage = String(localized: .resetPasswordSuccessOtpResent)
     } catch {
       if AuthService.isRateLimited(error) {
-        errorMessage = ErrorTranslations.translate(error, fallback: .signupVerifyErrorsTooManyRequests)
+        errorMessage = ErrorTranslations.translate(
+          error, fallback: .signupVerifyErrorsTooManyRequests)
       } else {
         handleError(error)
       }

@@ -130,15 +130,15 @@ internal struct OTPInputField: View {
 
   private func handleCodeChange(_ newValue: String) {
     // Filter non-digits and limit to 6 characters
-    let filtered: String = newValue.filter(\.isNumber)
-    if filtered.count > digitCount {
-      code = String(filtered.prefix(digitCount))
-    } else if filtered != newValue {
+    let filtered = String(newValue.filter(\.isNumber).prefix(digitCount))
+    guard filtered == newValue else {
+      // The change this makes comes back here and calls completion.
       code = filtered
+      return
     }
 
     // Call completion when all digits entered
-    if code.count == digitCount {
+    if filtered.count == digitCount {
       onComplete?()
     }
   }
