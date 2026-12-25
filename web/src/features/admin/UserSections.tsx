@@ -1,4 +1,5 @@
 import type { SupplementRule } from "@payroll";
+import { todayISO } from "@/features/pay/data/usePayData";
 import { supplementRates } from "@/features/pay/model/supplementRates";
 import { SupplementRateRow } from "@/features/pay/sections/SupplementRateRow";
 import { endTimeText } from "@/features/shifts/time";
@@ -173,7 +174,7 @@ function SnapshotFacts({ snapshot, currency }: { snapshot: Snapshot; currency: s
 }
 
 function JobWage({ job, snapshots, settings }: { job: Job; snapshots: Snapshot[]; settings: AdminWageSetup["settings"] }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const current = [...snapshots].reverse().find((s) => (s.from_date ?? "") <= today) ?? snapshots[0];
   const payrollDay = job.payroll_day ?? settings?.payrollDay ?? null;
   const goal = job.monthly_goal ?? settings?.monthlyGoal ?? null;
