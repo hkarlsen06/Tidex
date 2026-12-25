@@ -10,14 +10,12 @@ import { literals } from "./lib/validators";
 // api.tidex.no/functions/v1/calendar-feed/... URLs, which people have saved in their
 // calendar apps, to that route.
 
-const TOKEN = /^tidex_cal_[0-9a-f]{64}$/;
 const TOUCH_EVERY_MS = 15 * 60_000;
 
 /** internal.resolve_calendar_subscription_token. Touches last_used_at at most every 15 minutes. */
 export const resolve = internalMutation({
   args: { raw_token: v.string() },
   handler: async (ctx, { raw_token }) => {
-    if (!TOKEN.test(raw_token)) return null;
     const hash = await hashCalendarToken(raw_token);
     const token = (
       await ctx.db

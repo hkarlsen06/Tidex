@@ -1,8 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { internalMutation, type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
-import { clerkSessionId, requireViewer, userByUuid } from "./lib/auth";
+import { internalMutation, type MutationCtx, mutation, query } from "./_generated/server";
+import { clerkSessionId, isImpersonated, openSessionFor, requireViewer, SUPERADMIN_USER_ID, userByUuid } from "./lib/auth";
 
 // Port of the impersonation Edge Function. The admin stays signed in as themselves.
 // While their session is open and not expired, lib/auth.ts getViewer returns the target
@@ -10,20 +10,11 @@ import { clerkSessionId, requireViewer, userByUuid } from "./lib/auth";
 // that device acts as the target and the admin's other devices don't change. No magic link, target session or
 // stored admin token is needed.
 
-const SUPERADMIN_USER_ID = "032d8c2a-9af6-4777-99f0-24e2c4058bf3";
 const SESSION_MS = 60 * 60_000;
 const STARTS_PER_HOUR = 10;
 
 function fail(message: string): never {
   throw new ConvexError({ code: "impersonation", message });
-}
-
-async function openSessionFor(ctx: QueryCtx, adminId: string) {
-  return await ctx.db
-    .query("impersonation_sessions")
-    .withIndex("by_admin_ended_at", (q) => q.eq("admin_user_id", adminId).eq("ended_at", undefined))
-    .order("desc")
-    .first();
 }
 
 async function audit(
@@ -66,10 +57,7 @@ export const start = mutation({
     const sid = identity === null ? undefined : clerkSessionId(identity);
     if (sid === undefined) fail("No Clerk session in the token");
     if (impersonationSessionId !== null) fail("Nested impersonation is not allowed");
-    const targetedByOthers = (await ctx.db.query("impersonation_sessions").collect()).some(
-      (s) => s.target_user_id === actor.id && s.ended_at === undefined && Date.parse(s.expires_at) > Date.now(),
-    );
-    if (targetedByOthers) fail("Nested impersonation is not allowed");
+    if (await isImpersonated(ctx, actor.id)) fail("Nested impersonation is not allowed");
     if (reason.trim().length < 5) fail("reason is required (minimum 5 characters)");
     if (target_user_id === actor.id) fail("Cannot impersonate yourself");
 

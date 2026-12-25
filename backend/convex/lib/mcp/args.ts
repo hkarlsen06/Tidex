@@ -1,5 +1,6 @@
+import { addDays } from "../shared/payroll/dates";
 import { parseMonth } from "./payPeriod";
-import { addDays, parseDate, parseRange, ToolError } from "./shiftTimes";
+import { parseDate, parseRange, ToolError } from "./shiftTimes";
 
 // Checks for tool arguments that any area's parser can use. Each throws ToolError with a
 // message for the agent.

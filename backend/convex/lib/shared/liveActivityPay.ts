@@ -1,3 +1,4 @@
+import { addDays, isoWeekMonday } from "./payroll/dates";
 import {
   type LiveActivityRecurringShift,
   type LiveActivityRegularShift,
@@ -12,19 +13,9 @@ import type { ShiftComputed, UserSettings, WageSnapshot } from "./payroll/types"
 // ISO week counts, overlapping shifts on a date keep one, then overtime applies in
 // start order per job.
 
-const isoDate = (date: Date) => date.toISOString().slice(0, 10);
-
-function addDays(dateISO: string, days: number): string {
-  const date = new Date(`${dateISO}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return isoDate(date);
-}
-
 /** The Sunday before the ISO week that holds `dateISO`. Its night shift can carry hours into that week. */
 export function overtimeWeekStart(dateISO: string): string {
-  const date = new Date(`${dateISO}T00:00:00Z`);
-  const daysSinceMonday = (date.getUTCDay() + 6) % 7;
-  return addDays(dateISO, -daysSinceMonday - 1);
+  return addDays(isoWeekMonday(dateISO), -1);
 }
 
 function minutes(time: string): number {

@@ -1,3 +1,5 @@
+import { isTimeZone } from "./lib/scheduleTimeZone";
+import { addDays, isoWeekMonday } from "./lib/shared/payroll/dates";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
@@ -10,7 +12,7 @@ import {
   type QueryCtx,
   query,
 } from "./_generated/server";
-import { requireViewer, userByUuid } from "./lib/auth";
+import { clerkUserIds, requireViewer, SUPERADMIN_USER_ID, userByUuid } from "./lib/auth";
 import { blockedShareCheck, deleteShareKeepingBlock } from "./lib/blocks";
 import { deviceName } from "./lib/deviceNames";
 import { getClerkUser, setClerkBan } from "./lib/clerk";
@@ -28,7 +30,6 @@ import { softDeleteMessage } from "./messages";
 // user_shifts, had 3,283 rows in October 2026. Move them to a paginating action when a
 // table nears Convex's per-query read limit.
 
-const SUPERADMIN_USER_ID = "032d8c2a-9af6-4777-99f0-24e2c4058bf3";
 const DAY_MS = 86_400_000;
 
 type Json = Record<string, unknown>;
@@ -64,26 +65,18 @@ const language = (locale: string | undefined) => (/^(no|nb|nn)([-_].*)?$/i.test(
 const percent = (part: number, whole: number) => (whole === 0 ? "–" : `${Math.round((100 * part) / whole)}%`);
 
 function requireTimeZone(timeZone: string) {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone });
-  } catch {
-    throw new ConvexError({ code: "invalid", message: `Unknown time zone ${timeZone}` });
-  }
+  if (!isTimeZone(timeZone)) throw new ConvexError({ code: "invalid", message: `Unknown time zone ${timeZone}` });
 }
-
-const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
-/** The Monday of the week containing `date`, as date_trunc('week') picks it. */
-const mondayOf = (date: string) => addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
 
 /** internal.admin_weekly_counts: one point per week for the last `weeks` weeks. */
 function weeklyCounts(times: (string | undefined)[], localDate: (ms: number) => string, weeks: number) {
   const counts = new Map<string, number>();
   for (const t of times) {
     if (t === undefined) continue;
-    const week = mondayOf(localDate(Date.parse(t)));
+    const week = isoWeekMonday(localDate(Date.parse(t)));
     counts.set(week, (counts.get(week) ?? 0) + 1);
   }
-  const thisWeek = mondayOf(localDate(Date.now()));
+  const thisWeek = isoWeekMonday(localDate(Date.now()));
   return Array.from({ length: weeks }, (_, i) => addDays(thisWeek, -7 * (weeks - 1 - i))).map((date) => ({
     date,
     value: counts.get(date) ?? 0,
@@ -713,7 +706,7 @@ export const stats = query({
     const shiftWeeks = new Map<string, string>();
     for (const s of shifts) {
       if (s.created_at === undefined) continue;
-      const key = `${s.user_id}:${mondayOf(localDate(Date.parse(s.created_at)))}`;
+      const key = `${s.user_id}:${isoWeekMonday(localDate(Date.parse(s.created_at)))}`;
       const current = shiftWeeks.get(key);
       if (current === undefined || s.created_at < current) shiftWeeks.set(key, s.created_at);
     }
@@ -1411,14 +1404,7 @@ export const clerkBanState = internalQuery({
   handler: async (ctx, { user_id }) => {
     const user = await userByUuid(ctx, user_id);
     if (user === null) return null;
-    const aliases = await ctx.db
-      .query("clerk_user_aliases")
-      .withIndex("by_user", (q) => q.eq("user_id", user_id))
-      .collect();
-    return {
-      banned: user.banned_at !== undefined,
-      clerk_user_ids: [...(user.clerk_user_id === undefined ? [] : [user.clerk_user_id]), ...aliases.map((a) => a.clerk_user_id)],
-    };
+    return { banned: user.banned_at !== undefined, clerk_user_ids: await clerkUserIds(ctx, user) };
   },
 });
 

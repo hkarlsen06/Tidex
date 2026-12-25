@@ -2,19 +2,16 @@
 // ShiftSchedule stores them: HH:mm, an end at or before the start is on the next day,
 // and a midnight end is 24:00 so the shift stays on its own day.
 
+import { addDays, isValidISODate } from "../shared/payroll/dates";
+
 export class ToolError extends Error {}
 
-const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 export const MINUTES_PER_DAY = 24 * 60;
 
 /** A real calendar date in YYYY-MM-DD form. */
 export function parseDate(value: unknown, field: string): string {
-  const match = typeof value === "string" ? DATE.exec(value) : null;
-  if (match !== null) {
-    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-    if (date.toISOString().slice(0, 10) === value) return value as string;
-  }
+  if (isValidISODate(value)) return value;
   throw new ToolError(`${field} must be a date like 2026-11-20.`);
 }
 
@@ -22,12 +19,6 @@ export function parseDate(value: unknown, field: string): string {
 export function parseTime(value: unknown, field: string, allowEndOfDay = false): string {
   if (typeof value === "string" && (TIME.test(value) || (allowEndOfDay && value === "24:00"))) return value;
   throw new ToolError(`${field} must be a time like 08:30, from 00:00 to ${allowEndOfDay ? "24:00" : "23:59"}.`);
-}
-
-export function addDays(date: string, days: number): string {
-  const shifted = new Date(`${date}T00:00:00Z`);
-  shifted.setUTCDate(shifted.getUTCDate() + days);
-  return shifted.toISOString().slice(0, 10);
 }
 
 /** `from` to `to`, both included, at most `maxDays` long. */

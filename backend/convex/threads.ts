@@ -2,7 +2,7 @@ import { type ObjectType, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
-import { pairBlocked } from "./lib/blocks";
+import { pairBlocked, shareBetween } from "./lib/blocks";
 import {
   blockedCounterpartIds,
   canAccessThread,
@@ -160,17 +160,7 @@ export async function getOrCreateDirectFor(ctx: MutationCtx, userId: string, oth
   const allowed =
     other_user_id !== userId &&
     !(await pairBlocked(ctx, userId, other_user_id)) &&
-    (await Promise.all(
-      [
-        [userId, other_user_id],
-        [other_user_id, userId],
-      ].map(([owner, viewer]) =>
-        ctx.db
-          .query("shift_shares")
-          .withIndex("by_owner_viewer", (q) => q.eq("owner_id", owner).eq("viewer_id", viewer))
-          .unique(),
-      ),
-    )).some((s) => s !== null);
+    ((await shareBetween(ctx, userId, other_user_id)) ?? (await shareBetween(ctx, other_user_id, userId))) !== null;
   if (!allowed) reject("direct_thread_not_allowed", "Direct thread creation is not allowed for this user pair");
 
   const [low, high] = userId < other_user_id ? [userId, other_user_id] : [other_user_id, userId];

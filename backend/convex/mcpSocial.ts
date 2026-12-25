@@ -1,3 +1,4 @@
+import { addDays } from "./lib/shared/payroll/dates";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
@@ -8,10 +9,10 @@ import { checked, fail, live, RATE_WINDOW_MS, requireUser } from "./lib/mcp/db";
 import { computeShiftsWithPay, summarizeShiftsByCurrency } from "./lib/mcp/earnings";
 import { localNowInTimeZone, weekdayName } from "./lib/mcp/payPeriod";
 import { type McpTool, tool } from "./lib/mcp/registry";
-import { addDays, clockTime, endsNextDay } from "./lib/mcp/shiftTimes";
+import { clockTime, endsNextDay } from "./lib/mcp/shiftTimes";
 import * as specs from "./lib/mcp/social";
 import { blockedCounterpartIds, canAccessThread, counterpartOf, richContentKind } from "./lib/messaging";
-import { pairBlocked } from "./lib/blocks";
+import { pairBlocked, shareBetween } from "./lib/blocks";
 import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
 import { overtimeWeekStart } from "./lib/shared/liveActivityPay";
 import { projectedRecurringShifts } from "./lib/shared/liveActivityScheduling";
@@ -19,7 +20,6 @@ import { applicableWageSnapshot, asSnapshot } from "./liveActivities";
 import { liveMessagesBefore, page, sendFor } from "./messages";
 import {
   removeShareFor,
-  shareBetween,
   sharedSchedule,
   sharesWith,
   shareTargetFor,

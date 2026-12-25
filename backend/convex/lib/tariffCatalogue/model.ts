@@ -1,3 +1,4 @@
+import { addDays, isValidISODate } from "../shared/payroll/dates";
 import {
   ADD_ON_STACKING_GROUP_PREFIX,
   type OvertimeConfig,
@@ -182,11 +183,6 @@ export function standardOvertime(
     rules: rules.filter((rule) => rule.from !== rule.to),
   };
 }
-export function dateOffset(date: string, days: number): string {
-  const value = new Date(`${date}T12:00:00Z`);
-  value.setUTCDate(value.getUTCDate() + days);
-  return value.toISOString().slice(0, 10);
-}
 export const calendars = [2026, 2027, 2028].map((year) => {
   const holidays = getNorwegianHolidays(year).map((h) => h.date);
   const easter = getNorwegianHolidays(year).find(
@@ -197,9 +193,9 @@ export const calendars = [2026, 2027, 2028].map((year) => {
     year,
     holidays,
     easter,
-    easterEve: dateOffset(easter, -1),
-    whitEve: dateOffset(easter, 48),
-    maundyEve: dateOffset(easter, -4),
+    easterEve: addDays(easter, -1),
+    whitEve: addDays(easter, 48),
+    maundyEve: addDays(easter, -4),
     christmasEve: `${year}-12-24`,
     newYearEve: `${year}-12-31`,
   };
@@ -213,10 +209,10 @@ export const holidayDates = calendars.flatMap((c) => c.holidays);
 export const daysBeforeHolidays = [
   ...new Set(
     calendars.flatMap((c) => {
-      const movable = [39, 49, 50].map((days) => dateOffset(c.easter, days));
+      const movable = [39, 49, 50].map((days) => addDays(c.easter, days));
       return c.holidays
         .filter((date) => !/-05-(01|17)$/.test(date) || movable.includes(date))
-        .map((date) => dateOffset(date, -1));
+        .map((date) => addDays(date, -1));
     }),
   ),
 ];
@@ -276,13 +272,6 @@ export const scopeEn =
 export const scopeNb =
   "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert.";
 
-function dateIsValid(value: string): boolean {
-  return (
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    Number.isFinite(Date.parse(value)) &&
-    new Date(value).toISOString().slice(0, 10) === value
-  );
-}
 function minutes(value: string): number {
   if (!/^\d{2}:\d{2}$/.test(value)) return NaN;
   const [hour, minute] = value.split(":").map(Number);
@@ -313,7 +302,7 @@ export function validateCatalogue(entries: CatalogueEntry[]): void {
       version.review_on,
       version.valid_through,
     ])
-      if (!dateIsValid(value))
+      if (!isValidISODate(value))
         throw new Error(`Invalid tariff date ${type.id}`);
     if (
       version.legal_effective_date > version.effective_date ||
@@ -406,11 +395,11 @@ export function validateCatalogue(entries: CatalogueEntry[]): void {
         (!Number.isFinite(rule.percent) || rule.percent < 0)
       )
         throw new Error(`Invalid percentage ${type.id}`);
-      if ("dates" in rule && rule.dates?.some((d) => !dateIsValid(d)))
+      if ("dates" in rule && rule.dates?.some((d) => !isValidISODate(d)))
         throw new Error(`Invalid rule date ${type.id}`);
       if (
         "excludedDates" in rule &&
-        rule.excludedDates?.some((d) => !dateIsValid(d))
+        rule.excludedDates?.some((d) => !isValidISODate(d))
       )
         throw new Error(`Invalid rule exclusion ${type.id}`);
       if (
@@ -418,7 +407,7 @@ export function validateCatalogue(entries: CatalogueEntry[]): void {
         [
           ...(rule.shiftStartDates ?? []),
           ...(rule.excludedShiftStartDates ?? []),
-        ].some((d) => !dateIsValid(d))
+        ].some((d) => !isValidISODate(d))
       )
         throw new Error(`Invalid shift-start date ${type.id}`);
     }

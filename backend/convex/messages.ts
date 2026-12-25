@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_BYTES } from "./lib/uploadIntents";
 import { type ObjectType, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
@@ -11,7 +12,7 @@ import {
   query,
 } from "./_generated/server";
 import { getViewer, requireViewer, userByUuid } from "./lib/auth";
-import { pairBlocked } from "./lib/blocks";
+import { pairBlocked, shareBetween } from "./lib/blocks";
 import {
   canAccessThread,
   canPostToThread,
@@ -32,7 +33,6 @@ import { requireAccess, threadById } from "./threads";
 
 const MAX_BODY = 5000;
 const MAX_ATTACHMENTS = 4;
-const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 export const ATTACHMENT_TYPES = new Set(["image/webp", "image/heic", "image/heif", "image/jpeg", "image/png"]);
 
 async function messageById(ctx: QueryCtx, id: string) {
@@ -275,10 +275,7 @@ const sendArgs = {
 
 /** Whether the owner shares earnings with `viewerId` now, by the rule sharing.sharedMonth uses. */
 async function sharesEarnings(ctx: QueryCtx, ownerId: string, viewerId: string) {
-  const share = await ctx.db
-    .query("shift_shares")
-    .withIndex("by_owner_viewer", (q) => q.eq("owner_id", ownerId).eq("viewer_id", viewerId))
-    .unique();
+  const share = await shareBetween(ctx, ownerId, viewerId);
   return share !== null && share.show_earnings && !(await pairBlocked(ctx, ownerId, viewerId));
 }
 
@@ -389,7 +386,7 @@ export async function sendFor(
         reject("invalid", "Attachment mime type does not match stored object metadata");
       }
       if (file.size !== a.byte_size) reject("invalid", "Attachment size does not match stored object metadata");
-      if (a.byte_size <= 0 || a.byte_size > MAX_ATTACHMENT_BYTES) {
+      if (a.byte_size <= 0 || a.byte_size > MAX_UPLOAD_BYTES) {
         reject("invalid", "Attachment size exceeds the 5 MB limit");
       }
       if (!dimension(a.width) || !dimension(a.height)) {

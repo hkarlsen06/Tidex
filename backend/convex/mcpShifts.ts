@@ -1,3 +1,4 @@
+import { addDays } from "./lib/shared/payroll/dates";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
@@ -22,7 +23,6 @@ import { eventView } from "./lib/mcp/plans";
 import { planOccurrence, type Series, seriesDates, storedEndCondition } from "./lib/mcp/recurring";
 import { type McpTool, tool } from "./lib/mcp/registry";
 import {
-  addDays,
   clockTime,
   endsNextDay,
   movedTimes,

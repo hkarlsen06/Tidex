@@ -1,8 +1,8 @@
+import { addDays } from "../shared/payroll/dates";
 import type { OvertimeConfig, SupplementRule } from "../shared/payroll/types";
 import {
   allDays,
   calendars,
-  dateOffset,
   daysBeforeHolidays,
   datedPercent,
   holidayDates,
@@ -31,7 +31,7 @@ const hkRedDays = calendars.flatMap((c) =>
   c.holidays.filter(
     (date) =>
       /-05-(01|17)$/.test(date) ||
-      (date !== dateOffset(c.easter, 39) && date !== dateOffset(c.easter, 50)),
+      (date !== addDays(c.easter, 39) && date !== addDays(c.easter, 50)),
   ),
 );
 /**
@@ -271,13 +271,13 @@ for (const week of [37.5, 35.5])
       from: "00:00",
       to: "24:00",
       percent: 100,
-      dates: eves.map((d) => dateOffset(d, 1)),
+      dates: eves.map((d) => addDays(d, 1)),
       shiftStartDates: eves,
     });
     if (role !== "other") {
       const followingNights = [
         ...new Set(
-          [...holidayDates, ...eves].map((date) => dateOffset(date, 1)),
+          [...holidayDates, ...eves].map((date) => addDays(date, 1)),
         ),
       ];
       rules.push({
@@ -339,11 +339,11 @@ for (const [week, rates] of [
   const holidayPremiums: SupplementRule[] = [];
   for (const c of calendars) {
     for (const [start, end, from] of [
-      [dateOffset(c.easter, -4), dateOffset(c.easter, 2), "18:00"],
+      [addDays(c.easter, -4), addDays(c.easter, 2), "18:00"],
       [`${c.year}-04-30`, `${c.year}-05-02`, "21:00"],
       [`${c.year}-05-16`, `${c.year}-05-18`, "21:00"],
-      [dateOffset(c.easter, 38), dateOffset(c.easter, 40), "18:00"],
-      [c.whitEve, dateOffset(c.easter, 51), "15:00"],
+      [addDays(c.easter, 38), addDays(c.easter, 40), "18:00"],
+      [c.whitEve, addDays(c.easter, 51), "15:00"],
       [c.christmasEve, `${c.year}-12-27`, "15:00"],
       [c.newYearEve, `${c.year + 1}-01-02`, "15:00"],
     ] satisfies [string, string, `${number}:${number}`][]) {
@@ -352,7 +352,7 @@ for (const [week, rates] of [
           percentageBaseRate: 40008.29 / 162.5,
         }),
       );
-      for (let d = dateOffset(start, 1); d < end; d = dateOffset(d, 1))
+      for (let d = addDays(start, 1); d < end; d = addDays(d, 1))
         holidayPremiums.push(
           datedPercent([d], "00:00", "24:00", 100, {
             percentageBaseRate: 40008.29 / 162.5,

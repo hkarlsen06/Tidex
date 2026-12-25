@@ -1,3 +1,4 @@
+import { isoWeekday, isValidISODate } from "./dates";
 // Finds the user's own supplement rules that are paid on top of an agreement's rule for the same
 // hours. Port of SupplementStackingConflicts.swift. The two return the same indexes, and
 // backend/scripts/supplement-stacking-vectors.ts locks them together.
@@ -46,27 +47,10 @@ function clockMinutes(value: string): number | null {
   return hours! * 60 + minutes!;
 }
 
-/** Monday is 1. Null for text that is not a calendar date. */
-function isoWeekday(date: string): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!match) return null;
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const daysInMonth = [31, year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  if (month < 1 || month > 12 || day < 1 || day > daysInMonth[month - 1]!) return null;
-  // Days since 1970-01-01, a Thursday.
-  const shiftedYear = month <= 2 ? year - 1 : year;
-  const era = Math.floor(shiftedYear / 400);
-  const yearOfEra = shiftedYear - era * 400;
-  const dayOfYear = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
-  const dayOfEra = yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear;
-  const daysSinceEpoch = era * 146097 + dayOfEra - 719468;
-  return ((((daysSinceEpoch + 3) % 7) + 7) % 7) + 1;
-}
-
 function weekdaysOf(dates: string[], spread: number): Set<number> {
   const weekdays = new Set<number>();
   for (const date of dates) {
-    const weekday = isoWeekday(date);
+    const weekday = isValidISODate(date) ? isoWeekday(date) : null;
     if (weekday == null) continue;
     for (let offset = -spread; offset <= spread; offset++) weekdays.add((((weekday - 1 + offset) % 7) + 7) % 7 + 1);
   }

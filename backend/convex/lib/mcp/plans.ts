@@ -1,3 +1,4 @@
+import { addDays } from "../shared/payroll/dates";
 import { isScheduleTimeZone } from "../scheduleTimeZone";
 import {
   allowOnly,
@@ -19,7 +20,7 @@ import {
   time,
 } from "./args";
 import type { ToolSpec } from "./registry";
-import { addDays, MINUTES_PER_DAY, minutes, parseTime, ToolError } from "./shiftTimes";
+import { MINUTES_PER_DAY, minutes, parseTime, ToolError } from "./shiftTimes";
 
 // Tools for events, payroll adjustments and app settings, plus the row builders that match
 // the iOS app's sync format.

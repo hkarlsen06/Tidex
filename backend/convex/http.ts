@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_BYTES } from "./lib/uploadIntents";
 import { httpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
@@ -74,7 +75,7 @@ http.route({
     const userId = await ctx.runQuery(internal.messages.uploaderFor, { thread_id: threadId });
     if (userId === null) return new Response("Posting is not allowed for this thread", { status: 403 });
     const blob = await request.blob();
-    if (blob.size === 0 || blob.size > 5 * 1024 * 1024) {
+    if (blob.size === 0 || blob.size > MAX_UPLOAD_BYTES) {
       return new Response("Attachment size exceeds the 5 MB limit", { status: 413 });
     }
     const storageId = await ctx.storage.store(blob);
@@ -104,7 +105,7 @@ http.route({
   handler: httpAction(async (ctx, request) => {
     if (!(await signedIn(ctx))) return new Response("Not signed in", { status: 401 });
     const blob = await request.blob();
-    if (blob.size === 0 || blob.size > 5 * 1024 * 1024) {
+    if (blob.size === 0 || blob.size > MAX_UPLOAD_BYTES) {
       return new Response("Image size exceeds the 5 MB limit", { status: 413 });
     }
     // Stored files are served from the web app's site, so only the formats the apps send. An SVG can run script.

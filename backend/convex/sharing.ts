@@ -1,3 +1,6 @@
+import { ownSettings } from "./userSettings";
+import { overtimeWeekStart } from "./lib/shared/liveActivityPay";
+import { addDays, isoWeekMonday, monthEnd, monthStart } from "./lib/shared/payroll/dates";
 import { rowForBuild } from "./lib/olderBuilds";
 import { PAYROLL_REVISION, requirePayrollRevision, supportsFixedBreaks, supportsPayroll } from "./lib/payrollCompatibility";
 import { ConvexError, type ObjectType, v } from "convex/values";
@@ -14,27 +17,20 @@ import {
   query,
 } from "./_generated/server";
 import { getViewer, requireViewer, userByClerkId, userByUuid } from "./lib/auth";
-import { blocksOf, deleteShareKeepingBlock, pairBlock, pairBlocked, recordBlock, removeBlock } from "./lib/blocks";
+import { blocksOf, deleteShareKeepingBlock, pairBlock, pairBlocked, recordBlock, removeBlock, shareBetween } from "./lib/blocks";
 import { clerkUsersWithVerifiedEmail } from "./lib/clerk";
 import { isObjectionable } from "./lib/shared/objectionable";
 import { queueScreenshot, queueShareStarted } from "./lib/notify";
 import { nextRevision, reserveRevisions } from "./lib/revision";
-import { isScheduleTimeZone, scheduleTimeZone } from "./lib/scheduleTimeZone";
+import { isScheduleTimeZone, saveProfile, scheduleTimeZone } from "./lib/scheduleTimeZone";
 import { publicRow, reject } from "./lib/syncWrite";
 
 // The JSON keeps the shapes older builds of the app decode. Users have no phone in Convex, so `phone` is always null.
 
 type Share = Doc<"shift_shares">;
 
-const dayMs = 86_400_000;
-const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const isoWeekday = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday is 0
-/** The Monday on or before `date`. */
-const weekStart = (date: string) => isoDate(Date.parse(`${date}T00:00:00Z`) - isoWeekday(date) * dayMs);
-/** The Sunday before the week of `date`: its night shift carries hours into Monday's overtime. */
-const carryInStart = (date: string) => isoDate(Date.parse(`${weekStart(date)}T00:00:00Z`) - dayMs);
 /** The Sunday on or after `date`. */
-const weekEnd = (date: string) => isoDate(Date.parse(`${date}T00:00:00Z`) + (6 - isoWeekday(date)) * dayMs);
+const weekEnd = (date: string) => addDays(isoWeekMonday(date), 6);
 
 const emptyOvertime = { enabled: false, weeklyThresholdHours: 40, rules: [] };
 
@@ -45,7 +41,7 @@ async function loadedProfileOf(ctx: QueryCtx, userId: string, preloadedUser?: Do
       .query("profiles")
       .withIndex("by_uuid", (q) => q.eq("id", userId))
       .unique(),
-    settingsOf(ctx, userId),
+    ownSettings(ctx, userId),
   ]);
   const profilePictureUrl = await pictureUrl(ctx, settings);
   return {
@@ -62,13 +58,6 @@ async function loadedProfileOf(ctx: QueryCtx, userId: string, preloadedUser?: Do
       oauthAvatarUrl: user?.avatar_url ?? null,
     },
   };
-}
-
-async function settingsOf(ctx: QueryCtx, userId: string) {
-  return await ctx.db
-    .query("user_settings")
-    .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
-    .unique();
 }
 
 async function pictureUrl(ctx: QueryCtx, settings: Doc<"user_settings"> | null) {
@@ -101,7 +90,7 @@ export async function sharedSchedule(
   const isCurrent = payrollRevision !== undefined && payrollRevision >= PAYROLL_REVISION;
   const checkAllShiftRules = requestedShowEarnings && !isCurrent;
   const [settings, rawShifts, rawRecurring, rawWages, rawJobs, ownerTimeZone] = await Promise.all([
-    preloaded?.settings !== undefined ? preloaded.settings : settingsOf(ctx, ownerId),
+    preloaded?.settings !== undefined ? preloaded.settings : ownSettings(ctx, ownerId),
     ctx.db
       .query("user_shifts")
       .withIndex("by_user_shift_date", (q) => {
@@ -345,7 +334,7 @@ export const friendsBootstrap = query({
 
     const visibleIncoming = incoming.filter((s) => !blocks.has(s.owner_id));
     const range = {
-      from: preview_start_date === undefined ? undefined : weekStart(preview_start_date),
+      from: preview_start_date === undefined ? undefined : isoWeekMonday(preview_start_date),
       to: preview_end_date === undefined ? undefined : weekEnd(preview_end_date),
     };
     const perSharer = await Promise.all(
@@ -418,20 +407,17 @@ export const sharedMonth = query({
   args: { owner_id: v.string(), year: v.number(), month: v.number(), payroll_revision: v.optional(v.string()) },
   handler: async (ctx, { owner_id, year, month, payroll_revision }) => {
     const { user } = await requireViewer(ctx);
-    const share = await ctx.db
-      .query("shift_shares")
-      .withIndex("by_owner_viewer", (q) => q.eq("owner_id", owner_id).eq("viewer_id", user.id))
-      .unique();
+    const share = await shareBetween(ctx, owner_id, user.id);
     if (share === null || (await pairBlocked(ctx, user.id, owner_id))) return null;
-    const first = isoDate(Date.UTC(year, month - 1, 1));
-    const last = isoDate(Date.UTC(year, month, 0));
+    const first = monthStart(year, month);
+    const last = monthEnd(year, month);
     return {
       owner_id,
       ...(await sharedSchedule(
         ctx,
         owner_id,
         share.show_earnings,
-        { from: carryInStart(first), to: weekEnd(last) },
+        { from: overtimeWeekStart(first), to: weekEnd(last) },
         first.slice(0, 7),
         payroll_revision,
       )),
@@ -469,27 +455,7 @@ export const setMyUsername = mutation({
         .first();
       if (taken !== null && taken.id !== user.id) reject("username_taken");
     }
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_uuid", (q) => q.eq("id", user.id))
-      .unique();
-    const now = new Date().toISOString();
-    const revision = await nextRevision(ctx);
-    if (profile === null) {
-      await ctx.db.insert("profiles", {
-        id: user.id,
-        username: value === "" ? undefined : value,
-        created_at: now,
-        updated_at: now,
-        revision,
-      });
-    } else {
-      await ctx.db.patch(profile._id, {
-        username: value === "" ? undefined : value,
-        updated_at: now,
-        revision,
-      });
-    }
+    await saveProfile(ctx, user.id, { username: value === "" ? undefined : value });
     return value === "" ? null : value;
   },
 });
@@ -509,16 +475,9 @@ export const setLastSyncedAt = mutation({
 
 // ---- Writes ----
 
-export async function shareBetween(ctx: QueryCtx, ownerId: string, viewerId: string) {
-  return await ctx.db
-    .query("shift_shares")
-    .withIndex("by_owner_viewer", (q) => q.eq("owner_id", ownerId).eq("viewer_id", viewerId))
-    .unique();
-}
-
-/** The user stops sharing with `viewerId`, blocked or not. A block on the pair stays. */
-export async function removeShareFor(ctx: MutationCtx, userId: string, viewerId: string) {
-  const share = await shareBetween(ctx, userId, viewerId);
+/** Ends `ownerId`'s sharing with `viewerId`, blocked or not. A block on the pair stays. */
+export async function removeShareFor(ctx: MutationCtx, ownerId: string, viewerId: string) {
+  const share = await shareBetween(ctx, ownerId, viewerId);
   if (share === null) return false;
   await deleteShareKeepingBlock(ctx, share);
   return true;
@@ -532,13 +491,7 @@ export const removeShare = mutation({
 /** I remove `owner_id` from the people who share with me. */
 export const removeSharer = mutation({
   args: { owner_id: v.string() },
-  handler: async (ctx, { owner_id }) => {
-    const { user } = await requireViewer(ctx);
-    const share = await shareBetween(ctx, owner_id, user.id);
-    if (share === null) return false;
-    await deleteShareKeepingBlock(ctx, share);
-    return true;
-  },
+  handler: async (ctx, { owner_id }) => await removeShareFor(ctx, owner_id, (await requireViewer(ctx)).user.id),
 });
 
 const myShareArgs = {

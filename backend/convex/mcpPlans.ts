@@ -1,3 +1,4 @@
+import { addDays } from "./lib/shared/payroll/dates";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
@@ -20,7 +21,6 @@ import {
 } from "./lib/mcp/recurring";
 import * as recurring from "./lib/mcp/recurring";
 import { type McpTool, tool } from "./lib/mcp/registry";
-import { addDays } from "./lib/mcp/shiftTimes";
 import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
 import { saveScheduleTimeZone, scheduleTimeZone } from "./lib/scheduleTimeZone";
 

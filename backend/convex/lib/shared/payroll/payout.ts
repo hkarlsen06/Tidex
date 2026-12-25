@@ -4,7 +4,7 @@ import {
   payrollTaxSettingsForAdjustment,
   payrollTaxSettingsFromShifts,
 } from "./adjustments";
-import { addDays, formatYMD, isValidISODate, nextYearMonth, previousYearMonth, type YearMonth, zonedISODate } from "./dates";
+import { addDays, daysInMonth, formatYMD, isValidISODate, nextYearMonth, previousYearMonth, type YearMonth, zonedISODate } from "./dates";
 import type { PricedShift } from "./engine";
 import { adjustedPayoutDate, payoutScheduleFor, payWindowForDate, payWindowsPaidInMonth, type PayWindow } from "./payPeriod";
 import type { PayAdjustmentRow, PayJobRow, PaySettingsRow, PaySnapshotRow } from "./rows";
@@ -173,7 +173,7 @@ export function sortedPayrollSelectionJobs(
   fallbackPayrollDay: number,
 ): PayJobRow[] {
   const payday = (job: PayJobRow) => {
-    const day = Math.min(Math.max(job.payroll_day ?? fallbackPayrollDay, 1), daysIn(displayYM));
+    const day = Math.min(Math.max(job.payroll_day ?? fallbackPayrollDay, 1), daysInMonth(displayYM.year, displayYM.month));
     return adjustedPayoutDate(formatYMD(displayYM.year, displayYM.month, day));
   };
   return [...jobs].sort((a, b) => {
@@ -183,10 +183,6 @@ export function sortedPayrollSelectionJobs(
     if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
     return a.name.localeCompare(b.name);
   });
-}
-
-function daysIn({ year, month }: YearMonth): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
 export type PayoutCardBreakdown = {

@@ -1,3 +1,4 @@
+import { isTimeZone } from "./lib/scheduleTimeZone";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation } from "./_generated/server";
@@ -13,15 +14,6 @@ import { endedSession } from "./webPush";
 // end_live_activity_registration and unregister_live_activity_device.
 
 const HEX_TOKEN = /^[0-9A-Fa-f]{32,512}$/;
-
-function validTimeZone(zone: string) {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: zone });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 async function ownDevices(ctx: MutationCtx, userId: string) {
   return await ctx.db
@@ -197,7 +189,7 @@ export const registerLiveActivityDevice = mutation({
     const { actor: user } = await requireViewer(ctx);
     if (args.device_id.trim() === "") reject("invalid", "device id is required");
     if (!HEX_TOKEN.test(args.push_to_start_token)) reject("invalid", "invalid live activity push-to-start token");
-    if (args.time_zone.trim() === "" || !validTimeZone(args.time_zone)) reject("invalid", "invalid IANA time zone");
+    if (!isTimeZone(args.time_zone)) reject("invalid", "invalid IANA time zone");
     const device = await deviceFor(ctx, user.id, args.device_id);
     if (device === undefined) reject("not_found", "push device must be registered before live activities");
     const token = args.push_to_start_token.toLowerCase();

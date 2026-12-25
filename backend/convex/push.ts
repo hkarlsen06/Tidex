@@ -3,12 +3,12 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "./_generated/server";
 import { userByUuid } from "./lib/auth";
-import { pairBlocked } from "./lib/blocks";
+import { pairBlocked, shareBetween } from "./lib/blocks";
 import { blockedCounterpartIds, canAccessThread, counterpartOf } from "./lib/messaging";
 import { notificationPresentation } from "./lib/notificationPresentation";
 import { isNorwegian, sender, threadMessageFields } from "./lib/notify";
 import { forgetDeadToken } from "./lib/pushDevices";
-import { senderIconUrl, sendWebPush, topicFor, vapidFromEnv, type WebPushMessage, type WebPushOptions, type WebPushOutcome } from "./lib/webPush";
+import { b64url, senderIconUrl, sendWebPush, topicFor, vapidFromEnv, type WebPushMessage, type WebPushOptions, type WebPushOutcome } from "./lib/webPush";
 import { webRouteForPush } from "./lib/webRoutes";
 import { recordWebPushResults, sendableSubscriptions, webPushResult } from "./webPush";
 
@@ -84,11 +84,6 @@ async function stillEligible(ctx: QueryCtx, n: Outbox) {
         .withIndex("by_user_revision", (q) => q.eq("user_id", n.recipient_id))
         .unique()
     )?.shared_shifts_enabled !== false;
-  const share = (owner: string, viewer: string) =>
-    ctx.db
-      .query("shift_shares")
-      .withIndex("by_owner_viewer", (q) => q.eq("owner_id", owner).eq("viewer_id", viewer))
-      .unique();
   switch (n.notification_type) {
     case "thread_message":
     case "thread_typing":
@@ -105,12 +100,12 @@ async function stillEligible(ctx: QueryCtx, n: Outbox) {
     }
     case "shared_shift_added": {
       if (n.owner_id === undefined || !(await prefsAllowShared())) return false;
-      const s = await share(n.owner_id, n.recipient_id);
+      const s = await shareBetween(ctx, n.owner_id, n.recipient_id);
       return s !== null && !s.hidden && !s.muted && !s.owner_muted && !(await pairBlocked(ctx, n.owner_id, n.recipient_id));
     }
     case "share_started": {
       if (n.owner_id === undefined || !(await prefsAllowShared())) return false;
-      const s = await share(n.owner_id, n.recipient_id);
+      const s = await shareBetween(ctx, n.owner_id, n.recipient_id);
       return s !== null && !(await pairBlocked(ctx, n.owner_id, n.recipient_id));
     }
     case "shifts_screenshotted":
@@ -594,9 +589,6 @@ export function classifyApnsFailure(status: number, body: string, lastEnvironmen
 }
 
 // ---------- APNs ----------
-
-const b64url = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 function pkcs8(pem: string) {
   const base64 = pem.replace(/-----(BEGIN|END) PRIVATE KEY-----/g, "").replace(/\s/g, "");

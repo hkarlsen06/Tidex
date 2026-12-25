@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { DataModel, Doc, Id, TableNames } from "./_generated/dataModel";
 import { action, internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
-import { getViewer, userByUuid } from "./lib/auth";
+import { clerkUserIds, getViewer, isImpersonated, userByUuid } from "./lib/auth";
 import { deleteClerkUser } from "./lib/clerk";
 
 // Convex has no foreign keys to cascade a deleted account,
@@ -39,6 +39,11 @@ const byUserRevision = (table: TablesWithUserIndex<"by_user_revision">): Step =>
 const byUser = (table: TablesWithUserIndex<"by_user">): Step => async (ctx, user, budget) =>
   remove(ctx, await ctx.db.query(table).withIndex("by_user", (q) => q.eq("user_id", user.id)).take(budget), budget);
 
+async function removeAttachments(ctx: MutationCtx, messageId: string) {
+  const rows = await ctx.db.query("message_attachments").withIndex("by_message", (q) => q.eq("message_id", messageId)).collect();
+  return await remove(ctx, rows, rows.length, (a) => [a.storage_id]);
+}
+
 /** A thread and everything in it: memberships, state, messages, images, reactions, typing. */
 async function removeThread(ctx: MutationCtx, threadId: string, budget: number): Promise<number> {
   let used = 0;
@@ -47,14 +52,7 @@ async function removeThread(ctx: MutationCtx, threadId: string, budget: number):
     .withIndex("by_thread_revision", (q) => q.eq("thread_id", threadId))
     .take(budget);
   for (const m of messages) {
-    for (const a of await ctx.db
-      .query("message_attachments")
-      .withIndex("by_message", (q) => q.eq("message_id", m.id))
-      .collect()) {
-      await ctx.storage.delete(a.storage_id);
-      await ctx.db.delete(a._id);
-      used += 1;
-    }
+    used += await removeAttachments(ctx, m.id);
     for (const r of await ctx.db
       .query("message_reactions")
       .withIndex("by_message_user_emoji", (q) => q.eq("message_id", m.id))
@@ -133,13 +131,7 @@ const steps: Step[] = [
       .take(budget);
     let used = 0;
     for (const m of messages) {
-      for (const a of await ctx.db
-        .query("message_attachments")
-        .withIndex("by_message", (q) => q.eq("message_id", m.id))
-        .collect()) {
-        await ctx.storage.delete(a.storage_id);
-        await ctx.db.delete(a._id);
-      }
+      await removeAttachments(ctx, m.id);
       await ctx.db.delete(m._id);
       used += 1;
     }
@@ -308,19 +300,9 @@ export const begin = internalMutation({
     const viewer = await getViewer(ctx);
     if (viewer === null) return { error: "Not authenticated" };
     if (viewer.impersonationSessionId !== null) return { error: "Account deletion is not allowed during impersonation" };
-    const beingImpersonated = (await ctx.db.query("impersonation_sessions").collect()).some(
-      (s) => s.target_user_id === viewer.user.id && s.ended_at === undefined && Date.parse(s.expires_at) > Date.now(),
-    );
-    if (beingImpersonated) return { error: "Account deletion is not allowed during impersonation" };
-    const aliases = await ctx.db
-      .query("clerk_user_aliases")
-      .withIndex("by_user", (q) => q.eq("user_id", viewer.user.id))
-      .collect();
+    if (await isImpersonated(ctx, viewer.user.id)) return { error: "Account deletion is not allowed during impersonation" };
     const user_id = viewer.user.id;
-    const clerk_user_ids = [
-      ...(viewer.user.clerk_user_id === undefined ? [] : [viewer.user.clerk_user_id]),
-      ...aliases.map((a) => a.clerk_user_id),
-    ];
+    const clerk_user_ids = await clerkUserIds(ctx, viewer.user);
     const job = await ctx.db
       .query("account_deletions")
       .withIndex("by_user", (q) => q.eq("user_id", user_id))

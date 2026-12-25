@@ -1,3 +1,4 @@
+import { isoWeekday } from "./dates";
 import { computeShift } from "./calc";
 import { netAmount, type PayoutTaxSettings } from "./tax";
 import type { ShiftRow, SupplementRule, WageSnapshot } from "./types";
@@ -31,9 +32,6 @@ export type DemoShiftPay = {
   /** Each date's pay after tax. */
   dailyNet: Map<string, number>;
 };
-
-/** 1 for Monday through 7 for Sunday. */
-const weekdayOf = (date: string) => ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
 
 /** The supplement that pays on a weekday, 1 for Monday through 7 for Sunday. */
 const supplementOn = (weekday: number): DemoSupplement => (weekday === 6 ? "saturday" : weekday === 7 ? "sunday" : "evening");
@@ -84,7 +82,7 @@ export function demoShiftPay(
       base += periodHours * period.baseRate;
       if (!(period.supplementRate > 0)) continue;
       const day = Math.floor(period.fromMin / 1440);
-      const kind = supplementOn(((weekdayOf(date) - 1 + day) % 7) + 1);
+      const kind = supplementOn(((isoWeekday(date) - 1 + day) % 7) + 1);
       supplements.set(kind, (supplements.get(kind) ?? 0) + periodHours * period.supplementRate);
     }
   }

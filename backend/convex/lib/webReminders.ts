@@ -1,3 +1,4 @@
+import { addDays } from "./shared/payroll/dates";
 // Which shift and event reminders fire in a time window, and what they say. Ports
 // ShiftReminderPlanner, EventReminderPlanner and the two schedulers' notification text
 // from ios/TidexApp/Services/Notification, with wall-clock times read in the user's
@@ -90,12 +91,6 @@ export function localDate(ms: number, timeZone: string) {
 function wallClock(ms: number, timeZone: string) {
   const p = localParts(ms, timeZone);
   return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!, p.second!);
-}
-
-export function addDays(date: string, days: number) {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
 }
 
 /** Date.fromDateAndTime: a stored date and time in the zone, or null when the time doesn't parse. */

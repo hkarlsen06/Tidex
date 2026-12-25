@@ -48,7 +48,7 @@ export async function settingsRow(ctx: QueryCtx, doc: Doc<"user_settings">) {
   return { ...row, profile_picture_url: await ctx.storage.getUrl(profile_picture_storage_id) };
 }
 
-async function ownSettings(ctx: QueryCtx, userId: string) {
+export async function ownSettings(ctx: QueryCtx, userId: string) {
   return await ctx.db
     .query("user_settings")
     .withIndex("by_user_revision", (q) => q.eq("user_id", userId))

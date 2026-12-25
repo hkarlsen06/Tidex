@@ -19,7 +19,7 @@ import {
   seriesUpdate,
   storedEndCondition,
 } from "../convex/lib/mcp/recurring";
-import { addDays } from "../convex/lib/mcp/shiftTimes";
+import { addDays } from "../convex/lib/shared/payroll/dates";
 
 // Dates near today, so the five-year check on tool arguments passes in any year.
 const MONDAY = (() => {

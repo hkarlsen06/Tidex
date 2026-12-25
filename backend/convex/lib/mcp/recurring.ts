@@ -1,3 +1,4 @@
+import { addDays } from "../shared/payroll/dates";
 import { generateVirtualShiftsForMonth, resolveEndWindow, toISODate } from "../shared/recurring/utils";
 import {
   allowOnly,
@@ -18,7 +19,7 @@ import {
 } from "./args";
 import { WEEKDAYS } from "./payPeriod";
 import type { ToolSpec } from "./registry";
-import { addDays, clockTime, endsNextDay, MINUTES_PER_DAY, minutes, movedTimes, parseDate, parseTime, shiftTimes, ToolError } from "./shiftTimes";
+import { clockTime, endsNextDay, MINUTES_PER_DAY, minutes, movedTimes, parseDate, parseTime, shiftTimes, ToolError } from "./shiftTimes";
 
 // The recurring shift tools and the series columns they write. Values match the iOS app's
 // Codable sync format so recurring_shifts stays decodable.

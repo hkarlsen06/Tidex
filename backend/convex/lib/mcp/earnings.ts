@@ -1,3 +1,4 @@
+import { addDays } from "../shared/payroll/dates";
 import { excludedConflictIds, inOutputOrder, overtimeWeekStart } from "../shared/liveActivityPay";
 import {
   type LiveActivityRecurringShift,
@@ -13,7 +14,6 @@ import {
   payWindowsPaidInMonth,
   type PayWindow,
 } from "./payPeriod";
-import { addDays } from "./shiftTimes";
 
 export type JobPayMeta = {
   id: string;

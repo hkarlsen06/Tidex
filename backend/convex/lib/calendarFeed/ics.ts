@@ -1,5 +1,6 @@
 import { cleanTime } from "../shared/timeUtils";
-import { addDays, addOneDayIfCrossesMidnight, compareISODate } from "./date";
+import { addDays } from "../shared/payroll/dates";
+import { addOneDayIfCrossesMidnight, compareISODate } from "./date";
 import { calendarShiftLabel } from "./locale";
 import type {
   CalendarData,

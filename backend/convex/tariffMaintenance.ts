@@ -1,3 +1,4 @@
+import { isValidISODate } from "./lib/shared/payroll/dates";
 import { v, ConvexError } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
@@ -11,12 +12,7 @@ import type { SupplementRule } from "./lib/shared/payroll/types";
 import { roundToCents, wageAdditionFor, wageWithAddition } from "./lib/shared/payroll/wageAddition";
 
 function requireDate(value: string) {
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-    !Number.isFinite(Date.parse(value)) ||
-    new Date(value).toISOString().slice(0, 10) !== value
-  )
-    throw new ConvexError("Invalid date");
+  if (!isValidISODate(value)) throw new ConvexError("Invalid date");
 }
 function requireExclusions(ids: string[]) {
   if (

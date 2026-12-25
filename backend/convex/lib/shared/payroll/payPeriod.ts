@@ -1,4 +1,4 @@
-import { addDays, daysBetween, daysInMonth, formatYMD, isValidISODate } from "./dates";
+import { addDays, daysBetween, daysInMonth, formatYMD, isValidISODate, nextYearMonth, previousYearMonth } from "./dates";
 import { isNorwegianPublicHoliday } from "./norwegianHolidays";
 
 // Port of ios/Shared/PayPeriod.swift so the server and the web compute the same pay windows,
@@ -154,14 +154,6 @@ function dateParts(iso: string): { year: number; month: number; day: number } {
   };
 }
 
-function prevYearMonth(year: number, month: number): { year: number; month: number } {
-  return month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
-}
-
-function nextYearMonth(year: number, month: number): { year: number; month: number } {
-  return month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
-}
-
 /** Matches PayoutSchedule.canPayInEndMonth. */
 function effectivePayoutMonthOffset(startDay: number, storedOffset: 0 | 1, payrollDay: number): 0 | 1 {
   return startDay > 1 && payrollDay >= startDay ? storedOffset : 1;
@@ -193,7 +185,7 @@ function clip(stretch: Stretch, natural: Bounds): Bounds | null {
 }
 
 function monthlyBounds(startDay: number, startYear: number, startMonth: number): Bounds {
-  const next = nextYearMonth(startYear, startMonth);
+  const next = nextYearMonth({ year: startYear, month: startMonth });
   return { start: formatYMD(startYear, startMonth, startDay), end: addDays(formatYMD(next.year, next.month, startDay), -1) };
 }
 
@@ -206,7 +198,7 @@ function biweeklyBounds(anchorEnd: string, blockOffset: number): Bounds {
 function naturalBounds(period: StoredPayPeriod, dateISO: string): Bounds {
   if (period.type === "monthly") {
     const { year, month, day } = dateParts(dateISO);
-    const startYM = day < period.startDay ? prevYearMonth(year, month) : { year, month };
+    const startYM = day < period.startDay ? previousYearMonth({ year, month }) : { year, month };
     return monthlyBounds(period.startDay, startYM.year, startYM.month);
   }
   return biweeklyBounds(period.anchorEnd, Math.ceil(daysBetween(period.anchorEnd, dateISO) / 14) || 0);
@@ -215,8 +207,8 @@ function naturalBounds(period: StoredPayPeriod, dateISO: string): Bounds {
 /** The natural windows that can be paid in a month. A monthly payout is 0 or 1 months after the period ends. */
 function naturalBoundsPossiblyPaidIn(period: StoredPayPeriod, year: number, month: number): Bounds[] {
   if (period.type === "monthly") {
-    return [prevYearMonth(year, month), { year, month }]
-      .map((endYM) => (period.startDay === 1 ? endYM : prevYearMonth(endYM.year, endYM.month)))
+    return [previousYearMonth({ year, month }), { year, month }]
+      .map((endYM) => (period.startDay === 1 ? endYM : previousYearMonth(endYM)))
       .map((startYM) => monthlyBounds(period.startDay, startYM.year, startYM.month));
   }
   const firstDay = formatYMD(year, month, 1);
@@ -242,7 +234,7 @@ function windowIn(schedule: PayoutSchedule, stretch: Stretch, natural: Bounds): 
     const endParts = dateParts(natural.end);
     let payout = { year: endParts.year, month: endParts.month };
     const offset = effectivePayoutMonthOffset(period.startDay, period.payoutMonthOffset, payrollDay);
-    for (let i = 0; i < offset; i++) payout = nextYearMonth(payout.year, payout.month);
+    for (let i = 0; i < offset; i++) payout = nextYearMonth(payout);
     const clampedDay = Math.min(Math.max(payrollDay, 1), daysInMonth(payout.year, payout.month));
     payoutDate = formatYMD(payout.year, payout.month, clampedDay);
   } else {

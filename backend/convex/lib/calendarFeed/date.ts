@@ -1,14 +1,9 @@
+import { addDays } from "../shared/payroll/dates";
 import { parseDateAsUTC } from "../shared/dateUtils";
 import { toISODate } from "../shared/recurring/utils";
 import type { FeedWindow } from "./types";
 
 const DEFAULT_TIME_ZONE = "Europe/Oslo";
-
-export function addDays(isoDate: string, days: number): string {
-  const date = parseDateAsUTC(isoDate);
-  date.setUTCDate(date.getUTCDate() + days);
-  return toISODate(date);
-}
 
 export function addMonthsClamped(isoDate: string, months: number): string {
   const source = parseDateAsUTC(isoDate);

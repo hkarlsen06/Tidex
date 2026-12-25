@@ -1,3 +1,4 @@
+import { addDays } from "./lib/shared/payroll/dates";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
@@ -35,12 +36,6 @@ const STALE_CLAIM_MS = 15 * 60_000;
 const DEVICES_PER_PAGE = 200;
 
 export type Snapshot = WageSnapshot & { user_id: string; job_id: string | null };
-
-const isoDateOffset = (date: Date, days: number) => {
-  const shifted = new Date(date);
-  shifted.setUTCDate(shifted.getUTCDate() + days);
-  return shifted.toISOString().slice(0, 10);
-};
 
 // The pay code compares these fields to null.
 export const asRegularShift = (s: Doc<"user_shifts">): LiveActivityRegularShift => ({
@@ -195,14 +190,14 @@ async function openDeliveriesByDevice(ctx: QueryCtx) {
 export const inputs = internalQuery({
   args: { cursor: v.union(v.string(), v.null()) },
   handler: async (ctx, { cursor }) => {
-    const now = new Date();
+    const todayUTC = new Date().toISOString().slice(0, 10);
     // Shifts from the start of the overtime week count toward the current shift's pay.
-    const from = overtimeWeekStart(isoDateOffset(now, -2));
-    const to = isoDateOffset(now, 2);
+    const from = overtimeWeekStart(addDays(todayUTC, -2));
+    const to = addDays(todayUTC, 2);
     // The dates a shift running now can have. The local date is UTC's or a day either side, and
     // an overnight shift has the local date before that.
-    const nearFrom = isoDateOffset(now, -2);
-    const nearTo = isoDateOffset(now, 1);
+    const nearFrom = addDays(todayUTC, -2);
+    const nearTo = addDays(todayUTC, 1);
     const openByDevice = await openDeliveriesByDevice(ctx);
     // Whether each owner to look up has an open delivery on a device of this page.
     const owners = new Map<string, boolean>();
@@ -522,6 +517,7 @@ export const run = internalAction({
     const headers = (expiration: Date, deviceId: string) =>
       buildLiveActivityHeaders({ bundleId, expiration, collapseId: `live-activity:${deviceId}`, now });
 
+    const today = now.toISOString().slice(0, 10);
     let next = 0;
     const worker = async () => {
       while (next < devices.length) {
@@ -543,7 +539,7 @@ export const run = internalAction({
             continue;
           }
           if (!(await ctx.runMutation(internal.liveActivities.claimEnd, { delivery_id: delivery.id }))) continue;
-          const projected = projectedRecurringShifts(person.recurring, [isoDateOffset(now, -1), isoDateOffset(now, 0)]);
+          const projected = projectedRecurringShifts(person.recurring, [addDays(today, -1), today]);
           const ended = [...person.regular, ...projected].find((s) => s.id === delivery.shift_id);
           const presentation =
             ended === undefined

@@ -18,7 +18,7 @@ function blockRow(ctx: QueryCtx, blockerId: string, blockedId: string) {
     .unique();
 }
 
-function shareRow(ctx: QueryCtx, ownerId: string, viewerId: string) {
+export function shareBetween(ctx: QueryCtx, ownerId: string, viewerId: string) {
   return ctx.db
     .query("shift_shares")
     .withIndex("by_owner_viewer", (q) => q.eq("owner_id", ownerId).eq("viewer_id", viewerId))
@@ -35,7 +35,7 @@ export async function pairBlock(
   const [mine, theirs, rows] = await Promise.all([
     blockRow(ctx, userId, otherId),
     blockRow(ctx, otherId, userId),
-    shares ?? Promise.all([shareRow(ctx, userId, otherId), shareRow(ctx, otherId, userId)]),
+    shares ?? Promise.all([shareBetween(ctx, userId, otherId), shareBetween(ctx, otherId, userId)]),
   ]);
   const flags = rows.flatMap((s) => (s?.blocked_by_user_id === undefined ? [] : [s.blocked_by_user_id]));
   return {
