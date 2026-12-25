@@ -61,8 +61,4 @@ internal final class LoginViewModelTests: XCTestCase {
     XCTAssertEqual(viewModel.errorMessage, String(localized: .authErrorInvalidLoginCredentials))
     XCTAssertNil(viewModel.accountCreationPromptMessage)
   }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
-  }
 }

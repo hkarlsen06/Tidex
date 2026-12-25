@@ -31,7 +31,7 @@ final class StatsServiceCachingFingerprintTests: XCTestCase {
       } + [
         TestFixtures.shift(
           id: "overnight-\(month)",
-          shiftDate: Date.lastDayOfMonth(year: 2_024, month: month),
+          shiftDate: Date.lastDayOfMonthDate(year: 2_024, month: month).toISODateString(),
           startTime: "22:00", endTime: "06:00", jobId: "job-1"
         )
       ]

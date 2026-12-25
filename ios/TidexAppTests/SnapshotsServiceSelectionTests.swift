@@ -37,7 +37,8 @@ final class SnapshotsServiceSelectionTests: XCTestCase {
     var draft = WageSnapshotEditorInput(from: newer)
     draft.hourlyWage = 240
 
-    let rebased = draft.rebasingUneditedSettings(from: newer, onto: older)
+    let rebased = draft.rebasingSettings(
+      onto: older, keeping: draft.editedSections(since: .init(from: newer)))
 
     XCTAssertEqual(rebased.hourlyWage, 240)
     XCTAssertEqual(rebased.taxPercentage, 20)
@@ -59,7 +60,8 @@ final class SnapshotsServiceSelectionTests: XCTestCase {
     draft.supplements = SupplementRulesSnapshot(
       rules: newer.supplements.rules.withUserCombinations())
 
-    let rebased = draft.rebasingUneditedSettings(from: newer, onto: older)
+    let rebased = draft.rebasingSettings(
+      onto: older, keeping: draft.editedSections(since: .init(from: newer)))
 
     XCTAssertEqual(rebased.supplements, older.supplements)
   }
@@ -73,7 +75,8 @@ final class SnapshotsServiceSelectionTests: XCTestCase {
     draft.breakDeductionMinutes = 45
     draft.overtime = .seededDefaults
 
-    let rebased = draft.rebasingUneditedSettings(from: original, onto: next)
+    let rebased = draft.rebasingSettings(
+      onto: next, keeping: draft.editedSections(since: .init(from: original)))
 
     XCTAssertEqual(rebased.hourlyWage, 220)
     XCTAssertTrue(rebased.taxEnabled)

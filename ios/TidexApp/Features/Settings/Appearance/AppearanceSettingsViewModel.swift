@@ -72,12 +72,6 @@ internal final class AppearanceSettingsViewModel {
   private var userId: String?
   private var isInitialLoad: Bool = true
 
-  // MARK: - Initialization
-
-  internal init() {
-    // Default initializer required for SwiftLint's explicit initialization policy.
-  }
-
   // MARK: - Public Methods
 
   /// Load appearance settings
@@ -256,9 +250,5 @@ internal final class AppearanceSettingsViewModel {
         errorMessage = ErrorTranslations.translate(error)
       }
     }
-  }
-
-  deinit {
-    // Required by SwiftLint.
   }
 }

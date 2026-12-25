@@ -11,7 +11,6 @@ struct FriendPreview: Equatable, Identifiable {
   let displayName: String
   let initials: String
   let shiftDate: String?  // Formatted date: "I dag", "I morgen", etc.
-  let rawDate: String?  // Raw date for sorting: "2026-02-01"
   let timeRange: String?  // "09:00 – 17:00"
   let status: FriendShiftStatus
   let daysRemaining: Int?
@@ -55,7 +54,6 @@ struct FriendsWidgetEntry: TimelineEntry {
           displayName: "Ola Nordmann",
           initials: "ON",
           shiftDate: "I dag",
-          rawDate: nil,
           timeRange: "07:00 – 15:00",
           status: .active,
           daysRemaining: 0
@@ -65,7 +63,6 @@ struct FriendsWidgetEntry: TimelineEntry {
           displayName: "Kari Hansen",
           initials: "KH",
           shiftDate: "I morgen",
-          rawDate: nil,
           timeRange: "09:00 – 17:00",
           status: .upcoming,
           daysRemaining: 1
@@ -75,7 +72,6 @@ struct FriendsWidgetEntry: TimelineEntry {
           displayName: "Per Svendsen",
           initials: "PS",
           shiftDate: "Man 3. feb",
-          rawDate: nil,
           timeRange: "08:00 – 16:00",
           status: .upcoming,
           daysRemaining: 3
@@ -204,7 +200,6 @@ struct FriendsWidgetProvider: TimelineProvider {
             displayName: sharer.displayName,
             initials: sharer.initials,
             shiftDate: formattedDate,
-            rawDate: interval.dateString(),
             timeRange: interval.timeRange(),
             status: status,
             daysRemaining: daysRemaining,
@@ -219,7 +214,6 @@ struct FriendsWidgetProvider: TimelineProvider {
             displayName: sharer.displayName,
             initials: sharer.initials,
             shiftDate: nil,
-            rawDate: nil,
             timeRange: nil,
             status: .none,
             daysRemaining: nil
@@ -780,7 +774,6 @@ struct FriendsWidget: Widget {
           displayName: "Ola Nordmann",
           initials: "ON",
           shiftDate: "I dag",
-          rawDate: "2026-02-01",
           timeRange: "07:00 – 15:00",
           status: .active,
           daysRemaining: 0
@@ -790,7 +783,6 @@ struct FriendsWidget: Widget {
           displayName: "Kari Hansen",
           initials: "KH",
           shiftDate: "I morgen",
-          rawDate: "2026-02-02",
           timeRange: "09:00 – 17:00",
           status: .upcoming,
           daysRemaining: 1
@@ -800,7 +792,6 @@ struct FriendsWidget: Widget {
           displayName: "Per Svendsen",
           initials: "PS",
           shiftDate: "Mandag",
-          rawDate: "2026-02-03",
           timeRange: "08:00 – 16:00",
           status: .upcoming,
           daysRemaining: 2
@@ -810,7 +801,6 @@ struct FriendsWidget: Widget {
           displayName: "Lisa Johansen",
           initials: "LJ",
           shiftDate: "Tir 4. feb",
-          rawDate: "2026-02-04",
           timeRange: "10:00 – 18:00",
           status: .upcoming,
           daysRemaining: 3
@@ -820,7 +810,6 @@ struct FriendsWidget: Widget {
           displayName: "Anna Berg",
           initials: "AB",
           shiftDate: nil,
-          rawDate: nil,
           timeRange: nil,
           status: .none,
           daysRemaining: nil

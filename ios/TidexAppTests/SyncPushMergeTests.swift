@@ -428,7 +428,7 @@ extension SyncPushMergeTests {
     let id = try await makeRepeatingShift(in: store)
 
     // This phone removes 11 May before it has seen that another device removed 4 May.
-    _ = try await store.addRecurringShiftExclusion(id: id, date: "2026-05-11")
+    _ = try await store.addRecurringShiftExclusions(id: id, dates: ["2026-05-11"])
     let merged = try await mergeServerRepeatingShift(store, id: id, removedDates: ["2026-05-04"])
 
     XCTAssertEqual(merged.decodedExclusions, ["2026-05-04", "2026-05-11"])
@@ -457,7 +457,7 @@ extension SyncPushMergeTests {
 
     // The push that removed 11 May reached the server, but its response was lost. Another
     // device then removed 4 May.
-    _ = try await store.addRecurringShiftExclusion(id: id, date: "2026-05-11")
+    _ = try await store.addRecurringShiftExclusions(id: id, dates: ["2026-05-11"])
     let merged = try await mergeServerRepeatingShift(
       store, id: id, removedDates: ["2026-05-04", "2026-05-11"])
 
@@ -472,7 +472,7 @@ extension SyncPushMergeTests {
 
     // The push that removed 11 May reached the server, but its response was lost. The user
     // then put 11 May back, so the list equals the last server row this phone saw.
-    _ = try await store.addRecurringShiftExclusion(id: id, date: "2026-05-11")
+    _ = try await store.addRecurringShiftExclusions(id: id, dates: ["2026-05-11"])
     _ = try await store.updateRecurringShift(
       id: id, startTime: nil, endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil,
       exclusions: [], dateSpecificSupplements: nil)

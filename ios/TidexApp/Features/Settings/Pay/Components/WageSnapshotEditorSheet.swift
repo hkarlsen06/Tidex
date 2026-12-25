@@ -1,7 +1,4 @@
 import SwiftUI
-import os.log
-
-private let logger = Logger(subsystem: "com.tidex.app", category: "WageSnapshotEditorSheet")
 
 enum WageEditorRoute: Identifiable {
   case change(Set<PayChangeItem>, from: Date)

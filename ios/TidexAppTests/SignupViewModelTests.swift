@@ -12,11 +12,9 @@ internal final class StubEmailAuth: EmailAuthProviding {
   internal var signInResult: Result<EmailSignInResult, Error> = .failure(
     URLError(.notConnectedToInternet))
   internal var verifyError: Error?
-  internal var resendError: Error?
 
   internal private(set) var signedUpEmails: [String] = []
   internal private(set) var verifiedCodes: [String] = []
-  internal private(set) var resendCount = 0
 
   internal func signInWithPassword(email: String, password: String) async throws
     -> EmailSignInResult
@@ -29,10 +27,7 @@ internal final class StubEmailAuth: EmailAuthProviding {
     if let verifyError { throw verifyError }
   }
 
-  internal func resendSignInCode() async throws {
-    resendCount += 1
-    if let resendError { throw resendError }
-  }
+  internal func resendSignInCode() async throws {}
 
   internal func signUpWithEmail(
     email: String,
@@ -49,14 +44,7 @@ internal final class StubEmailAuth: EmailAuthProviding {
     if let verifyError { throw verifyError }
   }
 
-  internal func resendSignupCode() async throws {
-    resendCount += 1
-    if let resendError { throw resendError }
-  }
-
-  deinit {
-    // Required by SwiftLint for classes with a deinit rule.
-  }
+  internal func resendSignupCode() async throws {}
 }
 
 // swiftlint:enable async_without_await
@@ -141,7 +129,8 @@ internal final class SignupViewModelTests: XCTestCase {
     var gateDuringSave: Bool?
     let viewModel = makeViewModel(stub) { gateDuringSave = SignupTermsGate.shared.isSigningUp }
     await viewModel.signUp()
-    XCTAssertFalse(SignupTermsGate.shared.isSigningUp, "Waiting for the code must not hide the terms")
+    XCTAssertFalse(
+      SignupTermsGate.shared.isSigningUp, "Waiting for the code must not hide the terms")
 
     viewModel.otpCode = "123456"
     await viewModel.verifyEmailCode()
@@ -167,10 +156,6 @@ internal final class SignupViewModelTests: XCTestCase {
     XCTAssertFalse(viewModel.isLoading)
   }
 
-  // MARK: - Resend
-
-  // MARK: - Leaving the code step
-
   // MARK: - Helpers
 
   private func makeViewModel(
@@ -183,9 +168,5 @@ internal final class SignupViewModelTests: XCTestCase {
     viewModel.email = " new@example.com "
     viewModel.password = "password123"
     return viewModel
-  }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
   }
 }

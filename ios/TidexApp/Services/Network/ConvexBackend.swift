@@ -1,9 +1,6 @@
 // setDeviceToken is SPI: the only way to end Clerk's session on the device without the network.
 @_spi(FrameworkIntegration) import ClerkKit
 import Foundation
-import os.log
-
-private let logger = Logger(subsystem: "no.tidex.app", category: "ConvexBackend")
 
 extension ConvexAPI {
   /// The deployment for this build. The screenshot fixture gets an unreachable address, so

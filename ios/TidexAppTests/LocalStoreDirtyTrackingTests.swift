@@ -1569,10 +1569,6 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(jobsAfterReset.count, 1)
     XCTAssertEqual(jobsAfterReset.first?.name, "After reset")
   }
-
-  deinit {
-    // Required explicitly by the repository.s lifecycle lint policy.
-  }
 }
 
 // MARK: - Planned pay changes
@@ -1651,7 +1647,7 @@ extension LocalStoreDirtyTrackingTests {
     try await RecurringOccurrenceConversion.run(
       createShift: createShift,
       removeOccurrence: {
-        _ = try await store.addRecurringShiftExclusion(id: id, date: "2026-03-09")
+        _ = try await store.addRecurringShiftExclusions(id: id, dates: ["2026-03-09"])
       },
       clearNote: {
         _ = try await store.updateRecurringShiftDateSpecificNotes(id: id, dateSpecificNotes: [:])

@@ -1,6 +1,5 @@
 import Foundation
 import SwiftData
-import os.log
 
 extension LocalStoreActor {
 

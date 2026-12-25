@@ -37,10 +37,7 @@ struct FriendWithShift: Sendable {
   let id: String
   let displayName: String
   let initials: String
-  let profilePictureUrl: String?
-  let oauthAvatarUrl: String?
   let showEarnings: Bool
-  let hidden: Bool
 
   // Shift data (if available)
   let shiftId: String?
@@ -54,16 +51,6 @@ struct FriendWithShift: Sendable {
   /// Whether this friend has a shift to display
   var hasShift: Bool {
     shiftId != nil
-  }
-
-  /// Effective avatar URL (profile picture takes precedence)
-  var effectiveAvatarURL: URL? {
-    if let urlString = profilePictureUrl ?? oauthAvatarUrl,
-      !urlString.isEmpty
-    {
-      return URL(string: urlString)
-    }
-    return nil
   }
 }
 
@@ -231,10 +218,7 @@ enum FriendsAPIClient {
             .first
             ?? "?"
         ),
-        profilePictureUrl: sharer.profilePictureUrl,
-        oauthAvatarUrl: sharer.oauthAvatarUrl,
         showEarnings: showEarnings,
-        hidden: sharer.hidden,
         shiftId: previewShift?.id,
         shiftDate: previewShift?.shiftDate,
         startTime: previewShift?.startTime,
@@ -278,17 +262,10 @@ enum FriendsAPIClient {
   private struct BootstrapSharerRow: Decodable, Sendable {
     let id: String
     let email: String?
-    let phone: String?
     let username: String?
     let firstName: String?
-    let profilePictureUrl: String?
-    let oauthAvatarUrl: String?
-    let sharedAt: String
     let showEarnings: Bool
     let hidden: Bool
-    let hasSharedCalendarContent: Bool
-    let latestSharedShiftDate: String?
-    let hasRecurringSharedShifts: Bool
   }
 
   fileprivate enum ConvexCall {
@@ -1016,10 +993,6 @@ enum FriendsAPIClient {
 
     private struct ShareDirection: Decodable {
       let showEarningsToThem: Bool?
-
-      private enum CodingKeys: String, CodingKey {
-        case showEarningsToThem
-      }
     }
   }
 

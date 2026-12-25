@@ -25,9 +25,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
   private var backgroundCleanupTask: Task<Void, Never>?
 
-  // App Group identifier for shared storage
-  private let appGroupId = "group.no.tidex.app"
-
   private let apnsTokenDefaultsKey = "apns_device_token"
 
   /// Prevents duplicate APNs registration calls while one is in flight
@@ -147,22 +144,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
   }
 
-  private func sharedUserDefaults() -> UserDefaults? {
-    guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupId) != nil
-    else {
-      return nil
-    }
-    return UserDefaults(suiteName: appGroupId)
-  }
-
   private func loadStoredShiftsFromSharedDefaults() async -> [StoredShift] {
     await withCheckedContinuation { continuation in
-      DispatchQueue.global(qos: .userInitiated).async { [appGroupId] in
+      DispatchQueue.global(qos: .userInitiated).async {
         guard
-          FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupId)
-            != nil,
-          let userDefaults = UserDefaults(suiteName: appGroupId),
-          let shiftsJson = userDefaults.string(forKey: "upcoming_shifts"),
+          let userDefaults = WidgetAppGroup.sharedUserDefaults(),
+          let shiftsJson = userDefaults.string(forKey: WidgetAppGroup.shiftsKey),
           let shiftsData = shiftsJson.data(using: .utf8),
           let shifts = try? JSONDecoder().decode([StoredShift].self, from: shiftsData)
         else {

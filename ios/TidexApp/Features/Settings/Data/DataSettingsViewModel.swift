@@ -99,7 +99,6 @@ internal struct ExportedShift: Codable, Sendable {
   internal let endTime: String
   internal let type: Int  // 0 = weekday, 1 = saturday, 2 = sunday or public holiday
   internal let jobName: String
-  internal let recurringId: String?
   internal let calc: ShiftCalculation
   /// The currency of the shift's job. Nil reads as the export's main currency.
   internal var currency: String?
@@ -533,7 +532,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
       endTime: shift.endTime,
       type: Self.shiftType(dateISO: shift.shiftDate),
       jobName: shift.shift.job_id.flatMap { jobNames[$0] } ?? "",
-      recurringId: shift.shift.recurring_id,
       calc: ExportedShift.ShiftCalculation(
         hours: shift.computed.paidHours,
         baseWage: shift.computed.basePay,

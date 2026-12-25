@@ -56,12 +56,6 @@ struct WageSnapshotEditorInput: Equatable {
     fromDate = effectiveDate
   }
 
-  /// When a new change moves to another period, carry forward that period's
-  /// settings while retaining the fields the user has deliberately changed.
-  func rebasingUneditedSettings(from previous: WageSnapshot, onto next: WageSnapshot) -> Self {
-    rebasingSettings(onto: next, keeping: editedSections(since: Self(from: previous)))
-  }
-
   /// The sections that no longer have `original`'s settings.
   func editedSections(since original: Self) -> Set<WageSnapshotEditorSection> {
     Set(

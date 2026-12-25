@@ -26,8 +26,4 @@ internal final class PauseWindowSupportTests: XCTestCase {
 
     XCTAssertTrue(isWithinShift)
   }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
-  }
 }

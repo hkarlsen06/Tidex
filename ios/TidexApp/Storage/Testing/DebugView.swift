@@ -19,7 +19,6 @@
     @State private var syncStateSummary: SyncStateSummary?
     @State private var validationResults: [ValidationResult] = []
     @State private var isRunningValidation = false
-    @State private var isLoadingSummary = false
     @State private var showAdvancedSync = false
     @State private var showResetLocalDataConfirmation = false
 
@@ -358,13 +357,7 @@
 
     private var stateSummarySection: some View {
       Section {
-        if isLoadingSummary {
-          HStack {
-            ProgressView()
-            Text("Loading summary...")
-              .foregroundStyle(Color.secondary)
-          }
-        } else if let summary = syncStateSummary {
+        if let summary = syncStateSummary {
           // Sync State
           Group {
             summaryRow(
@@ -657,9 +650,7 @@
     private func loadSummary() async {  // swiftlint:disable:this async_without_await
       guard let userId else { return }
 
-      isLoadingSummary = true
       syncStateSummary = testHelper.getSyncStateSummary(userId: userId)
-      isLoadingSummary = false
     }
 
     private func runValidation() async {

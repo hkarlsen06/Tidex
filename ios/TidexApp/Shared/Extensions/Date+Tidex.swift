@@ -80,17 +80,6 @@ extension Date {
 
   // MARK: - Month Boundaries
 
-  /// Get first day of month as ISO date string
-  static func firstDayOfMonth(year: Int, month: Int) -> String {
-    String(format: "%04d-%02d-01", year, month)
-  }
-
-  /// Get last day of month as ISO date string
-  static func lastDayOfMonth(year: Int, month: Int) -> String {
-    let lastDay = daysInMonth(year: year, month: month)
-    return String(format: "%04d-%02d-%02d", year, month, lastDay)
-  }
-
   /// Build an ISO date string (YYYY-MM-DD) from year/month/day components.
   static func isoDateString(year: Int, month: Int, day: Int) -> String? {
     var calendar = gregorianCalendar

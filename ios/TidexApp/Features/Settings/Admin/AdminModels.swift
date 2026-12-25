@@ -230,7 +230,6 @@ struct AdminUsersPage: Decodable, Sendable {
 
 struct AdminFeedback: Decodable, Identifiable, Hashable, Sendable {
   let id: String
-  let userId: String
   let message: String
   let userEmail: String
   let userName: String?
@@ -315,7 +314,6 @@ struct AdminAuditEntry: Decodable, Identifiable, Hashable, Sendable {
   let id: String
   let adminEmail: String?
   let action: String
-  let targetUserId: String?
   let targetEmail: String?
   let metadata: [String: AnyJSON]?
   let createdAt: String
@@ -383,17 +381,12 @@ struct AdminBroadcast: Decodable, Identifiable, Hashable, Sendable {
 }
 
 struct AdminBroadcastDetail: Decodable, Sendable {
-  let id: String
   let title: String?
   let body: String?
   let deeplink: String?
   let titleNo: String?
   let bodyNo: String?
   let deeplinkNo: String?
-  let target: String
-  let targetCount: Int
-  let status: String
-  let createdAt: String
   let adminEmail: String?
   let recipients: [Recipient]
 
@@ -404,9 +397,8 @@ struct AdminBroadcastDetail: Decodable, Sendable {
     let name: String?
     let email: String?
     let phone: String?
-    let status: String
     let title: String
-    let deeplink: String?
+    let status: String
     let attempts: Int
     let errorMessage: String?
     let processedAt: String?
@@ -417,8 +409,6 @@ struct AdminBroadcastDetail: Decodable, Sendable {
 
     var processed: Date? { adminDate(processedAt) }
   }
-
-  var created: Date? { adminDate(createdAt) }
 }
 
 struct AdminBroadcastPage: Decodable, Sendable {

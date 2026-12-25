@@ -40,7 +40,6 @@ final class PayrollEngineDateLogicTests: XCTestCase {
     XCTAssertEqual(selection.jobIds, ["job-1"])
   }
 
-  // swiftlint:disable:next explicit_acl
   func testDashboardPayrollPreviousPassedSelectionsReturnLatestPassedCurrentMonthPayout() throws {
     let selections: [DashboardPayrollSelection] = DashboardPayrollSelector.previousPassedSelections(
       displayYM: (year: 2_026, month: 5),
@@ -56,7 +55,6 @@ final class PayrollEngineDateLogicTests: XCTestCase {
     XCTAssertEqual(selections.first?.jobIds, ["passed"])
   }
 
-  // swiftlint:disable:next explicit_acl
   func testDashboardPayrollPreviousPassedSelectionsIgnoreTodayUntilDateHasPassed() throws {
     let selections: [DashboardPayrollSelection] = DashboardPayrollSelector.previousPassedSelections(
       displayYM: (year: 2_026, month: 5),

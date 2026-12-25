@@ -28,7 +28,7 @@ internal final class DataExportTests: XCTestCase {
     func shift(_ id: String, total: Double, currency: String?) -> ExportedShift {
       ExportedShift(
         id: id, date: "2026-05-13", startTime: "16:00", endTime: "22:00", type: 0,
-        jobName: id, recurringId: nil,
+        jobName: id,
         calc: ExportedShift.ShiftCalculation(
           hours: 6, baseWage: total, supplement: 0, total: total),
         currency: currency)
@@ -92,7 +92,6 @@ internal final class DataExportTests: XCTestCase {
           endTime: index == 0 ? "12:00" : "20:00",
           type: 0,
           jobName: "Rema Majorstuen",
-          recurringId: nil,
           calc: ExportedShift.ShiftCalculation(hours: 4, baseWage: 800, supplement: 0, total: 800)
         )
       }

@@ -14,7 +14,6 @@ struct FriendEntity: AppEntity {
   var id: String
   var displayName: String
   var initials: String
-  var showEarnings: Bool
 
   var displayRepresentation: DisplayRepresentation {
     DisplayRepresentation(title: "\(displayName)")
@@ -52,8 +51,7 @@ struct FriendEntityQuery: EntityQuery {
         FriendEntity(
           id: friend.id,
           displayName: friend.displayName,
-          initials: friend.initials,
-          showEarnings: friend.showEarnings
+          initials: friend.initials
         )
       }
 
@@ -80,8 +78,7 @@ struct FriendEntityQuery: EntityQuery {
       FriendEntity(
         id: sharer.id,
         displayName: sharer.displayName,
-        initials: sharer.initials,
-        showEarnings: sharer.showEarnings
+        initials: sharer.initials
       )
     }
   }

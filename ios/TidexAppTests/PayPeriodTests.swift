@@ -74,7 +74,7 @@ internal final class PayPeriodTests: XCTestCase {
         let window = try XCTUnwrap(windows.first)
         XCTAssertEqual(schedule.window(containing: window.start), window)
         XCTAssertEqual(schedule.window(containing: window.end), window)
-        XCTAssertEqual(window.payoutMonth, month)
+        XCTAssertTrue(window.payoutDate.hasPrefix(String(format: "2026-%02d-", month)))
       }
     }
   }
@@ -764,9 +764,9 @@ internal final class PayPeriodTests: XCTestCase {
     for month in 1...12 {
       let previous = Date.previousYearMonth(from: (year: 2_027, month: month))
       let earliest = Date.previousYearMonth(from: previous)
-      let firstDay: String = Date.firstDayOfMonth(year: earliest.year, month: earliest.month)
+      let firstDay: String = String(format: "%04d-%02d-01", earliest.year, earliest.month)
       let after = Date.nextYearMonth(from: (year: 2_027, month: month))
-      let dayAfter: String = Date.firstDayOfMonth(year: after.year, month: after.month)
+      let dayAfter: String = String(format: "%04d-%02d-01", after.year, after.month)
       for job in jobs {
         let schedule = PayoutSchedule(job: job, fallbackPayrollDay: 15)
         for window in schedule.windows(paidInYear: 2_027, month: month) {
@@ -958,9 +958,5 @@ internal final class PayPeriodTests: XCTestCase {
       revision: nil,
       deleted_at: nil
     )
-  }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
   }
 }

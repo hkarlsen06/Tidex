@@ -222,8 +222,4 @@ internal enum SnapshotRichContentIdentifier {
 
 internal struct ComposerShiftSnapshotDraft: Codable, Equatable {
   internal let snapshot: FriendShiftSnapshot
-
-  internal var ownerDisplayName: String {
-    snapshot.ownerDisplayName
-  }
 }

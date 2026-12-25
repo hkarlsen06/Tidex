@@ -67,7 +67,6 @@ struct TariffVersion: Codable, Identifiable, Equatable {
   let overtime: OvertimeConfig?
   var categories: [TariffCategory]?
   var sourceURLString: String?
-  var verifiedOn: String?
   var coverageNoteFallback: String?
   var coverageNoteEnglish: String?
   var coverageNoteNorwegian: String?

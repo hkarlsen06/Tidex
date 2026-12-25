@@ -288,14 +288,9 @@ enum PauseWindowSupport {
 }
 
 struct SharingRPCUserSettings: Codable, Sendable {
-  let userId: String?
   let monthlyGoal: Double?
   let monthlyGoalsByMonth: [String: Int]?
-  let defaultShiftsView: String?
-  let profilePictureUrl: String?
   let payrollDay: Int?
-  let theme: String?
-  let calendarAnimationStyle: String?
   let halfTaxMonth: Int?
   let currency: String?
 
@@ -304,14 +299,9 @@ struct SharingRPCUserSettings: Codable, Sendable {
   }
 
   private enum CodingKeys: String, CodingKey {
-    case userId = "user_id"
     case monthlyGoal = "monthly_goal"
     case monthlyGoalsByMonth = "monthly_goals_by_month"
-    case defaultShiftsView = "default_shifts_view"
-    case profilePictureUrl = "profile_picture_url"
     case payrollDay = "payroll_day"
-    case theme
-    case calendarAnimationStyle = "calendar_animation_style"
     case halfTaxMonth = "half_tax_month"
     case currency
   }
@@ -333,8 +323,6 @@ struct SharingRPCJobRow: Codable, Equatable, Sendable {
   let monthlyGoal: Double?
   let archivedAt: String?
   let deletedAt: String?
-  let createdAt: String?
-  let updatedAt: String?
 
   private enum CodingKeys: String, CodingKey {
     case id
@@ -352,8 +340,6 @@ struct SharingRPCJobRow: Codable, Equatable, Sendable {
     case monthlyGoal = "monthly_goal"
     case archivedAt = "archived_at"
     case deletedAt = "deleted_at"
-    case createdAt = "created_at"
-    case updatedAt = "updated_at"
   }
 }
 
@@ -564,12 +550,9 @@ struct SharingRPCOvertimeConfig: Codable, Equatable, Sendable {
 
 struct SharingRPCWageSnapshot: Codable, Sendable {
   let id: String
-  let userId: String
   let jobId: String?
   let fromDate: String?
   let hourlyWage: Double
-  let wageLevel: Int?
-  let tariffTypeId: String?
   let supplements: SharingRPCSupplementRulesSnapshot
   let overtime: SharingRPCOvertimeConfig?
   let taxEnabled: Bool?
@@ -614,12 +597,9 @@ struct SharingRPCWageSnapshot: Codable, Sendable {
 
   private enum CodingKeys: String, CodingKey {
     case id
-    case userId = "user_id"
     case jobId = "job_id"
     case fromDate = "from_date"
     case hourlyWage = "hourly_wage"
-    case wageLevel = "wage_level"
-    case tariffTypeId = "tariff_type_id"
     case supplements
     case overtime
     case taxEnabled = "tax_enabled"
@@ -673,14 +653,9 @@ struct SharingRPCPreviewPayloadRow: Codable, Sendable {
     settings =
       try container.decodeIfPresent(SharingRPCUserSettings.self, forKey: .settings)
       ?? SharingRPCUserSettings(
-        userId: sharerId,
         monthlyGoal: nil,
         monthlyGoalsByMonth: nil,
-        defaultShiftsView: nil,
-        profilePictureUrl: nil,
         payrollDay: nil,
-        theme: nil,
-        calendarAnimationStyle: nil,
         halfTaxMonth: nil,
         currency: nil
       )
@@ -736,14 +711,9 @@ struct SharingRPCMonthPayloadRow: Codable, Sendable {
     settings =
       try container.decodeIfPresent(SharingRPCUserSettings.self, forKey: .settings)
       ?? SharingRPCUserSettings(
-        userId: ownerId,
         monthlyGoal: nil,
         monthlyGoalsByMonth: nil,
-        defaultShiftsView: nil,
-        profilePictureUrl: nil,
         payrollDay: nil,
-        theme: nil,
-        calendarAnimationStyle: nil,
         halfTaxMonth: nil,
         currency: nil
       )

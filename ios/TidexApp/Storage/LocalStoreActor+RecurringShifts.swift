@@ -1,6 +1,5 @@
 import Foundation
 import SwiftData
-import os.log
 
 extension LocalStoreActor {
 
@@ -324,10 +323,6 @@ extension LocalStoreActor {
     }
 
     return localShift.toRecurringShiftRow()
-  }
-
-  internal func addRecurringShiftExclusion(id: String, date: String) throws -> Bool {
-    try addRecurringShiftExclusions(id: id, dates: [date]) > 0
   }
 
   internal func addRecurringShiftExclusions(id: String, dates: [String]) throws -> Int {

@@ -330,11 +330,7 @@ extension FriendsComposerDraftStore {
 
     if let persistedDrafts = try? decoder.decode([PersistedAttachmentDraft].self, from: data) {
       return DecodedAttachmentDrafts(
-        attachments: try materializePersistedAttachmentDrafts(
-          persistedDrafts,
-          threadId: threadId,
-          viewerUserId: viewerUserId
-        ),
+        attachments: try materializePersistedAttachmentDrafts(persistedDrafts),
         shouldMigrateLegacyInlineImages: false
       )
     }
@@ -399,9 +395,7 @@ extension FriendsComposerDraftStore {
   }
 
   private func materializePersistedAttachmentDrafts(
-    _ persistedDrafts: [PersistedAttachmentDraft],
-    threadId _: String,
-    viewerUserId _: String
+    _ persistedDrafts: [PersistedAttachmentDraft]
   ) throws -> [FriendsComposerAttachmentDraft] {
     try persistedDrafts.compactMap { persistedDraft in
       switch persistedDraft {

@@ -39,9 +39,8 @@ struct PayrollEngine {
     let payload = SharingRPCPayloadInput(
       ownerId: ownerId, showEarnings: true,
       settings: SharingRPCUserSettings(
-        userId: ownerId, monthlyGoal: nil, monthlyGoalsByMonth: nil, defaultShiftsView: nil,
-        profilePictureUrl: nil, payrollDay: request.settings?.payroll_day, theme: nil,
-        calendarAnimationStyle: nil, halfTaxMonth: request.settings?.half_tax_month, currency: nil),
+        monthlyGoal: nil, monthlyGoalsByMonth: nil, payrollDay: request.settings?.payroll_day,
+        halfTaxMonth: request.settings?.half_tax_month, currency: nil),
       shifts: request.shifts.map(sharingShift),
       recurringShifts: request.recurring.map(sharingRecurring),
       snapshots: request.snapshots.map(sharingSnapshot), jobs: request.jobs.map(sharingJob))
@@ -127,9 +126,8 @@ struct PayrollEngine {
 
   static func sharingSnapshot(_ snapshot: WageSnapshot) -> SharingRPCWageSnapshot {
     SharingRPCWageSnapshot(
-      id: snapshot.id, userId: snapshot.user_id, jobId: snapshot.job_id,
+      id: snapshot.id, jobId: snapshot.job_id,
       fromDate: snapshot.from_date, hourlyWage: snapshot.hourly_wage,
-      wageLevel: snapshot.wage_level, tariffTypeId: snapshot.tariff_type_id,
       supplements: SharingRPCSupplementRulesSnapshot(
         rules: snapshot.supplements.rules.map(sharingRule)),
       overtime: sharingOvertime(snapshot.overtime),
@@ -149,7 +147,7 @@ struct PayrollEngine {
       payPeriodHistory: job.pay_period_history, paydayHistory: job.payday_history,
       halfTaxMonth: job.half_tax_month,
       monthlyGoal: job.monthly_goal.map(Double.init), archivedAt: job.archived_at,
-      deletedAt: job.deleted_at, createdAt: job.created_at, updatedAt: job.updated_at)
+      deletedAt: job.deleted_at)
   }
 
   static func sharingRecurring(_ recurring: RecurringShiftRow) -> SharingRPCRecurringShiftRow {

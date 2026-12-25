@@ -328,10 +328,6 @@ struct PayWindow: Equatable, Sendable {
   func contains(_ dateISO: String) -> Bool {
     start <= dateISO && dateISO <= end
   }
-
-  var payoutMonth: Int {
-    PayPeriodCalendar.components(payoutDate)?.month ?? 1
-  }
 }
 
 // MARK: - Payout Schedule

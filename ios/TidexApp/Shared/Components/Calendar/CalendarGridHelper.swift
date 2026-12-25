@@ -32,12 +32,10 @@ enum CalendarGridHelper {
   /// - Parameters:
   ///   - year: The year (e.g., 2025)
   ///   - month: The month number (1-12)
-  ///   - selectedDates: Optional set of selected date ISO strings (for marking selection state)
   /// - Returns: Array of CalendarDayInfo for the grid (includes padding days from prev/next months)
   static func daysInMonth(
     year: Int,
-    month: Int,
-    selectedDates _: Set<String>? = nil
+    month: Int
   ) -> [CalendarDayInfo] {
     var days: [CalendarDayInfo] = []
 
@@ -123,10 +121,10 @@ enum CalendarGridHelper {
   }
 
   /// Generate day info array for a given Date (extracts year/month automatically)
-  static func daysInMonth(for date: Date, selectedDates: Set<String>? = nil) -> [CalendarDayInfo] {
+  static func daysInMonth(for date: Date) -> [CalendarDayInfo] {
     let components = calendar.dateComponents([.year, .month], from: date)
     guard let year = components.year, let month = components.month else { return [] }
-    return daysInMonth(year: year, month: month, selectedDates: selectedDates)
+    return daysInMonth(year: year, month: month)
   }
 
   // MARK: - ISO Week Number

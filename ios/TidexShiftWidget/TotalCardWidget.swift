@@ -26,7 +26,6 @@ struct TotalCardWidgetEntry: TimelineEntry {
 
   // Formatting
   let currencySymbol: String
-  let yearMonth: String
 
   // State
   let hasData: Bool
@@ -87,7 +86,6 @@ struct TotalCardWidgetEntry: TimelineEntry {
       percentageChange: 12,
       taxEnabled: true,
       currencySymbol: "kr",
-      yearMonth: "2026-02",
       hasData: true
     )
   }
@@ -105,7 +103,6 @@ struct TotalCardWidgetEntry: TimelineEntry {
       percentageChange: nil,
       taxEnabled: false,
       currencySymbol: currency,
-      yearMonth: "",
       hasData: false
     )
   }
@@ -170,7 +167,6 @@ struct TotalCardWidgetProvider: TimelineProvider {
         percentageChange: totals.percentageChange,
         taxEnabled: totals.taxEnabled,
         currencySymbol: totals.currencySymbol,
-        yearMonth: totals.yearMonth,
         hasData: true
       )
     } catch {
@@ -495,7 +491,6 @@ struct TotalCardWidget: Widget {
           percentageChange: 15,
           taxEnabled: true,
           currencySymbol: "kr",
-          yearMonth: "2026-02",
           hasData: true
         ),
         // Case 2: No future shifts, tax enabled → "12 000 kr før skatt"
@@ -511,7 +506,6 @@ struct TotalCardWidget: Widget {
           percentageChange: -8,
           taxEnabled: true,
           currencySymbol: "kr",
-          yearMonth: "2026-02",
           hasData: true
         ),
         // Case 3: No future shifts, no tax → "5 vakter"
@@ -527,7 +521,6 @@ struct TotalCardWidget: Widget {
           percentageChange: -8,
           taxEnabled: false,
           currencySymbol: "kr",
-          yearMonth: "2026-02",
           hasData: true
         ),
         // Case 4: Future shifts, no earnings yet → "3 vakter planlagt"
@@ -543,13 +536,12 @@ struct TotalCardWidget: Widget {
           percentageChange: nil,
           taxEnabled: false,
           currencySymbol: "kr",
-          yearMonth: "2026-02",
           hasData: true
         ),
         TotalCardWidgetEntry(
           date: Date(), gross: 0, net: nil, completedGross: 0, completedNet: nil, shiftCount: 0,
           plannedCount: 0, totalHours: 0, percentageChange: 0, taxEnabled: false,
-          currencySymbol: "kr", yearMonth: "2026-02", hasData: true
+          currencySymbol: "kr", hasData: true
         ),
         TotalCardWidgetEntry.empty(),
       ]

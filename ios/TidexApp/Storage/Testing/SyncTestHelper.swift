@@ -1,5 +1,3 @@
-// swiftlint:disable explicit_type_interface
-// swiftlint:disable:previous blanket_disable_command
 #if DEBUG
   import Foundation
   import Observation
