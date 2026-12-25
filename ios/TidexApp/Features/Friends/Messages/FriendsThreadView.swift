@@ -588,7 +588,7 @@ struct FriendsThreadView: View {
       FriendsChatTypingRow(
         counterpartName: firstName(from: counterpartDisplayName),
         counterpartAvatarUrl: counterpartAvatarUrl,
-        counterpartInitials: FriendsChatMessageGrouping.initials(from: counterpartDisplayName),
+        counterpartInitials: FriendsAPIClient.initials(from: counterpartDisplayName),
         joinsPrevious: projection.typingIndicatorJoinsPrevious
       )
     } else if let rowProjection = projection.rowProjectionsByPresentedMessageID[id] {
@@ -611,7 +611,7 @@ struct FriendsThreadView: View {
       isCurrentUser: rowProjection.isCurrentUser,
       groupContext: rowProjection.groupContext,
       counterpartAvatarUrl: counterpartAvatarUrl,
-      counterpartAvatarInitials: FriendsChatMessageGrouping.initials(
+      counterpartAvatarInitials: FriendsAPIClient.initials(
         from: counterpartDisplayName),
       isHighlighted: id == highlightedPresentedMessageID,
       separatorDate: nil,

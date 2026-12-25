@@ -122,21 +122,4 @@ enum FriendsChatMessageGrouping {
   private static func canJoinGroupFromPreviousMessage(_ message: FriendMessage) -> Bool {
     message.replyToMessageId == nil && message.attachments.isEmpty
   }
-
-  static func initials(from displayName: String) -> String {
-    let trimmed = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmed.isEmpty else { return "?" }
-
-    let components =
-      trimmed
-      .split(whereSeparator: \.isWhitespace)
-      .prefix(2)
-      .map { String($0.prefix(1)).uppercased() }
-
-    if components.count >= 2 {
-      return components.joined()
-    }
-
-    return String(trimmed.prefix(2)).uppercased()
-  }
 }

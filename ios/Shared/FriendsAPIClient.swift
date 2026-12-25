@@ -174,7 +174,7 @@ enum FriendsAPIClient {
         displayName: sharer.firstName ?? formattedUsername(sharer.username)
           ?? sharer.email?.components(separatedBy: "@").first
           ?? String(localized: .shareRecipientUnknown),
-        initials: makeInitials(
+        initials: initials(
           from: sharer.firstName ?? sharer.username ?? sharer.email?.components(separatedBy: "@")
             .first
             ?? "?"
@@ -336,14 +336,13 @@ enum FriendsAPIClient {
     }
   }
 
-  private static func makeInitials(from name: String) -> String {
-    let words = name.split(separator: " ")
-    if words.count >= 2 {
-      let first = words[0].prefix(1).uppercased()
-      let second = words[1].prefix(1).uppercased()
-      return first + second
-    }
-    return String(name.prefix(2).uppercased())
+  /// Up to two letters for an avatar: the first of each of the first two words, or the first two
+  /// of a single word.
+  static func initials(from name: String) -> String {
+    let words = name.split(whereSeparator: \.isWhitespace)
+    guard let first = words.first else { return "?" }
+    return words.count > 1
+      ? (first.prefix(1) + words[1].prefix(1)).uppercased() : first.prefix(2).uppercased()
   }
 
   private static func formattedUsername(_ username: String?) -> String? {

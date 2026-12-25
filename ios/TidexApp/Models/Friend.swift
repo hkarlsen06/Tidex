@@ -186,14 +186,7 @@ extension PersonNaming {
 
   /// Initials for avatar placeholder
   var initials: String {
-    let name = firstName ?? username ?? email ?? "?"
-    let components = name.components(separatedBy: " ")
-    if components.count >= 2 {
-      let first = components[0].prefix(1)
-      let last = components[1].prefix(1)
-      return "\(first)\(last)".uppercased()
-    }
-    return String(name.prefix(2)).uppercased()
+    FriendsAPIClient.initials(from: firstName ?? username ?? email ?? "")
   }
 
   /// Contact info to display (username or email), avoiding duplication with display name

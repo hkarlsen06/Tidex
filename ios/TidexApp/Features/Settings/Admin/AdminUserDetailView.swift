@@ -95,7 +95,9 @@ struct AdminUserDetailView: View {
   private var header: some View {
     Section {
       VStack(spacing: Spacing.xs) {
-        AvatarView(url: user.avatarUrl, initials: initials, size: 64)
+        AvatarView(
+          url: user.avatarUrl, initials: FriendsAPIClient.initials(from: user.displayName), size: 64
+        )
         Text(user.displayName)
           .font(.tidexTitle)
           .foregroundStyle(Color.tidexTextPrimary)
@@ -207,11 +209,6 @@ struct AdminUserDetailView: View {
     } catch {
       errorMessage = error.localizedDescription
     }
-  }
-
-  private var initials: String {
-    let words: [Substring] = user.displayName.split(separator: " ")
-    return words.prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
   }
 
   private func run(

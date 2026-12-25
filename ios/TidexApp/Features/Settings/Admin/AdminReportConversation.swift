@@ -28,7 +28,7 @@ struct AdminReportConversation: View {
       isCurrentUser: isCurrentUser,
       groupContext: groupContext,
       counterpartAvatarUrl: reportedAvatarUrl,
-      counterpartAvatarInitials: FriendsChatMessageGrouping.initials(
+      counterpartAvatarInitials: FriendsAPIClient.initials(
         from: report.reportedDisplayName),
       isHighlighted: false,
       separatorDate: Self.startsDay(message, after: previous) ? message.createdAt : nil,

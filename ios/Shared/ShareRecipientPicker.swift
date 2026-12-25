@@ -129,7 +129,7 @@ import SwiftUI
         Circle()
           .fill(SharedPalette.blueText.opacity(0.08))
 
-        Text(initials(from: recipient.displayName))
+        Text(FriendsAPIClient.initials(from: recipient.displayName))
           .font(.subheadline.weight(.semibold))
           .lineLimit(1)
           .minimumScaleFactor(0.45)
@@ -137,15 +137,6 @@ import SwiftUI
           .foregroundStyle(SharedPalette.blueText)
           .accessibilityHidden(true)
       }
-    }
-
-    private func initials(from name: String) -> String {
-      let components = name.split(separator: " ")
-      if components.count >= 2 {
-        return components[0].prefix(1).uppercased() + components[1].prefix(1).uppercased()
-      }
-
-      return String(name.prefix(2)).uppercased()
     }
   }
 
