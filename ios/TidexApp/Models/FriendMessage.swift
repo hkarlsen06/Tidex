@@ -6,9 +6,9 @@ internal struct FriendMessage: Identifiable, Codable, Equatable, Hashable {
   internal let senderUserId: String
   internal let messageType: FriendMessageType
   internal private(set) var body: String?
-  internal let clientId: String
+  internal private(set) var clientId: String
   internal let replyToMessageId: String?
-  internal let createdAt: Date
+  internal private(set) var createdAt: Date
   internal private(set) var editedAt: Date?
   internal let deletedAt: Date?
   internal let metadataData: Data?
@@ -170,6 +170,14 @@ internal struct FriendMessage: Identifiable, Codable, Equatable, Hashable {
     var copy = self
     copy.body = body
     copy.editedAt = editedAt
+    return copy
+  }
+
+  // swiftlint:disable:next type_contents_order
+  internal func withClientId(_ clientId: String, createdAt: Date) -> Self {
+    var copy = self
+    copy.clientId = clientId
+    copy.createdAt = createdAt
     return copy
   }
 

@@ -5,79 +5,53 @@ import SwiftData
 
 extension LocalStoreActor {
   func savePendingFriendComposerDraftText(
-    _ draftText: String,
-    threadId: String,
-    viewerUserId: String
+    _ draftText: String, threadId: String, viewerUserId: String
   ) throws {
-    let draft =
-      try pendingFriendComposerDraft(threadId: threadId, viewerUserId: viewerUserId)
-      ?? LocalPendingFriendComposerDraft(
-        viewerUserId: viewerUserId,
-        threadId: threadId
-      )
-
-    if draft.modelContext == nil {
-      modelContext.insert(draft)
-    }
-
-    draft.draftText = draftText
-    draft.updatedAt = Date()
-    deletePendingFriendComposerDraftIfEmpty(draft)
-    try modelContext.save()
+    let draft = try pendingFriendComposerDraftToWrite(
+      threadId: threadId, viewerUserId: viewerUserId)
+    try updatePendingFriendComposerDraft(draft) { $0.draftText = draftText }
   }
 
   func clearPendingFriendComposerDraftText(threadId: String, viewerUserId: String) throws {
-    guard
-      let existing = try pendingFriendComposerDraft(
-        threadId: threadId,
-        viewerUserId: viewerUserId
-      )
-    else {
-      return
-    }
-
-    existing.draftText = nil
-    existing.updatedAt = Date()
-    deletePendingFriendComposerDraftIfEmpty(existing)
-    try modelContext.save()
+    let draft = try pendingFriendComposerDraft(threadId: threadId, viewerUserId: viewerUserId)
+    try updatePendingFriendComposerDraft(draft) { $0.draftText = nil }
   }
 
   func savePendingFriendComposerDraftAttachmentData(
-    _ attachmentData: Data,
-    threadId: String,
-    viewerUserId: String
+    _ attachmentData: Data, threadId: String, viewerUserId: String
   ) throws {
-    let draft =
-      try pendingFriendComposerDraft(threadId: threadId, viewerUserId: viewerUserId)
-      ?? LocalPendingFriendComposerDraft(
-        viewerUserId: viewerUserId,
-        threadId: threadId
-      )
-
-    if draft.modelContext == nil {
-      modelContext.insert(draft)
-    }
-
-    draft.attachmentData = attachmentData
-    draft.updatedAt = Date()
-    deletePendingFriendComposerDraftIfEmpty(draft)
-    try modelContext.save()
+    let draft = try pendingFriendComposerDraftToWrite(
+      threadId: threadId, viewerUserId: viewerUserId)
+    try updatePendingFriendComposerDraft(draft) { $0.attachmentData = attachmentData }
   }
 
   func clearPendingFriendComposerDraftAttachmentData(threadId: String, viewerUserId: String) throws
   {
-    guard
-      let existing = try pendingFriendComposerDraft(
-        threadId: threadId,
-        viewerUserId: viewerUserId
-      )
-    else {
-      return
-    }
+    let draft = try pendingFriendComposerDraft(threadId: threadId, viewerUserId: viewerUserId)
+    try updatePendingFriendComposerDraft(draft) { $0.attachmentData = nil }
+  }
 
-    existing.attachmentData = nil
-    existing.updatedAt = Date()
-    deletePendingFriendComposerDraftIfEmpty(existing)
+  /// The thread's saved draft, or a new one added to the store.
+  private func pendingFriendComposerDraftToWrite(threadId: String, viewerUserId: String) throws
+    -> LocalPendingFriendComposerDraft
+  {
+    if let draft = try pendingFriendComposerDraft(threadId: threadId, viewerUserId: viewerUserId) {
+      return draft
+    }
+    let draft = LocalPendingFriendComposerDraft(viewerUserId: viewerUserId, threadId: threadId)
+    modelContext.insert(draft)
+    return draft
+  }
+
+  /// Changes and saves a draft, and deletes it when the change leaves it empty.
+  private func updatePendingFriendComposerDraft(
+    _ draft: LocalPendingFriendComposerDraft?,
+    change: (LocalPendingFriendComposerDraft) -> Void
+  ) throws {
+    guard let draft else { return }
+    change(draft)
+    draft.updatedAt = Date()
+    deletePendingFriendComposerDraftIfEmpty(draft)
     try modelContext.save()
   }
 
@@ -670,23 +644,8 @@ extension LocalStoreActor {
       senderUserId: message.senderUserId,
       viewerUserId: viewerUserId
     )
-    let confirmedMessage = FriendMessage(
-      id: message.id,
-      threadId: message.threadId,
-      senderUserId: message.senderUserId,
-      messageType: message.messageType,
-      body: message.body,
-      clientId: resolvedClientId,
-      replyToMessageId: message.replyToMessageId,
-      createdAt: localMessage.createdAt,
-      editedAt: message.editedAt,
-      deletedAt: message.deletedAt,
-      metadataData: message.metadataData,
-      attachments: message.attachments,
-      reactions: message.reactions,
-      sendState: message.sendState,
-      failureMessage: message.failureMessage
-    )
+    let confirmedMessage = message.withClientId(
+      resolvedClientId, createdAt: localMessage.createdAt)
 
     if let existingConfirmedMessage = try fetchMessage(id: message.id, viewerUserId: viewerUserId),
       existingConfirmedMessage !== localMessage
@@ -735,23 +694,7 @@ extension LocalStoreActor {
       return message
     }
 
-    return FriendMessage(
-      id: message.id,
-      threadId: message.threadId,
-      senderUserId: message.senderUserId,
-      messageType: message.messageType,
-      body: message.body,
-      clientId: resolvedClientId,
-      replyToMessageId: message.replyToMessageId,
-      createdAt: resolvedCreatedAt,
-      editedAt: message.editedAt,
-      deletedAt: message.deletedAt,
-      metadataData: message.metadataData,
-      attachments: message.attachments,
-      reactions: message.reactions,
-      sendState: message.sendState,
-      failureMessage: message.failureMessage
-    )
+    return message.withClientId(resolvedClientId, createdAt: resolvedCreatedAt)
   }
 
   /// Keeps the local send time for the viewer's own message so it doesn't jump in the thread.

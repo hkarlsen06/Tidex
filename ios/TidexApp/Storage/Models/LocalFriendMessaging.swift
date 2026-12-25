@@ -486,21 +486,7 @@ extension LocalMessageAttachment {
       width: width,
       height: height,
       createdAt: createdAt,
-      reactions:
-        reactions
-        .sorted {
-          if $0.reactionIndex == $1.reactionIndex {
-            return $0.emoji < $1.emoji
-          }
-          return $0.reactionIndex < $1.reactionIndex
-        }
-        .map {
-          FriendMessageReaction(
-            emoji: $0.emoji,
-            count: $0.count,
-            viewerHasReacted: $0.viewerHasReacted
-          )
-        }
+      reactions: reactions.inDisplayOrder
     )
   }
 }
@@ -541,21 +527,7 @@ extension LocalMessage {
         .map {
           $0.toFriendMessageAttachment(reactions: reactionsByAttachmentId[$0.id] ?? [])
         },
-      reactions:
-        messageReactions
-        .sorted {
-          if $0.reactionIndex == $1.reactionIndex {
-            return $0.emoji < $1.emoji
-          }
-          return $0.reactionIndex < $1.reactionIndex
-        }
-        .map {
-          FriendMessageReaction(
-            emoji: $0.emoji,
-            count: $0.count,
-            viewerHasReacted: $0.viewerHasReacted
-          )
-        },
+      reactions: messageReactions.inDisplayOrder,
       sendState: FriendMessageSendState(
         rawValue: sendStateRaw ?? FriendMessageSendState.sent.rawValue) ?? .sent,
       failureMessage: failureMessage
@@ -594,5 +566,15 @@ extension LocalFriendMessagingSyncState {
       retainedFromVersion: retainedFromVersion,
       updatedAt: updatedAt
     )
+  }
+}
+
+extension [LocalMessageReaction] {
+  fileprivate var inDisplayOrder: [FriendMessageReaction] {
+    sorted { ($0.reactionIndex, $0.emoji) < ($1.reactionIndex, $1.emoji) }
+      .map {
+        FriendMessageReaction(
+          emoji: $0.emoji, count: $0.count, viewerHasReacted: $0.viewerHasReacted)
+      }
   }
 }
