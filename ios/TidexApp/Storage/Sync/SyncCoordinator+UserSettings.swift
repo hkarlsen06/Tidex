@@ -226,12 +226,6 @@ extension SyncCoordinator {
     isRetry: Bool
   ) async throws -> PushResult {
     guard let serverRow else {
-      // Server row doesn't exist - check if this is a new local record that needs INSERT
-      if settings.serverRevision == 0 {
-        syncCoordinatorLogger.debug(
-          "User settings for \(userId.prefix(8)) is new (serverRevision=0), attempting INSERT")
-        return try await insertUserSettings(settings, userId: userId, storeActor: storeActor)
-      }
       syncCoordinatorLogger.debug("User settings for \(userId.prefix(8)) were deleted on server")
       await storeActor.markUserSettingsConflict(userId: userId, serverSnapshot: nil)
       return .conflict

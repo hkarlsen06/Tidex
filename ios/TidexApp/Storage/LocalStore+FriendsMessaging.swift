@@ -832,21 +832,6 @@ extension LocalStoreActor {
     return try modelContext.fetch(descriptor).first
   }
 
-  private func fetchMessage(
-    clientId: String,
-    threadId: String,
-    viewerUserId: String
-  ) throws -> LocalMessage? {
-    let descriptor = FetchDescriptor<LocalMessage>(
-      predicate: #Predicate { localMessage in
-        localMessage.clientId == clientId
-          && localMessage.threadId == threadId
-          && localMessage.viewerUserId == viewerUserId
-      }
-    )
-    return try modelContext.fetch(descriptor).first
-  }
-
   private func fetchMessages(
     clientId: String,
     threadId: String,
@@ -869,11 +854,11 @@ extension LocalStoreActor {
   ) throws -> LocalMessage? {
     let normalizedClientId = message.clientId.lowercased()
     guard !normalizedClientId.isEmpty else { return nil }
-    return try fetchMessage(
+    return try fetchMessages(
       clientId: normalizedClientId,
       threadId: threadId,
       viewerUserId: viewerUserId
-    )
+    ).first
   }
 
   private func deleteConflictingMessages(

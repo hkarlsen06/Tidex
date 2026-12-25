@@ -130,8 +130,6 @@ final class SettingsRepository {
     } catch LocalStoreWriteError.notFound {
       logger.warning("Settings not found for update: \(userId)")
       return nil
-    } catch {
-      throw error
     }
   }
 
@@ -147,8 +145,6 @@ final class SettingsRepository {
     } catch LocalStoreWriteError.notFound {
       logger.warning("Settings not found for clearing profile picture: \(userId)")
       return nil
-    } catch {
-      throw error
     }
   }
 

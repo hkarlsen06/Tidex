@@ -29,12 +29,12 @@ extension SyncCoordinator {
     _ row: Row,
     table: SyncTable,
     id: String,
+    owner: String,
     userId: String,
     resolution: ConflictResolution,
     storeActor: LocalStoreActor,
     decode: (Data) -> Snapshot?,
     revision: (Snapshot) -> Int64,
-    serverRowExists: () async throws -> Bool,
     applyServer: (Snapshot) async -> Void,
     discard: (() async -> Void)?,
     requeue: (Int64) async -> Void,
@@ -44,7 +44,7 @@ extension SyncCoordinator {
     let snapshot = row.conflictServerSnapshot.flatMap(decode)
     var hasServerRow = false
     if row.serverRevision > 0 {
-      hasServerRow = try await serverRowExists()
+      hasServerRow = try await serverRowExists(table: table, owner: owner, key: id)
     }
 
     switch resolution {
@@ -109,14 +109,12 @@ extension SyncCoordinator {
       job,
       table: .jobs,
       id: jobId,
+      owner: job.userId,
       userId: userId,
       resolution: resolution,
       storeActor: storeActor,
       decode: { JobServerSnapshot.decode(from: $0) },
       revision: { $0.revision },
-      serverRowExists: {
-        try await self.serverRowExists(table: .jobs, owner: job.userId, key: jobId)
-      },
       applyServer: { await storeActor.resolveJobConflictKeepServer(id: jobId, serverSnapshot: $0) },
       discard: {
         let now = Date()
@@ -149,14 +147,12 @@ extension SyncCoordinator {
       shift,
       table: .userShifts,
       id: shiftId,
+      owner: shift.userId,
       userId: userId,
       resolution: resolution,
       storeActor: storeActor,
       decode: { UserShiftServerSnapshot.decode(from: $0) },
       revision: { $0.revision },
-      serverRowExists: {
-        try await self.serverRowExists(table: .userShifts, owner: shift.userId, key: shiftId)
-      },
       applyServer: {
         await storeActor.resolveShiftConflictKeepServer(id: shiftId, serverSnapshot: $0)
       },
@@ -191,14 +187,12 @@ extension SyncCoordinator {
       event,
       table: .events,
       id: eventId,
+      owner: event.userId,
       userId: userId,
       resolution: resolution,
       storeActor: storeActor,
       decode: { EventServerSnapshot.decode(from: $0) },
       revision: { $0.revision },
-      serverRowExists: {
-        try await self.serverRowExists(table: .events, owner: event.userId, key: eventId)
-      },
       applyServer: {
         await storeActor.resolveEventConflictKeepServer(id: eventId, serverSnapshot: $0)
       },
@@ -233,14 +227,12 @@ extension SyncCoordinator {
       shift,
       table: .recurringShifts,
       id: shiftId,
+      owner: shift.userId,
       userId: userId,
       resolution: resolution,
       storeActor: storeActor,
       decode: { RecurringShiftServerSnapshot.decode(from: $0) },
       revision: { $0.revision },
-      serverRowExists: {
-        try await self.serverRowExists(table: .recurringShifts, owner: shift.userId, key: shiftId)
-      },
       applyServer: {
         await storeActor.resolveRecurringShiftConflictKeepServer(id: shiftId, serverSnapshot: $0)
       },
@@ -279,15 +271,12 @@ extension SyncCoordinator {
       snapshot,
       table: .wageSnapshots,
       id: snapshotId,
+      owner: snapshot.userId,
       userId: userId,
       resolution: resolution,
       storeActor: storeActor,
       decode: { WageSnapshotServerSnapshot.decode(from: $0) },
       revision: { $0.revision },
-      serverRowExists: {
-        try await self.serverRowExists(
-          table: .wageSnapshots, owner: snapshot.userId, key: snapshotId)
-      },
       applyServer: {
         await storeActor.resolveWageSnapshotConflictKeepServer(id: snapshotId, serverSnapshot: $0)
       },
@@ -326,15 +315,12 @@ extension SyncCoordinator {
       adjustment,
       table: .payrollAdjustments,
       id: adjustmentId,
+      owner: adjustment.userId,
       userId: userId,
       resolution: resolution,
       storeActor: storeActor,
       decode: { PayrollAdjustmentServerSnapshot.decode(from: $0) },
       revision: { $0.revision },
-      serverRowExists: {
-        try await self.serverRowExists(
-          table: .payrollAdjustments, owner: adjustment.userId, key: adjustmentId)
-      },
       applyServer: {
         await storeActor.resolvePayrollAdjustmentConflictKeepServer(
           id: adjustmentId, serverSnapshot: $0)
@@ -373,14 +359,12 @@ extension SyncCoordinator {
       settings,
       table: .userSettings,
       id: userId,
+      owner: settings.userId,
       userId: userId,
       resolution: resolution,
       storeActor: storeActor,
       decode: { UserSettingsServerSnapshot.decode(from: $0) },
       revision: { $0.revision },
-      serverRowExists: {
-        try await self.serverRowExists(table: .userSettings, owner: settings.userId, key: userId)
-      },
       applyServer: {
         await storeActor.resolveUserSettingsConflictKeepServer(userId: userId, serverSnapshot: $0)
       },

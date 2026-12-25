@@ -316,11 +316,6 @@ extension SyncCoordinator {
     let eventId = event.id
 
     guard let serverRow else {
-      if event.serverRevision == 0 {
-        syncCoordinatorLogger.debug(
-          "Event \(eventId.prefix(8)) is new (serverRevision=0), attempting INSERT")
-        return try await insertEvent(event, userId: userId, storeActor: storeActor)
-      }
       syncCoordinatorLogger.debug("Event \(eventId.prefix(8)) was deleted on server")
       await storeActor.markEventConflict(id: eventId, serverSnapshot: nil)
       return .conflict

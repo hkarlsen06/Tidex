@@ -252,8 +252,6 @@ extension JobsRepository {
     } catch LocalStoreWriteError.notFound {
       logger.warning("Job not found for metadata update: \(jobId)")
       return nil
-    } catch {
-      throw error
     }
   }
 
@@ -280,8 +278,6 @@ extension JobsRepository {
     } catch LocalStoreWriteError.notFound {
       logger.warning("Job not found for pay settings update: \(jobId)")
       return nil
-    } catch {
-      throw error
     }
   }
 
@@ -344,24 +340,7 @@ extension JobsRepository {
       return getJob(id: jobId) ?? existingJob
     }
 
-    _ = try await snapshotsRepository.createSnapshot(
-      userId: userId,
-      jobId: jobId,
-      fromDate: nil,
-      hourlyWage: baselineSnapshot.hourlyWage,
-      wageLevel: baselineSnapshot.wageLevel,
-      tariffTypeId: baselineSnapshot.tariffTypeId,
-      supplements: baselineSnapshot.supplements,
-      overtime: baselineSnapshot.overtime,
-      taxEnabled: baselineSnapshot.taxEnabled,
-      taxPercentage: baselineSnapshot.taxPercentage,
-      breakEnabled: baselineSnapshot.breakEnabled,
-      breakMethod: baselineSnapshot.breakMethod,
-      breakThresholdHours: baselineSnapshot.breakThresholdHours,
-      breakDeductionMinutes: baselineSnapshot.breakDeductionMinutes,
-      breakOffsetMinutes: baselineSnapshot.breakOffsetMinutes,
-      wageAddition: baselineSnapshot.wageAddition
-    )
+    try await createBaselineSnapshot(baselineSnapshot, userId: userId, jobId: jobId)
 
     triggerSync(userId: userId)
     logger.info("Completed pay setup for job: \(jobId)")

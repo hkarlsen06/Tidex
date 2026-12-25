@@ -105,23 +105,7 @@ extension SyncCoordinator {
     let newConflicts: Int
     let autoMerged: Int
     let hasMore: Bool
-    let affectedMonths: Set<ShiftChangeAffectedMonth>
-
-    init(
-      rowsProcessed: Int,
-      cursor: Int64,
-      newConflicts: Int,
-      autoMerged: Int,
-      hasMore: Bool,
-      affectedMonths: Set<ShiftChangeAffectedMonth> = []
-    ) {
-      self.rowsProcessed = rowsProcessed
-      self.cursor = cursor
-      self.newConflicts = newConflicts
-      self.autoMerged = autoMerged
-      self.hasMore = hasMore
-      self.affectedMonths = affectedMonths
-    }
+    var affectedMonths: Set<ShiftChangeAffectedMonth> = []
   }
 
   static func affectedMonths(forShiftRows rows: [SyncShiftRow])

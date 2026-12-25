@@ -450,12 +450,6 @@ extension SyncCoordinator {
     let shiftId = shift.id
 
     guard let serverRow else {
-      // Server row doesn't exist - check if this is a new local record that needs INSERT
-      if shift.serverRevision == 0 {
-        syncCoordinatorLogger.debug(
-          "Shift \(shiftId.prefix(8)) is new (serverRevision=0), attempting INSERT")
-        return try await insertUserShift(shift, userId: userId, storeActor: storeActor)
-      }
       syncCoordinatorLogger.debug("Shift \(shiftId.prefix(8)) was deleted on server")
       await storeActor.markShiftConflict(id: shiftId, serverSnapshot: nil)
       return .conflict

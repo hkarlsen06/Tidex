@@ -379,11 +379,6 @@ extension SyncCoordinator {
     let jobId = job.id
 
     guard let serverRow else {
-      if job.serverRevision == 0 {
-        syncCoordinatorLogger.debug(
-          "Job \(jobId.prefix(8)) is new (serverRevision=0), attempting INSERT")
-        return try await insertJob(job, userId: userId, storeActor: storeActor)
-      }
       syncCoordinatorLogger.debug("Job \(jobId.prefix(8)) was deleted on server")
       await storeActor.markJobConflict(id: jobId, serverSnapshot: nil)
       return .conflict

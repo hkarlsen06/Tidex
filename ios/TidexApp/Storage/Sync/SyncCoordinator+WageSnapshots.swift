@@ -315,12 +315,6 @@ extension SyncCoordinator {
     let snapshotId = snapshot.id
 
     guard let serverRow else {
-      // Server row doesn't exist - check if this is a new local record that needs INSERT
-      if snapshot.serverRevision == 0 {
-        syncCoordinatorLogger.debug(
-          "Wage snapshot \(snapshotId.prefix(8)) is new (serverRevision=0), attempting INSERT")
-        return try await insertWageSnapshot(snapshot, userId: userId, storeActor: storeActor)
-      }
       syncCoordinatorLogger.debug("Wage snapshot \(snapshotId.prefix(8)) was deleted on server")
       await storeActor.markWageSnapshotConflict(id: snapshotId, serverSnapshot: nil)
       return .conflict

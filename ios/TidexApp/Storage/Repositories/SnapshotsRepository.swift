@@ -320,8 +320,6 @@ extension SnapshotsRepository {
     } catch LocalStoreWriteError.notFound {
       logger.warning("Snapshot not found for update: \(id)")
       return nil
-    } catch {
-      throw error
     }
   }
 
@@ -347,8 +345,6 @@ extension SnapshotsRepository {
       }
     } catch LocalStoreWriteError.notFound {
       logger.warning("Snapshot not found for deletion: \(id)")
-    } catch {
-      throw error
     }
   }
 

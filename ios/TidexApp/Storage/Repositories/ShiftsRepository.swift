@@ -299,8 +299,6 @@ extension ShiftsRepository {
     } catch LocalStoreWriteError.notFound {
       logger.warning("Shift not found for update: \(id)")
       return nil
-    } catch {
-      throw error
     }
   }
 
@@ -325,8 +323,6 @@ extension ShiftsRepository {
     } catch LocalStoreWriteError.notFound {
       logger.warning("Shift not found for pause update: \(id)")
       return nil
-    } catch {
-      throw error
     }
   }
 
@@ -346,8 +342,6 @@ extension ShiftsRepository {
       triggerSync(userId: userId)
     } catch LocalStoreWriteError.notFound {
       logger.warning("Shift not found for deletion: \(id)")
-    } catch {
-      throw error
     }
   }
 
