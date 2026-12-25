@@ -74,8 +74,6 @@ jobs:
 
   web-tests:
     name: Web unit tests
-    # Dependabot runs can't read the token that Motion+ installs with.
-    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
 
     steps:
@@ -92,11 +90,11 @@ jobs:
         run: bun install --frozen-lockfile
         working-directory: backend
 
+      # Motion+ needs a private token and no unit test uses it, so this installs everything else
+      # at its locked version.
       - name: Install web dependencies
-        run: bun install --frozen-lockfile
+        run: bun remove motion-plus
         working-directory: web
-        env:
-          MOTION_TOKEN: ${{ secrets.MOTION_PLUS_ACCESS_TOKEN }}
 
       - name: Run the web unit tests
         run: bun run test
