@@ -192,7 +192,7 @@ export function computeShiftsWithPay(input: PayTaxInput & {
     priced.push({ ...shift, computed: computeShift(shift, {} as UserSettings, [], snapshot, null) });
   }
 
-  const excluded = excludedConflictIds(priced.map((s) => ({ ...s, gross: s.computed.gross })));
+  const excluded = excludedConflictIds(priced);
   const includedWithOvertime = applyWeeklyOvertime(
     priced.filter((s) => !excluded.has(s.id)).sort(inOutputOrder),
     {

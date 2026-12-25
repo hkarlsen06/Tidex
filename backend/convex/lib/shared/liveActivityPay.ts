@@ -1,3 +1,4 @@
+import { conflictAnalysis } from "./payroll/conflicts";
 import { addDays, isoWeekMonday } from "./payroll/dates";
 import {
   type LiveActivityRecurringShift,
@@ -18,21 +19,6 @@ export function overtimeWeekStart(dateISO: string): string {
   return addDays(isoWeekMonday(dateISO), -1);
 }
 
-function minutes(time: string): number {
-  const [hours, mins] = normalizeStoredTime(time).split(":").map(Number);
-  return (hours ?? 0) * 60 + (mins ?? 0);
-}
-
-type ConflictShift = { id: string; shift_date: string; start_time: string; end_time: string; gross: number };
-
-function overlaps(a: ConflictShift, b: ConflictShift): boolean {
-  const aStart = minutes(a.start_time);
-  const aEnd = minutes(a.end_time);
-  const bStart = minutes(b.start_time);
-  const bEnd = minutes(b.end_time);
-  return aStart < (bEnd <= bStart ? bEnd + 1440 : bEnd) && bStart < (aEnd <= aStart ? aEnd + 1440 : aEnd);
-}
-
 type Ordered = { id: string; shift_date: string; start_time: string };
 
 export const inOutputOrder = (a: Ordered, b: Ordered) =>
@@ -40,43 +26,17 @@ export const inOutputOrder = (a: Ordered, b: Ordered) =>
   normalizeStoredTime(a.start_time).localeCompare(normalizeStoredTime(b.start_time)) ||
   (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-/**
- * Shifts the app leaves out of totals. Overlapping shifts on one date form a group,
- * and the group keeps its lowest-paid shift, the earliest one on a tie.
- * Port of `SharingComputeCore.conflictAnalysis`.
- */
-export function excludedConflictIds(shifts: ConflictShift[]): Set<string> {
-  const excluded = new Set<string>();
-  const byDate = new Map<string, ConflictShift[]>();
-  for (const shift of [...shifts].sort(inOutputOrder)) {
-    byDate.set(shift.shift_date, [...(byDate.get(shift.shift_date) ?? []), shift]);
-  }
-  for (const onDate of byDate.values()) {
-    const parent = new Map(onDate.map((s) => [s.id, s.id]));
-    const find = (id: string): string => {
-      const ancestor = parent.get(id) ?? id;
-      if (ancestor === id) return id;
-      const root = find(ancestor);
-      parent.set(id, root);
-      return root;
-    };
-    for (let i = 0; i < onDate.length; i++) {
-      for (let j = i + 1; j < onDate.length; j++) {
-        if (overlaps(onDate[i]!, onDate[j]!)) parent.set(find(onDate[i]!.id), find(onDate[j]!.id));
-      }
-    }
-    const clusters = new Map<string, { shift: ConflictShift; offset: number }[]>();
-    onDate.forEach((shift, offset) => {
-      const root = find(shift.id);
-      clusters.set(root, [...(clusters.get(root) ?? []), { shift, offset }]);
-    });
-    for (const cluster of clusters.values()) {
-      if (cluster.length < 2) continue;
-      const ranked = [...cluster].sort((a, b) => a.shift.gross - b.shift.gross || a.offset - b.offset);
-      for (const { shift } of ranked.slice(1)) excluded.add(shift.id);
-    }
-  }
-  return excluded;
+/** Shifts the app leaves out of totals: every shift in an overlapping group except its lowest-paid one. */
+export function excludedConflictIds(shifts: (Ordered & { end_time: string; computed: ShiftComputed })[]): Set<string> {
+  return conflictAnalysis(
+    shifts.map((s) => ({
+      id: s.id,
+      date: s.shift_date,
+      startTime: normalizeStoredTime(s.start_time),
+      endTime: normalizeStoredTime(s.end_time),
+      gross: s.computed.gross,
+    })),
+  ).excludedIds;
 }
 
 /**
@@ -109,7 +69,7 @@ export function computeLiveActivityShift(
     computed: computeShift(shift, settings, [], snapshotFor(shift), null),
   }));
   const own = computed.find((shift) => shift.id === target.id)!.computed;
-  const excluded = excludedConflictIds(computed.map((s) => ({ ...s, gross: s.computed.gross })));
+  const excluded = excludedConflictIds(computed);
   // A shift the app leaves out of totals has no overtime position; show its own pay.
   if (excluded.has(target.id)) return own;
 
