@@ -375,7 +375,7 @@ struct AdminUserSearchRows: View {
   }
 }
 
-/// Name with email or phone underneath.
+/// Name with the email underneath.
 struct AdminUserLabel: View {
   let user: AdminUser
 

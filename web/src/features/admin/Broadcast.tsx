@@ -379,7 +379,7 @@ function BroadcastDetail({ id, open, opens, onClose }: { id: string | undefined;
                       {recipients.map((r) => (
                         <li key={r.id} className="px-4 py-2.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="min-w-0 text-body wrap-anywhere text-text">{blank(r.name) ?? blank(r.email) ?? blank(r.phone) ?? r.userId.slice(0, 8)}</span>
+                            <span className="min-w-0 text-body wrap-anywhere text-text">{blank(r.name) ?? blank(r.email) ?? r.userId.slice(0, 8)}</span>
                             <Badge tone={statusTone(r.status)}>{humanize(r.status)}</Badge>
                           </div>
                           {blank(r.errorMessage) && <p className="mt-0.5 text-caption wrap-anywhere text-danger">{r.errorMessage}</p>}

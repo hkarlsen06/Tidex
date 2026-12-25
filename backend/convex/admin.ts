@@ -278,7 +278,6 @@ export const listUsers = query({
         pageRows.map(async (r) => ({
           id: r.u.id,
           email: r.u.email ?? null,
-          phone: null,
           name: nameOf(r.u),
           avatarUrl: await avatarOf(ctx, r.u),
           lastSignInAt: r.u.last_sign_in_at ?? null,
@@ -286,7 +285,6 @@ export const listUsers = query({
           createdAt: r.u.created_at,
           language: r.language,
           isBanned: r.u.banned_at !== undefined,
-          bannedUntil: r.u.banned_at ?? null,
           isAdmin: r.u.role === "admin",
           isSuperAdmin: r.u.id === SUPERADMIN_USER_ID,
           appVersion: r.appVersion ?? null,
@@ -297,9 +295,6 @@ export const listUsers = query({
       ),
       totalCount: rows.length,
       appVersions: [...versions.entries()].sort(([, a], [, b]) => b.localeCompare(a)).map(([version]) => version),
-      page,
-      perPage,
-      resultsArePartial: false,
     };
   },
 });
@@ -876,7 +871,6 @@ export const feedback = query({
             createdAt: f.created_at,
             response: f.response ?? null,
             respondedAt: f.responded_at ?? null,
-            respondedBy: f.responded_by ?? null,
           };
         }),
       ),
@@ -933,7 +927,6 @@ export const reports = query({
             status: r.status,
             reviewerNotes: r.reviewer_notes ?? null,
             reviewedAt: r.reviewed_at ?? null,
-            reviewedBy: r.reviewed_by ?? null,
             createdAt: r.created_at,
           };
         }),
@@ -1022,10 +1015,8 @@ export const auditLog = query({
       .filter((a) => (args.action_filter === undefined || a.action === args.action_filter) && (args.target_filter === undefined || a.target_user_id === args.target_filter))
       .slice(0, limit);
     return {
-      success: true,
       entries: rows.map((a) => ({
         id: a.id,
-        adminId: a.admin_id ?? null,
         adminEmail: a.admin_email,
         action: a.action,
         targetUserId: a.target_user_id ?? null,
@@ -1215,7 +1206,6 @@ export const broadcastDetail = query({
           userId: n.recipient_id,
           name: nameOf(u),
           email: u?.email ?? null,
-          phone: null,
           status: n.status,
           title: n.title,
           deeplink: (n.data_payload as Json | undefined)?.deeplink ?? null,

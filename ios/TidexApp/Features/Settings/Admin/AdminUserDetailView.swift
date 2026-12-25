@@ -120,13 +120,6 @@ struct AdminUserDetailView: View {
           Text(email).foregroundStyle(Color.tidexTextSecondary).textSelection(.enabled)
         }
       }
-      if let phone = user.phone?.nilIfBlank {
-        TidexValueRow {
-          Text("Phone")
-        } value: {
-          Text(phone).foregroundStyle(Color.tidexTextSecondary).textSelection(.enabled)
-        }
-      }
       AdminIdentifierRow(title: "User ID", value: user.id)
     }
   }

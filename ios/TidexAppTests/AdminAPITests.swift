@@ -4,13 +4,13 @@ import XCTest
 
 internal final class AdminAPITests: XCTestCase {
   private func user(
-    id: String = "u1", name: String? = nil, email: String? = nil, phone: String? = nil,
+    id: String = "u1", name: String? = nil, email: String? = nil,
     language: String? = nil
   )
     -> AdminUser
   {
     AdminUser(
-      id: id, email: email, phone: phone, name: name, avatarUrl: nil, lastSignInAt: nil,
+      id: id, email: email, name: name, avatarUrl: nil, lastSignInAt: nil,
       createdAt: "2026-09-28T10:00:00.123456+00:00", isBanned: false, isAdmin: false,
       isSuperAdmin: false, language: language)
   }

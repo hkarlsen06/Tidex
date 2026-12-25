@@ -24,7 +24,6 @@ private func adminVersion(_ version: String?, _ build: String?) -> String? {
 struct AdminUser: Decodable, Identifiable, Hashable, Sendable {
   let id: String
   let email: String?
-  let phone: String?
   let name: String?
   let avatarUrl: String?
   let lastSignInAt: String?
@@ -43,12 +42,12 @@ struct AdminUser: Decodable, Identifiable, Hashable, Sendable {
   var broadcastLanguage: AdminLanguage { language == "no" ? .norwegian : .english }
 
   var displayName: String {
-    [name, email, phone].lazy.compactMap { $0?.nilIfBlank }.first ?? String(id.prefix(8))
+    [name, email].lazy.compactMap { $0?.nilIfBlank }.first ?? String(id.prefix(8))
   }
 
-  /// Email or phone, when it adds something the display name doesn't show.
+  /// The email, when it adds something the display name doesn't show.
   var contact: String? {
-    [email, phone].lazy.compactMap { $0?.nilIfBlank }.first { $0 != displayName }
+    email?.nilIfBlank.flatMap { $0 == displayName ? nil : $0 }
   }
 
   var lastSignIn: Date? { adminDate(lastSignInAt) }
@@ -396,7 +395,6 @@ struct AdminBroadcastDetail: Decodable, Sendable {
     let userId: String
     let name: String?
     let email: String?
-    let phone: String?
     let title: String
     let status: String
     let attempts: Int
@@ -404,7 +402,7 @@ struct AdminBroadcastDetail: Decodable, Sendable {
     let processedAt: String?
 
     var displayName: String {
-      [name, email, phone].lazy.compactMap { $0?.nilIfBlank }.first ?? String(userId.prefix(8))
+      [name, email].lazy.compactMap { $0?.nilIfBlank }.first ?? String(userId.prefix(8))
     }
 
     var processed: Date? { adminDate(processedAt) }
