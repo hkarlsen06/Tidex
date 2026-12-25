@@ -7,9 +7,7 @@ import os.log
 let kLocalStoreLogger = Logger(subsystem: "com.tidex.app", category: "LocalStore")
 
 internal enum LocalStoreWriteError: Error {
-  case missingConflictSnapshot
   case notFound
-  case notInConflict
   /// The change would keep more earlier values than the server accepts.
   case historyLimit
 }

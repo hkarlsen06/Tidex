@@ -94,7 +94,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     )
   }
 
-  internal func testResolveStoredShiftConflictKeepServerOverwritesLocal() async throws {
+  internal func testResolveShiftConflictKeepServerOverwritesLocal() async throws {
     let store = try makeStoreActor()
 
     _ = try await store.createUserShift(
@@ -128,7 +128,8 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     await store.markShiftConflict(id: "shift-4", serverSnapshot: serverSnapshot)
     try await store.save()
 
-    try await store.resolveStoredShiftConflictKeepServer(id: "shift-4")
+    await store.resolveShiftConflictKeepServer(
+      id: "shift-4", serverSnapshot: serverSnapshot)
 
     let localRecord = try await store.userShiftCopy(id: "shift-4")
 
@@ -150,7 +151,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(syncedSnapshot, serverSnapshot)
   }
 
-  internal func testResolveStoredShiftConflictKeepLocalKeepsLocalValuesAndUpdatesServerMetadata()
+  internal func testResolveShiftConflictKeepLocalKeepsLocalValuesAndTakesTheServerRevision()
     async throws
   {
     let store = try makeStoreActor()
@@ -193,7 +194,8 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     await store.markShiftConflict(id: "shift-5", serverSnapshot: serverSnapshot)
     try await store.save()
 
-    try await store.resolveStoredShiftConflictKeepLocal(id: "shift-5")
+    await store.resolveShiftConflictKeepLocal(
+      id: "shift-5", serverRevision: serverSnapshot.revision)
 
     let localRecord = try await store.userShiftCopy(id: "shift-5")
 
@@ -202,7 +204,6 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.startTime, "09:30")
     XCTAssertNil(local.note)
     XCTAssertEqual(local.serverRevision, 9)
-    XCTAssertEqual(local.serverUpdatedAt, serverUpdatedAt)
     XCTAssertNil(local.conflictServerSnapshot)
   }
 
@@ -524,7 +525,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.syncStatus, .pendingDelete)
   }
 
-  internal func testResolveStoredEventConflictKeepServerOverwritesLocal() async throws {
+  internal func testResolveEventConflictKeepServerOverwritesLocal() async throws {
     let store = try makeStoreActor()
 
     _ = try await store.createEvent(
@@ -556,7 +557,8 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     await store.markEventConflict(id: "event-4", serverSnapshot: serverSnapshot)
     try await store.save()
 
-    try await store.resolveStoredEventConflictKeepServer(id: "event-4")
+    await store.resolveEventConflictKeepServer(
+      id: "event-4", serverSnapshot: serverSnapshot)
 
     let localRecord = try await store.eventCopy(id: "event-4")
 
@@ -580,7 +582,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(syncedSnapshot, serverSnapshot)
   }
 
-  internal func testResolveStoredEventConflictKeepLocalKeepsLocalValuesAndUpdatesServerMetadata()
+  internal func testResolveEventConflictKeepLocalKeepsLocalValuesAndTakesTheServerRevision()
     async throws
   {
     let store = try makeStoreActor()
@@ -627,7 +629,8 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     await store.markEventConflict(id: "event-5", serverSnapshot: serverSnapshot)
     try await store.save()
 
-    try await store.resolveStoredEventConflictKeepLocal(id: "event-5")
+    await store.resolveEventConflictKeepLocal(
+      id: "event-5", serverRevision: serverSnapshot.revision)
 
     let localRecord = try await store.eventCopy(id: "event-5")
 
@@ -636,7 +639,6 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.startTime, "10:30")
     XCTAssertEqual(local.endTime, "12:00")
     XCTAssertEqual(local.serverRevision, 9)
-    XCTAssertEqual(local.serverUpdatedAt, serverUpdatedAt)
     XCTAssertNil(local.conflictServerSnapshot)
   }
 
@@ -1247,7 +1249,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     try await store.validateArchivedJobDeletion(userId: userId, jobId: jobId)
   }
 
-  internal func testResolveStoredJobConflictKeepServerOverwritesLocal() async throws {
+  internal func testResolveJobConflictKeepServerOverwritesLocal() async throws {
     let store = try makeStoreActor()
 
     let created = try await store.createJob(
@@ -1284,7 +1286,8 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     await store.markJobConflict(id: created.id, serverSnapshot: serverSnapshot)
     try await store.save()
 
-    try await store.resolveStoredJobConflictKeepServer(id: created.id)
+    await store.resolveJobConflictKeepServer(
+      id: created.id, serverSnapshot: serverSnapshot)
 
     let localRecord = try await store.jobCopy(id: created.id)
 
@@ -1306,7 +1309,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(syncedSnapshot, serverSnapshot)
   }
 
-  internal func testResolveStoredJobConflictKeepLocalKeepsLocalValuesAndUpdatesServerMetadata()
+  internal func testResolveJobConflictKeepLocalKeepsLocalValuesAndTakesTheServerRevision()
     async throws
   {
     let store = try makeStoreActor()
@@ -1354,7 +1357,8 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     await store.markJobConflict(id: created.id, serverSnapshot: serverSnapshot)
     try await store.save()
 
-    try await store.resolveStoredJobConflictKeepLocal(id: created.id)
+    await store.resolveJobConflictKeepLocal(
+      id: created.id, serverRevision: serverSnapshot.revision)
 
     let localRecord = try await store.jobCopy(id: created.id)
 
@@ -1362,7 +1366,6 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.syncStatus, .dirty)
     XCTAssertEqual(local.name, "Local Edited Job")
     XCTAssertEqual(local.serverRevision, 8)
-    XCTAssertEqual(local.serverUpdatedAt, serverUpdatedAt)
     XCTAssertNil(local.conflictServerSnapshot)
   }
 

@@ -34,11 +34,6 @@ extension LocalStoreActor {
     return try modelContext.fetch(descriptor).first
   }
 
-  /// For callers outside the actor, which can't read a `LocalEvent` from this context.
-  internal func eventUserId(id: String) throws -> String? {
-    try getEvent(id: id)?.userId
-  }
-
   internal func getDirtyEvents(userId: String) throws -> [LocalEvent] {
     let descriptor = FetchDescriptor<LocalEvent>(
       predicate: #Predicate { event in
@@ -220,71 +215,5 @@ extension LocalStoreActor {
 
     try modelContext.save()
     return localEvent.userId
-  }
-
-  internal func resolveStoredEventConflictKeepLocal(id: String) throws {
-    guard let localEvent = try getEvent(id: id) else {
-      throw LocalStoreWriteError.notFound
-    }
-
-    guard localEvent.syncStatus == .conflict else {
-      throw LocalStoreWriteError.notInConflict
-    }
-
-    guard
-      let serverSnapshot = EventServerSnapshot.decode(
-        from: localEvent.conflictServerSnapshot ?? Data()
-      )
-    else {
-      throw LocalStoreWriteError.missingConflictSnapshot
-    }
-
-    localEvent.serverRevision = serverSnapshot.revision
-    localEvent.serverUpdatedAt = serverSnapshot.updatedAt
-    localEvent.syncStatus = .dirty
-    localEvent.conflictServerSnapshot = nil
-    localEvent.localUpdatedAt = Date()
-
-    try modelContext.save()
-  }
-
-  internal func resolveStoredEventConflictKeepServer(id: String) throws {
-    guard let localEvent = try getEvent(id: id) else {
-      throw LocalStoreWriteError.notFound
-    }
-
-    guard localEvent.syncStatus == .conflict else {
-      throw LocalStoreWriteError.notInConflict
-    }
-
-    let conflictData = localEvent.conflictServerSnapshot ?? Data()
-    guard let serverSnapshot = EventServerSnapshot.decode(from: conflictData) else {
-      throw LocalStoreWriteError.missingConflictSnapshot
-    }
-
-    let dateFormatter = isoDateFormatter
-
-    localEvent.startDate =
-      dateFormatter.date(from: serverSnapshot.startDate) ?? localEvent.startDate
-    localEvent.endDate =
-      dateFormatter.date(from: serverSnapshot.endDate) ?? localEvent.endDate
-    localEvent.isAllDay = serverSnapshot.isAllDay
-    localEvent.startTime = serverSnapshot.startTime
-    localEvent.endTime = serverSnapshot.endTime
-    localEvent.note = serverSnapshot.note
-    localEvent.notificationMinutesArray =
-      LocalEvent.normalizedReminderMinutes(serverSnapshot.notificationMinutesArray)
-    localEvent.notificationAnchorTime =
-      LocalEvent.normalizedAnchorTime(serverSnapshot.notificationAnchorTime)
-    localEvent.serverRevision = serverSnapshot.revision
-    localEvent.serverUpdatedAt = serverSnapshot.updatedAt
-    localEvent.serverDeletedAt = serverSnapshot.deletedAt
-    localEvent.syncStatus = .clean
-    localEvent.dirtyFieldKeys = []
-    localEvent.lastSyncedSnapshot = conflictData
-    localEvent.conflictServerSnapshot = nil
-    localEvent.localUpdatedAt = Date()
-
-    try modelContext.save()
   }
 }

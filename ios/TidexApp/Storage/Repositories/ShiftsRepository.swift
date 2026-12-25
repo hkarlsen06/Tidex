@@ -352,44 +352,4 @@ extension ShiftsRepository {
 
     logger.info("Marked \(uniqueIds.count) shifts for batch deletion")
   }
-
-  // MARK: - Conflict Resolution
-
-  /// Resolve a conflict by keeping the local version
-  /// This will mark the shift as dirty and attempt to push during next sync
-  /// - Parameter id: Shift ID
-  func resolveConflictKeepLocal(id: String) async throws {
-    do {
-      try await localStore.storeActor.resolveStoredShiftConflictKeepLocal(id: id)
-      logger.info("Resolved conflict (kept local) for shift: \(id)")
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Shift not found for conflict resolution: \(id)")
-    } catch LocalStoreWriteError.notInConflict {
-      logger.warning("Shift is not in conflict state: \(id)")
-    } catch LocalStoreWriteError.missingConflictSnapshot {
-      logger.error("No server snapshot found for conflict: \(id)")
-    } catch {
-      throw error
-    }
-  }
-
-  /// Resolve a conflict by accepting the server version
-  /// This will overwrite local changes with server data
-  /// - Parameter id: Shift ID
-  func resolveConflictKeepServer(id: String) async throws {
-    do {
-      try await localStore.storeActor.resolveStoredShiftConflictKeepServer(id: id)
-      logger.info("Resolved conflict (kept server) for shift: \(id)")
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Shift not found for conflict resolution: \(id)")
-    } catch LocalStoreWriteError.notInConflict {
-      logger.warning("Shift is not in conflict state: \(id)")
-    } catch LocalStoreWriteError.missingConflictSnapshot {
-      logger.error("No server snapshot found for conflict: \(id)")
-    } catch {
-      throw error
-    }
-  }
-
-  // MARK: - Local Shift Access (For Sync)
 }
