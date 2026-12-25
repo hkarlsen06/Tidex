@@ -120,7 +120,7 @@ final class LiveActivityPushTokenService {
       locallyStartedActivityIds.insert(activity.id)
     }
 
-    guard !isTemporaryClockActivity(activity.attributes) else {
+    guard activity.attributes.isTemporaryClock != true else {
       return
     }
 
@@ -138,7 +138,7 @@ final class LiveActivityPushTokenService {
     }
 
     let activities = Activity<ShiftActivityAttributes>.activities.filter {
-      !isTerminal($0.activityState) && !isTemporaryClockActivity($0.attributes)
+      !isTerminal($0.activityState) && $0.attributes.isTemporaryClock != true
     }
     let currentActivityIds = Set(activities.map(\.id))
     removePendingUpdateTokens(excluding: currentActivityIds)
@@ -337,17 +337,6 @@ extension LiveActivityPushTokenService {
       return false
     }
     return !session.user.isImpersonating
-  }
-
-  private func isTemporaryClockActivity(_ attributes: ShiftActivityAttributes) -> Bool {
-    if let explicitFlag = attributes.isTemporaryClock {
-      return explicitFlag
-    }
-
-    return attributes.endTime == "00:00"
-      && attributes.totalGrossEstimate == 0
-      && attributes.hourlyWage == 0
-      && attributes.supplementRatePerHour == 0
   }
 
   private func isTerminal(_ state: ActivityState) -> Bool {

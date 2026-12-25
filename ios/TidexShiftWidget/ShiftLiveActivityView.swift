@@ -18,23 +18,11 @@ private func beforeTaxText(
 /// Shift timers count down and stop at zero when the shift ends.
 /// Temporary clocks have no planned end, so they keep counting up from their start.
 private func shiftTimerText(_ attributes: ShiftActivityAttributes) -> Text {
-  if isTemporaryClockActivity(attributes) {
+  if attributes.isTemporaryClock == true {
     return Text(attributes.endDate, style: .timer)
   }
   let end = max(attributes.startDate, attributes.endDate)
   return Text(timerInterval: attributes.startDate...end, countsDown: true)
-}
-
-private func isTemporaryClockActivity(_ attributes: ShiftActivityAttributes) -> Bool {
-  if let explicitFlag = attributes.isTemporaryClock {
-    return explicitFlag
-  }
-
-  // Legacy fallback for activities created before the explicit marker existed.
-  return attributes.endTime == "00:00"
-    && attributes.totalGrossEstimate == 0
-    && attributes.hourlyWage == 0
-    && attributes.supplementRatePerHour == 0
 }
 
 /// "08:00 to 16:00", so VoiceOver reads a range and not a dash.
@@ -70,7 +58,7 @@ struct LockScreenLiveActivityView: View {
   }
 
   private var isTemporaryClock: Bool {
-    isTemporaryClockActivity(context.attributes)
+    context.attributes.isTemporaryClock == true
   }
 
   var body: some View {
@@ -166,7 +154,7 @@ struct CompactTrailingView: View {
   }
 
   private var isTemporaryClock: Bool {
-    isTemporaryClockActivity(context.attributes)
+    context.attributes.isTemporaryClock == true
   }
 
   var body: some View {
@@ -203,7 +191,7 @@ struct ExpandedView: View {
   }
 
   private var isTemporaryClock: Bool {
-    isTemporaryClockActivity(context.attributes)
+    context.attributes.isTemporaryClock == true
   }
 
   var body: some View {

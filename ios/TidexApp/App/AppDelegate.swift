@@ -54,18 +54,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     return endMinutes <= startMinutes
   }
 
-  private func isTemporaryClockActivity(_ attributes: ShiftActivityAttributes) -> Bool {
-    if let explicitFlag = attributes.isTemporaryClock {
-      return explicitFlag
-    }
-
-    // Legacy fallback for activities created before the explicit marker existed.
-    return attributes.endTime == "00:00"
-      && attributes.totalGrossEstimate == 0
-      && attributes.hourlyWage == 0
-      && attributes.supplementRatePerHour == 0
-  }
-
   private func doublesMatch(_ lhs: Double, _ rhs: Double, tolerance: Double = 0.01) -> Bool {
     abs(lhs - rhs) <= tolerance
   }
@@ -293,7 +281,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
       var shouldEnd = false
       if matchingShift == nil {
-        if isTemporaryClockActivity(activity.attributes) {
+        if activity.attributes.isTemporaryClock == true {
           if hasTemporaryClockSession(shiftId: shiftId) {
             // Temporary clock sessions are local-only and not part of upcoming_shifts.
             // Keep the activity alive until explicit cancel/commit/handoff logic ends it.
