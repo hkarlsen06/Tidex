@@ -357,6 +357,7 @@
 				PayPeriod.swift,
 				SharedAuthToken.swift,
 				SharedKeychainStorage.swift,
+				SharedPalette.swift,
 				SharedShiftInterval.swift,
 				SharingComputeCore.swift,
 				SharingRPCModels.swift,

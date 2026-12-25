@@ -311,11 +311,11 @@ struct FriendsWidgetView: View {
   // MARK: - Colors
 
   private var tidexBlue: Color {
-    WidgetPalette.blue
+    SharedPalette.blue
   }
 
   private var tidexBlueText: Color {
-    WidgetPalette.blueText
+    SharedPalette.blueText
   }
 
   private var initialsBackground: Color {
@@ -339,7 +339,7 @@ struct FriendsWidgetView: View {
   }
 
   private var activeColor: Color {
-    WidgetPalette.success
+    SharedPalette.success
   }
 
   // MARK: - Localization

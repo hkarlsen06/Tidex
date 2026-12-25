@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-private let tidexBlue = WidgetPalette.blueText
+private let tidexBlue = SharedPalette.blueText
 
 // MARK: - Before Tax Helper
 

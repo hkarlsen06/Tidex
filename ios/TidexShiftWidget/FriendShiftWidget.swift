@@ -422,8 +422,8 @@ struct FriendShiftWidgetView: View {
         initials: entry.friendInitials,
         size: 48,
         backgroundColor: renderingMode == .fullColor
-          ? WidgetPalette.textPrimary.opacity(0.15) : .secondary.opacity(0.2),
-        textColor: renderingMode == .fullColor ? WidgetPalette.textPrimary : .primary
+          ? SharedPalette.textPrimary.opacity(0.15) : .secondary.opacity(0.2),
+        textColor: renderingMode == .fullColor ? SharedPalette.textPrimary : .primary
       )
 
       Text(.widgetNoShifts)
