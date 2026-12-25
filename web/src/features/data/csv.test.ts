@@ -25,6 +25,11 @@ test("the currency is the last column, and each currency has its own sum row", (
   expect(rows[5].slice(5)).toEqual(["8.00", "90.00", "0.00", "90.00", "$"]);
 });
 
+test("a locale that writes numbers with a comma gets a comma", () => {
+  const rows = buildCsv({ generatedAt: new Date(0), currency: "kr", shifts: [{ ...shift, total: 1600.5 }] }, "nb-NO").split("\n");
+  expect(rows[1].split(";").slice(5, 9)).toEqual(["8,00", "1600,00", "0,00", "1600,50"]);
+});
+
 test("a file in one currency ends with one sum row", () => {
   const rows = buildCsv({ generatedAt: new Date(0), currency: "kr", shifts: [shift, { ...shift, id: "t" }] }, "en-GB").trimEnd().split("\n");
   expect(rows).toHaveLength(4);

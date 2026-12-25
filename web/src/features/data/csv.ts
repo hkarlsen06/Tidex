@@ -8,9 +8,12 @@ const csvSumLabel = () => t("data.export.pdf.sumLabel").replaceAll(":", "");
 
 /**
  * generateCSV: UTF-8, `;` between cells, `\n` line ends, one row per shift in order, then one
- * totals row per currency. Numbers use "." and two decimals whatever the locale.
+ * totals row per currency. Numbers have two decimals after the locale's own comma or period, because
+ * a spreadsheet reads "1200.00" as text where numbers are written with a comma.
  */
 export function buildCsv(report: ShiftReport, locale: string): string {
+  const comma = new Intl.NumberFormat(locale).formatToParts(1.5).some((part) => part.type === "decimal" && part.value === ",");
+  const number = (value: number) => (comma ? fixed(value).replace(".", ",") : fixed(value));
   const headers = [
     t("data.export.table.date"),
     t("data.export.table.day"),
@@ -31,10 +34,10 @@ export function buildCsv(report: ShiftReport, locale: string): string {
     shift.jobName,
     shift.startTime,
     shift.endTime,
-    fixed(shift.hours),
-    fixed(shift.baseWage),
-    fixed(shift.supplement),
-    fixed(shift.total),
+    number(shift.hours),
+    number(shift.baseWage),
+    number(shift.supplement),
+    number(shift.total),
     shift.currency,
   ]);
 
@@ -44,10 +47,10 @@ export function buildCsv(report: ShiftReport, locale: string): string {
     "",
     "",
     "",
-    fixed(totals.hours),
-    fixed(totals.base),
-    fixed(totals.supplement),
-    fixed(totals.total),
+    number(totals.hours),
+    number(totals.base),
+    number(totals.supplement),
+    number(totals.total),
     totals.currency,
   ]);
 
