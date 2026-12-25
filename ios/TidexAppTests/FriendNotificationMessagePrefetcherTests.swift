@@ -349,7 +349,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
   /// When set, the thread's messages on the server, oldest first. A message's revision is its
   /// position in the list.
   var serverMessages: [FriendMessage] = []
-  var fetchMessageError: Error?
   var fetchThreadSummaryCallCount = 0
   var fetchMessagePayloadCallCount = 0
 
@@ -362,9 +361,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
   func fetchMessagePayload(messageId _: String) async throws -> FriendMessage {
     await Task.yield()
     fetchMessagePayloadCallCount += 1
-    if let fetchMessageError {
-      throw fetchMessageError
-    }
     return messageToReturn
   }
 
@@ -372,20 +368,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     await Task.yield()
     XCTFail(
       "Unexpected call to getOrCreateDirectThread in FriendNotificationMessagePrefetcherTests")
-    throw TestError.failed
-  }
-  func listMyThreads(limit _: Int, before _: FriendThreadCursor?) async throws -> [FriendThread] {
-    await Task.yield()
-    XCTFail("Unexpected call to listMyThreads in FriendNotificationMessagePrefetcherTests")
-    throw TestError.failed
-  }
-  func listThreadMessages(
-    threadId _: String,
-    limit _: Int,
-    before _: FriendMessageCursor?
-  ) async throws -> [FriendMessage] {
-    await Task.yield()
-    XCTFail("Unexpected call to listThreadMessages in FriendNotificationMessagePrefetcherTests")
     throw TestError.failed
   }
   // swiftlint:disable:next function_parameter_count
@@ -424,23 +406,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
   {
     await Task.yield()
     XCTFail("Unexpected call to markThreadRead in FriendNotificationMessagePrefetcherTests")
-    throw TestError.failed
-  }
-  func setThreadMuted(threadId _: String, muted _: Bool) async throws -> FriendThreadState {
-    await Task.yield()
-    XCTFail("Unexpected call to setThreadMuted in FriendNotificationMessagePrefetcherTests")
-    throw TestError.failed
-  }
-  func fetchUnreadDirectMessageCount(userId _: String) async throws -> Int {
-    await Task.yield()
-    XCTFail(
-      "Unexpected call to fetchUnreadDirectMessageCount in FriendNotificationMessagePrefetcherTests"
-    )
-    throw TestError.failed
-  }
-  func fetchThreadState(threadId _: String, userId _: String) async throws -> FriendThreadState? {
-    await Task.yield()
-    XCTFail("Unexpected call to fetchThreadState in FriendNotificationMessagePrefetcherTests")
     throw TestError.failed
   }
   func listThreadStates(threadId _: String) async throws -> [FriendThreadState] {
@@ -492,13 +457,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     throw TestError.failed
   }
 
-  func listInboxEventsV2(afterVersion _: Int64, limit _: Int) async throws
-    -> FriendInboxSyncEventsPage
-  {
-    await Task.yield()
-    throw TestError.failed
-  }
-
   func listThreadEventsV2(threadId _: String, afterVersion: Int64, limit: Int) async throws
     -> FriendThreadSyncEventsPage
   {
@@ -507,9 +465,7 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     let changed = serverMessages.enumerated().filter { Int64($0.offset + 1) > afterVersion }
     let page = changed.prefix(limit)
     return FriendThreadSyncEventsPage(
-      requiresSnapshot: false,
       latestVersion: page.last.map { Int64($0.offset + 1) } ?? afterVersion,
-      retainedFromVersion: 0,
       hasMore: changed.count > page.count,
       events: page.map {
         FriendThreadSyncEvent(
@@ -546,11 +502,9 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
         muted: false,
         updatedAt: Date()
       ),
-      counterpartPresence: nil,
       messages: Array(serverMessages.suffix(messageLimit)),
       nextCursor: nil,
       snapshotVersion: Int64(serverMessages.count),
-      retainedFromVersion: 0,
       hasMore: serverMessages.count > messageLimit
     )
   }

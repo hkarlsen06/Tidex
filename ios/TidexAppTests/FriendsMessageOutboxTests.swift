@@ -605,26 +605,10 @@ private final class OutboxStubService: FriendsMessagingServiceProviding {
     throw OutboxStubError.unsupported
   }
 
-  func listMyThreads(limit _: Int, before _: FriendThreadCursor?) async throws -> [FriendThread] {
-    []
-  }
-
   func fetchInboxSyncSnapshotV2(limit _: Int, before _: FriendThreadCursor?) async throws
     -> FriendInboxSyncSnapshot
   {
     throw OutboxStubError.unsupported
-  }
-
-  func listInboxEventsV2(afterVersion _: Int64, limit _: Int) async throws
-    -> FriendInboxSyncEventsPage
-  {
-    throw OutboxStubError.unsupported
-  }
-
-  func listThreadMessages(threadId _: String, limit _: Int, before _: FriendMessageCursor?)
-    async throws -> [FriendMessage]
-  {
-    []
   }
 
   func listThreadMessagesV2(threadId _: String, limit _: Int, before _: FriendMessageCursor?)
@@ -659,28 +643,8 @@ private final class OutboxStubService: FriendsMessagingServiceProviding {
     throw OutboxStubError.unsupported
   }
 
-  func setThreadMuted(threadId _: String, muted _: Bool) async throws -> FriendThreadState {
-    throw OutboxStubError.unsupported
-  }
-
   func queueThreadTypingNotification(threadId _: String) async throws -> Bool {
     false
-  }
-
-  func fetchUnreadDirectMessageCount(userId _: String) async throws -> Int {
-    0
-  }
-
-  func fetchThreadSummary(threadId _: String) async throws -> FriendThread {
-    throw OutboxStubError.unsupported
-  }
-
-  func fetchThreadState(threadId _: String, userId _: String) async throws -> FriendThreadState? {
-    nil
-  }
-
-  func fetchMessagePayload(messageId _: String) async throws -> FriendMessage {
-    throw OutboxStubError.unsupported
   }
 
   func fetchMessageSyncPayloadV2(messageId _: String) async throws -> FriendMessage {

@@ -15,12 +15,14 @@ final class FriendsComposerDraftStoreTests: XCTestCase {
 
     await store.saveDraftText("Draft message", threadId: "thread-1", viewerUserId: "viewer-1")
 
-    let loadedText = await store.loadDraftText(threadId: "thread-1", viewerUserId: "viewer-1")
+    let loadedText =
+      await store.loadDraft(threadId: "thread-1", viewerUserId: "viewer-1")?.text ?? ""
     XCTAssertEqual(loadedText, "Draft message")
 
     await store.saveDraftText("", threadId: "thread-1", viewerUserId: "viewer-1")
 
-    let clearedText = await store.loadDraftText(threadId: "thread-1", viewerUserId: "viewer-1")
+    let clearedText =
+      await store.loadDraft(threadId: "thread-1", viewerUserId: "viewer-1")?.text ?? ""
     XCTAssertEqual(clearedText, "")
   }
 
@@ -36,7 +38,7 @@ final class FriendsComposerDraftStoreTests: XCTestCase {
 
     let restoredDraft = await store.loadDraft(threadId: "thread-1", viewerUserId: "viewer-1")
     XCTAssertEqual(restoredDraft?.text, "Draft message")
-    XCTAssertNil(restoredDraft?.attachment)
+    XCTAssertNil(restoredDraft?.attachments.first)
   }
 
   func testClearingImageAttachmentDraftRemovesPersistedFiles() async throws {

@@ -754,11 +754,9 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
           muted: false,
           updatedAt: Date(timeIntervalSince1970: 1_700_000_015)
         ),
-        counterpartPresence: nil,
         messages: [],
         nextCursor: nil,
         snapshotVersion: 1,
-        retainedFromVersion: 0,
         hasMore: false
       ),
       for: viewerUserId
@@ -1054,11 +1052,9 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
         muted: thread.muted,
         updatedAt: viewerStateUpdatedAt
       ),
-      counterpartPresence: nil,
       messages: [],
       nextCursor: nil,
       snapshotVersion: 1,
-      retainedFromVersion: 0,
       hasMore: false
     )
   }
@@ -1201,11 +1197,9 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
           muted: false,
           updatedAt: Date()
         ),
-        counterpartPresence: nil,
         messages: snapshot,
         nextCursor: nil,
         snapshotVersion: 1,
-        retainedFromVersion: 0,
         hasMore: true
       )
       await repository.deleteSentMessagesMissingFromSnapshot(
@@ -1267,11 +1261,9 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
           muted: false,
           updatedAt: Date()
         ),
-        counterpartPresence: nil,
         messages: [serverMessage],
         nextCursor: nil,
         snapshotVersion: 1,
-        retainedFromVersion: 0,
         hasMore: hasMore
       )
       await repository.deleteSentMessagesMissingFromSnapshot(

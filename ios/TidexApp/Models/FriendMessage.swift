@@ -5,17 +5,17 @@ internal struct FriendMessage: Identifiable, Codable, Equatable, Hashable {
   internal let threadId: String
   internal let senderUserId: String
   internal let messageType: FriendMessageType
-  internal let body: String?
+  internal private(set) var body: String?
   internal let clientId: String
   internal let replyToMessageId: String?
   internal let createdAt: Date
-  internal let editedAt: Date?
+  internal private(set) var editedAt: Date?
   internal let deletedAt: Date?
   internal let metadataData: Data?
-  internal let attachments: [FriendMessageAttachment]
-  internal let reactions: [FriendMessageReaction]
-  internal let sendState: FriendMessageSendState
-  internal let failureMessage: String?
+  internal private(set) var attachments: [FriendMessageAttachment]
+  internal private(set) var reactions: [FriendMessageReaction]
+  internal private(set) var sendState: FriendMessageSendState
+  internal private(set) var failureMessage: String?
 
   internal init(
     id: String,
@@ -159,65 +159,25 @@ internal struct FriendMessage: Identifiable, Codable, Equatable, Hashable {
     _ sendState: FriendMessageSendState,
     failureMessage: String? = nil
   ) -> Self {
-    Self(
-      id: id,
-      threadId: threadId,
-      senderUserId: senderUserId,
-      messageType: messageType,
-      body: body,
-      clientId: clientId,
-      replyToMessageId: replyToMessageId,
-      createdAt: createdAt,
-      editedAt: editedAt,
-      deletedAt: deletedAt,
-      metadataData: metadataData,
-      attachments: attachments,
-      reactions: reactions,
-      sendState: sendState,
-      failureMessage: failureMessage
-    )
+    var copy = self
+    copy.sendState = sendState
+    copy.failureMessage = failureMessage
+    return copy
   }
 
   // swiftlint:disable:next type_contents_order
   internal func withEditedBody(_ body: String, editedAt: Date?) -> Self {
-    Self(
-      id: id,
-      threadId: threadId,
-      senderUserId: senderUserId,
-      messageType: messageType,
-      body: body,
-      clientId: clientId,
-      replyToMessageId: replyToMessageId,
-      createdAt: createdAt,
-      editedAt: editedAt,
-      deletedAt: deletedAt,
-      metadataData: metadataData,
-      attachments: attachments,
-      reactions: reactions,
-      sendState: sendState,
-      failureMessage: failureMessage
-    )
+    var copy = self
+    copy.body = body
+    copy.editedAt = editedAt
+    return copy
   }
 
   // swiftlint:disable:next type_contents_order
   internal func withReactions(_ reactions: [FriendMessageReaction]) -> Self {
-    Self(
-      id: id,
-      threadId: threadId,
-      senderUserId: senderUserId,
-      messageType: messageType,
-      body: body,
-      clientId: clientId,
-      replyToMessageId: replyToMessageId,
-      createdAt: createdAt,
-      editedAt: editedAt,
-      deletedAt: deletedAt,
-      metadataData: metadataData,
-      attachments: attachments,
-      reactions: reactions,
-      sendState: sendState,
-      failureMessage: failureMessage
-    )
+    var copy = self
+    copy.reactions = reactions
+    return copy
   }
 }
 
@@ -244,23 +204,9 @@ extension FriendMessage {
     updatedAttachments[attachmentIndex] = updatedAttachments[attachmentIndex]
       .toggledReaction(emoji: emoji)
 
-    return Self(
-      id: id,
-      threadId: threadId,
-      senderUserId: senderUserId,
-      messageType: messageType,
-      body: body,
-      clientId: clientId,
-      replyToMessageId: replyToMessageId,
-      createdAt: createdAt,
-      editedAt: editedAt,
-      deletedAt: deletedAt,
-      metadataData: metadataData,
-      attachments: updatedAttachments,
-      reactions: reactions,
-      sendState: sendState,
-      failureMessage: failureMessage
-    )
+    var copy = self
+    copy.attachments = updatedAttachments
+    return copy
   }
 
   internal var canReact: Bool {

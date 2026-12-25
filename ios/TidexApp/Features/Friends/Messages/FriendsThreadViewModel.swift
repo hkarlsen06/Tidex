@@ -1384,10 +1384,7 @@ internal final class FriendsThreadViewModel {
     }
 
     guard
-      await realtimeCoordinator.sendTypingStart(
-        threadId: route.threadId,
-        userId: viewerUserId
-      )
+      await realtimeCoordinator.sendTypingStart(threadId: route.threadId)
     else {
       return
     }
@@ -1404,10 +1401,7 @@ internal final class FriendsThreadViewModel {
 
     guard didSendTypingStart else { return }
 
-    _ = await realtimeCoordinator.sendTypingStop(
-      threadId: route.threadId,
-      userId: viewerUserId
-    )
+    _ = await realtimeCoordinator.sendTypingStop(threadId: route.threadId)
     didSendTypingStart = false
     lastTypingStartSentAt = nil
   }

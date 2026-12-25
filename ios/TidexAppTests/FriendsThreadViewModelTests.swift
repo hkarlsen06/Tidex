@@ -1273,10 +1273,11 @@ final class FriendsThreadViewModelTests: XCTestCase {
     viewModel.draft = "Persistent text"
     await viewModel.handleDraftChanged(to: "Persistent text")
 
-    let storedText = await draftStore.loadDraftText(
-      threadId: route.threadId,
-      viewerUserId: "viewer-1"
-    )
+    let storedText =
+      await draftStore.loadDraft(
+        threadId: route.threadId,
+        viewerUserId: "viewer-1"
+      )?.text ?? ""
     XCTAssertEqual(storedText, "Persistent text")
   }
 
@@ -1633,8 +1634,8 @@ final class FriendsThreadViewModelTests: XCTestCase {
     XCTAssertNotNil(
       repository.getMessages(threadId: route.threadId, viewerUserId: "viewer-1").last?.metadataData
     )
-    let storedDraft = await draftStore.loadAttachmentDraft(
-      threadId: route.threadId, viewerUserId: "viewer-1")
+    let storedDraft = await draftStore.loadDraft(
+      threadId: route.threadId, viewerUserId: "viewer-1")?.attachments.first
     XCTAssertNil(storedDraft)
   }
 
@@ -1740,10 +1741,11 @@ final class FriendsThreadViewModelTests: XCTestCase {
         .map(\.id),
       ["uploaded-1", "uploaded-2"]
     )
-    let storedDrafts = await draftStore.loadAttachmentDrafts(
-      threadId: route.threadId,
-      viewerUserId: "viewer-1"
-    )
+    let storedDrafts =
+      await draftStore.loadDraft(
+        threadId: route.threadId,
+        viewerUserId: "viewer-1"
+      )?.attachments ?? []
     XCTAssertTrue(storedDrafts.isEmpty)
   }
 
@@ -2242,11 +2244,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     throw TestError.failed
   }
 
-  func listMyThreads(limit _: Int, before _: FriendThreadCursor?) async -> [FriendThread] {
-    await Task.yield()
-    return []
-  }
-
   func listThreadMessages(
     threadId: String,
     limit: Int,
@@ -2316,18 +2313,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     return markThreadReadResult
   }
 
-  func setThreadMuted(threadId _: String, muted _: Bool) async -> FriendThreadState {
-    await Task.yield()
-    return FriendThreadState(
-      threadId: "thread-1",
-      userId: "viewer-1",
-      lastReadMessageId: nil,
-      lastReadAt: nil,
-      muted: false,
-      updatedAt: Date()
-    )
-  }
-
   func queueThreadTypingNotification(threadId: String) async throws -> Bool {
     await Task.yield()
     queueThreadTypingNotificationCallCount += 1
@@ -2343,25 +2328,12 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     return try XCTUnwrap(threadSummary)
   }
 
-  func fetchThreadState(threadId _: String, userId _: String) async -> FriendThreadState? {
-    await Task.yield()
-    if let fetchThreadStateDelay {
-      try? await Task.sleep(for: fetchThreadStateDelay)
-    }
-    return nil
-  }
-
   func listThreadStates(threadId _: String) async -> [FriendThreadState] {
     await Task.yield()
     if let fetchThreadStateDelay {
       try? await Task.sleep(for: fetchThreadStateDelay)
     }
     return threadStates
-  }
-
-  func fetchMessagePayload(messageId _: String) async throws -> FriendMessage {
-    await Task.yield()
-    return try XCTUnwrap(sentMessage)
   }
 
   func fetchMessageSyncPayloadV2(messageId _: String) async throws -> FriendMessage {
@@ -2428,23 +2400,11 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     throw TestError.failed
   }
 
-  func listInboxEventsV2(afterVersion _: Int64, limit _: Int) async throws
-    -> FriendInboxSyncEventsPage
-  {
-    await Task.yield()
-    throw TestError.failed
-  }
-
   func listThreadEventsV2(threadId _: String, afterVersion _: Int64, limit _: Int) async throws
     -> FriendThreadSyncEventsPage
   {
     await Task.yield()
     throw TestError.failed
-  }
-
-  func fetchUnreadDirectMessageCount(userId _: String) async -> Int {
-    await Task.yield()
-    return 0
   }
 
   // V2 sync calls are built from the V1 mock data so existing tests keep exercising them.
@@ -2479,11 +2439,9 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     return FriendThreadSyncSnapshot(
       thread: thread,
       viewerState: viewerState,
-      counterpartPresence: nil,
       messages: messages,
       nextCursor: Self.oldestCursor(in: messages),
       snapshotVersion: 0,
-      retainedFromVersion: 0,
       hasMore: !messages.isEmpty
     )
   }
@@ -2503,26 +2461,6 @@ private final class MockFriendsRealtimeCoordinator: FriendsMessagingRealtimeCoor
   private(set) var typingStartCallCount = 0
   private(set) var typingStopCallCount = 0
 
-  func startForAuthenticatedUser(viewerUserId _: String) async {
-    await Task.yield()
-  }
-
-  func stopForAuthenticatedUser() async {
-    await Task.yield()
-  }
-
-  func handleAppDidBecomeActive() async {
-    await Task.yield()
-  }
-
-  func setFriendsFeedVisible(_: Bool) {
-    // No-op for thread view model tests.
-  }
-
-  func setVisibleThreadIds(_: [String]) {
-    // No-op for thread view model tests.
-  }
-
   func setActiveThread(threadId _: String, viewerUserId _: String) async {
     startThreadSubscriptionCallCount += 1
     await Task.yield()
@@ -2533,31 +2471,13 @@ private final class MockFriendsRealtimeCoordinator: FriendsMessagingRealtimeCoor
     await Task.yield()
   }
 
-  func startThreadListSubscription(viewerUserId _: String) async {
-    await Task.yield()
-  }
-
-  func stopThreadListSubscription() async {
-    await Task.yield()
-  }
-
-  func startThreadSubscription(threadId _: String, viewerUserId _: String) async {
-    startThreadSubscriptionCallCount += 1
-    await Task.yield()
-  }
-
-  func stopThreadSubscription(threadId _: String) async {
-    stopThreadSubscriptionCallCount += 1
-    await Task.yield()
-  }
-
-  func sendTypingStart(threadId _: String, userId _: String) async -> Bool {
+  func sendTypingStart(threadId _: String) async -> Bool {
     typingStartCallCount += 1
     await Task.yield()
     return canBroadcastTyping
   }
 
-  func sendTypingStop(threadId _: String, userId _: String) async -> Bool {
+  func sendTypingStop(threadId _: String) async -> Bool {
     typingStopCallCount += 1
     await Task.yield()
     return canBroadcastTyping

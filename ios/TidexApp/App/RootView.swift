@@ -10,7 +10,7 @@ import UIKit
 // swiftlint:disable:next blanket_disable_command
 // swiftlint:disable no_magic_numbers prefer_asset_symbols
 // swiftlint:disable:next blanket_disable_command
-// swiftlint:disable prefixed_toplevel_constant required_deinit type_body_length type_contents_order
+// swiftlint:disable prefixed_toplevel_constant required_deinit type_contents_order
 // swiftlint:disable:next blanket_disable_command
 // swiftlint:disable type_name
 import os
@@ -643,24 +643,13 @@ struct LoadingView: View {
 
   @MainActor
   private final class FriendsThreadUITestRealtimeCoordinator: FriendsMessagingRealtimeCoordinating {
-    func startForAuthenticatedUser(viewerUserId _: String) async { await Task.yield() }
-    func stopForAuthenticatedUser() async { await Task.yield() }
-    func handleAppDidBecomeActive() async { await Task.yield() }
-    func setFriendsFeedVisible(_: Bool) {}
-    func setVisibleThreadIds(_: [String]) {}
     func setActiveThread(threadId _: String, viewerUserId _: String) async { await Task.yield() }
     func clearActiveThread(threadId _: String) async { await Task.yield() }
-    func startThreadListSubscription(viewerUserId _: String) async { await Task.yield() }
-    func stopThreadListSubscription() async { await Task.yield() }
-    func startThreadSubscription(threadId _: String, viewerUserId _: String) async {
-      await Task.yield()
-    }
-    func stopThreadSubscription(threadId _: String) async { await Task.yield() }
-    func sendTypingStart(threadId _: String, userId _: String) async -> Bool {
+    func sendTypingStart(threadId _: String) async -> Bool {
       await Task.yield()
       return true
     }
-    func sendTypingStop(threadId _: String, userId _: String) async -> Bool {
+    func sendTypingStop(threadId _: String) async -> Bool {
       await Task.yield()
       return true
     }
@@ -700,11 +689,6 @@ struct LoadingView: View {
       return threadSummary
     }
 
-    func listMyThreads(limit _: Int, before _: FriendThreadCursor?) async -> [FriendThread] {
-      await Task.yield()
-      return [threadSummary]
-    }
-
     func fetchInboxSyncSnapshotV2(limit _: Int, before _: FriendThreadCursor?) async
       -> FriendInboxSyncSnapshot
     {
@@ -713,32 +697,8 @@ struct LoadingView: View {
         threads: [threadSummary],
         unreadDirectMessageCount: 0,
         nextCursor: nil,
-        snapshotVersion: 0,
-        retainedFromVersion: 0,
         hasMore: false
       )
-    }
-
-    func listInboxEventsV2(afterVersion _: Int64, limit _: Int) async
-      -> FriendInboxSyncEventsPage
-    {
-      await Task.yield()
-      return FriendInboxSyncEventsPage(
-        requiresSnapshot: false,
-        latestVersion: 0,
-        retainedFromVersion: 0,
-        hasMore: false,
-        events: []
-      )
-    }
-
-    func listThreadMessages(
-      threadId _: String,
-      limit _: Int,
-      before _: FriendMessageCursor?
-    ) async -> [FriendMessage] {
-      await Task.yield()
-      return messages
     }
 
     func listThreadMessagesV2(
@@ -771,18 +731,9 @@ struct LoadingView: View {
       return FriendThreadSyncSnapshot(
         thread: threadSummary,
         viewerState: viewerState,
-        counterpartPresence: threadSummary.counterpartUserId.map {
-          FriendThreadCounterpartPresence(
-            userId: $0,
-            displayName: threadSummary.counterpartDisplayName,
-            profilePictureUrl: threadSummary.counterpartProfilePictureUrl,
-            oauthAvatarUrl: threadSummary.counterpartOAuthAvatarUrl
-          )
-        },
         messages: newestPage.messages,
         nextCursor: newestPage.nextCursor,
         snapshotVersion: 0,
-        retainedFromVersion: 0,
         hasMore: newestPage.hasMore
       )
     }
@@ -792,9 +743,7 @@ struct LoadingView: View {
     {
       await Task.yield()
       return FriendThreadSyncEventsPage(
-        requiresSnapshot: false,
         latestVersion: 0,
-        retainedFromVersion: 0,
         hasMore: false,
         events: []
       )
@@ -899,36 +848,9 @@ struct LoadingView: View {
       )
     }
 
-    func setThreadMuted(threadId: String, muted: Bool) async -> FriendThreadState {
-      await Task.yield()
-      return FriendThreadState(
-        threadId: threadId,
-        userId: FriendsThreadUITestFixtures.viewerUserId,
-        lastReadMessageId: nil,
-        lastReadAt: nil,
-        muted: muted,
-        updatedAt: Date()
-      )
-    }
-
     func queueThreadTypingNotification(threadId _: String) async -> Bool {
       await Task.yield()
       return false
-    }
-
-    func fetchUnreadDirectMessageCount(userId _: String) async -> Int {
-      await Task.yield()
-      return 0
-    }
-
-    func fetchThreadSummary(threadId _: String) async -> FriendThread {
-      await Task.yield()
-      return threadSummary
-    }
-
-    func fetchThreadState(threadId _: String, userId _: String) async -> FriendThreadState? {
-      await Task.yield()
-      return nil
     }
 
     func listThreadStates(threadId _: String) async -> [FriendThreadState] {

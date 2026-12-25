@@ -91,7 +91,8 @@ final class FriendsMessagingRealtimeCoordinatorTests: XCTestCase {
     let deleted = Self.liveMessageJSON
       .replacingOccurrences(of: "\"id\":\"m-1\"", with: "\"id\":\"m-2\"")
       .replacingOccurrences(
-        of: "\"deleted_at\":null", with: "\"deleted_at\":\"2026-10-20T12:05:00.000Z\"")
+        of: "\"deleted_at\":null", with: "\"deleted_at\":\"2026-10-20T12:05:00.000Z\""
+      )
       .replacingOccurrences(of: "\"revision\":41.0", with: "\"revision\":42.0")
     let page = try decode(
       "{\"messages\":[\(Self.liveMessageJSON),\(deleted)],\"cursor\":42.0,\"done\":false}",
@@ -103,7 +104,6 @@ final class FriendsMessagingRealtimeCoordinatorTests: XCTestCase {
     XCTAssertEqual(page.events.last?.deletedMessageId, "m-2")
     XCTAssertEqual(page.latestVersion, 42)
     XCTAssertTrue(page.hasMore)
-    XCTAssertFalse(page.requiresSnapshot)
   }
 
   func testInboxPayloadKeepsViewerStateTimeAndUnreadCount() throws {

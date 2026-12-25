@@ -47,19 +47,10 @@ final class SerializedRefreshRunner {
 
 @MainActor
 protocol FriendsMessagingRealtimeCoordinating: AnyObject {
-  func startForAuthenticatedUser(viewerUserId: String) async
-  func stopForAuthenticatedUser() async
-  func handleAppDidBecomeActive() async
-  func setFriendsFeedVisible(_ isVisible: Bool)
-  func setVisibleThreadIds(_ threadIds: [String])
   func setActiveThread(threadId: String, viewerUserId: String) async
   func clearActiveThread(threadId: String) async
-  func startThreadListSubscription(viewerUserId: String) async
-  func stopThreadListSubscription() async
-  func startThreadSubscription(threadId: String, viewerUserId: String) async
-  func stopThreadSubscription(threadId: String) async
-  func sendTypingStart(threadId: String, userId: String) async -> Bool
-  func sendTypingStop(threadId: String, userId: String) async -> Bool
+  func sendTypingStart(threadId: String) async -> Bool
+  func sendTypingStop(threadId: String) async -> Bool
 }
 
 /// Keeps the local store current from Convex subscriptions. A subscription to `threads:inbox`
@@ -269,19 +260,11 @@ final class FriendsMessagingRealtimeCoordinator {
     typingSentAtMsByKey.removeAll()
   }
 
-  func startThreadSubscription(threadId: String, viewerUserId: String) async {
-    await setActiveThread(threadId: threadId, viewerUserId: viewerUserId)
-  }
-
-  func stopThreadSubscription(threadId: String) async {
-    await clearActiveThread(threadId: threadId)
-  }
-
-  func sendTypingStart(threadId: String, userId _: String) async -> Bool {
+  func sendTypingStart(threadId: String) async -> Bool {
     await sendTyping(threadId: threadId, isTyping: true)
   }
 
-  func sendTypingStop(threadId: String, userId _: String) async -> Bool {
+  func sendTypingStop(threadId: String) async -> Bool {
     await sendTyping(threadId: threadId, isTyping: false)
   }
 

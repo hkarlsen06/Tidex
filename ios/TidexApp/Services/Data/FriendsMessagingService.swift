@@ -27,7 +27,6 @@ protocol FriendsMessagingServiceProviding: AnyObject {
   func editMessage(messageId: String, body: String) async throws -> FriendMessage
   func deleteMessage(messageId: String) async throws -> FriendThread
   func markThreadRead(threadId: String, throughMessageId: String) async throws -> FriendThreadState
-  func setThreadMuted(threadId: String, muted: Bool) async throws -> FriendThreadState
   func setThreadTyping(threadId: String, isTyping: Bool) async throws
   func queueThreadTypingNotification(threadId: String) async throws -> Bool
   func fetchMessageSyncPayloadV2(messageId: String) async throws -> FriendMessage
@@ -229,14 +228,6 @@ final class FriendsMessagingService {
       try await api.mutation(
         "threads:markRead",
         params(["thread_id": .string(threadId), "through_message_id": .string(throughMessageId)]))
-    }
-    return row.toFriendThreadState()
-  }
-
-  func setThreadMuted(threadId: String, muted: Bool) async throws -> FriendThreadState {
-    let row: MessagingThreadUserStateRow = try await call {
-      try await api.mutation(
-        "threads:setMuted", params(["thread_id": .string(threadId), "muted": .bool(muted)]))
     }
     return row.toFriendThreadState()
   }
@@ -613,8 +604,6 @@ struct MessagingInboxRow: Decodable, Equatable {
       threads: threads.map { $0.toFriendThread() },
       unreadDirectMessageCount: unreadDirectMessageCount,
       nextCursor: nextCursor?.toFriendThreadCursor(),
-      snapshotVersion: 0,
-      retainedFromVersion: 0,
       hasMore: hasMore
     )
   }
@@ -669,11 +658,9 @@ struct MessagingThreadSnapshotRow: Decodable {
     return FriendThreadSyncSnapshot(
       thread: friendThread,
       viewerState: viewerState.toFriendThreadState(),
-      counterpartPresence: counterpartPresence,
       messages: friendMessages,
       nextCursor: nextCursor?.toFriendMessageCursor(),
       snapshotVersion: latestRevision,
-      retainedFromVersion: FriendsMessagingService.revisionCursorMarker,
       hasMore: hasMore
     )
   }
@@ -687,9 +674,7 @@ struct MessagingThreadChangesRow: Decodable {
 
   func toFriendThreadSyncEventsPage() -> FriendThreadSyncEventsPage {
     FriendThreadSyncEventsPage(
-      requiresSnapshot: false,
       latestVersion: cursor,
-      retainedFromVersion: FriendsMessagingService.revisionCursorMarker,
       hasMore: !done,
       events: messages.map { message in
         let version = message.revision ?? cursor

@@ -47,8 +47,6 @@ internal struct FriendInboxSyncSnapshot: Equatable {
   internal let threads: [FriendThread]
   internal let unreadDirectMessageCount: Int
   internal let nextCursor: FriendThreadCursor?
-  internal let snapshotVersion: Int64
-  internal let retainedFromVersion: Int64
   internal let hasMore: Bool
 }
 
@@ -62,11 +60,9 @@ internal struct FriendThreadCounterpartPresence: Equatable {
 internal struct FriendThreadSyncSnapshot: Equatable {
   internal let thread: FriendThread
   internal let viewerState: FriendThreadState
-  internal let counterpartPresence: FriendThreadCounterpartPresence?
   internal let messages: [FriendMessage]
   internal let nextCursor: FriendMessageCursor?
   internal let snapshotVersion: Int64
-  internal let retainedFromVersion: Int64
   internal let hasMore: Bool
 }
 
@@ -83,27 +79,6 @@ internal struct FriendMessagingSyncState: Equatable {
   internal let updatedAt: Date
 }
 
-internal struct FriendInboxSyncEvent: Equatable {
-  internal enum EventType: String, Equatable {
-    case threadUpserted = "thread_upserted"
-    case threadRemoved = "thread_removed"
-  }
-
-  internal let id: String
-  internal let version: Int64
-  internal let threadId: String?
-  internal let eventType: EventType
-  internal let thread: FriendThread?
-}
-
-internal struct FriendInboxSyncEventsPage: Equatable {
-  internal let requiresSnapshot: Bool
-  internal let latestVersion: Int64
-  internal let retainedFromVersion: Int64
-  internal let hasMore: Bool
-  internal let events: [FriendInboxSyncEvent]
-}
-
 internal struct FriendThreadSyncEvent: Equatable {
   internal enum EventType: String, Equatable {
     case messageUpserted = "message_upserted"
@@ -118,9 +93,7 @@ internal struct FriendThreadSyncEvent: Equatable {
 }
 
 internal struct FriendThreadSyncEventsPage: Equatable {
-  internal let requiresSnapshot: Bool
   internal let latestVersion: Int64
-  internal let retainedFromVersion: Int64
   internal let hasMore: Bool
   internal let events: [FriendThreadSyncEvent]
 }

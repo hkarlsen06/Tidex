@@ -68,10 +68,6 @@ final class FriendsComposerDraftStore {
   struct Draft: Equatable {
     let text: String
     let attachments: [FriendsComposerAttachmentDraft]
-
-    var attachment: FriendsComposerAttachmentDraft? {
-      attachments.first
-    }
   }
 
   static let shared = FriendsComposerDraftStore()
@@ -160,24 +156,6 @@ final class FriendsComposerDraftStore {
       await clearDraft(threadId: threadId, viewerUserId: viewerUserId)
       return nil
     }
-  }
-
-  func loadDraftText(threadId: String, viewerUserId: String) async -> String {
-    await loadDraft(threadId: threadId, viewerUserId: viewerUserId)?.text ?? ""
-  }
-
-  func loadAttachmentDraft(
-    threadId: String,
-    viewerUserId: String
-  ) async -> FriendsComposerAttachmentDraft? {
-    await loadDraft(threadId: threadId, viewerUserId: viewerUserId)?.attachment
-  }
-
-  func loadAttachmentDrafts(
-    threadId: String,
-    viewerUserId: String
-  ) async -> [FriendsComposerAttachmentDraft] {
-    await loadDraft(threadId: threadId, viewerUserId: viewerUserId)?.attachments ?? []
   }
 
   func saveDraftText(

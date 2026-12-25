@@ -123,20 +123,6 @@ internal struct FriendMessageAttachment: Identifiable, Codable, Equatable, Hasha
   internal let createdAt: Date
   internal let reactions: [FriendMessageReaction]
 
-  internal enum CodingKeys: String, CodingKey {
-    case id
-    case attachmentIndex
-    case kind
-    case storageBucket
-    case storagePath
-    case mimeType
-    case byteSize
-    case width
-    case height
-    case createdAt
-    case reactions
-  }
-
   internal init(
     id: String,
     attachmentIndex: Int,
