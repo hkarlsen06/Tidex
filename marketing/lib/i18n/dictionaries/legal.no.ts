@@ -1,14 +1,4 @@
 export const legalNo = {
-  modalTitle: 'Juridisk informasjon',
-  modalDescription: 'Les gjennom våre vilkår og personvernerklæring',
-  tabs: {
-    terms: 'Vilkår for bruk',
-    privacy: 'Personvernerklæring',
-  },
-  actions: {
-    accept: 'Godtar',
-    decline: 'Avslår',
-  },
   contactEmail: 'contact@tidex.no',
   terms: {
     meta: {

@@ -1,14 +1,4 @@
 export const legalEn = {
-  modalTitle: 'Legal information',
-  modalDescription: 'Read through our terms of use and privacy policy',
-  tabs: {
-    terms: 'Terms of use',
-    privacy: 'Privacy policy',
-  },
-  actions: {
-    accept: 'Accept',
-    decline: 'Decline',
-  },
   contactEmail: 'contact@tidex.no',
   terms: {
     meta: {
