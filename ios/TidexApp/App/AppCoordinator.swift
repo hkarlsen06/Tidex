@@ -373,7 +373,7 @@ final class AppCoordinator {
     resetLaunchSessionTimeoutCount()
     if let session = AuthSessionManager.shared.localPresentationSession() {
       AuthDiagnosticsReporter.shared.rememberAuthenticatedUserId(session.normalizedUserId)
-      await checkTermsAndUpdateState(initialSession: session, allowProactiveRefresh: false)
+      await checkTermsAndUpdateState(initialSession: session)
     } else {
       // Signed in to Clerk, but the Tidex user was never resolved on this device. That needs
       // the network.
@@ -468,8 +468,7 @@ final class AppCoordinator {
   /// Check if user needs to accept updated terms
   /// Uses cached/fallback version for immediate check, then verifies in background
   private func checkTermsAndUpdateState(
-    initialSession: AuthSession? = nil,
-    allowProactiveRefresh: Bool = true
+    initialSession: AuthSession? = nil
   ) async {
     let updateToken = authStateUpdateToken
     do {
@@ -478,9 +477,7 @@ final class AppCoordinator {
         session = initialSession
       } else {
         // Use AuthSessionManager to prevent concurrent refresh race conditions
-        session = try await AuthSessionManager.shared.getSession(
-          allowProactiveRefresh: allowProactiveRefresh
-        )
+        session = try await AuthSessionManager.shared.getSession()
       }
       let user = session.user
       AuthDiagnosticsReporter.shared.rememberAuthenticatedUserId(session.normalizedUserId)
@@ -537,9 +534,7 @@ final class AppCoordinator {
     } catch {
       guard authStateUpdateToken == updateToken else { return }
       // If we can't check terms, proceed to authenticated and let backend handle it
-      let session = await AuthSessionManager.shared.getSessionOrLocal(
-        allowProactiveRefresh: allowProactiveRefresh
-      )
+      let session = await AuthSessionManager.shared.getSessionOrLocal()
       guard authStateUpdateToken == updateToken else { return }
       if let session {
         AuthDiagnosticsReporter.shared.rememberAuthenticatedUserId(session.normalizedUserId)

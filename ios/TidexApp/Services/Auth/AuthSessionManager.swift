@@ -131,15 +131,10 @@ final class AuthSessionManager {
   // MARK: - Public API
 
   /// The current session with a fresh token.
-  /// - Parameters:
-  ///   - allowProactiveRefresh: Unused since Clerk refreshes its own token. Kept for callers.
-  ///   - reportMissingSessionWarning: Reports a missing session to diagnostics when true.
+  /// - Parameter reportMissingSessionWarning: Reports a missing session to diagnostics when true.
   /// - Throws: `AuthSessionManagerError.notSignedIn` without a Clerk session, a `URLError`
   ///   offline, or `AuthSessionManagerError.sessionFetchTimedOut`.
-  func getSession(
-    allowProactiveRefresh _: Bool = true,
-    reportMissingSessionWarning: Bool = true
-  ) async throws -> AuthSession {
+  func getSession(reportMissingSessionWarning: Bool = true) async throws -> AuthSession {
     #if DEBUG
       if AppStoreScreenshotFixture.isActive {
         return AppStoreScreenshotFixture.session
@@ -182,9 +177,9 @@ final class AuthSessionManager {
   }
 
   /// Like `getSession`, but returns nil instead of throwing.
-  func getSessionIfAvailable(allowProactiveRefresh: Bool = true) async -> AuthSession? {
+  func getSessionIfAvailable() async -> AuthSession? {
     try? await getSession(
-      allowProactiveRefresh: allowProactiveRefresh, reportMissingSessionWarning: false)
+      reportMissingSessionWarning: false)
   }
 
   /// The session from this device's storage only, with no network. The token may be expired.
@@ -242,10 +237,10 @@ final class AuthSessionManager {
 
   /// Like `getSessionIfAvailable`, but a transient failure (offline, timeout) falls back to
   /// the stored session, so a signed-in user keeps working offline.
-  func getSessionOrLocal(allowProactiveRefresh: Bool = true) async -> AuthSession? {
+  func getSessionOrLocal() async -> AuthSession? {
     do {
       return try await getSession(
-        allowProactiveRefresh: allowProactiveRefresh, reportMissingSessionWarning: false)
+        reportMissingSessionWarning: false)
     } catch {
       guard isTransientSessionResolutionError(error) else { return nil }
       logger.info("Using stored session after transient failure")

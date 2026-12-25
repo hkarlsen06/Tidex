@@ -7,8 +7,8 @@
 // swiftlint:disable:next blanket_disable_command
 // swiftlint:disable required_deinit sorted_enum_cases type_name
 import Foundation
-import os.log
 import UIKit
+import os.log
 
 private let prefetchLogger = Logger(
   subsystem: "com.tidex.app",
@@ -36,8 +36,7 @@ final class FriendNotificationMessagePrefetchContext:
       return currentUserId
     }
 
-    let session = await AuthSessionManager.shared.getSessionIfAvailable(
-      allowProactiveRefresh: false)
+    let session = await AuthSessionManager.shared.getSessionIfAvailable()
     return session?.normalizedUserId
   }
 }

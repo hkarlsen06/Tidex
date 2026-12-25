@@ -23,14 +23,13 @@ final class AppleAuthProvider: NSObject {
   // MARK: - Sign In
 
   /// Perform native Apple Sign-In
-  /// - Parameter anchor: The window to present the sign-in sheet
   /// - Returns: The identity token and optional name from Apple
-  func signIn(from anchor: UIWindow? = nil) async throws -> SignInResult {
+  func signIn() async throws -> SignInResult {
     guard continuation == nil else {
       throw AppleAuthError.requestInProgress
     }
 
-    guard let resolvedAnchor = resolvePresentationAnchor(preferredAnchor: anchor) else {
+    guard let resolvedAnchor = resolvePresentationAnchor() else {
       throw AppleAuthError.presentationAnchorUnavailable
     }
     presentationAnchor = resolvedAnchor
@@ -58,11 +57,6 @@ final class AppleAuthProvider: NSObject {
 
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
-        guard self.continuation == nil else {
-          continuation.resume(throwing: AppleAuthError.requestInProgress)
-          return
-        }
-
         self.continuation = continuation
         self.activeRequestID = requestID
 
@@ -115,16 +109,11 @@ final class AppleAuthProvider: NSObject {
     authorizationController = nil
     timeoutTask?.cancel()
     timeoutTask = nil
-    presentationAnchor = nil
 
     continuation.resume(with: result)
   }
 
-  private func resolvePresentationAnchor(preferredAnchor: UIWindow? = nil) -> UIWindow? {
-    if let preferredAnchor {
-      return preferredAnchor
-    }
-
+  private func resolvePresentationAnchor() -> UIWindow? {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
 
     if let keyWindow = scenes.flatMap(\.windows).first(where: \.isKeyWindow) {

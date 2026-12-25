@@ -35,10 +35,6 @@ final class AuthDiagnosticsReporter {
     case error
   }
 
-  private struct Response: Decodable {
-    let success: Bool
-  }
-
   private struct PendingEvent {
     let eventType: EventType
     let severity: Severity
@@ -60,10 +56,6 @@ final class AuthDiagnosticsReporter {
   private init() {
     appSessionId = UUID().uuidString
     UserDefaults.standard.set(appSessionId, forKey: Self.appSessionIdKey)
-
-    if UserDefaults.standard.string(forKey: Self.installIdKey) == nil {
-      UserDefaults.standard.set(UUID().uuidString, forKey: Self.installIdKey)
-    }
   }
 
   func rememberAuthenticatedUserId(_ userId: String) {
@@ -127,12 +119,8 @@ final class AuthDiagnosticsReporter {
     params["metadata"] = .object(eventMetadata(for: pendingEvent))
 
     do {
-      let response: Response = try await ConvexAPI.app.mutation(
-        "diagnostics:recordAuthEvent", params)
-
-      if !response.success {
-        authDiagnosticsLog.debug("Auth diagnostic returned success=false")
-      }
+      _ = try await ConvexAPI.app.mutation(
+        "diagnostics:recordAuthEvent", params, as: ConvexAPI.Ignored.self)
     } catch {
       authDiagnosticsLog.debug(
         "Failed to record auth diagnostic: \(error.localizedDescription, privacy: .public)"
