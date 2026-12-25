@@ -199,6 +199,9 @@ struct EventReminderEditorSection: View {
       updated.remove(at: editingTimeIndex)
     }
 
+    // All-day reminders share one time of day, which can change while the day stays the same.
+    if isAllDay { anchorTime = pickerAnchorTime }
+
     guard !updated.contains(totalMinutes) else {
       showTimePickerSheet = false
       return
@@ -206,10 +209,6 @@ struct EventReminderEditorSection: View {
 
     updated.append(totalMinutes)
     reminderTimes = LocalEvent.normalizedReminderMinutes(updated)
-
-    if isAllDay {
-      anchorTime = pickerAnchorTime
-    }
 
     showTimePickerSheet = false
   }
