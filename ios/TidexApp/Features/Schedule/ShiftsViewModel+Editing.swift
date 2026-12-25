@@ -395,7 +395,7 @@ extension ShiftsViewModel {
             ?? recurringShiftsRepository.getRecurringShift(id: recurringId)
         else {
           kScheduleLogger.error("Recurring shift not found for pause update: \(recurringId)")
-          return
+          throw LocalStoreWriteError.notFound
         }
 
         var updatedPauseWindows = recurringShift.date_specific_pause_windows ?? [:]
@@ -405,10 +405,11 @@ extension ShiftsViewModel {
           updatedPauseWindows.removeValue(forKey: date)
         }
 
-        _ = try await recurringShiftsRepository.updateDateSpecificPauseWindows(
+        let saved = try await recurringShiftsRepository.updateDateSpecificPauseWindows(
           id: recurringId,
           dateSpecificPauseWindows: PauseWindowSupport.normalize(updatedPauseWindows)
         )
+        guard saved != nil else { throw LocalStoreWriteError.notFound }
       }
 
       await reloadFromLocal()
