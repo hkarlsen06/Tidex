@@ -94,11 +94,27 @@ private final class SendMessageIntentHandler: NSObject, INSendMessageIntentHandl
       availableRecipients = try await ShareExtensionMessagingClient.fetchRecipients()
     } catch {
       logger.error("Siri recipient fetch failed: \(error.localizedDescription, privacy: .public)")
-      return requestedRecipients.map { _ in .unsupported() }
+      return requestedRecipients.map { _ in Self.unsupportedResult(for: error) }
     }
 
     return requestedRecipients.map { requestedRecipient in
       resolve(requestedRecipient, availableRecipients: availableRecipients)
+    }
+  }
+
+  /// Lets Siri say why it can't send, instead of that the person can't be messaged.
+  private static func unsupportedResult(
+    for error: Error
+  ) -> INSendMessageRecipientResolutionResult {
+    switch error {
+    case FriendsAPIError.noAccessToken, FriendsAPIError.unauthorized:
+      return .unsupported(forReason: .noAccount)
+
+    case FriendsAPIError.offline:
+      return .unsupported(forReason: .offline)
+
+    default:
+      return .unsupported()
     }
   }
 
