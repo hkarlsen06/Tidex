@@ -392,7 +392,7 @@ final class SharingService {
         gross: shift.computed.gross,
         wagePeriods: mapWagePeriods(shift.computed.wagePeriods),
         originalWagePeriods: mapWagePeriods(shift.computed.originalWagePeriods),
-        breakAudit: SharedBreakAudit(
+        breakAudit: BreakAudit(
           method: BreakMethod(rawValue: shift.computed.breakAudit.method.rawValue) ?? .none,
           thresholdHours: shift.computed.breakAudit.thresholdHours,
           deductedHours: shift.computed.breakAudit.deductedHours,

@@ -48,14 +48,6 @@ struct WageSnapshotEditorInput: Equatable {
     return rounded == 0 ? nil : rounded
   }
 
-  init(effectiveDate: Date, snapshots: [WageSnapshot]) {
-    self.init(
-      prefillFrom: SnapshotsService.snapshotForDate(
-        effectiveDate.toISODateString(), from: snapshots
-      ))
-    fromDate = effectiveDate
-  }
-
   /// The sections that no longer have `original`'s settings.
   func editedSections(since original: Self) -> Set<WageSnapshotEditorSection> {
     Set(
@@ -147,7 +139,9 @@ struct WageSnapshotEditorInput: Equatable {
   func sectionsDiffering(from other: Self) -> [WageSnapshotEditorSection] {
     WageSnapshotEditorSection.allCases.filter { !hasSameSettings(as: other, in: $0) }
   }
+}
 
+extension WageSnapshotEditorInput {
   /// Create input from an existing snapshot
   init(from snapshot: WageSnapshot) {
     if let fromDateString = snapshot.from_date {
@@ -170,73 +164,4 @@ struct WageSnapshotEditorInput: Equatable {
     self.wageAddition = snapshot.wage_addition
   }
 
-  /// Create default input for new snapshot
-  init(prefillFrom snapshot: WageSnapshot? = nil) {
-    self.fromDate = Date()
-
-    if let snapshot {
-      self.hourlyWage = snapshot.hourly_wage
-      self.wageLevel = snapshot.wage_level
-      self.supplements = snapshot.supplements
-      self.overtime = snapshot.overtime
-      self.taxEnabled = snapshot.effectiveTaxEnabled
-      self.taxPercentage = snapshot.effectiveTaxPercentage
-      self.breakEnabled = snapshot.effectiveBreakEnabled && snapshot.breakMethod != .none
-      self.breakMethod = snapshot.breakMethod
-      self.breakThresholdHours = snapshot.effectiveBreakThresholdHours
-      self.breakDeductionMinutes = snapshot.effectiveBreakDeductionMinutes
-      self.breakOffsetMinutes = snapshot.break_offset_minutes
-      self.tariffTypeId = snapshot.tariff_type_id
-      self.wageAddition = snapshot.wage_addition
-    } else {
-      self.hourlyWage = 184.54
-      self.wageLevel = 1
-      self.supplements = SupplementRulesSnapshot(rules: PayrollCalculator.presetSupplementRules)
-      self.overtime = .disabled
-      self.taxEnabled = false
-      self.taxPercentage = 0
-      self.breakEnabled = true
-      self.breakMethod = .proportional
-      self.breakThresholdHours = 5.5
-      self.breakDeductionMinutes = 30
-      self.tariffTypeId = nil
-    }
-  }
-}
-
-// MARK: - WageSnapshotEditorInput Extension
-
-extension WageSnapshotEditorInput {
-  /// Create input with explicit values (for editor sheet)
-  init(
-    fromDate: Date?,
-    hourlyWage: Double,
-    wageLevel: Int?,
-    supplements: SupplementRulesSnapshot,
-    overtime: OvertimeConfig = .disabled,
-    taxEnabled: Bool,
-    taxPercentage: Double,
-    breakEnabled: Bool,
-    breakMethod: BreakMethod,
-    breakThresholdHours: Double,
-    breakDeductionMinutes: Int,
-    breakOffsetMinutes: Int? = nil,
-    tariffTypeId: String? = nil,
-    wageAddition: Double? = nil
-  ) {
-    self.fromDate = fromDate
-    self.hourlyWage = hourlyWage
-    self.wageLevel = wageLevel
-    self.supplements = supplements
-    self.overtime = overtime
-    self.taxEnabled = taxEnabled
-    self.taxPercentage = taxPercentage
-    self.breakEnabled = breakEnabled
-    self.breakMethod = breakMethod
-    self.breakThresholdHours = breakThresholdHours
-    self.breakDeductionMinutes = breakDeductionMinutes
-    self.breakOffsetMinutes = breakOffsetMinutes
-    self.tariffTypeId = tariffTypeId
-    self.wageAddition = wageAddition
-  }
 }

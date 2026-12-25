@@ -1096,25 +1096,9 @@ enum SharingComputeCore {
         customPauseWindows: normalizedPauseWindows,
         startTime: shift.startTime,
         endTime: shift.endTime,
-        periods: periods.map {
-          PauseClipPeriod(
-            fromMin: $0.fromMin,
-            toMin: $0.toMin,
-            baseRate: $0.baseRate,
-            supplementRate: $0.supplementRate,
-            supplements: $0.supplements
-          )
-        }
+        periods: periods
       )
-      periods = clipped.periods.map {
-        SharingRPCWagePeriod(
-          fromMin: $0.fromMin,
-          toMin: $0.toMin,
-          baseRate: $0.baseRate,
-          supplementRate: $0.supplementRate,
-          supplements: $0.supplements
-        )
-      }
+      periods = clipped.periods
       breakAudit = SharingRPCBreakAudit(
         method: .none,
         thresholdHours: 0,

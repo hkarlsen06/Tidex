@@ -32,7 +32,7 @@ struct EditWorkplaceSheet: View {
   let onSave: (String, String?) async -> Bool
 
   @State private var name: String
-  @State private var selectedColor: Color
+  @State private var selectedHex: String
   @State private var isSaving = false
   @State private var saveError: String?
 
@@ -45,10 +45,8 @@ struct EditWorkplaceSheet: View {
     self.currency = currency
     self.onSave = onSave
     _name = State(initialValue: initialName)
-    _selectedColor = State(
-      initialValue: Self.colorFromHex(initialColorHex)
-        ?? Color(red: 59 / 255, green: 130 / 255, blue: 246 / 255)
-    )
+    let validHex = initialColorHex.flatMap { WorkplaceColor.hexToUIColor($0) == nil ? nil : $0 }
+    _selectedHex = State(initialValue: validHex ?? OnboardingData.defaultJobColor)
   }
 
   var body: some View {
@@ -75,9 +73,7 @@ struct EditWorkplaceSheet: View {
               .font(.tidexFootnote)
               .foregroundStyle(Color.tidexTextSecondary)
 
-            WorkplaceColorGrid(selectedHex: Self.normalizedHex(from: selectedColor)) { hex in
-              selectedColor = Self.colorFromHex(hex) ?? .tidexBlue
-            }
+            WorkplaceColorGrid(selectedHex: selectedHex) { selectedHex = $0 }
           }
         }
 
@@ -141,7 +137,7 @@ struct EditWorkplaceSheet: View {
     }
 
     isSaving = true
-    let didSave = await onSave(trimmedName, Self.normalizedHex(from: selectedColor))
+    let didSave = await onSave(trimmedName, selectedHex)
     isSaving = false
 
     if didSave {
@@ -149,40 +145,6 @@ struct EditWorkplaceSheet: View {
     } else if !Task.isCancelled {
       saveError = String(localized: .settingsPayErrorSaveFailed)
     }
-  }
-
-  private static func normalizedHex(from color: Color) -> String? {
-    let uiColor = UIColor(color)
-    var red: CGFloat = 0
-    var green: CGFloat = 0
-    var blue: CGFloat = 0
-    var alpha: CGFloat = 0
-
-    guard uiColor.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else {
-      return nil
-    }
-
-    return String(
-      format: "#%02X%02X%02X",
-      Int((red * 255).rounded()),
-      Int((green * 255).rounded()),
-      Int((blue * 255).rounded())
-    )
-  }
-
-  private static func colorFromHex(_ hex: String?) -> Color? {
-    guard var hex else { return nil }
-    hex = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-    if hex.hasPrefix("#") {
-      hex.removeFirst()
-    }
-    guard hex.count == 6, let int = Int(hex, radix: 16) else {
-      return nil
-    }
-    let red = Double((int >> 16) & 0xFF) / 255.0
-    let green = Double((int >> 8) & 0xFF) / 255.0
-    let blue = Double(int & 0xFF) / 255.0
-    return Color(red: red, green: green, blue: blue)
   }
 }
 

@@ -619,7 +619,7 @@ final class FriendsListOrderingTests: XCTestCase {
           basePay: 0,
           supplementPay: 0,
           gross: 0,
-          breakAudit: SharedBreakAudit(
+          breakAudit: BreakAudit(
             method: .none,
             thresholdHours: 0,
             deductedHours: 0,

@@ -224,7 +224,7 @@ final class FriendShiftTimingTests: XCTestCase {
         basePay: 1_000,
         supplementPay: 0,
         gross: 1_000,
-        breakAudit: SharedBreakAudit(
+        breakAudit: BreakAudit(
           method: .none,
           thresholdHours: 0,
           deductedHours: 0,

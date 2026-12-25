@@ -312,7 +312,7 @@ enum BreakMethod: String, Codable, Equatable, CaseIterable, Sendable {
 // MARK: - Break Audit
 
 /// Audit trail for break deduction
-struct BreakAudit: Equatable, Sendable {
+struct BreakAudit: Codable, Equatable, Sendable {
   let method: BreakMethod
   let thresholdHours: Double
   let deductedHours: Double

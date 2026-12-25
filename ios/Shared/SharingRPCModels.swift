@@ -31,16 +31,8 @@ enum BreakAuditSource: String, Codable, Equatable, Sendable {
   case customPauseWindows = "custom_pause_windows"
 }
 
-struct PauseClipPeriod: Equatable, Sendable {
-  let fromMin: Double
-  let toMin: Double
-  let baseRate: Double
-  let supplementRate: Double
-  var supplements: [SupplementPart]?
-}
-
 struct PauseWindowClipResult: Equatable, Sendable {
-  let periods: [PauseClipPeriod]
+  let periods: [WagePeriod]
   let deductedHours: Double
   let appliedPauseWindows: [PauseWindow]?
 }
@@ -85,7 +77,7 @@ enum PauseWindowSupport {
     customPauseWindows: CustomPauseWindows,
     startTime: String,
     endTime: String,
-    periods: [PauseClipPeriod]
+    periods: [WagePeriod]
   ) -> PauseWindowClipResult {
     guard let normalized = normalize(customPauseWindows), !periods.isEmpty else {
       return PauseWindowClipResult(periods: periods, deductedHours: 0, appliedPauseWindows: nil)
@@ -101,7 +93,7 @@ enum PauseWindowSupport {
       return PauseWindowClipResult(periods: periods, deductedHours: 0, appliedPauseWindows: nil)
     }
 
-    var clipped: [PauseClipPeriod] = []
+    var clipped: [WagePeriod] = []
 
     for period in periods {
       var cursor = period.fromMin
@@ -115,14 +107,7 @@ enum PauseWindowSupport {
         let overlapEnd = min(period.toMin, interval.end)
 
         if overlapStart > cursor {
-          clipped.append(
-            PauseClipPeriod(
-              fromMin: cursor,
-              toMin: overlapStart,
-              baseRate: period.baseRate,
-              supplementRate: period.supplementRate,
-              supplements: period.supplements
-            ))
+          clipped.append(period.with(fromMin: cursor, toMin: overlapStart))
         }
 
         cursor = max(cursor, overlapEnd)
@@ -132,14 +117,7 @@ enum PauseWindowSupport {
       }
 
       if cursor < period.toMin {
-        clipped.append(
-          PauseClipPeriod(
-            fromMin: cursor,
-            toMin: period.toMin,
-            baseRate: period.baseRate,
-            supplementRate: period.supplementRate,
-            supplements: period.supplements
-          ))
+        clipped.append(period.with(fromMin: cursor, toMin: period.toMin))
       }
     }
 

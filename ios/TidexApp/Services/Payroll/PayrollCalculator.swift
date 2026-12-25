@@ -4,10 +4,6 @@ import Foundation
 /// Port of lib/payroll/calc.ts
 struct PayrollCalculator {
 
-  static let presetSupplementRules = SharingComputeCore.presetSupplementRules.map {
-    SupplementRule(days: $0.days, from: $0.from, to: $0.to, rate: $0.rate, percent: $0.percent)
-  }
-
   static let presetOvertimeConfig = OvertimeConfig.seededDefaults
 
   typealias PayTotals = PayrollPayTotals
@@ -28,28 +24,6 @@ struct PayrollCalculator {
         shift: PayrollEngine.sharingShift(shift),
         snapshot: snapshot.map(PayrollEngine.sharingSnapshot), mode: .visible),
       id: shift.id)
-  }
-
-  static func replacingWagePeriods(
-    in computed: ShiftComputed,
-    with periods: [WagePeriod],
-    overtimeMinutes: Double
-  ) -> ShiftComputed {
-    let pay = payTotals(for: periods)
-
-    return ShiftComputed(
-      id: computed.id,
-      durationHours: computed.durationHours,
-      paidHours: computed.paidHours,
-      basePay: pay.base,
-      supplementPay: pay.supplement,
-      gross: pay.gross,
-      wagePeriods: periods,
-      originalWagePeriods: computed.originalWagePeriods,
-      breakAudit: computed.breakAudit,
-      overtimeApplied: overtimeMinutes > 0,
-      overtimeMinutes: (overtimeMinutes * 100).rounded() / 100
-    )
   }
 
   /// Preserve minute precision and round once per pay component, independent of period splits.

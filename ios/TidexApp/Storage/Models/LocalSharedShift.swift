@@ -632,7 +632,7 @@ final class LocalShiftPreview {
       basePay: basePay ?? 0,
       supplementPay: supplementPay ?? 0,
       gross: gross ?? 0,
-      breakAudit: SharedBreakAudit(
+      breakAudit: BreakAudit(
         method: breakMethodRaw.flatMap(BreakMethod.init(rawValue:)) ?? .none,
         thresholdHours: breakThresholdHours ?? 0,
         deductedHours: breakDeductedHours ?? 0,

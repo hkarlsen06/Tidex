@@ -28,30 +28,10 @@ final class PayrollCalculatorBehaviorTests: XCTestCase {
           WagePeriod(
             fromMin: 0, toMin: Double(scenario.minutes), baseRate: scenario.rate, supplementRate: 0)
         ]).base, scenario.expected)
-      let shared = try sharedComputedShift(row, snapshot: snapshot)
+      let shared = try sharedCalculation(row: row, snapshot: snapshot)
       XCTAssertEqual(shared.computed.basePay, scenario.expected)
       XCTAssertEqual(shared.computed.supplementPay, scenario.expected)
     }
-  }
-
-  private func sharedComputedShift(
-    _ row: ShiftRow, snapshot: WageSnapshot
-  ) throws -> SharingComputedShift {
-    let encoder = JSONEncoder()
-    let decoder = JSONDecoder()
-    let payload = SharingRPCPayloadInput(
-      ownerId: try XCTUnwrap(row.user_id), showEarnings: true,
-      settings: try decoder.decode(SharingRPCUserSettings.self, from: Data("{}".utf8)),
-      shifts: [try decoder.decode(SharingRPCShiftRow.self, from: encoder.encode(row))],
-      recurringShifts: [],
-      snapshots: [
-        try decoder.decode(SharingRPCWageSnapshot.self, from: encoder.encode(snapshot))
-      ],
-      jobs: [])
-    return try XCTUnwrap(
-      SharingComputeCore.computeShiftsInRange(
-        payload: payload, startDate: row.shift_date, endDate: row.shift_date, mode: .visible
-      ).first)
   }
 
   func testOvernightSupplementsFollowTheWeekdayAtEachRuleStart() {
@@ -152,10 +132,6 @@ final class PayrollCalculatorBehaviorTests: XCTestCase {
     XCTAssertEqual(computed.basePay, 3.33, accuracy: 0.001)
     XCTAssertEqual(computed.paidHours * 60, 1, accuracy: 0.000001)
     XCTAssertEqual(computed.durationHours * 60, 1, accuracy: 0.000001)
-    XCTAssertEqual(
-      PayrollCalculator.replacingWagePeriods(
-        in: computed, with: computed.wagePeriods, overtimeMinutes: 0
-      ).basePay, 3.33, accuracy: 0.001)
   }
 
   func testNoBreakMethodDoesNotClaimUnpaidTime() {
@@ -218,23 +194,8 @@ final class PayrollCalculatorBehaviorTests: XCTestCase {
       TestFixtures.shift(shiftDate: "2026-02-02", startTime: "08:00", endTime: "16:00"),
       TestFixtures.shift(shiftDate: "2026-02-02", startTime: "invalid", endTime: "16:00"),
     ]
-    let encoder = JSONEncoder()
-    let decoder = JSONDecoder()
     for row in rows {
-      let payload = SharingRPCPayloadInput(
-        ownerId: try XCTUnwrap(row.user_id), showEarnings: true,
-        settings: try decoder.decode(SharingRPCUserSettings.self, from: Data("{}".utf8)),
-        shifts: [try decoder.decode(SharingRPCShiftRow.self, from: encoder.encode(row))],
-        recurringShifts: [],
-        snapshots: [
-          try decoder.decode(SharingRPCWageSnapshot.self, from: encoder.encode(snapshot))
-        ],
-        jobs: []
-      )
-      let shared = try XCTUnwrap(
-        SharingComputeCore.computeShiftsInRange(
-          payload: payload, startDate: row.shift_date, endDate: row.shift_date, mode: .visible
-        ).first)
+      let shared = try sharedCalculation(row: row, snapshot: snapshot)
       let owner = PayrollCalculator.computeShift(row, snapshot: snapshot)
       XCTAssertEqual(shared.computed.gross, owner.gross, accuracy: 0.001)
       XCTAssertEqual(shared.computed.paidHours, owner.paidHours, accuracy: 0.000001)

@@ -336,26 +336,7 @@ extension PayrollEngineOvertimeTests {
     let row = shift(id: "riks", date: "2026-02-02", start: "08:00", end: "10:00")
     let computed = try XCTUnwrap(compute([row], snapshots: [wage]).first).computed
     XCTAssertEqual(computed.overtimeMinutes, 60)
-    XCTAssertEqual(computed.gross, 540, accuracy: 0.001)
-
-    let encoder = JSONEncoder()
-    let decoder = JSONDecoder()
-    let payload = SharingRPCPayloadInput(
-      ownerId: "user-1", showEarnings: true,
-      settings: try decoder.decode(SharingRPCUserSettings.self, from: Data("{}".utf8)),
-      shifts: [try decoder.decode(SharingRPCShiftRow.self, from: encoder.encode(row))],
-      recurringShifts: [],
-      snapshots: [try decoder.decode(SharingRPCWageSnapshot.self, from: encoder.encode(wage))],
-      jobs: [
-        try decoder.decode(
-          SharingRPCJobRow.self,
-          from: encoder.encode(TestFixtures.job(id: "job-a", isDefault: true)))
-      ])
-    let shared = try XCTUnwrap(
-      SharingComputeCore.computeShiftsInRange(
-        payload: payload, startDate: "2026-02-02", endDate: "2026-02-02", mode: .visible
-      ).first)
-    XCTAssertEqual(shared.computed.gross, computed.gross, accuracy: 0.001)
+    try assertOwnerAndSharedPay(rows: [row], wage: wage, expected: [540])
   }
 
   func testLegacyOvertimeDecodingKeepsReplacementPolicy() throws {
@@ -415,26 +396,7 @@ extension PayrollEngineOvertimeTests {
       breakEnabled: false, jobId: "job-a", overtime: overtime)
     for (date, expected) in [("2026-12-23", 560.0), ("2026-12-24", 726.67), ("2026-12-25", 810.0)] {
       let row = shift(id: "dated", date: date, start: "11:00", end: "13:00")
-      let result = try XCTUnwrap(compute([row], snapshots: [wage], month: 12).first)
-      XCTAssertEqual(result.computed.gross, expected, accuracy: 0.001)
-      let encoder = JSONEncoder()
-      let decoder = JSONDecoder()
-      let payload = SharingRPCPayloadInput(
-        ownerId: "user-1", showEarnings: true,
-        settings: try decoder.decode(SharingRPCUserSettings.self, from: Data("{}".utf8)),
-        shifts: [try decoder.decode(SharingRPCShiftRow.self, from: encoder.encode(row))],
-        recurringShifts: [],
-        snapshots: [try decoder.decode(SharingRPCWageSnapshot.self, from: encoder.encode(wage))],
-        jobs: [
-          try decoder.decode(
-            SharingRPCJobRow.self,
-            from: encoder.encode(TestFixtures.job(id: "job-a", isDefault: true)))
-        ])
-      let shared = try XCTUnwrap(
-        SharingComputeCore.computeShiftsInRange(
-          payload: payload, startDate: date, endDate: date, mode: .visible
-        ).first)
-      XCTAssertEqual(shared.computed.gross, expected, accuracy: 0.001)
+      try assertOwnerAndSharedPay(rows: [row], wage: wage, expected: [expected], month: 12)
     }
   }
 

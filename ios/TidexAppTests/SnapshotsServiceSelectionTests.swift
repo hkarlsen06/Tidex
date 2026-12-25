@@ -7,25 +7,9 @@ final class SnapshotsServiceSelectionTests: XCTestCase {
     let snapshot = TestFixtures.wageSnapshot(breakEnabled: true, breakMethod: "none")
     var edit = WageSnapshotEditorInput(from: snapshot)
     edit.taxPercentage = 25
-    let inherited = WageSnapshotEditorInput(prefillFrom: snapshot)
 
     XCTAssertFalse(edit.breakEnabled)
     XCTAssertEqual(edit.breakMethod, .none)
-    XCTAssertFalse(inherited.breakEnabled)
-    XCTAssertEqual(inherited.breakMethod, .none)
-  }
-
-  func testNewPayChangeInheritsSettingsForItsDateAndNotAFutureRaise() throws {
-    let baseline = TestFixtures.wageSnapshot(hourlyWage: 200, taxEnabled: true, taxPercentage: 20)
-    let future = TestFixtures.wageSnapshot(
-      fromDate: "2026-12-01", hourlyWage: 250,
-      taxEnabled: true, taxPercentage: 30)
-    let date = try XCTUnwrap(Date.fromISODateString("2026-09-10"))
-    let input = WageSnapshotEditorInput(effectiveDate: date, snapshots: [future, baseline])
-
-    XCTAssertEqual(input.hourlyWage, 200)
-    XCTAssertEqual(input.taxPercentage, 20)
-    XCTAssertEqual(input.fromDate?.toISODateString(), "2026-09-10")
   }
 
   func testMovingNewChangeRebasesUneditedInputsAndKeepsTheUsersRaise() {

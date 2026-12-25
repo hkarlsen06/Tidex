@@ -43,7 +43,7 @@ struct SharedShiftComputed: Codable, Equatable {
   let gross: Double
   let wagePeriods: [WagePeriod]?
   let originalWagePeriods: [WagePeriod]?
-  let breakAudit: SharedBreakAudit
+  let breakAudit: BreakAudit
   let overtimeApplied: Bool
   let overtimeMinutes: Double
   let preOvertimeGross: Double?
@@ -57,7 +57,7 @@ struct SharedShiftComputed: Codable, Equatable {
     gross: Double,
     wagePeriods: [WagePeriod]? = nil,
     originalWagePeriods: [WagePeriod]? = nil,
-    breakAudit: SharedBreakAudit,
+    breakAudit: BreakAudit,
     overtimeApplied: Bool = false,
     overtimeMinutes: Double = 0,
     preOvertimeGross: Double? = nil
@@ -87,20 +87,11 @@ struct SharedShiftComputed: Codable, Equatable {
     wagePeriods = try container.decodeIfPresent([WagePeriod].self, forKey: .wagePeriods)
     originalWagePeriods = try container.decodeIfPresent(
       [WagePeriod].self, forKey: .originalWagePeriods)
-    breakAudit = try container.decode(SharedBreakAudit.self, forKey: .breakAudit)
+    breakAudit = try container.decode(BreakAudit.self, forKey: .breakAudit)
     overtimeApplied = try container.decodeIfPresent(Bool.self, forKey: .overtimeApplied) ?? false
     overtimeMinutes = try container.decodeIfPresent(Double.self, forKey: .overtimeMinutes) ?? 0
     preOvertimeGross = try container.decodeIfPresent(Double.self, forKey: .preOvertimeGross)
   }
-}
-
-struct SharedBreakAudit: Codable, Equatable {
-  let method: BreakMethod
-  let thresholdHours: Double
-  let deductedHours: Double
-  let source: BreakAuditSource
-  let appliedPauseWindows: [PauseWindow]?
-  let notes: [String]
 }
 
 /// User settings from the API response
@@ -160,14 +151,7 @@ extension SharedShiftData {
       gross: computed.gross,
       wagePeriods: computed.wagePeriods ?? [],
       originalWagePeriods: computed.originalWagePeriods ?? [],
-      breakAudit: BreakAudit(
-        method: computed.breakAudit.method,
-        thresholdHours: computed.breakAudit.thresholdHours,
-        deductedHours: computed.breakAudit.deductedHours,
-        source: computed.breakAudit.source,
-        appliedPauseWindows: computed.breakAudit.appliedPauseWindows,
-        notes: computed.breakAudit.notes
-      ),
+      breakAudit: computed.breakAudit,
       overtimeApplied: computed.overtimeApplied,
       overtimeMinutes: computed.overtimeMinutes,
       preOvertimeGross: computed.preOvertimeGross
