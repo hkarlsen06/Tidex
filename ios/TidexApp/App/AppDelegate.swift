@@ -39,21 +39,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     Self.shared = self
   }
 
-  private func minutes(from time: String) -> Int? {
-    let parts = time.split(separator: ":").compactMap { Int($0) }
-    guard parts.count >= 2 else { return nil }
-    return parts[0] * 60 + parts[1]
-  }
-
-  private func isCrossMidnight(startTime: String, endTime: String) -> Bool {
-    guard let startMinutes = minutes(from: startTime),
-      let endMinutes = minutes(from: endTime)
-    else {
-      return endTime <= startTime
-    }
-    return endMinutes <= startMinutes
-  }
-
   private func doublesMatch(_ lhs: Double, _ rhs: Double, tolerance: Double = 0.01) -> Bool {
     abs(lhs - rhs) <= tolerance
   }
@@ -221,7 +206,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     // First, end any Live Activities for shifts that are no longer ongoing
-    _ = await endStaleActivities()
+    await endStaleActivities()
 
     let remainingActivities = Activity<ShiftActivityAttributes>.activities.filter {
       !isTerminalLiveActivityState($0.activityState)
@@ -249,53 +234,33 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   /// - A shift was deleted
   /// - The shift has ended naturally
   @MainActor
-  private func endStaleActivities() async -> Bool {
+  private func endStaleActivities() async {
     let activities = Activity<ShiftActivityAttributes>.activities.filter {
       !isTerminalLiveActivityState($0.activityState)
     }
-    guard !activities.isEmpty else { return false }
+    guard !activities.isEmpty else { return }
 
     let currentShifts = await loadStoredShiftsFromSharedDefaults()
 
     let now = Date()
-    var endedAny = false
 
     for activity in activities {
       let shiftId = activity.attributes.shiftId
-
-      let matchingShift = currentShifts.first { $0.shiftId == shiftId }
-
-      var shouldEnd = false
-      if matchingShift == nil {
-        if activity.attributes.isTemporaryClock == true {
-          if hasTemporaryClockSession(shiftId: shiftId) {
-            // Temporary clock sessions are local-only and not part of upcoming_shifts.
-            // Keep the activity alive until explicit cancel/commit/handoff logic ends it.
-            continue
-          }
-          // Temporary activity has no backing local session anymore (e.g., after sign-out/reset).
-          shouldEnd = true
-        } else {
-          // Shift was deleted
-          shouldEnd = true
+      if let shift = currentShifts.first(where: { $0.shiftId == shiftId }) {
+        if isShiftOngoing(shift, at: now), !shouldReplaceActivity(activity, with: shift) {
+          continue
         }
-      } else if let shift = matchingShift {
-        // Shift exists - check if it's still ongoing
-        if !isShiftOngoing(shift, at: now) {
-          shouldEnd = true
-        } else if shouldReplaceActivity(activity, with: shift) {
-          shouldEnd = true
-        }
+      } else if activity.attributes.isTemporaryClock == true,
+        hasTemporaryClockSession(shiftId: shiftId)
+      {
+        // Temporary clock sessions are local-only and not part of upcoming_shifts.
+        // Keep the activity alive until explicit cancel/commit/handoff logic ends it.
+        continue
       }
 
-      if shouldEnd {
-        endedAny = true
-        await Activity<ShiftActivityAttributes>.endImmediately(id: activity.id)
-        await waitForLiveActivityToEnd(id: activity.id)
-      }
+      await Activity<ShiftActivityAttributes>.endImmediately(id: activity.id)
+      await waitForLiveActivityToEnd(id: activity.id)
     }
-
-    return endedAny
   }
 
   /// Immediately end any active Live Activity for the specified shift.
@@ -399,9 +364,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       return nil
     }
 
-    var endDate =
-      FormatterCache.shiftDateTime(date: shift.shiftDate, time: shift.endTime) ?? startDate
-    if isCrossMidnight(startTime: shift.startTime, endTime: shift.endTime) {
+    guard var endDate = FormatterCache.shiftDateTime(date: shift.shiftDate, time: shift.endTime)
+    else {
+      return (startDate: startDate, endDate: startDate)
+    }
+    if endDate <= startDate {
       endDate = Calendar.gregorianCurrent.date(byAdding: .day, value: 1, to: endDate) ?? endDate
     }
 
