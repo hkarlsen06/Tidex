@@ -12,7 +12,6 @@
 		0E0972FC6EC9D0B4662F28DA /* SetupJourneyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9F9EE76A5593568AED3A67C /* SetupJourneyUITests.swift */; };
 		0F16EC17767FBD34E3076092 /* OnboardingJourneyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CDBB50126F96AB0792B4727 /* OnboardingJourneyUITests.swift */; };
 		11263D3C2F2FF22700233D63 /* CropViewController in Frameworks */ = {isa = PBXBuildFile; productRef = 11263D3B2F2FF22700233D63 /* CropViewController */; };
-		11263D402F2FF3F700233D63 /* TOCropViewController in Frameworks */ = {isa = PBXBuildFile; productRef = 11263D3F2F2FF3F700233D63 /* TOCropViewController */; };
 		11A5CD302F101283002BAC91 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 11A5CD2F2F101283002BAC91 /* WidgetKit.framework */; };
 		11A5CD322F101283002BAC91 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 11A5CD312F101283002BAC91 /* SwiftUI.framework */; };
 		11A5CD412F101284002BAC91 /* TidexShiftWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 11A5CD2E2F101283002BAC91 /* TidexShiftWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -453,7 +452,6 @@
 				C1E4C0032F80000000A1B2C3 /* ClerkKit in Frameworks */,
 				C1E4C0062F80000000A1B2C3 /* ConvexMobile in Frameworks */,
 				11263D3C2F2FF22700233D63 /* CropViewController in Frameworks */,
-				11263D402F2FF3F700233D63 /* TOCropViewController in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -773,7 +771,6 @@
 			name = TidexApp;
 			packageProductDependencies = (
 				11263D3B2F2FF22700233D63 /* CropViewController */,
-				11263D3F2F2FF3F700233D63 /* TOCropViewController */,
 				C1E4C0022F80000000A1B2C3 /* ClerkKit */,
 				C1E4C0052F80000000A1B2C3 /* ConvexMobile */,
 			);
@@ -1917,11 +1914,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 11263D3A2F2FF22700233D63 /* XCRemoteSwiftPackageReference "TOCropViewController" */;
 			productName = CropViewController;
-		};
-		11263D3F2F2FF3F700233D63 /* TOCropViewController */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 11263D3A2F2FF22700233D63 /* XCRemoteSwiftPackageReference "TOCropViewController" */;
-			productName = TOCropViewController;
 		};
 		C1E4C0022F80000000A1B2C3 /* ClerkKit */ = {
 			isa = XCSwiftPackageProductDependency;
