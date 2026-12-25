@@ -87,23 +87,8 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      let serverUpdatedAt = parseUpdatedAt(returnedRow.updated_at, table: .events, id: eventId)
-      let serverDeletedAt = returnedRow.deleted_at.flatMap { parseISO8601($0) }
-      let serverSnapshot = EventServerSnapshot.from(
-        serverRow: returnedRow,
-        updatedAt: serverUpdatedAt,
-        deletedAt: serverDeletedAt
-      )
-
-      await storeActor.markEventPushed(
-        id: eventId,
-        serverRow: returnedRow,
-        serverUpdatedAt: serverUpdatedAt,
-        serverRevision: returnedRow.revision,
-        snapshot: serverSnapshot,
-        baseline: baseline
-      )
-
+      await applyPushedEvent(
+        returnedRow, id: eventId, baseline: baseline, storeActor: storeActor)
       syncCoordinatorLogger.debug("Pushed event \(eventId.prefix(8))")
       return .success
     case .conflict(let serverRow):
@@ -232,23 +217,8 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      let serverUpdatedAt = parseUpdatedAt(returnedRow.updated_at, table: .events, id: eventId)
-      let serverDeletedAt = returnedRow.deleted_at.flatMap { parseISO8601($0) }
-      let serverSnapshot = EventServerSnapshot.from(
-        serverRow: returnedRow,
-        updatedAt: serverUpdatedAt,
-        deletedAt: serverDeletedAt
-      )
-
-      await storeActor.markEventPushed(
-        id: eventId,
-        serverRow: returnedRow,
-        serverUpdatedAt: serverUpdatedAt,
-        serverRevision: returnedRow.revision,
-        snapshot: serverSnapshot,
-        baseline: baseline
-      )
-
+      await applyPushedEvent(
+        returnedRow, id: eventId, baseline: baseline, storeActor: storeActor)
       syncCoordinatorLogger.debug("Inserted new event \(eventId.prefix(8))")
       return .success
     case .exists(let serverRow):
@@ -259,6 +229,27 @@ extension SyncCoordinator {
         event: event, serverRow: serverRow, userId: userId, storeActor: storeActor,
         isRetry: false)
     }
+  }
+
+  private func applyPushedEvent(
+    _ row: SyncEventRow, id: String, baseline: SyncPushBaseline, storeActor: LocalStoreActor
+  ) async {
+    let serverUpdatedAt = parseUpdatedAt(row.updated_at, table: .events, id: id)
+    let serverDeletedAt = row.deleted_at.flatMap { parseISO8601($0) }
+    let serverSnapshot = EventServerSnapshot.from(
+      serverRow: row,
+      updatedAt: serverUpdatedAt,
+      deletedAt: serverDeletedAt
+    )
+
+    await storeActor.markEventPushed(
+      id: id,
+      serverRow: row,
+      serverUpdatedAt: serverUpdatedAt,
+      serverRevision: row.revision,
+      snapshot: serverSnapshot,
+      baseline: baseline
+    )
   }
 
   private func handleEventPushConflict(
@@ -279,22 +270,12 @@ extension SyncCoordinator {
     let serverUpdatedAt = parseUpdatedAt(serverRow.updated_at, table: .events, id: eventId)
     let serverDeletedAt = serverRow.deleted_at.flatMap { parseISO8601($0) }
 
-    if serverDeletedAt != nil {
-      let serverSnapshot = EventServerSnapshot.from(
-        serverRow: serverRow,
-        updatedAt: serverUpdatedAt,
-        deletedAt: serverDeletedAt
-      )
-      await storeActor.markEventConflict(id: eventId, serverSnapshot: serverSnapshot)
-      return .conflict
-    }
-
     let newServerSnapshot = EventServerSnapshot.from(
       serverRow: serverRow,
       updatedAt: serverUpdatedAt,
       deletedAt: serverDeletedAt
     )
-    guard !isRetry else {
+    guard serverDeletedAt == nil, !isRetry else {
       await storeActor.markEventConflict(id: eventId, serverSnapshot: newServerSnapshot)
       return .conflict
     }
