@@ -56,73 +56,32 @@ struct ErrorBanner: View {
 
 /// Success banner for displaying success messages
 struct SuccessBanner: View {
-  enum Style {
-    case inline
-    case toast
-  }
-
   let message: String
-  var style: Style = .inline
-  var actionTitle: LocalizedStringResource?
-  var onAction: (() -> Void)?
-  var onDismiss: (() -> Void)?
-
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-  private var isToast: Bool { style == .toast }
-
-  private var messageLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-      : AnyLayout(HStackLayout(spacing: Spacing.sm))
-  }
+  let onDismiss: () -> Void
 
   var body: some View {
-    Group {
-      if isToast {
-        bannerContent.tidexToastSurface()
-      } else {
-        bannerContent
-          .background(
-            Color.tidexSuccess.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous)
-          )
-      }
-    }
-    .announcesToVoiceOver(message)
-  }
-
-  private var bannerContent: some View {
     HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
       Image(systemName: "checkmark.circle.fill")
         .foregroundStyle(Color.tidexSuccess)
         .font(.tidexSubheadline)
         .accessibilityHidden(true)
 
-      messageLayout {
-        Text(message)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextPrimary)
-          .multilineTextAlignment(.leading)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        if let actionTitle, let onAction {
-          Button(action: onAction) {
-            Text(actionTitle)
-              .font(.tidexLabelStrong)
-              .foregroundStyle(Color.tidexBlueText)
-              .fixedSize(horizontal: false, vertical: true)
-              .frame(minWidth: 44, minHeight: 44)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(TidexPressStyle())
-        }
-      }
+      Text(message)
+        .font(.tidexSubheadline)
+        .foregroundStyle(Color.tidexTextPrimary)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
 
-      if let onDismiss { BannerDismissButton(action: onDismiss) }
+      BannerDismissButton(action: onDismiss)
     }
     .padding(.horizontal, Spacing.md)
     .padding(.vertical, Spacing.sm)
+    .background(
+      Color.tidexSuccess.opacity(0.12),
+      in: RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous)
+    )
+    .announcesToVoiceOver(message)
   }
 }
 
