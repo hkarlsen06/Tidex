@@ -28,31 +28,6 @@ final class SnapshotsRepository {
     }
   }
 
-  /// During compatibility rollout, legacy local rows can still have nil jobId.
-  /// Treat those rows as belonging to the active default job only.
-  private func shouldIncludeLegacyNilJobRows(for userId: String, selectedJobId: String) -> Bool {
-    let context = localStore.mainContext
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { job in
-        job.userId == userId
-          && job.deletedAt == nil
-          && job.archivedAt == nil
-          && job.isDefault == true
-      }
-    )
-
-    do {
-      guard let defaultJob = try context.fetch(descriptor).first else {
-        return false
-      }
-      return defaultJob.id == selectedJobId
-    } catch {
-      logger.error(
-        "Failed to determine default job for legacy fallback: \(error.localizedDescription)")
-      return false
-    }
-  }
-
   /// From-date descending, baseline (nil date) last, ties broken by most recent local update.
   private static func isOrderedBefore(_ lhs: LocalWageSnapshot, _ rhs: LocalWageSnapshot) -> Bool {
     switch (lhs.fromDate, rhs.fromDate) {
@@ -87,7 +62,8 @@ final class SnapshotsRepository {
       let localSnapshots: [LocalWageSnapshot]
 
       if let jobId {
-        let includeLegacyNil = shouldIncludeLegacyNilJobRows(for: userId, selectedJobId: jobId)
+        let includeLegacyNil = LocalJob.ownsRowsWithoutJob(
+          jobId, userId: userId, in: localStore.mainContext)
         let primaryDescriptor = FetchDescriptor<LocalWageSnapshot>(
           predicate: #Predicate<LocalWageSnapshot> { snapshot in
             visibleSnapshots.evaluate(snapshot) && snapshot.jobId == jobId
@@ -153,7 +129,8 @@ final class SnapshotsRepository {
       let baselineRows = try context.fetch(baselineDescriptor)
 
       if let jobId {
-        let includeLegacyNil = shouldIncludeLegacyNilJobRows(for: userId, selectedJobId: jobId)
+        let includeLegacyNil = LocalJob.ownsRowsWithoutJob(
+          jobId, userId: userId, in: localStore.mainContext)
 
         if let localSnapshot = baselineRows.first(where: { $0.jobId == jobId }) {
           return localSnapshot.toWageSnapshot()

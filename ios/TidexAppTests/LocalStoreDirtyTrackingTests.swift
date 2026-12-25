@@ -347,9 +347,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       endTime: nil,
       repeatIntervalWeeks: nil,
       selectedDays: nil,
-      endCondition: .changed(.endDate(date: "2026-03-16")),
-      exclusions: nil,
-      dateSpecificSupplements: nil
+      endCondition: .changed(.endDate(date: "2026-03-16"))
     )
 
     let localRecord = try await store.recurringShiftCopy(id: created.id)
@@ -364,7 +362,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
 
     let endless = try await store.updateRecurringShift(
       id: created.id, startTime: nil, endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil,
-      endCondition: .changed(nil), exclusions: nil, dateSpecificSupplements: nil)
+      endCondition: .changed(nil))
     XCTAssertNil(endless.end_condition)
   }
 

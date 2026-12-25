@@ -151,7 +151,6 @@ extension LocalStoreActor {
     return localShift.toRecurringShiftRow()
   }
 
-  // swiftlint:disable:next function_parameter_count
   internal func updateRecurringShift(
     id: String,
     jobId: String? = nil,
@@ -160,9 +159,6 @@ extension LocalStoreActor {
     repeatIntervalWeeks: Int?,
     selectedDays: SelectedDays?,
     endCondition: OptionalEdit<EndCondition> = .unchanged,
-    exclusions: [String]?,
-    dateSpecificSupplements: [String: CustomSupplementsData]?,
-    dateSpecificNotes: [String: String]? = nil,
     restoredDates: [String] = []
   ) throws -> RecurringShiftRow {
     let descriptor = FetchDescriptor<LocalRecurringShift>(
@@ -212,14 +208,6 @@ extension LocalStoreActor {
       }
     }
 
-    if let newExclusions = exclusions {
-      let newData = try? kCanonicalJSONEncoder.encode(newExclusions)
-      if newData != localShift.exclusions {
-        localShift.exclusions = newData
-        newDirtyFields.insert(.exclusions)
-      }
-    }
-
     // Dates put back in the series editor leave the list as it is now. The editor's own copy
     // can be older than a pull, and saving it whole would put back a date removed elsewhere.
     let removedDates = localShift.decodedExclusions
@@ -227,22 +215,6 @@ extension LocalStoreActor {
     if stillRemoved.count != removedDates.count {
       localShift.decodedExclusions = stillRemoved
       newDirtyFields.insert(.exclusions)
-    }
-
-    if let newSupplements = dateSpecificSupplements {
-      let newData = try? kCanonicalJSONEncoder.encode(newSupplements)
-      if newData != localShift.dateSpecificSupplements {
-        localShift.dateSpecificSupplements = newData
-        newDirtyFields.insert(.dateSpecificSupplements)
-      }
-    }
-
-    if let newNotes = ShiftNoteSupport.normalizeDateSpecificNotes(dateSpecificNotes) {
-      let newData = try? kCanonicalJSONEncoder.encode(newNotes)
-      if newData != localShift.dateSpecificNotes {
-        localShift.dateSpecificNotes = newData
-        newDirtyFields.insert(.dateSpecificNotes)
-      }
     }
 
     localShift.dirtyFieldKeys = newDirtyFields

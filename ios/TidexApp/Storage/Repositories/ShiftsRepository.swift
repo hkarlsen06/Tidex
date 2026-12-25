@@ -30,31 +30,6 @@ final class ShiftsRepository {
     }
   }
 
-  /// During compatibility rollout, legacy local rows can still have nil jobId.
-  /// Treat those rows as belonging to the active default job only.
-  private func shouldIncludeLegacyNilJobRows(for userId: String, selectedJobId: String) -> Bool {
-    let context = localStore.mainContext
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { job in
-        job.userId == userId
-          && job.deletedAt == nil
-          && job.archivedAt == nil
-          && job.isDefault == true
-      }
-    )
-
-    do {
-      guard let defaultJob = try context.fetch(descriptor).first else {
-        return false
-      }
-      return defaultJob.id == selectedJobId
-    } catch {
-      logger.error(
-        "Failed to determine default job for legacy fallback: \(error.localizedDescription)")
-      return false
-    }
-  }
-
   // MARK: - Read Operations (Local Only)
 
   /// Get all non-deleted shifts for a user within a date range
@@ -109,7 +84,7 @@ final class ShiftsRepository {
     let context = localStore.mainContext
     let includeLegacyNil =
       jobId.map {
-        shouldIncludeLegacyNilJobRows(for: userId, selectedJobId: $0)
+        LocalJob.ownsRowsWithoutJob($0, userId: userId, in: localStore.mainContext)
       } ?? false
 
     do {

@@ -28,31 +28,6 @@ final class RecurringShiftsRepository {
     }
   }
 
-  /// During compatibility rollout, legacy local rows can still have nil jobId.
-  /// Treat those rows as belonging to the active default job only.
-  private func shouldIncludeLegacyNilJobRows(for userId: String, selectedJobId: String) -> Bool {
-    let context = localStore.mainContext
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { job in
-        job.userId == userId
-          && job.deletedAt == nil
-          && job.archivedAt == nil
-          && job.isDefault == true
-      }
-    )
-
-    do {
-      guard let defaultJob = try context.fetch(descriptor).first else {
-        return false
-      }
-      return defaultJob.id == selectedJobId
-    } catch {
-      logger.error(
-        "Failed to determine default job for legacy fallback: \(error.localizedDescription)")
-      return false
-    }
-  }
-
   // MARK: - Read Operations (Local Only)
 
   func getRecurringShifts(for userId: String, jobId: String? = nil) -> [RecurringShiftRow] {
@@ -69,7 +44,7 @@ final class RecurringShiftsRepository {
       do {
         var localShifts = try context.fetch(selectedJobDescriptor)
 
-        if shouldIncludeLegacyNilJobRows(for: userId, selectedJobId: jobId) {
+        if LocalJob.ownsRowsWithoutJob(jobId, userId: userId, in: localStore.mainContext) {
           let legacyNilDescriptor = FetchDescriptor<LocalRecurringShift>(
             predicate: #Predicate { shift in
               shift.userId == userId && shift.serverDeletedAt == nil
@@ -187,7 +162,6 @@ extension RecurringShiftsRepository {
   ///   - selectedDays: New selected days (optional)
   ///   - endCondition: Change to the end condition. Nil repeats for ever
   ///   - restoredDates: Removed dates to put back. They leave the list as it is now
-  ///   - dateSpecificSupplements: New date-specific supplements (optional)
   /// - Returns: Updated RecurringShiftRow if successful
   func updateRecurringShift(
     id: String,
@@ -197,9 +171,7 @@ extension RecurringShiftsRepository {
     repeatIntervalWeeks: Int? = nil,
     selectedDays: SelectedDays? = nil,
     endCondition: OptionalEdit<EndCondition> = .unchanged,
-    restoredDates: [String] = [],
-    dateSpecificSupplements: [String: CustomSupplementsData]? = nil,
-    dateSpecificNotes: [String: String]? = nil
+    restoredDates: [String] = []
   ) async throws -> RecurringShiftRow? {
     do {
       let updatedShift = try await localStore.storeActor.updateRecurringShift(
@@ -210,9 +182,6 @@ extension RecurringShiftsRepository {
         repeatIntervalWeeks: repeatIntervalWeeks,
         selectedDays: selectedDays,
         endCondition: endCondition,
-        exclusions: nil,
-        dateSpecificSupplements: dateSpecificSupplements,
-        dateSpecificNotes: dateSpecificNotes,
         restoredDates: restoredDates
       )
 

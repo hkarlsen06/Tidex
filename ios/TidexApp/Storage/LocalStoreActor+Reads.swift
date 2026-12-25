@@ -22,29 +22,6 @@ extension LocalStoreActor {
     }
   }
 
-  private func shouldIncludeLegacyNilJobRows(userId: String, selectedJobId: String) -> Bool {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { job in
-        job.userId == userId
-          && job.deletedAt == nil
-          && job.archivedAt == nil
-          && job.isDefault == true
-      }
-    )
-
-    do {
-      guard let defaultJob = try modelContext.fetch(descriptor).first else {
-        return false
-      }
-      return defaultJob.id == selectedJobId
-    } catch {
-      kLocalStoreLogger.error(
-        "Failed to determine default job for legacy fallback: \(error.localizedDescription)"
-      )
-      return false
-    }
-  }
-
   internal func fetchSnapshots(  // swiftlint:disable:this function_body_length
     userId: String,
     jobId: String? = nil
@@ -65,7 +42,7 @@ extension LocalStoreActor {
       do {
         var localSnapshots: [LocalWageSnapshot] = try modelContext.fetch(primaryDescriptor)
 
-        if shouldIncludeLegacyNilJobRows(userId: userId, selectedJobId: jobId) {
+        if LocalJob.ownsRowsWithoutJob(jobId, userId: userId, in: modelContext) {
           let legacyDescriptor = FetchDescriptor<LocalWageSnapshot>(
             predicate: #Predicate { snapshot in
               snapshot.userId == userId && snapshot.serverDeletedAt == nil
@@ -131,7 +108,7 @@ extension LocalStoreActor {
       do {
         var localRecurring = try modelContext.fetch(selectedJobDescriptor)
 
-        if shouldIncludeLegacyNilJobRows(userId: userId, selectedJobId: jobId) {
+        if LocalJob.ownsRowsWithoutJob(jobId, userId: userId, in: modelContext) {
           let legacyNilDescriptor = FetchDescriptor<LocalRecurringShift>(
             predicate: #Predicate { shift in
               shift.userId == userId && shift.serverDeletedAt == nil
@@ -174,7 +151,7 @@ extension LocalStoreActor {
   ) -> [ShiftRow] {
     let includeLegacyNil =
       jobId.map {
-        shouldIncludeLegacyNilJobRows(userId: userId, selectedJobId: $0)
+        LocalJob.ownsRowsWithoutJob($0, userId: userId, in: modelContext)
       } ?? false
     let visibleShifts = #Predicate<LocalUserShift> { shift in
       shift.userId == userId && shift.serverDeletedAt == nil

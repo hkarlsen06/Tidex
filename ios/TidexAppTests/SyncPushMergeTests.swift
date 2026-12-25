@@ -423,7 +423,7 @@ extension SyncPushMergeTests {
     // This phone puts 4 May back. Another device removed 18 May as well.
     _ = try await store.updateRecurringShift(
       id: id, startTime: nil, endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil,
-      exclusions: ["2026-05-11"], dateSpecificSupplements: nil)
+      restoredDates: ["2026-05-04"])
     let merged = try await mergeServerRepeatingShift(
       store, id: id, removedDates: ["2026-05-04", "2026-05-11", "2026-05-18"])
 
@@ -455,7 +455,7 @@ extension SyncPushMergeTests {
     _ = try await store.addRecurringShiftExclusions(id: id, dates: ["2026-05-11"])
     _ = try await store.updateRecurringShift(
       id: id, startTime: nil, endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil,
-      exclusions: [], dateSpecificSupplements: nil)
+      restoredDates: ["2026-05-11"])
     let merged = try await mergeServerRepeatingShift(store, id: id, removedDates: ["2026-05-11"])
 
     XCTAssertEqual(merged.decodedExclusions, [])
@@ -498,7 +498,7 @@ extension SyncPushMergeTests {
 
     _ = try await store.updateRecurringShift(
       id: id, startTime: nil, endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil,
-      exclusions: nil, dateSpecificSupplements: nil, restoredDates: ["2026-05-04"])
+      restoredDates: ["2026-05-04"])
 
     let stored = try await store.recurringShiftCopy(id: id)
     let saved = try XCTUnwrap(stored)
@@ -511,8 +511,7 @@ extension SyncPushMergeTests {
     let id = try await makeRepeatingShiftPulledWhileTheEditorIsOpen(in: store)
 
     _ = try await store.updateRecurringShift(
-      id: id, startTime: "10:00", endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil,
-      exclusions: nil, dateSpecificSupplements: nil)
+      id: id, startTime: "10:00", endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil)
 
     let stored = try await store.recurringShiftCopy(id: id)
     let saved = try XCTUnwrap(stored)

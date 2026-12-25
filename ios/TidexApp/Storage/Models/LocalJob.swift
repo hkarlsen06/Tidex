@@ -258,6 +258,28 @@ extension JobServerSnapshot {
 // MARK: - Conversion Extensions
 
 extension LocalJob {
+  /// Older local rows can have a nil `jobId`. They belong to the active default job only, so a
+  /// fetch for that job includes them.
+  static func ownsRowsWithoutJob(
+    _ jobId: String, userId: String, in context: ModelContext
+  ) -> Bool {
+    let descriptor = FetchDescriptor<LocalJob>(
+      predicate: #Predicate { job in
+        job.userId == userId
+          && job.deletedAt == nil
+          && job.archivedAt == nil
+          && job.isDefault == true
+      }
+    )
+    do {
+      return try context.fetch(descriptor).first?.id == jobId
+    } catch {
+      kLocalStoreLogger.error(
+        "Failed to determine default job for legacy fallback: \(error.localizedDescription)")
+      return false
+    }
+  }
+
   func toJob() -> Job {
     Job(
       id: id,
