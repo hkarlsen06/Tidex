@@ -349,7 +349,7 @@ extension SyncPushMergeTests {
       payrollDay: 20, halfTaxMonth: nil, monthlyGoal: nil)
     await store.markJobClean(id: job.id)
     _ = try await store.updateJobPaySettings(
-      id: job.id, payrollDay: nil, halfTaxMonth: 12, monthlyGoal: nil, payPeriod: nil)
+      id: job.id, payrollDay: nil, halfTaxMonth: 12, monthlyGoal: nil)
 
     try await mergeServerJob(
       store, id: job.id,

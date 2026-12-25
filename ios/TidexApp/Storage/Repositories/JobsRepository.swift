@@ -253,22 +253,19 @@ extension JobsRepository {
     }
   }
 
-  // swiftlint:disable:next function_parameter_count
   func updateJobPaySettings(
     userId: String,
     jobId: String,
     payrollDay: Int?,
     halfTaxMonth: Int?,
-    monthlyGoal: Int?,
-    payPeriod: PayPeriod?
+    monthlyGoal: Int?
   ) async throws -> Job? {
     do {
       let updated = try await localStore.storeActor.updateJobPaySettings(
         id: jobId,
         payrollDay: payrollDay,
         halfTaxMonth: halfTaxMonth,
-        monthlyGoal: monthlyGoal,
-        payPeriod: payPeriod
+        monthlyGoal: monthlyGoal
       )
       logger.info("Updated pay settings for job: \(jobId)")
       triggerSync(userId: userId)
@@ -348,8 +345,7 @@ extension JobsRepository {
       jobId: jobId,
       payrollDay: payrollDay,
       halfTaxMonth: halfTaxMonth,
-      monthlyGoal: existingJob.monthly_goal,
-      payPeriod: existingJob.pay_period
+      monthlyGoal: existingJob.monthly_goal
     )
 
     if existingBaseline != nil {

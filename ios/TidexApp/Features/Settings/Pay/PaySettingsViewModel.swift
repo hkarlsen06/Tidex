@@ -694,8 +694,7 @@ extension PaySettingsViewModel {
         jobId: selectedJobId,
         payrollDay: nil,
         halfTaxMonth: value,
-        monthlyGoal: selectedJob.monthly_goal,
-        payPeriod: selectedJob.pay_period
+        monthlyGoal: selectedJob.monthly_goal
       )
 
       refreshData()

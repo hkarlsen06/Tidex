@@ -200,8 +200,7 @@ extension LocalStoreActor {
     id: String,
     payrollDay: Int?,
     halfTaxMonth: Int?,
-    monthlyGoal: Int?,
-    payPeriod: PayPeriod?
+    monthlyGoal: Int?
   ) throws -> Job {
     guard let localJob = try getJob(id: id) else {
       throw LocalStoreWriteError.notFound
@@ -224,15 +223,6 @@ extension LocalStoreActor {
     if localJob.monthlyGoal != monthlyGoal {
       localJob.monthlyGoal = monthlyGoal
       newDirtyFields.insert(.monthlyGoal)
-    }
-
-    // A pay period written alone replaces the current period after the last change, as an old
-    // build's write does on the server.
-    let periods = PayPeriodTimeline(
-      current: payPeriod ?? .calendarMonth,
-      history: .payPeriodHistory(fromStorageJSON: localJob.payPeriodHistoryJSON))
-    if localJob.writePayPeriods(periods) {
-      newDirtyFields.formUnion([.payPeriod, .payPeriodHistory])
     }
 
     localJob.dirtyFieldKeys = newDirtyFields
