@@ -1,6 +1,6 @@
 import Foundation
-import os
 import UIKit
+import os
 
 private let authDiagnosticsLog = Logger(subsystem: "com.tidex.app", category: "AuthDiagnostics")
 
@@ -94,6 +94,19 @@ final class AuthDiagnosticsReporter {
     error: Error? = nil,
     metadata: [String: AnyJSON] = [:]
   ) {
+    // Debug events stay on the device and don't count in event_sequence. Notice level keeps them
+    // in a sysdiagnose.
+    if severity == .debug {
+      let errorDescription = error.map { "\(type(of: $0)): \(Self.sanitizedErrorMessage($0))" }
+      authDiagnosticsLog.notice(
+        """
+        \(eventType.rawValue, privacy: .public) state=\(appState ?? "-", privacy: .public) \
+        event=\(authEvent ?? "-", privacy: .public) error=\(errorDescription ?? "-", privacy: .public) \
+        metadata=\(String(describing: metadata), privacy: .public)
+        """
+      )
+      return
+    }
     let pendingEvent = PendingEvent(
       eventType: eventType,
       severity: severity,
