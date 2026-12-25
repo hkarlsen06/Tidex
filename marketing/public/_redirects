@@ -11,6 +11,8 @@
 /support/ /en/support/ 302
 /security /en/security/ 302
 /security/ /en/security/ 302
+/ai /en/ai/ 302
+/ai/ /en/ai/ 302
 
 # Rewrite /en/payroll to serve docs page (always English)
 /en/payroll /docs/payroll/ 200

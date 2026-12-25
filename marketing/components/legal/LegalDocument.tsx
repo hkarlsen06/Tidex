@@ -28,8 +28,8 @@ export function LegalDocument({ content, headerAction }: LegalDocumentProps) {
   const formattedDate = new Date(content.lastUpdatedDate).toLocaleDateString(content.dateLocale);
 
   return (
-    <div className="prose prose-sm max-w-none dark:prose-invert space-y-6">
-      <div className="not-prose mb-2 flex flex-wrap items-start gap-3">
+    <div className="space-y-6">
+      <div className="mb-2 flex flex-wrap items-start gap-3">
         <div>
           <h1 className="text-text-primary text-3xl font-semibold">{content.title}</h1>
           <p className="text-text-muted" suppressHydrationWarning>
@@ -44,8 +44,8 @@ export function LegalDocument({ content, headerAction }: LegalDocumentProps) {
       </div>
 
       {content.sections.map((section) => (
-        <div key={section.heading}>
-          <h2>{section.heading}</h2>
+        <div key={section.heading} className="space-y-3">
+          <h2 className="text-xl font-semibold">{section.heading}</h2>
           {section.paragraphs?.map((paragraph, index) => (
             <p key={`${section.heading}-p-${index}`}>{paragraph}</p>
           ))}
@@ -59,7 +59,7 @@ export function LegalDocument({ content, headerAction }: LegalDocumentProps) {
           {section.listIntro ? <p>{section.listIntro}</p> : null}
 
           {section.list && (
-            <ul>
+            <ul className="list-disc space-y-2 pl-5">
               {section.list.map((item, index) => (
                 <li key={`${section.heading}-list-${index}`}>
                   {item.boldLabel && (
@@ -101,7 +101,7 @@ function renderListText(item: LegalListItem) {
   return (
     <>
       {beforeLink}
-      <a href={item.link.href} target="_blank" rel="noopener noreferrer">
+      <a href={item.link.href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
         {item.link.text}
       </a>
       {afterLink}
