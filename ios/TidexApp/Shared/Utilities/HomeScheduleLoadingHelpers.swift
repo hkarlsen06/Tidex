@@ -49,10 +49,7 @@ struct ShiftChangeAffectedMonth: Hashable, Comparable {
 }
 
 struct ShiftChangeNotificationPayload: Equatable {
-  static let payloadUserInfoKey = "com.tidex.shiftChange.payload"
-  static let affectedMonthsUserInfoKey = "affectedMonths"
-  static let affectedDatesUserInfoKey = "affectedDates"
-  static let requiresFullReloadUserInfoKey = "requiresFullReload"
+  private static let payloadUserInfoKey = "com.tidex.shiftChange.payload"
 
   let affectedMonths: Set<ShiftChangeAffectedMonth>
   let requiresFullReload: Bool
@@ -73,91 +70,8 @@ struct ShiftChangeNotificationPayload: Equatable {
     Self(requiresFullReload: true)
   }
 
-  static func userInfo(
-    affectedMonths: Set<ShiftChangeAffectedMonth> = [],
-    requiresFullReload: Bool = false
-  ) -> [AnyHashable: Any] {
-    let payload = Self(
-      affectedMonths: affectedMonths,
-      requiresFullReload: requiresFullReload
-    )
-
-    return [
-      payloadUserInfoKey: payload,
-      affectedMonthsUserInfoKey: affectedMonths.map {
-        ["year": $0.year, "month": $0.month]
-      },
-      requiresFullReloadUserInfoKey: payload.requiresFullReload,
-    ]
-  }
-
   static func parse(from notification: Notification) -> Self {
-    guard let userInfo = notification.userInfo else {
-      return .fullReload
-    }
-
-    if let payload = userInfo[payloadUserInfoKey] as? Self {
-      return payload
-    }
-
-    let requiresFullReload = userInfo[requiresFullReloadUserInfoKey] as? Bool ?? false
-    let affectedMonths = parseAffectedMonths(from: userInfo[affectedMonthsUserInfoKey])
-      .union(parseAffectedMonths(from: userInfo[affectedDatesUserInfoKey]))
-
-    return Self(
-      affectedMonths: affectedMonths,
-      requiresFullReload: requiresFullReload
-    )
-  }
-
-  private static func parseAffectedMonths(from value: Any?) -> Set<ShiftChangeAffectedMonth> {
-    guard let value else { return [] }
-
-    if let month = parseAffectedMonth(from: value) {
-      return [month]
-    }
-
-    guard let values = value as? [Any] else { return [] }
-    return Set(values.compactMap(parseAffectedMonth))
-  }
-
-  private static func parseAffectedMonth(from value: Any) -> ShiftChangeAffectedMonth? {
-    if let month = value as? ShiftChangeAffectedMonth {
-      return month
-    }
-
-    if let value = value as? String {
-      return ShiftChangeAffectedMonth(dateISO: value)
-    }
-
-    if let value = value as? [String: Int] {
-      return ShiftChangeAffectedMonth(year: value["year"] ?? 0, month: value["month"] ?? 0)
-    }
-
-    if let value = value as? [String: Any] {
-      return ShiftChangeAffectedMonth(
-        year: intValue(value["year"]) ?? 0,
-        month: intValue(value["month"]) ?? 0
-      )
-    }
-
-    return nil
-  }
-
-  private static func intValue(_ value: Any?) -> Int? {
-    switch value {
-    case let value as Int:
-      return value
-
-    case let value as NSNumber:
-      return value.intValue
-
-    case let value as String:
-      return Int(value)
-
-    default:
-      return nil
-    }
+    notification.userInfo?[payloadUserInfoKey] as? Self ?? .fullReload
   }
 }
 
@@ -279,10 +193,7 @@ extension ShiftChangeNotificationPayload {
   }
 
   var notificationUserInfo: [AnyHashable: Any] {
-    Self.userInfo(
-      affectedMonths: affectedMonths,
-      requiresFullReload: requiresFullReload
-    )
+    [Self.payloadUserInfoKey: self]
   }
 
   private static func months(
