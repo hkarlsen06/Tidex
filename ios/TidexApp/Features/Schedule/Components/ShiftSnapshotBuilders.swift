@@ -22,8 +22,8 @@ struct OwnShiftSnapshotBuilder {
     ShiftSnapshotDraftFactory.makeDraft(
       .init(
         shift: shift,
-        jobName: normalizedJobName,
-        jobColorHex: normalizedJobColorHex,
+        jobName: jobName,
+        jobColorHex: jobColorHex,
         currency: currency,
         ownerUserId: normalizedOwnerUserId,
         ownerDisplayName: normalizedOwnerDisplayName,
@@ -45,16 +45,6 @@ struct OwnShiftSnapshotBuilder {
       fallbackSeed: "owner:\(ownerUserId)"
     )
   }
-
-  private var normalizedJobName: String? {
-    let trimmed = jobName?.trimmingCharacters(in: .whitespacesAndNewlines)
-    return trimmed?.isEmpty == true ? nil : trimmed
-  }
-
-  private var normalizedJobColorHex: String? {
-    let trimmed = jobColorHex?.trimmingCharacters(in: .whitespacesAndNewlines)
-    return trimmed?.isEmpty == true ? nil : trimmed
-  }
 }
 
 struct SharedShiftSnapshotBuilder {
@@ -68,8 +58,8 @@ struct SharedShiftSnapshotBuilder {
     ShiftSnapshotDraftFactory.makeDraft(
       .init(
         shift: shift,
-        jobName: normalizedJobName,
-        jobColorHex: normalizedJobColorHex,
+        jobName: jobName,
+        jobColorHex: jobColorHex,
         currency: currency,
         ownerUserId: normalizedOwnerUserId,
         ownerDisplayName: owner.displayName,
@@ -80,21 +70,11 @@ struct SharedShiftSnapshotBuilder {
     )
   }
 
-  private var normalizedJobName: String? {
-    let trimmed = jobName?.trimmingCharacters(in: .whitespacesAndNewlines)
-    return trimmed?.isEmpty == true ? nil : trimmed
-  }
-
   private var normalizedOwnerUserId: String {
     SnapshotRichContentIdentifier.normalizedUUIDString(
       primary: owner.id,
       fallbackSeed: "owner:\(owner.id)"
     )
-  }
-
-  private var normalizedJobColorHex: String? {
-    let trimmed = jobColorHex?.trimmingCharacters(in: .whitespacesAndNewlines)
-    return trimmed?.isEmpty == true ? nil : trimmed
   }
 }
 
@@ -123,6 +103,11 @@ private enum ShiftSnapshotDraftFactory {
     let ownerIdSeed: String
   }
 
+  private static func nonEmpty(_ text: String?) -> String? {
+    let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed?.isEmpty == true ? nil : trimmed
+  }
+
   static func makeDraft(
     _ configuration: Configuration
   ) -> ComposerShiftSnapshotDraft {
@@ -136,8 +121,8 @@ private enum ShiftSnapshotDraftFactory {
           shift: configuration.shift,
           ownerIdSeed: configuration.ownerIdSeed
         ),
-        jobName: configuration.jobName,
-        jobColorHex: configuration.jobColorHex,
+        jobName: nonEmpty(configuration.jobName),
+        jobColorHex: nonEmpty(configuration.jobColorHex),
         shiftDate: configuration.shift.shiftDate,
         startTime: configuration.shift.startTime,
         endTime: configuration.shift.endTime,

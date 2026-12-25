@@ -20,7 +20,7 @@ struct BreakDeductionSection: View {
           .font(.tidexButton)
           .foregroundStyle(Color.tidexTextPrimary)
       }
-      .tint(.tidexBrandPrimary)
+      .tint(.tidexBlue)
 
       Text(.settingsPayEditorBreakDescription)
         .font(.tidexFootnote)
@@ -319,7 +319,7 @@ private struct BreakMethodRow: View {
       }
       .padding(Spacing.xs)
       .frame(minHeight: 44)
-      .background(isSelected ? Color.tidexBrandPrimary.opacity(0.08) : Color.clear)
+      .background(isSelected ? Color.tidexBlue.opacity(0.08) : Color.clear)
       .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
       .contentShape(Rectangle())
     }

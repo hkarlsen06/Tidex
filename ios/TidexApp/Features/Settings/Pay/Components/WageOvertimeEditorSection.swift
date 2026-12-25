@@ -75,7 +75,7 @@ struct OvertimeEditorSection: View {
           .fixedSize(horizontal: false, vertical: true)
       }
     }
-    .tint(.tidexBrandPrimary)
+    .tint(.tidexBlue)
     .accessibilityIdentifier("pay-settings.overtime-toggle")
   }
 
@@ -255,7 +255,7 @@ extension OvertimeEditorSection {
           .font(.tidexBody)
           .foregroundStyle(Color.tidexTextPrimary)
       }
-      .tint(.tidexBrandPrimary)
+      .tint(.tidexBlue)
       .padding(.horizontal, Spacing.md)
       .frame(minHeight: 52)
       .accessibilityIdentifier("pay-settings.overtime-daily-toggle")
@@ -338,7 +338,7 @@ extension OvertimeEditorSection {
             .font(.tidexBody)
             .foregroundStyle(Color.tidexTextPrimary)
         }
-        .tint(.tidexBrandPrimary)
+        .tint(.tidexBlue)
         .padding(.horizontal, Spacing.md)
         .frame(minHeight: 52)
         .accessibilityIdentifier("pay-settings.overtime-keep-supplements")

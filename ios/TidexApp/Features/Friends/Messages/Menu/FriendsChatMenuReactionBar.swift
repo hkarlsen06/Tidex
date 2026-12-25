@@ -40,7 +40,7 @@ struct FriendsChatMenuReactionBar: View {
           Text(verbatim: emoji)
             .font(.title3)
             .padding(Spacing.xxxs)
-            .background(isCurrent ? Color.tidexBrandPrimary : .clear, in: Circle())
+            .background(isCurrent ? Color.tidexBlue : .clear, in: Circle())
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }

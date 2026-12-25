@@ -21,7 +21,7 @@ struct TaxDeductionSection: View {
           .foregroundStyle(Color.tidexTextPrimary)
       }
       .accessibilityIdentifier("pay-settings.tax-toggle")
-      .tint(.tidexBrandPrimary)
+      .tint(.tidexBlue)
 
       Text(.settingsPayEditorTaxDescription)
         .font(.tidexFootnote)

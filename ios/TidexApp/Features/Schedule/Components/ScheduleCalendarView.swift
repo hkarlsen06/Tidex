@@ -985,7 +985,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
         .frame(minHeight: 44)
         .background(
           Capsule()
-            .fill(copyTargetDates.isEmpty ? Color.clear : Color.tidexBrandPrimary)
+            .fill(copyTargetDates.isEmpty ? Color.clear : Color.tidexBlue)
             .tidexGlass(shape: .capsule, interactive: !isCopying && !copyTargetDates.isEmpty)
         )
     }

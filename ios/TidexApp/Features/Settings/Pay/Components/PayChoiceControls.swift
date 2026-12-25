@@ -156,7 +156,7 @@ struct WageSourceButtons: View {
         .multilineTextAlignment(.center)
         .padding(Spacing.xs)
         .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
-        .background(isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary, in: shape)
+        .background(isSelected ? Color.tidexBlue : Color.tidexSurfaceSecondary, in: shape)
         .overlay { shape.strokeBorder(isSelected ? Color.clear : Color.tidexBorder) }
         .contentShape(shape)
     }
@@ -190,7 +190,7 @@ struct PayPresetButton: View {
       .padding(.vertical, Spacing.xs)
       .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
       .background(
-        isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary,
+        isSelected ? Color.tidexBlue : Color.tidexSurfaceSecondary,
         in: .rect(cornerRadius: CornerRadius.md)
       )
       .overlay {

@@ -136,15 +136,11 @@ internal final class FriendsThreadViewModel {
   }
 
   enum ActionError: LocalizedError {
-    case missingCounterpart
     case missingPendingAttachment
     case offlineServerAction
 
     var errorDescription: String? {
       switch self {
-      case .missingCounterpart:
-        return "Missing counterpart user"
-
       case .missingPendingAttachment:
         return String(localized: .friendsChatSendFailed)
 
@@ -241,10 +237,6 @@ internal final class FriendsThreadViewModel {
 
   var draftCharacterLimit: Int {
     MessageBody.characterLimit
-  }
-
-  var isDraftOverCharacterLimit: Bool {
-    draftCharacterCount > MessageBody.characterLimit
   }
 
   init(
@@ -434,11 +426,6 @@ internal final class FriendsThreadViewModel {
   func setReplyTarget(_ message: FriendMessage) {
     composerState = .reply(message)
     composerFocusRequestToken += 1
-  }
-
-  func clearReplyTarget() {
-    guard case .reply = composerState else { return }
-    composerState = .normal
   }
 
   func startEditing(_ message: FriendMessage) async {

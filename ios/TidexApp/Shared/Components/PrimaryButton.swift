@@ -26,7 +26,7 @@ struct PrimaryButton: View {
         .tidexActionLabel()
         .tidexBusyLabel(isLoading)
         .background(
-          Color.tidexBrandPrimary.opacity(isDisabled && !isLoading ? 0.5 : 1), in: Capsule()
+          Color.tidexBlue.opacity(isDisabled && !isLoading ? 0.5 : 1), in: Capsule()
         )
         .foregroundStyle(Color.tidexTextOnBrand)
     }

@@ -116,7 +116,7 @@ struct WorkSetupRequiredPlaceholder<Header: View>: View {
       .tidexActionLabel()
       .tidexBusyLabel(isRefreshingBeforeSetup)
       .foregroundStyle(Color.tidexTextOnBrand)
-      .background(Color.tidexBrandPrimary, in: Capsule())
+      .background(Color.tidexBlue, in: Capsule())
     }
     .buttonStyle(TidexPressStyle())
     .accessibilityLabel(Text(.settingsPaySetupInviteCta))

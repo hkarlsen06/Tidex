@@ -170,14 +170,6 @@ struct FriendsThreadView: View {
     !viewModel.messages.isEmpty && (!isPinnedToBottom || showsNewMessagesPill)
   }
 
-  private func messageID(for presentedMessageID: String) -> String? {
-    if let messageId = chatProjection.presentedMessageLookup[presentedMessageID]?.id {
-      return messageId
-    }
-
-    return presentedMessageID.replacingOccurrences(of: "message:", with: "")
-  }
-
   var body: some View {
     threadContent
       .task {
@@ -529,7 +521,8 @@ struct FriendsThreadView: View {
         onScrollRequestFinished: handleScrollRequestFinished,
         onVisibleRowsChanged: { rowIDs in
           let newestMessageRow = rowIDs.first { $0 != FriendsThreadChatProjection.typingRowID }
-          viewModel.updateLatestVisibleMessage(messageId: newestMessageRow.flatMap(messageID(for:)))
+          viewModel.updateLatestVisibleMessage(
+            messageId: newestMessageRow.flatMap(menuMessage(rowID:))?.id)
         },
         onPulledPastNewest: focusComposerAfterPullUp,
         onTimestampRevealChanged: handleBackgroundTimestampRevealChanged,
@@ -901,7 +894,7 @@ struct FriendsThreadView: View {
               .foregroundStyle(Color.tidexTextOnBrand)
               .padding(.horizontal, 6)
               .padding(.vertical, 3)
-              .background(Capsule().fill(Color.tidexBrandPrimary))
+              .background(Capsule().fill(Color.tidexBlue))
               .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
           }
         }

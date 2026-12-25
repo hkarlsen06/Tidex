@@ -120,7 +120,7 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
             .font(.tidexSubheadline)
             .foregroundStyle(Color.tidexTextPrimary)
         }
-        .tint(.tidexBrandPrimary)
+        .tint(.tidexBlue)
 
         Text(.onboardingSettingsBreakHint)
           .font(.tidexFootnote)
@@ -174,7 +174,7 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextPrimary)
       }
-      .tint(.tidexBrandPrimary)
+      .tint(.tidexBlue)
 
       Text(.onboardingSettingsTaxHint)
         .font(.tidexFootnote)
@@ -393,7 +393,7 @@ private struct PaydayButton: View {
         .monospacedDigit()
         .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
         .frame(minWidth: 56, minHeight: 44)
-        .background(isSelected ? Color.tidexBrandPrimary : Color.tidexBackground)
+        .background(isSelected ? Color.tidexBlue : Color.tidexBackground)
         .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
         .overlay(
           RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous)

@@ -279,7 +279,8 @@ final class FriendsThreadChatListProjectionTests: XCTestCase {
     )
 
     XCTAssertEqual(projection.presentedMessageIDs, ["client:outgoing", "message:incoming"])
-    XCTAssertEqual(projection.presentedMessageLookup["message:incoming"]?.id, incoming.id)
+    XCTAssertEqual(
+      projection.rowProjectionsByPresentedMessageID["message:incoming"]?.message.id, incoming.id)
     XCTAssertEqual(projection.imageAttachments.map(\.id), ["image-0"])
     XCTAssertEqual(
       projection.sections.flatMap(\.items).map(\.id),

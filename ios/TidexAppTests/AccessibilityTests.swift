@@ -21,7 +21,6 @@ final class SemanticColorContrastTests: XCTestCase {
       ContrastPair(foreground: "TidexTextMuted", background: "TidexBackground"),
       ContrastPair(foreground: "TidexTextMuted", background: "TidexSurfaceSecondary"),
       ContrastPair(foreground: "TidexTextOnBrand", background: "TidexBlue"),
-      ContrastPair(foreground: "TidexTextOnBrand", background: "TidexBrandPrimary"),
       ContrastPair(foreground: "TidexTextOnWarning", background: "TidexWarning"),
       ContrastPair(foreground: "TidexTextOnDanger", background: "TidexError"),
       ContrastPair(foreground: "TidexTextOnSuccess", background: "TidexSuccess"),

@@ -262,7 +262,7 @@ struct CalendarDayCell<Content: View>: View {
       .background {
         if style.showsTodayBadge {
           todayBadgeShape
-            .fill(Color.tidexBrandPrimary)
+            .fill(Color.tidexBlue)
             .overlay {
               todayBadgeShape
                 .fill(todayBadgeOverlayColor)

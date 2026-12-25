@@ -341,7 +341,7 @@ private struct ActionButtons: View {
           .foregroundStyle(Color.tidexTextOnBrand)
           .tidexActionLabel()
           .tidexBusyLabel(isLoading)
-          .background(Color.tidexBrandPrimary, in: Capsule())
+          .background(Color.tidexBlue, in: Capsule())
       }
       .accessibilityLabel(Text(.previewConfirm))
       .accessibilityValue(isLoading ? Text(.commonLoading) : Text(verbatim: ""))

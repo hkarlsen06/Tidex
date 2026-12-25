@@ -139,7 +139,7 @@ extension ShiftDetailsSheet {
   @ViewBuilder
   private var payComponentRows: some View {
     if hasEarningsBreakdown {
-      earningsRow(
+      EarningsBreakdownCard<EmptyView>.Row(
         label: String(localized: .shiftsBasePay),
         value: formatCurrency(displayedBasePay)
       )
@@ -168,14 +168,14 @@ extension ShiftDetailsSheet {
         Divider()
       }
 
-      earningsRow(
+      EarningsBreakdownCard<EmptyView>.Row(
         label: String(localized: .shiftsGrossPay),
         value: formatCurrency(shift.grossPay)
       )
 
       Divider()
 
-      earningsRow(
+      EarningsBreakdownCard<EmptyView>.Row(
         label: String(localized: .shiftsTaxDeduction),
         value: "−\(formatCurrency(shift.taxAmount))",
         valueColor: .tidexError
@@ -359,19 +359,6 @@ extension ShiftDetailsSheet {
       return "\(parts[1]) – \(parts[0])"
     }
     return range
-  }
-
-  @ViewBuilder
-  private func earningsRow(
-    label: String,
-    value: String,
-    valueColor: Color = .tidexTextPrimary
-  ) -> some View {
-    EarningsBreakdownCard<EmptyView>.Row(
-      label: label,
-      value: value,
-      valueColor: valueColor
-    )
   }
 
   /// Footer showing when the shift was added and, when applicable, last edited.

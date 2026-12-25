@@ -72,7 +72,7 @@ struct PayPeriodEditor: View {
     case .customMonthly:
       PaySettingsSection(title: .settingsPayPeriodStartDay) {
         DayOfMonthGrid(selection: $startDay, days: 2...PayPeriod.startDayRange.upperBound) {
-          String(localized: .settingsPayPeriodStartDayOption(Self.ordinal($0)))
+          String(localized: .settingsPayPeriodStartDayOption(PaydayText.ordinal($0)))
         }
       }
       // A payday on or before the period's last day is always paid the month after.
@@ -182,18 +182,6 @@ struct PayPeriodEditor: View {
     let calendar = Calendar.gregorianCurrent
     let weekday = calendar.component(.weekday, from: date)  // 1 = Sunday
     return calendar.startOfDay(for: date).addingDays(-(weekday - 1))
-  }
-
-  private static func ordinal(_ day: Int) -> String {
-    guard !Locale.current.isNorwegian else { return "\(day)" }
-    switch day % 100 {
-    case 11, 12, 13:
-      return "\(day)th"
-
-    default:
-      let suffixes = [1: "st", 2: "nd", 3: "rd"]
-      return "\(day)\(suffixes[day % 10] ?? "th")"
-    }
   }
 }
 

@@ -14,7 +14,7 @@ extension View {
   func tidexEmptyStateAction() -> some View {
     buttonStyle(.borderedProminent)
       .controlSize(.large)
-      .tint(.tidexBrandPrimary)
+      .tint(.tidexBlue)
       .multilineTextAlignment(.center)
   }
 

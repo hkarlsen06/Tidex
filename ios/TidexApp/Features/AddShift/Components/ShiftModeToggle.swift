@@ -37,7 +37,7 @@ struct ShiftModeToggle: View {
       label(for: modeOption, isSelected: isSelected)
     }
     .buttonStyle(TidexPressStyle())
-    .accessibilityLabel(localizedTitle(for: modeOption))
+    .accessibilityLabel(modeOption.titleKey)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
     .accessibilityIdentifier("add-shift.mode.\(modeOption.rawValue)")
   }
@@ -52,7 +52,7 @@ struct ShiftModeToggle: View {
     return HStack(spacing: Spacing.xxs) {
       Image(systemName: iconName(for: modeOption))
       if showsName {
-        Text(localizedTitle(for: modeOption))
+        Text(modeOption.titleKey)
           .lineLimit(1)
           .minimumScaleFactor(0.8)
           .frame(maxWidth: 120)
@@ -81,19 +81,6 @@ struct ShiftModeToggle: View {
 
     case .events:
       return "calendar.and.person"
-    }
-  }
-
-  private func localizedTitle(for mode: AddShiftMode) -> String {
-    switch mode {
-    case .single:
-      return String(localized: .addShiftModeSingle)
-
-    case .recurring:
-      return String(localized: .addShiftModeRecurring)
-
-    case .events:
-      return String(localized: .addShiftModeEvents)
     }
   }
 

@@ -437,7 +437,7 @@ struct SupplementRuleEditorSheet: View {
       .frame(maxWidth: .infinity, minHeight: 64)
       .background(
         supplementType == type
-          ? Color.tidexBrandPrimary.opacity(0.08) : Color.tidexSurfaceSecondary
+          ? Color.tidexBlue.opacity(0.08) : Color.tidexSurfaceSecondary
       )
       .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
       .overlay(
@@ -534,7 +534,7 @@ struct SupplementRuleEditorSheet: View {
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.xs)
         .background(
-          value == quickValue ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary
+          value == quickValue ? Color.tidexBlue : Color.tidexSurfaceSecondary
         )
         .clipShape(Capsule())
         .overlay(

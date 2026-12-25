@@ -92,20 +92,18 @@ enum PaydayText {
     if day >= 31 {
       return String(localized: .settingsPayPayrollDayLastDay)
     }
-    let ordinal: String
-    if Locale.current.isNorwegian {
-      ordinal = "\(day)"
-    } else {
-      let suffix: String
-      switch day {
-      case 1, 21, 31: suffix = "st"
-      case 2, 22: suffix = "nd"
-      case 3, 23: suffix = "rd"
-      default: suffix = "th"
-      }
-      ordinal = "\(day)\(suffix)"
+    return String(localized: .settingsPayPayrollDayFormat(ordinal(day)))
+  }
+
+  /// "12th", or the bare number in Norwegian.
+  static func ordinal(_ day: Int) -> String {
+    guard !Locale.current.isNorwegian else { return "\(day)" }
+    switch day {
+    case 1, 21, 31: return "\(day)st"
+    case 2, 22: return "\(day)nd"
+    case 3, 23: return "\(day)rd"
+    default: return "\(day)th"
     }
-    return String(localized: .settingsPayPayrollDayFormat(ordinal))
   }
 
   static func change(_ change: PaydayTimeline.Change) -> String {

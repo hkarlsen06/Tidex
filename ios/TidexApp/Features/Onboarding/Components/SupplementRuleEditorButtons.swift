@@ -28,7 +28,7 @@ struct WeekdayButtons: View {
           .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
           .frame(width: circleSize, height: circleSize)
           .background(
-            isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary, in: Circle()
+            isSelected ? Color.tidexBlue : Color.tidexSurfaceSecondary, in: Circle()
           )
           .overlay {
             Circle().strokeBorder(isSelected ? Color.clear : Color.tidexBorder, lineWidth: 1)
@@ -130,7 +130,7 @@ struct TypeButton: View {
       .padding(Spacing.xs)
       .frame(maxWidth: .infinity, minHeight: 64)
       .background(
-        isSelected ? Color.tidexBrandPrimary.opacity(0.08) : Color.tidexSurfaceSecondary,
+        isSelected ? Color.tidexBlue.opacity(0.08) : Color.tidexSurfaceSecondary,
         in: .rect(cornerRadius: CornerRadius.lg)
       )
       .tidexFieldOutline(isFocused: isSelected, cornerRadius: CornerRadius.lg)

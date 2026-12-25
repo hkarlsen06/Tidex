@@ -126,7 +126,7 @@ private struct CurrencyRow: View {
       .padding(.vertical, Spacing.sm)
       .frame(minHeight: 44)
       .contentShape(Rectangle())
-      .background(isSelected ? Color.tidexBrandPrimary.opacity(0.08) : Color.clear)
+      .background(isSelected ? Color.tidexBlue.opacity(0.08) : Color.clear)
     }
     .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(isSelected ? .isSelected : [])

@@ -109,7 +109,7 @@ struct AddJobPayDetailsCard: View {
       .padding(.horizontal, Spacing.xs)
       .background(
         isCustomPayday
-          ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary
+          ? Color.tidexBlue : Color.tidexSurfaceSecondary
       )
       .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
     }
@@ -134,7 +134,7 @@ private struct AddJobPaydayButton: View {
         .padding(.vertical, Spacing.xs)
         .padding(.horizontal, Spacing.xxs)
         .frame(maxWidth: .infinity, minHeight: 44)
-        .background(isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary)
+        .background(isSelected ? Color.tidexBlue : Color.tidexSurfaceSecondary)
         .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
     }
     .buttonStyle(TidexPressStyle())

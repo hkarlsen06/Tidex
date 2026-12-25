@@ -44,8 +44,4 @@ internal final class SiriMessageRecipientMatcherTests: XCTestCase {
       canSeeOwnerEarnings: false
     )
   }
-
-  deinit {
-    // Required by project lint configuration.
-  }
 }

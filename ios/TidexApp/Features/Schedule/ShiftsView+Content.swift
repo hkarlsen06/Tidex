@@ -916,7 +916,7 @@ extension ShiftsView {
           .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextPrimary)
           .padding(.horizontal, Spacing.sm)
           .padding(.vertical, Spacing.xs)
-          .background(isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary)
+          .background(isSelected ? Color.tidexBlue : Color.tidexSurfaceSecondary)
           .clipShape(Capsule())
       }
     }

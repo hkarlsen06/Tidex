@@ -121,7 +121,7 @@ struct ScreenshotSharePromptOverlay: View {
         Text(.screenshotShareUseButton)
           .font(.tidexHeadline)
           .tidexActionLabel()
-          .background(Color.tidexBrandPrimary)
+          .background(Color.tidexBlue)
           .foregroundStyle(Color.tidexTextOnBrand)
           .clipShape(Capsule())
       }

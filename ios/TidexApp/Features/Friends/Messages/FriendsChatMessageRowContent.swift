@@ -89,7 +89,7 @@ struct FriendsChatMessageRowContent: View {
       usesStandalonePayloadGrouping: showsReplyPreview || !imageAttachments.isEmpty,
       imagePayloadStartIndex: imagePayloadStartIndex,
       bubblePayloadIndex: imagePayloadStartIndex + imageAttachments.count,
-      showsMetadataRow: inlineMetadataStatus != nil || message.editedAt != nil
+      showsMetadataRow: messageStatus != nil || message.editedAt != nil
     )
   }
 
@@ -323,7 +323,7 @@ struct FriendsChatMessageRowContent: View {
   private var accessibilityDetails: String {
     FriendsChatMessageAccessibility.detailsLabel(
       time: message.createdAt.toHourMinuteString(),
-      status: inlineMetadataStatus,
+      status: messageStatus,
       isEdited: message.editedAt != nil,
       reactions: messageReactions
     )
@@ -397,7 +397,7 @@ struct FriendsChatMessageRowContent: View {
   @ViewBuilder
   private var metadata: some View {
     if !isCurrentUser, message.editedAt != nil { editedLabel }
-    if let inlineMetadataStatus { statusView(inlineMetadataStatus) }
+    if let messageStatus { statusView(messageStatus) }
     if isCurrentUser, message.editedAt != nil { editedLabel }
   }
 
@@ -816,21 +816,8 @@ struct FriendsChatMessageRowContent: View {
     }
   }
 
-  private var inlineMetadataStatus: FriendsChatMessageStatus? {
-    guard let messageStatus else {
-      return nil
-    }
-    switch messageStatus {
-    case .sending, .delivered, .read:
-      return messageStatus
-
-    case .failed:
-      return .failed
-    }
-  }
-
   private var bubbleEdgeBadgeStackingOrder: Double {
-    inlineMetadataStatus != nil ? stackingOrder : 0
+    messageStatus != nil ? stackingOrder : 0
   }
 
   @ViewBuilder

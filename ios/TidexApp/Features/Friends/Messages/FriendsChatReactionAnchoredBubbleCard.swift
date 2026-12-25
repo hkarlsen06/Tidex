@@ -124,7 +124,7 @@ struct FriendsChatReactionAnchoredBubbleCard<Content: View, Reaction: View>: Vie
       .padding(.vertical, Spacing.sm)
       .background(
         bubbleShape
-          .fill(isCurrentUser ? Color.tidexBrandPrimary : Color.tidexSurfacePrimary)
+          .fill(isCurrentUser ? Color.tidexBlue : Color.tidexSurfacePrimary)
       )
       .overlay(alignment: isCurrentUser ? .topLeading : .topTrailing) {
         reaction()

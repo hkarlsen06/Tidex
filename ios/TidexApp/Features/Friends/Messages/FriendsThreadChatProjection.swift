@@ -37,7 +37,6 @@ struct FriendsThreadChatProjection {
   static let empty = Self(
     messages: [],
     sections: [],
-    presentedMessageLookup: [:],
     presentedMessageIDs: [],
     imageAttachments: [],
     rowProjectionsByPresentedMessageID: [:],
@@ -47,7 +46,6 @@ struct FriendsThreadChatProjection {
   let messages: [FriendMessage]
   /// Days newest first, rows newest first within a day, the typing row newest of all.
   let sections: [FriendsChatListSection]
-  let presentedMessageLookup: [String: FriendMessage]
   let presentedMessageIDs: [String]
   let imageAttachments: [FriendMessageAttachment]
   let rowProjectionsByPresentedMessageID: [String: FriendsThreadMessageRowProjection]
@@ -74,11 +72,9 @@ struct FriendsThreadChatProjection {
     )
     .merging(input.quotedMessagesById) { current, _ in current }
 
-    var presentedMessageLookup: [String: FriendMessage] = [:]
     var presentedMessageIDs: [String] = []
     var rowProjectionsByPresentedMessageID: [String: FriendsThreadMessageRowProjection] = [:]
     var itemsByDay: [Date: [FriendsChatListItem]] = [:]
-    presentedMessageLookup.reserveCapacity(input.messages.count)
     presentedMessageIDs.reserveCapacity(input.messages.count)
     rowProjectionsByPresentedMessageID.reserveCapacity(input.messages.count)
 
@@ -133,7 +129,6 @@ struct FriendsThreadChatProjection {
       )
 
       presentedMessageIDs.append(presentedMessageID)
-      presentedMessageLookup[presentedMessageID] = message
       rowProjectionsByPresentedMessageID[presentedMessageID] = rowProjection
       itemsByDay[calendar.startOfDay(for: message.createdAt), default: []].append(
         FriendsChatListItem(
@@ -182,7 +177,6 @@ struct FriendsThreadChatProjection {
     return Self(
       messages: input.messages,
       sections: sections,
-      presentedMessageLookup: presentedMessageLookup,
       presentedMessageIDs: presentedMessageIDs,
       imageAttachments: FriendsThreadImageGalleryResolver.imageAttachments(
         messages: input.messages),

@@ -316,7 +316,7 @@ extension OvertimeRateSheet {
         .font(.tidexBody)
         .foregroundStyle(Color.tidexTextPrimary)
     }
-    .tint(.tidexBrandPrimary)
+    .tint(.tidexBlue)
     .padding(.horizontal, Spacing.md)
     .frame(minHeight: 52)
     .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Spacing.xs : 0)

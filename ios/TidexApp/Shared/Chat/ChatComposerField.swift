@@ -149,7 +149,7 @@ struct ChatComposerField<LeadingAccessory: View>: View {
       .frame(width: sendButtonDiameter, height: sendButtonDiameter)
       .background(
         Circle()
-          .fill(canPerformAction ? Color.tidexBrandPrimary : Color.tidexTextMuted.opacity(0.16))
+          .fill(canPerformAction ? Color.tidexBlue : Color.tidexTextMuted.opacity(0.16))
       )
       // The visible circle stays 36pt. The tap area is 44pt.
       .frame(width: 44, height: 44)

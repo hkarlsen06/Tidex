@@ -188,7 +188,6 @@ struct CalendarHeaderRow: View {
   private func animatedAmount(_ amount: Double, animateFrom: Double?) -> some View {
     CurrencyCountUpText(
       amount: amount,
-      animateOnAppear: false,
       animateFrom: animateFrom
     )
   }
