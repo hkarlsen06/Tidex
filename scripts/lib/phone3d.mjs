@@ -205,7 +205,8 @@ export async function renderPhones({ phones, finish, W, H, captures, device, tex
     };
     let size = textFontSize;
     while (problem()) {
-      if ((size -= 4) < 72) throw new Error(`Panel ${index + 1} text ${problem()} even at 76px`);
+      if (size - 4 < 72) throw new Error(`Panel ${index + 1} text ${problem()} even at ${size}px`);
+      size -= 4;
       section.style.fontSize = `${size}px`;
     }
   }
