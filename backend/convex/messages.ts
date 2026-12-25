@@ -11,6 +11,7 @@ import {
   query,
 } from "./_generated/server";
 import { getViewer, requireViewer, userByUuid } from "./lib/auth";
+import { pairBlocked } from "./lib/blocks";
 import {
   canAccessThread,
   canPostToThread,
@@ -18,7 +19,6 @@ import {
   messagePayload,
   metadataError,
   normalizeBody,
-  pairBlocked,
   richContentKind,
   threadAccess,
   threadSummary,
@@ -89,7 +89,7 @@ export async function page(
 
 /**
  * The open thread: the thread, the viewer's state, the counterpart, and the newest
- * messages. Replaces get_thread_sync_snapshot_v2. `latest_revision` is the cursor for
+ * messages. `latest_revision` is the cursor for
  * messages.changes, which catches up on edits, deletes and reactions to older messages.
  */
 export const thread = query({
@@ -159,7 +159,7 @@ export const thread = query({
   },
 });
 
-/** Older messages. Replaces list_thread_messages_v2. */
+/** Older messages. */
 export const list = query({
   args: {
     thread_id: v.string(),
@@ -204,7 +204,7 @@ export const changes = query({
   },
 });
 
-/** One message. Replaces get_message_sync_payload_v2 and get_message_payload. */
+/** One message. */
 export const get = query({
   args: { message_id: v.string() },
   handler: async (ctx, { message_id }) => {
@@ -314,7 +314,7 @@ async function withVisibleEarnings(ctx: QueryCtx, threadId: string, senderId: st
 }
 
 /**
- * Port of send_message, for the user the caller acts for. Resending the same client_id
+ * Sends for the user the caller acts for. Resending the same client_id
  * returns the first message, so the app's outbox and an agent can retry safely.
  */
 export async function sendFor(
@@ -525,7 +525,7 @@ async function ownUserMessage(ctx: QueryCtx, messageId: string, userId: string, 
   return message;
 }
 
-/** Port of edit_message. Only text messages can be edited. */
+/** Only text messages can be edited. */
 export const edit = mutation({
   args: { message_id: v.string(), body: v.string() },
   handler: async (ctx, args) => {
@@ -549,8 +549,7 @@ export const edit = mutation({
 });
 
 /**
- * Soft-deletes a message the way delete_message and admin_delete_message_api did,
- * including the unread-count trigger: members who hadn't read up to it lose one unread.
+ * Soft-deletes a message. Members who hadn't read up to it lose one unread.
  */
 export async function softDeleteMessage(ctx: MutationCtx, message: Doc<"messages">) {
   const now = new Date().toISOString();
@@ -602,7 +601,7 @@ export async function softDeleteMessage(ctx: MutationCtx, message: Doc<"messages
   );
 }
 
-/** Port of delete_message. Returns the thread summary, with the preview moved back. */
+/** Returns the thread summary, with the preview moved back. */
 export const remove = mutation({
   args: { message_id: v.string() },
   handler: async (ctx, { message_id }) => {
@@ -614,7 +613,7 @@ export const remove = mutation({
   },
 });
 
-/** Port of toggle_message_reaction, on the message or on one of its images. */
+/** On the message or on one of its images. */
 export const toggleReaction = mutation({
   args: { message_id: v.string(), emoji: v.string(), attachment_id: v.optional(v.string()) },
   handler: async (ctx, args) => {

@@ -5,8 +5,8 @@ import { userByUuid } from "./lib/auth";
 import type { CalendarData } from "./lib/calendarFeed/types";
 import { literals } from "./lib/validators";
 
-// The database half of the calendar-feed Edge Function. http.ts serves the feed at
-// GET /calendar-feed/<token>.ics. On cutover night Caddy sends the old
+// The database half of the calendar feed. http.ts serves the feed at
+// GET /calendar-feed/<token>.ics. Caddy sends the old
 // api.tidex.no/functions/v1/calendar-feed/... URLs, which people have saved in their
 // calendar apps, to that route.
 

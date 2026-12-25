@@ -13,7 +13,7 @@ const PAYOUT_MONTH_OFFSET = /^[01]$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PAYOUT_DELAY_DAYS = /^([0-9]|1[0-9]|2[0-7])$/;
 
-/** jobs_pay_period_valid. Postgres compares the values as text, so 5 and "5" both pass. */
+/** Compares the values as text, so 5 and "5" both pass. */
 function validPayPeriod(value: unknown): boolean {
   if (value === undefined) return true;
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
@@ -200,7 +200,7 @@ function nameCollator(locale: string | undefined) {
 const historyTables = ["user_shifts", "recurring_shifts", "payroll_adjustments", "wage_snapshots"] as const;
 
 /**
- * Port of delete_archived_job. Without a token it returns what would be deleted and a
+ * Without a token it returns what would be deleted and a
  * confirmation token. With the token it soft-deletes the archived job and all its live
  * history, unless any of those rows changed since the preview. A retry after a lost
  * success response returns the earlier deletion instead of failing.

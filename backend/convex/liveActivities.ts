@@ -25,8 +25,7 @@ import { type JobPayMeta, shiftPayoutTax } from "./lib/mcp/earnings";
 import type { UserSettings, WageSnapshot } from "./lib/shared/payroll/types";
 import { allowedRecipients, apnsConfigured, mayPush, sendToApns } from "./push";
 
-// Port of _shared/live-activity-delivery.ts and the internal.*_live_activity_* SQL
-// functions. A cron pass every 15 minutes starts a Live Activity on each device for the
+// A cron pass every 15 minutes starts a Live Activity on each device for the
 // shift in progress in the device's time zone, and ends the one for a shift that is
 // over. The pay shown comes from the same calculation the app uses, including weekly
 // overtime from the user's earlier shifts that week.
@@ -43,12 +42,7 @@ const isoDateOffset = (date: Date, days: number) => {
   return shifted.toISOString().slice(0, 10);
 };
 
-const numberValue = (value: unknown, fallback = 0) => {
-  const parsed = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-};
-
-// The pay code compares these fields to null, as Postgres returned them.
+// The pay code compares these fields to null.
 export const asRegularShift = (s: Doc<"user_shifts">): LiveActivityRegularShift => ({
   id: s.id,
   user_id: s.user_id,
@@ -79,7 +73,7 @@ export const asSnapshot = (w: Doc<"wage_snapshots">): Snapshot => ({
   user_id: w.user_id,
   job_id: w.job_id ?? null,
   from_date: w.from_date ?? null,
-  hourly_wage: numberValue(w.hourly_wage),
+  hourly_wage: w.hourly_wage,
   wage_addition: w.wage_addition ?? null,
   wage_level: w.wage_level ?? null,
   tariff_type_id: w.tariff_type_id ?? null,
@@ -87,16 +81,16 @@ export const asSnapshot = (w: Doc<"wage_snapshots">): Snapshot => ({
   overtime: w.overtime ?? null,
   created_at: w.created_at,
   tax_enabled: w.tax_enabled ?? false,
-  tax_percentage: numberValue(w.tax_percentage),
+  tax_percentage: w.tax_percentage ?? 0,
   break_enabled: w.break_enabled ?? true,
   break_method: w.break_method ?? "proportional",
-  break_threshold_hours: numberValue(w.break_threshold_hours, 5.5),
-  break_deduction_minutes: numberValue(w.break_deduction_minutes, 30),
+  break_threshold_hours: w.break_threshold_hours ?? 5.5,
+  break_deduction_minutes: w.break_deduction_minutes ?? 30,
   break_offset_minutes: w.break_offset_minutes ?? null,
 } as Snapshot);
 
 /** The job's newest snapshot on or before the shift's date, else the job's baseline. */
-export function applicableWageSnapshot(shift: LiveActivityRegularShift, snapshots: Snapshot[]) {
+export function applicableWageSnapshot(shift: Pick<LiveActivityRegularShift, "user_id" | "job_id" | "shift_date">, snapshots: Snapshot[]) {
   const forJob = snapshots.filter((s) => s.user_id === shift.user_id && s.job_id === shift.job_id);
   const scoped = forJob.length > 0 ? forJob : snapshots.filter((s) => s.user_id === shift.user_id && s.job_id === null);
   const baseline = scoped.find((s) => s.from_date === null) ?? null;
@@ -145,7 +139,7 @@ export function presentationForShift(
     date: shift.shift_date,
     start: shift.start_time.slice(0, 5),
     end: shift.end_time.slice(0, 5),
-    hourly: computed.paidHours > 0 ? computed.basePay / computed.paidHours : numberValue(snapshot?.hourly_wage),
+    hourly: computed.paidHours > 0 ? computed.basePay / computed.paidHours : (snapshot?.hourly_wage ?? 0),
     supplement: computed.paidHours > 0 ? computed.supplementPay / computed.paidHours : 0,
     gross: computed.gross,
     net: tax.taxEnabled ? computed.gross * (1 - tax.effectiveTaxPercent / 100) : null,

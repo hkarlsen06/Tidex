@@ -3,7 +3,8 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "./_generated/server";
 import { userByUuid } from "./lib/auth";
-import { blockedCounterpartIds, canAccessThread, counterpartOf, pairBlocked } from "./lib/messaging";
+import { pairBlocked } from "./lib/blocks";
+import { blockedCounterpartIds, canAccessThread, counterpartOf } from "./lib/messaging";
 import { notificationPresentation } from "./lib/notificationPresentation";
 import { isNorwegian, sender, threadMessageFields } from "./lib/notify";
 import { forgetDeadToken } from "./lib/pushDevices";
@@ -11,11 +12,9 @@ import { senderIconUrl, sendWebPush, topicFor, vapidFromEnv, type WebPushMessage
 import { webRouteForPush } from "./lib/webRoutes";
 import { recordWebPushResults, sendableSubscriptions, webPushResult } from "./webPush";
 
-// Port of the send-push-notifications edge function, for APNs, plus Web Push to the
-// recipient's browsers (web_push_subscriptions). Every active device has an APNs token.
-// The 13 FCM-only rows were last seen in January 2026, from app versions that used
-// Firebase. This must run in the default Convex runtime: APNs needs HTTP/2, and fetch in
-// the Node runtime can't speak it.
+// Sends the outbox to APNs, plus Web Push to the recipient's browsers (web_push_subscriptions).
+// This must run in the default Convex runtime: APNs needs HTTP/2, and fetch in the Node
+// runtime can't speak it.
 
 const BATCH_SIZE = 50;
 const MAX_ATTEMPTS = 10;
@@ -375,7 +374,7 @@ export const hasDue = internalQuery({
       .first()) !== null,
 });
 
-// ---------- Payloads (pure, from the edge function) ----------
+// ---------- Payloads (pure) ----------
 
 const messagePrefetchTypes = new Set(["thread_message", "thread_reaction", "thread_screenshot"]);
 
@@ -384,8 +383,7 @@ const data = (n: Outbox) => (n.data_payload ?? {}) as Payload;
 
 function messageCount(n: Outbox) {
   const raw = data(n).message_count;
-  const count = typeof raw === "number" ? raw : typeof raw === "string" ? Number.parseInt(raw, 10) : Number.NaN;
-  return Number.isFinite(count) && count > 0 ? Math.floor(count) : 1;
+  return typeof raw === "number" && raw > 0 ? Math.floor(raw) : 1;
 }
 
 function threadIdOf(n: Outbox) {

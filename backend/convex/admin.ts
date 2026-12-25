@@ -1371,7 +1371,7 @@ export const sendBroadcast = mutation({
   },
 });
 
-// ---------- Ban and role (the admin-user-ban and admin-user-role Edge Functions) ----------
+// ---------- Ban and role ----------
 
 /**
  * Bans or unbans a user. Convex rejects a banned user's requests at once, and Clerk's

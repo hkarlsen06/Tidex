@@ -29,8 +29,6 @@ export async function membership(ctx: QueryCtx, threadId: string, userId: string
     .unique();
 }
 
-export { pairBlocked };
-
 /** Counterpart user ids blocked in either direction for `userId`. */
 export async function blockedCounterpartIds(ctx: QueryCtx, userId: string): Promise<Set<string>> {
   return new Set((await blocksOf(ctx, userId)).keys());

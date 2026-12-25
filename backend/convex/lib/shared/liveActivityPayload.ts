@@ -23,7 +23,6 @@ export interface LiveActivityHeadersOptions {
   bundleId: string;
   expiration: Date;
   collapseId?: string;
-  priority?: 5 | 10;
   now?: Date;
 }
 
@@ -202,7 +201,7 @@ export function buildLiveActivityHeaders(
   const headers: Record<string, string> = {
     "apns-topic": `${bundleId}.push-type.liveactivity`,
     "apns-push-type": LIVE_ACTIVITY_PUSH_TYPE,
-    "apns-priority": String(options.priority ?? LIVE_ACTIVITY_PRIORITY),
+    "apns-priority": String(LIVE_ACTIVITY_PRIORITY),
     "apns-expiration": String(expiration),
   };
 

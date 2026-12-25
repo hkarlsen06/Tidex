@@ -23,7 +23,7 @@ import { type McpTool, tool } from "./lib/mcp/registry";
 import { addDays } from "./lib/mcp/shiftTimes";
 import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
 import { saveScheduleTimeZone, scheduleTimeZone } from "./lib/scheduleTimeZone";
-import type { LiveActivityRegularShift } from "./lib/shared/liveActivityScheduling";
+
 import { applicableWageSnapshot, asSnapshot } from "./liveActivities";
 import { adjustmentWrites } from "./payrollAdjustments";
 import { recurringWrites } from "./recurringShifts";
@@ -312,7 +312,7 @@ async function adjustmentOut(ctx: QueryCtx, userId: string, a: Row<"payroll_adju
   const { raw: _raw, ...computed } = computeAdjustmentWithPay(
     a,
     jobs,
-    (jobId, date) => applicableWageSnapshot({ user_id: userId, job_id: jobId, shift_date: date } as LiveActivityRegularShift, snapshots),
+    (jobId, date) => applicableWageSnapshot({ user_id: userId, job_id: jobId, shift_date: date }, snapshots),
     settings?.half_tax_month,
   );
   return computed;
@@ -322,7 +322,7 @@ async function payFor(ctx: QueryCtx, userId: string, job: Doc<"jobs">, payoutDat
   const snapshots = live(
     await ctx.db.query("wage_snapshots").withIndex("by_user_revision", (q) => q.eq("user_id", userId)).collect(),
   ).map(asSnapshot);
-  const shift = { user_id: userId, job_id: job.id, shift_date: payoutDate } as LiveActivityRegularShift;
+  const shift = { user_id: userId, job_id: job.id, shift_date: payoutDate };
   return { id: job.id, currency: job.currency, taxEnabled: applicableWageSnapshot(shift, snapshots)?.tax_enabled === true };
 }
 

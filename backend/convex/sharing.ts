@@ -22,9 +22,7 @@ import { nextRevision, reserveRevisions } from "./lib/revision";
 import { isScheduleTimeZone, scheduleTimeZone } from "./lib/scheduleTimeZone";
 import { publicRow, reject } from "./lib/syncWrite";
 
-// Ports of get_friends_tab_bootstrap, get_shared_month_payload, get_my_profile_username
-// and update_my_profile_last_synced_at. The JSON keeps the Postgres shapes so the app's
-// decoders still work. Users have no phone in Convex, so `phone` is always null.
+// The JSON keeps the shapes older builds of the app decode. Users have no phone in Convex, so `phone` is always null.
 
 type Share = Doc<"shift_shares">;
 
@@ -64,10 +62,6 @@ async function loadedProfileOf(ctx: QueryCtx, userId: string, preloadedUser?: Do
       oauthAvatarUrl: user?.avatar_url ?? null,
     },
   };
-}
-
-async function profileOf(ctx: QueryCtx, userId: string, preloadedUser?: Doc<"users"> | null) {
-  return (await loadedProfileOf(ctx, userId, preloadedUser)).summary;
 }
 
 async function settingsOf(ctx: QueryCtx, userId: string) {
@@ -317,7 +311,6 @@ export const friendsBootstrap = query({
     );
 
     const friendRows = ids
-      .filter((id) => loadedProfiles.get(id) !== undefined)
       .map((id) => {
         const p = loadedProfiles.get(id)!.summary;
         const i: Share | undefined = incomingBy.get(id);
@@ -459,7 +452,7 @@ export const myUsername = query({
 });
 
 /**
- * Port of set_my_profile_username. An empty name clears it. Errors carry the codes
+ * An empty name clears it. Errors carry the codes
  * "username_invalid", "username_blocked" and "username_taken".
  */
 export const setMyUsername = mutation({
@@ -599,7 +592,7 @@ export const updateSharer = mutation({
 });
 
 /**
- * Port of block_user_pair. The block is a user_blocks row, so it needs no share between the
+ * The block is a user_blocks row, so it needs no share between the
  * two. Shares that exist are hidden as well, as older blocks were.
  */
 export const blockUser = mutation({
@@ -636,7 +629,7 @@ export const blockUser = mutation({
   },
 });
 
-/** Port of unblock_user_pair. Only the user who blocked can unblock. */
+/** Only the user who blocked can unblock. */
 export const unblockUser = mutation({
   args: { other_user_id: v.string() },
   handler: async (ctx, { other_user_id }) => {
@@ -665,7 +658,7 @@ export const unblockUser = mutation({
 });
 
 // The app maps `code` to its own copy. Builds from before `code` show a generic message and
-// never display `error`, which keeps the Postgres version's Norwegian text for them.
+// never display `error`, which stays in Norwegian for them.
 const shareErrors = {
   no_identifier: "Vennligst oppgi en gyldig e-post eller et brukernavn",
   not_found: "Fant ingen bruker med denne e-posten eller dette brukernavnet",
@@ -743,7 +736,7 @@ export const invitePreview = query({
     ]);
     if (inviter === null) return null;
     if (await pairBlocked(ctx, user.id, user_id, [mine, theirs])) return null;
-    const { firstName, username, profilePictureUrl, oauthAvatarUrl } = await profileOf(ctx, user_id, inviter);
+    const { firstName, username, profilePictureUrl, oauthAvatarUrl } = (await loadedProfileOf(ctx, user_id, inviter)).summary;
     return { id: user_id, firstName, username, profilePictureUrl, oauthAvatarUrl, alreadySharing: mine !== null };
   },
 });
@@ -765,7 +758,6 @@ export async function shareTargetFor(ctx: ActionCtx, identifier: string): Promis
   return await ctx.runQuery(internal.sharing.userIdForUsername, { username });
 }
 
-/** Port of manage_sharing_action's createShare. */
 export const createShare = action({
   args: { identifier: v.string(), show_earnings: v.optional(v.boolean()) },
   handler: async (ctx, { identifier, show_earnings }): Promise<ShareResult> => {
@@ -808,7 +800,7 @@ export const userIdForUsername = internalQuery({
     )?.id ?? null,
 });
 
-/** Port of report_sharing_screenshot: tells the owner whose shifts were captured. */
+/** Tells the owner whose shifts were captured. */
 export const reportScreenshot = mutation({
   args: { sharer_id: v.string() },
   handler: async (ctx, { sharer_id }) => {

@@ -14,9 +14,9 @@ const SUPERADMIN_USER_ID = "032d8c2a-9af6-4777-99f0-24e2c4058bf3";
 const SESSION_MS = 60 * 60_000;
 const STARTS_PER_HOUR = 10;
 
-const fail = (message: string): never => {
+function fail(message: string): never {
   throw new ConvexError({ code: "impersonation", message });
-};
+}
 
 async function openSessionFor(ctx: QueryCtx, adminId: string) {
   return await ctx.db
@@ -87,7 +87,7 @@ export const start = mutation({
     }
     const target = await userByUuid(ctx, target_user_id);
     if (target === null) fail("Target user not found");
-    if (target!.role === "admin" && actor.id !== SUPERADMIN_USER_ID) fail("Cannot impersonate admin users");
+    if (target.role === "admin" && actor.id !== SUPERADMIN_USER_ID) fail("Cannot impersonate admin users");
 
     const now = Date.now();
     const id = crypto.randomUUID();
@@ -101,7 +101,7 @@ export const start = mutation({
       clerk_session_id: sid,
     });
     const session = (await ctx.db.get(docId))!;
-    await audit(ctx, session, "start", { reason: session.reason, metadata: { target_email: target!.email ?? null } });
+    await audit(ctx, session, "start", { reason: session.reason, metadata: { target_email: target.email ?? null } });
     // Ending at expiry writes ended_at, so subscriptions rerun and the admin is back.
     await ctx.scheduler.runAt(now + SESSION_MS, internal.impersonation.expire, { session_id: id });
     return { ok: true, session: sessionJson(session) };
@@ -118,10 +118,10 @@ export const stop = mutation({
       .withIndex("by_uuid", (q) => q.eq("id", session_id))
       .unique();
     if (session === null) fail("Session not found");
-    if (session!.admin_user_id !== actor.id && session!.target_user_id !== actor.id) fail("Not authorized to end this session");
-    if (session!.ended_at !== undefined) fail("Session already ended");
-    await end(ctx, session!, session!.admin_user_id === actor.id ? actor.id : undefined);
-    await audit(ctx, session!, "stop", { metadata: { ended_by_type: session!.admin_user_id === actor.id ? "admin" : "target" } });
+    if (session.admin_user_id !== actor.id && session.target_user_id !== actor.id) fail("Not authorized to end this session");
+    if (session.ended_at !== undefined) fail("Session already ended");
+    await end(ctx, session, session.admin_user_id === actor.id ? actor.id : undefined);
+    await audit(ctx, session, "stop", { metadata: { ended_by_type: session.admin_user_id === actor.id ? "admin" : "target" } });
     return { ok: true };
   },
 });

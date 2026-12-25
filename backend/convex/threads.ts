@@ -2,12 +2,12 @@ import { type ObjectType, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
+import { pairBlocked } from "./lib/blocks";
 import {
   blockedCounterpartIds,
   canAccessThread,
   counterpartOf,
   membership,
-  pairBlocked,
   threadAccess,
   threadSummary,
 } from "./lib/messaging";
@@ -34,9 +34,8 @@ const inboxArgs = {
 };
 
 /**
- * The user's threads, newest first, with the unread direct message count. Replaces
- * get_inbox_sync_snapshot_v2, list_inbox_events_v2, list_my_threads and
- * get_unread_direct_message_count. Subscribe to threads.inbox to keep the list current.
+ * The user's threads, newest first, with the unread direct message count.
+ * Subscribe to threads.inbox to keep the list current.
  */
 export async function inboxFor(ctx: QueryCtx, userId: string, args: ObjectType<typeof inboxArgs>) {
   const [memberships, viewerStates, blockedIds] = await Promise.all([
@@ -100,7 +99,7 @@ export const inbox = query({
   handler: async (ctx, args) => await inboxFor(ctx, (await requireViewer(ctx)).user.id, args),
 });
 
-/** Read state for every member, for read receipts. Replaces the thread_user_state select. */
+/** Read state for every member, for read receipts. */
 export const states = query({
   args: { thread_id: v.string() },
   handler: async (ctx, { thread_id }) => {
@@ -156,7 +155,7 @@ export async function ensureState(ctx: MutationCtx, threadId: string, userId: st
   return (await ctx.db.get(id))!;
 }
 
-/** Port of get_or_create_direct_thread. Needs an unblocked share in either direction. */
+/** Needs an unblocked share in either direction. */
 export async function getOrCreateDirectFor(ctx: MutationCtx, userId: string, other_user_id: string) {
   const allowed =
     other_user_id !== userId &&
@@ -232,7 +231,7 @@ export const getOrCreateDirect = mutation({
 
 const markReadArgs = { thread_id: v.string(), through_message_id: v.string() };
 
-/** Port of mark_thread_read. Only moves the read marker forward. */
+/** Only moves the read marker forward. */
 export async function markReadFor(
   ctx: MutationCtx,
   userId: string,
@@ -305,7 +304,7 @@ export const setMuted = mutation({
   },
 });
 
-/** Typing start and stop. Replaces the typing_start and typing_stop broadcasts. */
+/** Typing start and stop. */
 export const setTyping = mutation({
   args: { thread_id: v.string(), typing: v.boolean() },
   handler: async (ctx, { thread_id, typing }) => {
@@ -374,7 +373,6 @@ export const typing = query({
   },
 });
 
-/** Port of create_abuse_report. */
 export const reportAbuse = mutation({
   args: {
     thread_id: v.string(),
@@ -431,7 +429,7 @@ export const reportAbuse = mutation({
   },
 });
 
-/** Port of queue_thread_typing_notification. True when a push was queued. */
+/** True when a push was queued. */
 export const queueTypingNotification = mutation({
   args: { thread_id: v.string() },
   handler: async (ctx, { thread_id }) => {
@@ -442,7 +440,7 @@ export const queueTypingNotification = mutation({
   },
 });
 
-/** Port of report_thread_screenshot: tells the other member of a direct thread. */
+/** Tells the other member of a direct thread. */
 export const reportScreenshot = mutation({
   args: { thread_id: v.string() },
   handler: async (ctx, { thread_id }) => {

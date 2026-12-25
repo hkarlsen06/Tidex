@@ -4,10 +4,6 @@ import type { FeedWindow } from "./types";
 
 const DEFAULT_TIME_ZONE = "Europe/Oslo";
 
-function localISODate(date: Date, timeZone = DEFAULT_TIME_ZONE): string {
-  return date.toLocaleDateString("en-CA", { timeZone });
-}
-
 export function addDays(isoDate: string, days: number): string {
   const date = parseDateAsUTC(isoDate);
   date.setUTCDate(date.getUTCDate() + days);
@@ -40,11 +36,8 @@ export function compareISODate(left: string, right: string): number {
   return left.localeCompare(right);
 }
 
-export function createFeedWindow(
-  now = new Date(),
-  timeZone = DEFAULT_TIME_ZONE,
-): FeedWindow {
-  const today = localISODate(now, timeZone);
+export function createFeedWindow(now: Date): FeedWindow {
+  const today = now.toLocaleDateString("en-CA", { timeZone: DEFAULT_TIME_ZONE });
   return {
     startDate: addMonthsClamped(today, -18),
     endDate: addMonthsClamped(today, 6),

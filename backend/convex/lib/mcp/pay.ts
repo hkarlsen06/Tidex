@@ -209,7 +209,7 @@ export function getTariff(tariffTypeId: string) {
 }
 
 /**
- * Searches tariffs or inspects one tariff_type_id. When search narrows to at most 5
+ * Searches tariffs or inspects one tariff_type_id. When search narrows to a few
  * variants, includes levels directly on each variant so one call is enough.
  */
 export function findTariffs(args: { search?: string; tariff_type_id?: string }) {

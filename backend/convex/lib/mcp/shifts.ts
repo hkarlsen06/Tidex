@@ -9,7 +9,6 @@ import {
   jobFilter,
   jobRef,
   list,
-  MAX_RANGE_DAYS,
   month,
   nearDate,
   oneOf,
@@ -86,7 +85,7 @@ export const getSchedule = {
   parse: (args) => {
     allowOnly(args, ["month", "from", "to", "job", "include_events"]);
     return {
-      ...parseDateQuery(args, MAX_RANGE_DAYS),
+      ...parseDateQuery(args),
       job: optionalString(args.job, "job"),
       include_events: optional(args.include_events, (v) => boolean(v, "include_events")) ?? true,
     };
@@ -123,7 +122,7 @@ export const getEarnings = {
   parse: (args) => {
     allowOnly(args, ["month", "from", "to", "by", "job"]);
     const by = optional(args.by, (v) => oneOf(v, "by", ["worked", "payout"] as const)) ?? "worked";
-    const range = parseDateQuery(args, MAX_RANGE_DAYS);
+    const range = parseDateQuery(args);
     if (by === "payout" && (range.from !== undefined || range.to !== undefined)) {
       throw new ToolError('Use month (YYYY-MM) instead of from/to when by is "payout".');
     }

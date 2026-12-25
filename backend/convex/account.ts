@@ -5,8 +5,7 @@ import { action, internalAction, internalMutation, internalQuery, type MutationC
 import { getViewer, userByUuid } from "./lib/auth";
 import { deleteClerkUser } from "./lib/clerk";
 
-// Port of the delete-account Edge Function and prepare_user_for_deletion. Postgres
-// deleted the auth.users row and its foreign keys cascaded. Convex has no foreign keys,
+// Convex has no foreign keys to cascade a deleted account,
 // so `step` deletes from every table that holds the user's uuid, a batch per call, and
 // the action repeats it until nothing is left. Then it deletes the Clerk users.
 

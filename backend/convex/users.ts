@@ -72,7 +72,7 @@ export const idForClerkUser = internalQuery({
  * fails, Clerk creates a new user, and this matches its provider account against the
  * subs the migration copied from auth.identities. On a match the new Clerk user becomes
  * an alias, so the imported Clerk user and its password keep working too. Without a
- * match it creates a new user, like handle_new_user did. Safe to call twice.
+ * match it creates a new user. Safe to call twice.
  */
 export const linkOrCreate = internalMutation({
   args: {

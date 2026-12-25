@@ -76,6 +76,6 @@ export function normalizeCalendarFeedLocale(
     : "en";
 }
 
-export function calendarShiftLabel(locale: string | null | undefined): string {
-  return SHIFT_LABELS[normalizeCalendarFeedLocale(locale)];
+export function calendarShiftLabel(locale: CalendarFeedLocale): string {
+  return SHIFT_LABELS[locale];
 }

@@ -366,7 +366,7 @@ export const addShifts = internalMutation({
     for (const draft of args.shifts) {
       const job = await jobForShift(ctx, user.id, draft.job);
       const times = checked(() => shiftTimes(draft.start, draft.end));
-      const dayShifts = existingByDate.get(draft.date) ?? [];
+      const dayShifts = existingByDate.get(draft.date)!;
       const existing = dayShifts.find((s) => {
         const start = clockTime(s.start_time);
         return s.job_id === job.id && start === times.start_time && storedEndTime(clockTime(s.end_time), start) === times.end_time;
@@ -389,7 +389,6 @@ export const addShifts = internalMutation({
       }, async (_ctx, shift) => void saved.push(shift));
       const inserted = row as ShiftFields;
       dayShifts.push(inserted);
-      existingByDate.set(draft.date, dayShifts);
       added += 1;
       rows.push(inserted);
     }

@@ -172,7 +172,7 @@ export function computeShiftsWithPay(input: PayTaxInput & {
   }
   for (const rec of input.recurring) {
     for (const shift of projectedRecurringShifts([rec], dates)) {
-      if (shift.shift_date >= start && shift.shift_date <= input.to && !byId.has(shift.id)) {
+      if (!byId.has(shift.id)) {
         byId.set(shift.id, shift);
         recurringIdByShiftId.set(shift.id, rec.id);
       }
@@ -480,9 +480,7 @@ export function workedEarningsReport(input: {
   const filteredShifts = input.filterJobId
     ? computed.shifts.filter((s) => s.job_id === input.filterJobId)
     : computed.shifts;
-  const unpaidCount = input.filterJobId
-    ? filteredShifts.filter((s) => !s.pay_set_up).length
-    : computed.shifts_without_pay_setup;
+  const unpaidCount = filteredShifts.filter((s) => !s.pay_set_up).length;
 
   const byCurrency = new Map<string, Bucket>();
   const byJob = new Map<string, { job_id: string; job_name: string | null; currency: string; bucket: Bucket }>();

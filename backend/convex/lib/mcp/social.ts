@@ -6,7 +6,6 @@ import {
   deletes,
   friendRef,
   integer,
-  MAX_RANGE_DAYS,
   month,
   optional,
   optionalString,
@@ -19,8 +18,6 @@ import {
 import type { ToolSpec } from "./registry";
 import { ToolError } from "./shiftTimes";
 
-// The friends and messages tools and argument parsers.
-
 const MAX_MESSAGE_LENGTH = 5000;
 /** Sends and share invitations an agent may make per rate-limit window, on top of the write cap. */
 export const MAX_SENDS = 10;
@@ -30,10 +27,6 @@ const limit = { type: "integer", minimum: 1, maximum: 100 };
 const flag = (description: string) => ({ type: "boolean", description });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
-function optionalLimit(value: unknown): number | undefined {
-  return optional(value, (v) => integer(v, "limit", 1, 100));
-}
 
 function optionalFlag(value: unknown, field: string): boolean | undefined {
   return optional(value, (v) => boolean(v, field));
@@ -118,7 +111,7 @@ export const getFriendSchedule = {
     allowOnly(args, ["friend", "month", "from", "to"]);
     return {
       friend: requiredString(args.friend, "friend"),
-      ...parseDateQuery(args, MAX_RANGE_DAYS),
+      ...parseDateQuery(args),
     };
   },
 } satisfies ToolSpec;
@@ -153,7 +146,7 @@ export const getMessages = {
     if (friend !== undefined && thread !== undefined) {
       throw new ToolError("Give either friend or thread_id, not both.");
     }
-    const parsedLimit = optionalLimit(args.limit);
+    const parsedLimit = optional(args.limit, (v) => integer(v, "limit", 1, 100));
     const parsedCursor = optional(args.cursor, parseConversationCursor);
     const beforeMessageId = optionalString(args.before_message_id, "before_message_id");
     if (friend === undefined && thread === undefined) {

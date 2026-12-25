@@ -91,10 +91,10 @@ export type DateQuery = {
 };
 
 /**
- * Parses either `month` (YYYY-MM) or `from`/`to` (YYYY-MM-DD, up to maxDays).
+ * Parses either `month` (YYYY-MM) or `from`/`to` (YYYY-MM-DD, up to MAX_RANGE_DAYS).
  * All three may be omitted so the handler can apply a time-zone-aware default.
  */
-export function parseDateQuery(args: Args, maxDays = MAX_RANGE_DAYS): DateQuery {
+export function parseDateQuery(args: Args): DateQuery {
   const month = optional(args.month, (v) => parseMonth(v, "month").monthKey);
   const from = optional(args.from, (v) => parseDate(v, "from"));
   const to = optional(args.to, (v) => parseDate(v, "to"));
@@ -105,7 +105,7 @@ export function parseDateQuery(args: Args, maxDays = MAX_RANGE_DAYS): DateQuery 
     throw new ToolError("Give from together with to, or pass month instead.");
   }
   if (from !== undefined && to !== undefined) {
-    parseRange(from, to, maxDays);
+    parseRange(from, to, MAX_RANGE_DAYS);
   }
   return {
     ...(month !== undefined ? { month } : {}),

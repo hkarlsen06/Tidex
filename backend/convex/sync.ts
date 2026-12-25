@@ -13,11 +13,6 @@ const MAX_PAGE = 1000;
 /** More rows than any user has in one table. */
 const MAX_HELD_PAGE = 8000;
 
-/**
- * One page of a synced table, oldest revision first. The app passes the last revision
- * it has as `after` and keeps pulling until `done`. Soft-deleted rows are included so
- * the app can remove them locally.
- */
 const TABLES = [
   "jobs",
   "user_shifts",
@@ -29,6 +24,11 @@ const TABLES = [
   "notification_preferences",
 ] as const;
 
+/**
+ * One page of a synced table, oldest revision first. The app passes the last revision
+ * it has as `after` and keeps pulling until `done`. Soft-deleted rows are included so
+ * the app can remove them locally.
+ */
 export const pull = query({
   args: {
     table: literals(...TABLES),
