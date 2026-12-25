@@ -18,7 +18,12 @@ internal final class SyncConflictsViewModel {
     defer { isLoading = false }
     guard let userId else { return }
     let store = LocalStore.shared.storeActor
-    rows = (try? await store.conflictRows(userId: userId)) ?? []
+    do {
+      rows = try await store.conflictRows(userId: userId)
+    } catch {
+      kLogger.error("Reading conflicts failed: \(error.localizedDescription)")
+      errorMessage = String(localized: .commonErrorGeneric)
+    }
   }
 
   internal func resolve(_ row: SyncConflictRow, _ resolution: ConflictResolution) async {
