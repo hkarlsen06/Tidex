@@ -1,7 +1,7 @@
 import type { api } from "@convex/_generated/api";
 import { generateVirtualShiftsForMonth } from "@convex/lib/shared/recurring/utils";
 import type { EndCondition, SelectedDays } from "@convex/lib/shared/recurring/types";
-import type { PricedShift } from "@payroll";
+import { type PricedShift, zonedInstant } from "@payroll";
 import type { FunctionReturnType } from "convex/server";
 
 // A friend's shared schedule, as SharingComputeCore, SharedShiftInterval and
@@ -167,13 +167,8 @@ function wallParts(ms: number, zone: string) {
 export const offsetAt = (ms: number, zone: string) => wallParts(ms, zone).utc - Math.floor(ms / 1000) * 1000;
 
 /** The instant a wall-clock time on `date` has in `zone`. */
-function zonedInstant(date: string, hour: number, minute: number, zone: string): number {
-  const wall = Date.parse(`${date}T00:00:00Z`) + (hour * 60 + minute) * 60_000;
-  let instant = wall - offsetAt(wall, zone);
-  const corrected = wall - offsetAt(instant, zone);
-  if (corrected !== instant) instant = corrected;
-  return instant;
-}
+const instantOf = (date: string, hour: number, minute: number, zone: string) =>
+  zonedInstant(zone, Number(date.slice(0, 4)), Number(date.slice(5, 7)), Number(date.slice(8, 10)), hour, minute).getTime();
 
 export const dateIn = (ms: number, zone: string) => wallParts(ms, zone).date;
 export const clockIn = (ms: number, zone: string) => wallParts(ms, zone).clock;
@@ -197,9 +192,9 @@ export function intervalOf(shift: Pick<FriendShift, "shiftDate" | "startTime" | 
   if (!zone || !start || !end || !/^\d{4}-\d{2}-\d{2}$/.test(shift.shiftDate)) return null;
   const startMinutes = start.hour * 60 + start.minute;
   const endMinutes = end.hour * 60 + end.minute;
-  const startMs = zonedInstant(shift.shiftDate, start.hour, start.minute, zone);
+  const startMs = instantOf(shift.shiftDate, start.hour, start.minute, zone);
   const endDate = endMinutes <= startMinutes ? addDays(shift.shiftDate, 1) : shift.shiftDate;
-  const endMs = zonedInstant(endDate, end.hour, end.minute, zone);
+  const endMs = instantOf(endDate, end.hour, end.minute, zone);
   return endMs > startMs ? { start: startMs, end: endMs, zone, date: shift.shiftDate } : null;
 }
 

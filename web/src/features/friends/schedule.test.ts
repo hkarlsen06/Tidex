@@ -21,6 +21,10 @@ describe("a shift's instants in the owner's zone", () => {
     expect(iso(intervalOf(shift("2026-07-15", "09:00", "17:00"), OSLO)!.start)).toBe("2026-07-15T07:00:00.000Z");
   });
 
+  test("a start in the hour the clocks repeat is the first one", () => {
+    expect(iso(intervalOf(shift("2026-10-25", "02:30", "08:00"), OSLO)!.start)).toBe("2026-10-25T00:30:00.000Z");
+  });
+
   test("an end at or before the start is the next morning", () => {
     const night = intervalOf(shift("2026-03-10", "22:00", "06:00"), OSLO)!;
     expect(iso(night.end)).toBe("2026-03-11T05:00:00.000Z");
