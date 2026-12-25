@@ -181,7 +181,7 @@ if [ -n "$DESTINATION" ]; then
   fi
   if [ -n "$DESTINATION_SIMULATOR" ]; then
     case "${DESTINATION_SIMULATOR#*|}" in
-      'Shared iPhone'|'Shared iPhone 2'|'Shared iPhone 3') SIMULATOR_LOCK="${DESTINATION_SIMULATOR#*|}" ;;
+      'Shared iPhone'|'Shared iPhone 2'|'Shared iPhone 3'|'Shared iPad'|'Shared iPhone Duo') SIMULATOR_LOCK="${DESTINATION_SIMULATOR#*|}" ;;
       *) TEST_SIMULATOR_UDID="${DESTINATION_SIMULATOR%%|*}" ;;
     esac
   fi
