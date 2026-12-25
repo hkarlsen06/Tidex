@@ -1,4 +1,4 @@
-// swiftlint:disable file_length type_body_length function_body_length
+// swiftlint:disable file_length function_body_length
 // Widget files require multiple size-specific views that cannot be easily split
 import AppIntents
 import SwiftUI
@@ -351,76 +351,23 @@ struct FriendShiftWidgetView: View {
     entry.friendName.split(separator: " ").first.map(String.init) ?? entry.friendName
   }
 
-  private var backgroundColor: Color {
-    switch renderingMode {
-    case .accented:
-      return .clear
-
-    case .vibrant:
-      return Color.black.opacity(0.4)
-
-    default:
-      return WidgetPalette.background
-    }
-  }
-
-  private var primaryTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .primary
-
-    default:
-      return WidgetPalette.textPrimary
-    }
-  }
-
-  private var secondaryTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .secondary
-
-    default:
-      return WidgetPalette.textSecondary
-    }
-  }
-
-  private var accentColor: Color {
-    switch renderingMode {
-    case .accented:
-      return .primary
-
-    default:
-      return WidgetPalette.blueText
-    }
-  }
-
-  private var mutedTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .secondary
-
-    default:
-      return WidgetPalette.textMuted
-    }
-  }
-
   private var startTimeColor: Color {
     if entry.shiftHasStarted {
-      return secondaryTextColor
+      return renderingMode.secondaryText
     }
-    return entry.hasShift ? primaryTextColor : mutedTextColor
+    return entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText
   }
 
   private var endTimeColor: Color {
     if entry.shiftHasStarted {
-      return entry.hasShift ? primaryTextColor : mutedTextColor
+      return entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText
     }
-    return secondaryTextColor
+    return renderingMode.secondaryText
   }
 
   var body: some View {
     ZStack {
-      backgroundColor
+      renderingMode.background
 
       if entry.friendId.isEmpty {
         noFriendSelectedLayout
@@ -459,11 +406,11 @@ struct FriendShiftWidgetView: View {
     VStack(spacing: 12) {
       Image(systemName: "person.crop.circle.badge.plus")
         .font(.system(size: 36))
-        .foregroundStyle(mutedTextColor)
+        .foregroundStyle(renderingMode.mutedText)
 
       Text(.widgetSelectAFriend)
         .font(.system(size: 15, weight: .medium))
-        .foregroundStyle(mutedTextColor)
+        .foregroundStyle(renderingMode.mutedText)
     }
   }
 
@@ -481,7 +428,7 @@ struct FriendShiftWidgetView: View {
 
       Text(.widgetNoShifts)
         .font(.system(size: 15, weight: .medium))
-        .foregroundStyle(mutedTextColor)
+        .foregroundStyle(renderingMode.mutedText)
     }
   }
 
@@ -513,7 +460,7 @@ struct FriendShiftWidgetView: View {
           : Text(countdownTarget, style: .timer))
           .font(.system(size: 15, weight: .semibold))
           .monospacedDigit()
-          .foregroundStyle(accentColor)
+          .foregroundStyle(renderingMode.accent)
           .multilineTextAlignment(.center)
           .widgetAccentable()
           .lineLimit(1)
@@ -521,14 +468,14 @@ struct FriendShiftWidgetView: View {
         HStack(spacing: 6) {
           Text(entry.shiftDate)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(entry.hasShift ? accentColor : mutedTextColor)
+            .foregroundStyle(entry.hasShift ? renderingMode.accent : renderingMode.mutedText)
             .widgetAccentable(entry.hasShift)
             .lineLimit(1)
 
           if entry.showEarnings {
             Text(entry.netEarnings)
               .font(.system(size: 15, weight: .semibold))
-              .foregroundStyle(secondaryTextColor)
+              .foregroundStyle(renderingMode.secondaryText)
               .lineLimit(1)
           }
         }
@@ -543,12 +490,12 @@ struct FriendShiftWidgetView: View {
       if entry.showsConvertedClock {
         Image(systemName: "globe")
           .font(.system(size: 12, weight: .semibold))
-          .foregroundStyle(mutedTextColor)
+          .foregroundStyle(renderingMode.mutedText)
           .accessibilityHidden(true)
       }
       Text(firstName)
         .font(.system(size: 15, weight: .bold))
-        .foregroundStyle(entry.hasShift ? accentColor : mutedTextColor)
+        .foregroundStyle(entry.hasShift ? renderingMode.accent : renderingMode.mutedText)
         .widgetAccentable(entry.hasShift)
         .lineLimit(1)
     }
@@ -561,7 +508,7 @@ struct FriendShiftWidgetView: View {
       } else if entry.shiftHasEnded {
         Text(.widgetDoneCapitalized)
           .font(.system(size: 36, weight: .bold))
-          .foregroundStyle(entry.hasShift ? primaryTextColor : mutedTextColor)
+          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
           .lineLimit(1)
           .minimumScaleFactor(0.7)
       } else {
@@ -589,19 +536,19 @@ struct FriendShiftWidgetView: View {
       Text("\(daysAgo)")
         .font(.system(size: 72, weight: .bold))
         .monospacedDigit()
-        .foregroundStyle(entry.hasShift ? primaryTextColor : mutedTextColor)
+        .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
 
       VStack(alignment: .leading, spacing: -4) {
         Text(daysText)
           .font(.system(size: 24, weight: .semibold))
-          .foregroundStyle(entry.hasShift ? primaryTextColor : mutedTextColor)
+          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
           .lineLimit(1)
 
         Text(agoText)
           .font(.system(size: 24, weight: .semibold))
-          .foregroundStyle(entry.hasShift ? primaryTextColor : mutedTextColor)
+          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
           .lineLimit(1)
       }
     }
@@ -631,19 +578,19 @@ struct FriendShiftWidgetView: View {
       Text("\(entry.daysRemaining)")
         .font(.system(size: 72, weight: .bold))
         .monospacedDigit()
-        .foregroundStyle(primaryTextColor)
+        .foregroundStyle(renderingMode.primaryText)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
 
       VStack(alignment: .leading, spacing: -4) {
         Text(daysLabel)
           .font(.system(size: 24, weight: .semibold))
-          .foregroundStyle(primaryTextColor)
+          .foregroundStyle(renderingMode.primaryText)
           .lineLimit(1)
 
         Text(leftLabel)
           .font(.system(size: 24, weight: .semibold))
-          .foregroundStyle(primaryTextColor)
+          .foregroundStyle(renderingMode.primaryText)
           .lineLimit(1)
       }
     }
@@ -753,4 +700,4 @@ struct FriendShiftWidget: Widget {
     FriendShiftWidgetEntry.noFriendSelected()
   }
 #endif
-// swiftlint:enable file_length type_body_length function_body_length
+// swiftlint:enable file_length function_body_length

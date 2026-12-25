@@ -318,49 +318,6 @@ struct FriendsWidgetView: View {
     WidgetPalette.blueText
   }
 
-  private var backgroundColor: Color {
-    switch renderingMode {
-    case .accented:
-      return .clear
-
-    case .vibrant:
-      return Color.black.opacity(0.4)
-
-    default:
-      return WidgetPalette.background
-    }
-  }
-
-  private var primaryTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .primary
-
-    default:
-      return WidgetPalette.textPrimary
-    }
-  }
-
-  private var secondaryTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .secondary
-
-    default:
-      return WidgetPalette.textSecondary
-    }
-  }
-
-  private var mutedTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .secondary
-
-    default:
-      return WidgetPalette.textMuted
-    }
-  }
-
   private var initialsBackground: Color {
     switch renderingMode {
     case .accented, .vibrant:
@@ -399,7 +356,7 @@ struct FriendsWidgetView: View {
 
   var body: some View {
     ZStack {
-      backgroundColor
+      renderingMode.background
 
       if entry.hasAnyFriends, !entry.friends.isEmpty {
         contentView
@@ -433,7 +390,7 @@ struct FriendsWidgetView: View {
           .accessibilityHidden(true)
         Text(headerTitle)
           .font(.system(size: 14, weight: .semibold))
-          .foregroundStyle(secondaryTextColor)
+          .foregroundStyle(renderingMode.secondaryText)
       }
 
       if let first = shiftFriends.first {
@@ -466,14 +423,14 @@ struct FriendsWidgetView: View {
         VStack(alignment: .leading, spacing: 2) {
           Text(firstName(from: friend.displayName))
             .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(primaryTextColor)
+            .foregroundStyle(renderingMode.primaryText)
             .lineLimit(1)
           if isActive {
             activeBadge
           } else if let shiftDate = friend.shiftDate {
             Text(shiftDate)
               .font(.system(size: 13, weight: .medium))
-              .foregroundStyle(secondaryTextColor)
+              .foregroundStyle(renderingMode.secondaryText)
               .lineLimit(1)
           }
         }
@@ -489,7 +446,7 @@ struct FriendsWidgetView: View {
             Text(timeRange)
               .font(.system(size: 22, weight: .bold, design: .rounded))
               .monospacedDigit()
-              .foregroundStyle(primaryTextColor)
+              .foregroundStyle(renderingMode.primaryText)
               .lineLimit(1)
               .minimumScaleFactor(0.7)
           }
@@ -524,7 +481,7 @@ struct FriendsWidgetView: View {
   private func convertedClockMark(size: CGFloat) -> some View {
     Image(systemName: "globe")
       .font(.system(size: size, weight: .semibold))
-      .foregroundStyle(mutedTextColor)
+      .foregroundStyle(renderingMode.mutedText)
       .accessibilityHidden(true)
   }
 
@@ -535,7 +492,7 @@ struct FriendsWidgetView: View {
     return VStack(spacing: 6) {
       GeometryReader { geo in
         Capsule()
-          .fill(mutedTextColor.opacity(0.18))
+          .fill(renderingMode.mutedText.opacity(0.18))
           .overlay(alignment: .leading) {
             Capsule()
               .fill(accent)
@@ -551,7 +508,7 @@ struct FriendsWidgetView: View {
                   .frame(width: 6, height: 16)
                   .blendMode(.destinationOut)
                 Capsule()
-                  .fill(primaryTextColor)
+                  .fill(renderingMode.primaryText)
                   .frame(width: 2, height: 12)
               }
               .offset(x: geo.size.width * now - 3)
@@ -565,7 +522,7 @@ struct FriendsWidgetView: View {
         ForEach(["00", "06", "12", "18", "24"], id: \.self) { label in
           Text(label)
             .font(.system(size: 10, weight: .medium).monospacedDigit())
-            .foregroundStyle(mutedTextColor)
+            .foregroundStyle(renderingMode.mutedText)
           if label != "24" { Spacer(minLength: 0) }
         }
       }
@@ -580,13 +537,13 @@ struct FriendsWidgetView: View {
       VStack(alignment: .leading, spacing: 1) {
         Text(firstName(from: friend.displayName))
           .font(.system(size: 15, weight: .semibold))
-          .foregroundStyle(primaryTextColor)
+          .foregroundStyle(renderingMode.primaryText)
         if friend.status == .active {
           activeBadge
         } else if let shiftDate = friend.shiftDate {
           Text(shiftDate)
             .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(secondaryTextColor)
+            .foregroundStyle(renderingMode.secondaryText)
         }
       }
       .lineLimit(1)
@@ -599,7 +556,7 @@ struct FriendsWidgetView: View {
           Text(timeRange)
             .font(.system(size: 15, weight: .semibold, design: .rounded))
             .monospacedDigit()
-            .foregroundStyle(primaryTextColor)
+            .foregroundStyle(renderingMode.primaryText)
             .fixedSize()
         }
       }
@@ -622,9 +579,9 @@ struct FriendsWidgetView: View {
       if overflow > 0 {
         Text("+\(overflow)")
           .font(.system(size: 11, weight: .semibold))
-          .foregroundStyle(secondaryTextColor)
+          .foregroundStyle(renderingMode.secondaryText)
           .frame(width: 28, height: 28)
-          .background(Circle().fill(mutedTextColor.opacity(0.25)))
+          .background(Circle().fill(renderingMode.mutedText.opacity(0.25)))
           .background(avatarCutout)
       }
     }
@@ -690,12 +647,12 @@ struct FriendsWidgetView: View {
     VStack(spacing: 12) {
       Image(systemName: "person.2.circle")
         .font(.system(size: 40))
-        .foregroundStyle(mutedTextColor)
+        .foregroundStyle(renderingMode.mutedText)
         .accessibilityHidden(true)
 
       Text(noFriendsText)
         .font(.system(size: 14, weight: .medium))
-        .foregroundStyle(mutedTextColor)
+        .foregroundStyle(renderingMode.mutedText)
         .multilineTextAlignment(.center)
         .padding(.horizontal, 24)
     }

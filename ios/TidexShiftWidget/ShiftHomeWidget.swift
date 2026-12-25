@@ -33,83 +33,20 @@ internal struct ShiftHomeWidgetView: View {
     String(localized: .widgetLeft)
   }
 
-  // MARK: - Adaptive Colors for iOS 18 Themes
-
-  /// Background color adapts to rendering mode
-  /// - fullColor: Dark theme background
-  /// - accented: Clear to show wallpaper with tint
-  /// - vibrant: Semi-transparent for lock screen
-  private var backgroundColor: Color {
-    switch renderingMode {
-    case .accented:
-      return .clear
-
-    case .vibrant:
-      return Color.black.opacity(0.4)
-
-    default:
-      return WidgetPalette.background
-    }
-  }
-
-  /// Primary text color (large time, countdown number)
-  private var primaryTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .primary
-
-    default:
-      return WidgetPalette.textPrimary
-    }
-  }
-
-  /// Secondary text color (earnings, secondary time, time range)
-  private var secondaryTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .secondary
-
-    default:
-      return WidgetPalette.textSecondary
-    }
-  }
-
-  /// Accent color for branded elements (date, salute) - these get marked as accentable
-  private var accentColor: Color {
-    switch renderingMode {
-    case .accented:
-      return .primary  // Will receive user's tint via widgetAccentable
-
-    default:
-      return WidgetPalette.blueText
-    }
-  }
-
-  /// Muted text color for empty/placeholder states
-  private var mutedTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .secondary
-
-    default:
-      return WidgetPalette.textMuted
-    }
-  }
-
   /// Color for start time based on shift state
   private var startTimeColor: Color {
     if entry.shiftHasStarted {
-      return secondaryTextColor
+      return renderingMode.secondaryText
     }
-    return entry.hasShift ? primaryTextColor : mutedTextColor
+    return entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText
   }
 
   /// Color for end time based on shift state
   private var endTimeColor: Color {
     if entry.shiftHasStarted {
-      return entry.hasShift ? primaryTextColor : mutedTextColor
+      return entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText
     }
-    return secondaryTextColor
+    return renderingMode.secondaryText
   }
 
   /// Whether to use tinted monochrome logo (for accented/vibrant modes)
@@ -120,7 +57,7 @@ internal struct ShiftHomeWidgetView: View {
   internal var body: some View {
     ZStack {
       // Adaptive background
-      backgroundColor
+      renderingMode.background
 
       // Content - switches based on layout state
       switch entry.layoutState {
@@ -150,7 +87,7 @@ internal struct ShiftHomeWidgetView: View {
 
       Text(.widgetNoShifts)
         .font(.system(size: 15, weight: .medium))
-        .foregroundStyle(mutedTextColor)
+        .foregroundStyle(renderingMode.mutedText)
     }
   }
 
@@ -182,7 +119,7 @@ internal struct ShiftHomeWidgetView: View {
         Text("\(countdownTarget, style: .timer)  \(entry.netEarnings)")
           .font(.system(size: 15, weight: .semibold))
           .monospacedDigit()
-          .foregroundStyle(accentColor)
+          .foregroundStyle(renderingMode.accent)
           .multilineTextAlignment(.center)
           .widgetAccentable()
           .lineLimit(1)
@@ -190,13 +127,13 @@ internal struct ShiftHomeWidgetView: View {
         HStack(spacing: 6) {
           Text(entry.shiftDate)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(entry.hasShift ? accentColor : mutedTextColor)
+            .foregroundStyle(entry.hasShift ? renderingMode.accent : renderingMode.mutedText)
             .widgetAccentable(entry.hasShift)
             .lineLimit(1)
 
           Text(entry.netEarnings)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(secondaryTextColor)
+            .foregroundStyle(renderingMode.secondaryText)
             .lineLimit(1)
         }
       }
@@ -210,7 +147,7 @@ internal struct ShiftHomeWidgetView: View {
         // Show time range instead of salute for past/ended shifts
         Text("\(entry.startTime) – \(entry.endTime)")
           .font(.system(size: 14, weight: .medium, design: .default))
-          .foregroundStyle(secondaryTextColor)
+          .foregroundStyle(renderingMode.secondaryText)
           .lineLimit(1)
       } else {
         // Show motivational salute for active/upcoming shifts
@@ -218,7 +155,7 @@ internal struct ShiftHomeWidgetView: View {
         Text(entry.salute)
           .font(.system(size: 15, weight: .bold, design: .default))
           .italic()
-          .foregroundStyle(entry.hasShift ? accentColor : mutedTextColor)
+          .foregroundStyle(entry.hasShift ? renderingMode.accent : renderingMode.mutedText)
           .widgetAccentable(entry.hasShift)
           .lineLimit(2)
           .multilineTextAlignment(.center)
@@ -240,7 +177,7 @@ internal struct ShiftHomeWidgetView: View {
         // Shift ended today - show "Done"
         Text(.widgetDoneCapitalized)
           .font(.system(size: 36, weight: .bold, design: .default))
-          .foregroundStyle(entry.hasShift ? primaryTextColor : mutedTextColor)
+          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
           .lineLimit(1)
           .minimumScaleFactor(0.7)
       } else {
@@ -275,19 +212,19 @@ internal struct ShiftHomeWidgetView: View {
       Text("\(daysAgo)")
         .font(.system(size: 72, weight: .bold, design: .default))
         .monospacedDigit()
-        .foregroundStyle(entry.hasShift ? primaryTextColor : mutedTextColor)
+        .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
 
       VStack(alignment: .leading, spacing: -4) {
         Text(daysText)
           .font(.system(size: 24, weight: .semibold, design: .default))
-          .foregroundStyle(entry.hasShift ? primaryTextColor : mutedTextColor)
+          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
           .lineLimit(1)
 
         Text(agoText)
           .font(.system(size: 24, weight: .semibold, design: .default))
-          .foregroundStyle(entry.hasShift ? primaryTextColor : mutedTextColor)
+          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
           .lineLimit(1)
       }
     }
@@ -308,7 +245,7 @@ internal struct ShiftHomeWidgetView: View {
 
       Text("\(entry.startTime) – \(entry.endTime)")
         .font(.system(size: 14, weight: .medium, design: .default))
-        .foregroundStyle(secondaryTextColor)
+        .foregroundStyle(renderingMode.secondaryText)
         .lineLimit(1)
     }
     .padding(.horizontal, 16)
@@ -323,7 +260,7 @@ internal struct ShiftHomeWidgetView: View {
       Text("\(entry.daysRemaining)")
         .font(.system(size: 72, weight: .bold, design: .default))
         .monospacedDigit()
-        .foregroundStyle(primaryTextColor)
+        .foregroundStyle(renderingMode.primaryText)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
 
@@ -331,12 +268,12 @@ internal struct ShiftHomeWidgetView: View {
       VStack(alignment: .leading, spacing: -4) {
         Text(daysLabel)
           .font(.system(size: 24, weight: .semibold, design: .default))
-          .foregroundStyle(primaryTextColor)
+          .foregroundStyle(renderingMode.primaryText)
           .lineLimit(1)
 
         Text(leftLabel)
           .font(.system(size: 24, weight: .semibold, design: .default))
-          .foregroundStyle(primaryTextColor)
+          .foregroundStyle(renderingMode.primaryText)
           .lineLimit(1)
       }
     }

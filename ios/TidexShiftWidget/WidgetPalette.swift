@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WidgetKit
 
 /// Widget copies of the app colors in Color+Tidex.swift and the app color assets.
 /// The widget target cannot read the app's asset catalog, so the RGB values live here.
@@ -46,5 +47,33 @@ internal enum WidgetPalette {
 
   private static func adaptive(light: UIColor, dark: UIColor) -> Color {
     Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+  }
+}
+
+/// The palette for each rendering mode. Tinted and clear widgets use the system's own styles.
+extension WidgetRenderingMode {
+  internal var background: Color {
+    switch self {
+    case .accented: .clear
+    case .vibrant: .black.opacity(0.4)
+    default: WidgetPalette.background
+    }
+  }
+
+  internal var primaryText: Color {
+    self == .accented || self == .vibrant ? .primary : WidgetPalette.textPrimary
+  }
+
+  internal var secondaryText: Color {
+    self == .accented || self == .vibrant ? .secondary : WidgetPalette.textSecondary
+  }
+
+  internal var mutedText: Color {
+    self == .accented || self == .vibrant ? .secondary : WidgetPalette.textMuted
+  }
+
+  /// Text that takes the user's tint through `widgetAccentable`.
+  internal var accent: Color {
+    self == .accented ? .primary : WidgetPalette.blueText
   }
 }

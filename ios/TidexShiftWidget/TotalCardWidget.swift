@@ -1,5 +1,3 @@
-// swiftlint:disable file_length
-// Widget files require multiple size-specific views that cannot be easily split
 import SwiftUI
 import WidgetKit
 
@@ -179,50 +177,6 @@ struct TotalCardWidgetView: View {
   let entry: TotalCardWidgetEntry
   @Environment(\.widgetRenderingMode) var renderingMode
 
-  /// Adaptive colors for widget rendering modes
-  private var accentColor: Color {
-    switch renderingMode {
-    case .accented:
-      return .primary
-
-    default:
-      return WidgetPalette.blueText
-    }
-  }
-
-  private var secondaryTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .secondary
-
-    default:
-      return WidgetPalette.textSecondary
-    }
-  }
-
-  private var mutedTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .secondary
-
-    default:
-      return WidgetPalette.textMuted
-    }
-  }
-
-  private var backgroundColor: Color {
-    switch renderingMode {
-    case .accented:
-      return .clear
-
-    case .vibrant:
-      return Color.black.opacity(0.4)
-
-    default:
-      return WidgetPalette.background
-    }
-  }
-
   // MARK: - Subtitle
 
   private var subtitleText: String? {
@@ -255,7 +209,7 @@ struct TotalCardWidgetView: View {
 
   var body: some View {
     ZStack {
-      backgroundColor
+      renderingMode.background
       HStack(spacing: 12) {
         leftColumn.frame(maxWidth: .infinity)
         if entry.hasData {
@@ -308,14 +262,14 @@ struct TotalCardWidgetView: View {
       percentageIndicator
       Text(verbatim: entry.hasAmount ? formatCurrency(entry.mainDisplayValue) : "—")
         .font(.system(size: 56, weight: .semibold))
-        .foregroundStyle(entry.hasAmount ? accentColor : mutedTextColor)
+        .foregroundStyle(entry.hasAmount ? renderingMode.accent : renderingMode.mutedText)
         .lineLimit(1)
         .minimumScaleFactor(0.32)
 
       if let subtitleText {
         Text(subtitleText)
           .font(.system(size: 15))
-          .foregroundStyle(secondaryTextColor)
+          .foregroundStyle(renderingMode.secondaryText)
           .lineLimit(2)
           .minimumScaleFactor(0.75)
       }
@@ -352,17 +306,17 @@ struct TotalCardWidgetView: View {
     HStack(spacing: 8) {
       Image(systemName: icon)
         .font(.system(size: 20, weight: .medium))
-        .foregroundStyle(accentColor)
+        .foregroundStyle(renderingMode.accent)
         .frame(width: 22)
         .accessibilityHidden(true)
 
       VStack(alignment: .leading, spacing: 0) {
         Text(value)
           .font(.system(size: 16, weight: .semibold))
-          .foregroundStyle(primaryTextColor)
+          .foregroundStyle(renderingMode.primaryText)
         Text(label)
           .font(.system(size: 11, weight: .medium))
-          .foregroundStyle(secondaryTextColor)
+          .foregroundStyle(renderingMode.secondaryText)
       }
       .lineLimit(1)
       .minimumScaleFactor(0.72)
@@ -375,17 +329,7 @@ struct TotalCardWidgetView: View {
       return .secondary.opacity(0.3)
 
     default:
-      return mutedTextColor.opacity(0.3)
-    }
-  }
-
-  private var primaryTextColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .primary
-
-    default:
-      return WidgetPalette.textPrimary
+      return renderingMode.mutedText.opacity(0.3)
     }
   }
 
@@ -403,13 +347,14 @@ struct TotalCardWidgetView: View {
           .lineLimit(1)
           .minimumScaleFactor(0.7)
       }
-      .foregroundStyle(entry.hasChange && entry.isPositive ? accentColor : secondaryTextColor)
+      .foregroundStyle(
+        entry.hasChange && entry.isPositive ? renderingMode.accent : renderingMode.secondaryText)
     } else {
       Text(.widgetNameMonthlyTotal)
         .font(.system(size: 15, weight: .medium))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
-        .foregroundStyle(secondaryTextColor)
+        .foregroundStyle(renderingMode.secondaryText)
     }
   }
 
@@ -524,4 +469,3 @@ struct TotalCardWidget: Widget {
     }
   }
 #endif
-// swiftlint:enable file_length
