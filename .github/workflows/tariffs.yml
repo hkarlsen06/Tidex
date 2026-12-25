@@ -8,6 +8,7 @@ on:
       - "ios/TidexAppTests/Fixtures/MCPContractFixture.json"
       - "ios/TidexAppTests/Fixtures/PayEngineVectors.json"
       - "ios/TidexAppTests/Fixtures/PaydayChangeVectors.json"
+      - "ios/TidexAppTests/Fixtures/SupplementStackingVectors.json"
       - ".github/workflows/tariffs.yml"
   push:
     branches: [main]
@@ -17,6 +18,7 @@ on:
       - "ios/TidexAppTests/Fixtures/MCPContractFixture.json"
       - "ios/TidexAppTests/Fixtures/PayEngineVectors.json"
       - "ios/TidexAppTests/Fixtures/PaydayChangeVectors.json"
+      - "ios/TidexAppTests/Fixtures/SupplementStackingVectors.json"
       - ".github/workflows/tariffs.yml"
   workflow_dispatch:
   schedule:
