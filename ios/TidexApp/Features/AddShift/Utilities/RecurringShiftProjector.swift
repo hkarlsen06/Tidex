@@ -6,18 +6,16 @@ struct RecurringShiftProjector {
 
   // MARK: - Public API
 
-  /// Generate projected dates for a recurring pattern with optional limit
+  /// Generate projected dates for a recurring pattern
   /// - Parameters:
   ///   - selectedDays: Map of weekday ("0"-"6") to anchor ISO date
   ///   - repeatInterval: Repeat interval (0 = weekly, 1 = biweekly, etc.)
   ///   - endCondition: When the pattern should end
-  ///   - limit: Maximum number of dates to generate (nil = no limit)
   /// - Returns: Sorted array of ISO date strings
   static func generateDates(
     selectedDays: [String: String],
     repeatInterval: Int,
-    endCondition: EndCondition?,
-    limit: Int? = nil
+    endCondition: EndCondition?
   ) -> [String] {
     guard !selectedDays.isEmpty else { return [] }
     guard repeatInterval >= 0 else { return [] }
@@ -32,22 +30,7 @@ struct RecurringShiftProjector {
       return []
     }
 
-    // Calculate end date based on condition
-    let endDate: Date
-    switch endCondition {
-    case .none:
-      // Infinite: project 2 years ahead for preview
-      endDate = calendar.date(byAdding: .year, value: 2, to: earliestDate) ?? earliestDate
-
-    case .months(let value):
-      endDate = calendar.date(byAdding: .month, value: value, to: earliestDate) ?? earliestDate
-
-    case .years(let value):
-      endDate = calendar.date(byAdding: .year, value: value, to: earliestDate) ?? earliestDate
-
-    case .endDate(let dateString):
-      endDate = Date.fromISODateString(dateString) ?? earliestDate
-    }
+    let endDate = patternEndDate(endCondition, from: earliestDate, openEndedYears: 2)
 
     for (_, anchorISO) in selectedDays {
       guard let anchorDate = Date.fromISODateString(anchorISO) else { continue }
@@ -67,14 +50,7 @@ struct RecurringShiftProjector {
       }
     }
 
-    var result = Array(Set(dates)).sorted()
-
-    // Apply limit if specified
-    if let limit, result.count > limit {
-      result = Array(result.prefix(limit))
-    }
-
-    return result
+    return Array(Set(dates)).sorted()
   }
 
   /// Generate projected dates for calendar display (limited to visible month + buffer)
@@ -113,24 +89,7 @@ struct RecurringShiftProjector {
       return []
     }
 
-    // Calculate end date based on condition (to know when pattern stops)
-    let patternEndDate: Date
-    switch endCondition {
-    case .none:
-      // Infinite: use a far future date
-      patternEndDate = calendar.date(byAdding: .year, value: 10, to: earliestDate) ?? earliestDate
-
-    case .months(let value):
-      patternEndDate =
-        calendar.date(byAdding: .month, value: value, to: earliestDate) ?? earliestDate
-
-    case .years(let value):
-      patternEndDate =
-        calendar.date(byAdding: .year, value: value, to: earliestDate) ?? earliestDate
-
-    case .endDate(let dateString):
-      patternEndDate = Date.fromISODateString(dateString) ?? earliestDate
-    }
+    let patternEndDate = patternEndDate(endCondition, from: earliestDate, openEndedYears: 10)
 
     // Generate dates for each anchor, but only within the display month
     for (_, anchorISO) in selectedDays {
@@ -173,5 +132,20 @@ struct RecurringShiftProjector {
     }
 
     return Array(Set(dates)).sorted()
+  }
+
+  /// The last day a pattern can reach. A pattern without an end stops after `openEndedYears`.
+  private static func patternEndDate(
+    _ endCondition: EndCondition?, from start: Date, openEndedYears: Int
+  ) -> Date {
+    let calendar = Calendar.gregorianCurrent
+    let end: Date?
+    switch endCondition {
+    case .none: end = calendar.date(byAdding: .year, value: openEndedYears, to: start)
+    case .months(let value): end = calendar.date(byAdding: .month, value: value, to: start)
+    case .years(let value): end = calendar.date(byAdding: .year, value: value, to: start)
+    case .endDate(let dateString): end = Date.fromISODateString(dateString)
+    }
+    return end ?? start
   }
 }

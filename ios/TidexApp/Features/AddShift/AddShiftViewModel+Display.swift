@@ -78,10 +78,6 @@ extension AddShiftViewModel {
     return selectedJobId ?? activeJobs.first?.id
   }
 
-  var submissionJobs: [Job] {
-    activeJobs
-  }
-
   func selectJobForShiftCreation(_ jobId: String) {
     guard configuredJobIds.contains(jobId) else {
       requestPaySetup(for: jobId, action: .selectJob)
@@ -326,7 +322,7 @@ extension AddShiftViewModel {
     guard let time = startTime else {
       return ""
     }
-    return formatTimeAsHHmm(time)
+    return time.toHourMinuteString()
   }
 
   /// End time as HH:mm string
@@ -336,16 +332,16 @@ extension AddShiftViewModel {
       return ""
     }
     guard let start = startTime else {
-      return formatTimeAsHHmm(time)
+      return time.toHourMinuteString()
     }
-    return ShiftSchedule.storedEndTime(formatTimeAsHHmm(time), start: formatTimeAsHHmm(start))
+    return ShiftSchedule.storedEndTime(time.toHourMinuteString(), start: start.toHourMinuteString())
   }
 
   var eventReminderAnchorTimeString: String? {
     guard let eventReminderAnchorTime else {
       return nil
     }
-    return formatTimeAsHHmm(eventReminderAnchorTime)
+    return eventReminderAnchorTime.toHourMinuteString()
   }
 
   /// Set of dates that have existing shifts - uses cached data for performance

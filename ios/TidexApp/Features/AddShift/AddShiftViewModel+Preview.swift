@@ -105,12 +105,6 @@ extension AddShiftViewModel {
     cachedConflictDatesForCalendar.formUnion(conflicts)
   }
 
-  /// Incrementally update conflicts when a date is removed
-  func updateConflictsIncrementally(removedDate: String) {
-    // Simply remove the date from conflicts (it can't conflict if it's not selected)
-    cachedConflictDatesForCalendar.remove(removedDate)
-  }
-
   /// Update projected recurring dates when recurring settings change
   func updateProjectedRecurringDates() {
     // Pays the pattern and refreshes the month total.

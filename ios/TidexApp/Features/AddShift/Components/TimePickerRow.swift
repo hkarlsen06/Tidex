@@ -93,7 +93,6 @@ struct NumericTimeInput: View {
   let field: TimeInputField
   let nextField: TimeInputField?
   let previousField: TimeInputField?
-  let onComplete: (() -> Void)?
 
   @State private var inputValue: String = ""
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -274,7 +273,6 @@ struct NumericTimeInput: View {
           focusController.focus(next)
         } else {
           focusController.focus(nil as TimeInputField?)
-          onComplete?()
         }
       }
     }
@@ -382,7 +380,7 @@ struct TimeRangePicker: View {
   private var startInput: some View {
     NumericTimeInput(
       time: $startTime, label: String(localized: .commonStart), focusController: focusController,
-      field: .start, nextField: .end, previousField: nil, onComplete: nil
+      field: .start, nextField: .end, previousField: nil
     )
     .frame(minHeight: compactInputHeight)
     .id(FieldScrollID(pickerID: scrollId, field: .start))
@@ -391,7 +389,7 @@ struct TimeRangePicker: View {
   private var endInput: some View {
     NumericTimeInput(
       time: $endTime, label: String(localized: .commonEnd), focusController: focusController,
-      field: .end, nextField: nil, previousField: .start, onComplete: nil
+      field: .end, nextField: nil, previousField: .start
     )
     .frame(minHeight: compactInputHeight)
     .id(FieldScrollID(pickerID: scrollId, field: .end))

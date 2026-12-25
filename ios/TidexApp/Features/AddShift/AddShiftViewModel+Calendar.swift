@@ -33,11 +33,6 @@ extension AddShiftViewModel {
     Self.snapshotForDate(dateISO, jobId: jobId, snapshots: cachedSnapshots, jobs: activeJobs)
   }
 
-  /// Format Date to HH:mm string
-  func formatTimeAsHHmm(_ date: Date) -> String {
-    date.toHourMinuteString()
-  }
-
   /// Compute earnings for a single date (net + gross)
   /// Uses wage snapshot from shift date, tax snapshot from payout date (shift month + 1)
   func computeEarningsForDate(_ dateISO: String) -> CalendarEarningsData? {

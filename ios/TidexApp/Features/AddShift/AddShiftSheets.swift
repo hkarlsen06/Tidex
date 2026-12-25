@@ -44,7 +44,7 @@ struct AddShiftSheetsModifier: ViewModifier {
 
   private var jobChooserSheet: some View {
     JobChooserSheet(
-      jobs: viewModel.submissionJobs,
+      jobs: viewModel.activeJobs,
       configuredJobIds: viewModel.configuredJobIds,
       onAddJob: {
         viewModel.dismissJobSelection()

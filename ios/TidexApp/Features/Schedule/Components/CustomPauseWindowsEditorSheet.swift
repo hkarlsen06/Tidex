@@ -267,8 +267,7 @@ private struct PauseWindowTimeInputs: View {
         focusController: focusController,
         field: .start,
         nextField: .end,
-        previousField: nil,
-        onComplete: nil
+        previousField: nil
       )
 
       NumericTimeInput(
@@ -277,8 +276,7 @@ private struct PauseWindowTimeInputs: View {
         focusController: focusController,
         field: .end,
         nextField: nil,
-        previousField: .start,
-        onComplete: nil
+        previousField: .start
       )
     }
   }

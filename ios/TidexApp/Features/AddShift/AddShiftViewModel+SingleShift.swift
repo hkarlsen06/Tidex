@@ -10,8 +10,7 @@ extension AddShiftViewModel {
       selectedDates.remove(dateISO)
       // Incremental update: remove from preview earnings
       cachedPreviewEarnings.removeValue(forKey: dateISO)
-      // Update conflicts after removing date
-      updateConflictsIncrementally(removedDate: dateISO)
+      cachedConflictDatesForCalendar.remove(dateISO)
     } else {
       selectedDates.insert(dateISO)
       // Incremental update: only compute earnings for this new date

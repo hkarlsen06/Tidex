@@ -31,7 +31,7 @@ extension AddShiftViewModel {
   func saveDraft(selectedDates dates: Set<String>? = nil) {
     let draft = ShiftDraft(
       mode: mode,
-      startTime: startTime.map { formatTimeAsHHmm($0) },
+      startTime: startTime?.toHourMinuteString(),
       endTime: endTimeString.isEmpty ? nil : endTimeString,
       jobId: selectedJobId,
       selectedDates: Array(dates ?? selectedDates),
