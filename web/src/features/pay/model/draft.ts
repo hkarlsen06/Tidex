@@ -2,7 +2,7 @@
 import type { OvertimeConfig, OvertimeDraft, SnapshotSection, SnapshotSettings, SupplementRule, SupplementRuleDraft, TariffVersion } from "./types";
 import { PRESET_OVERTIME_CONFIG, roundToCents, WAGE_ADDITION_LIMIT, wageWithAddition } from "@payroll";
 import type { WageSnapshotRow } from "@/data/reads";
-import { currentLanguage } from "@/i18n";
+import { isNorwegianUser } from "@/i18n/region";
 import { defaultHourlyWage } from "@/ui/currency";
 import {
   DEFAULT_WEEKLY_THRESHOLD_HOURS,
@@ -62,28 +62,9 @@ export type WageDraft = {
 
 const rateFor = (version: TariffVersion | null, level: number): number | undefined => version?.rates[String(level)];
 
-/** The region the browser's language tag names, as `Locale.current.region`. "en" names none. */
-function browserRegion(): string | null {
-  try {
-    return new Intl.Locale(navigator.language).region ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Agreements are Norwegian. A job already on one keeps the option (WageEditorDraft.offersAgreements,
- * with `Locale.isNorwegianUser`: a Norwegian region or app language).
- */
-export function offersAgreements(
-  currency: string,
-  existingWageLevel: number | null | undefined,
-  language = currentLanguage(),
-  region = browserRegion(),
-): boolean {
-  const norwegian = region === "NO" || ["nb", "nn", "no"].includes(language.toLowerCase().split("-")[0]!);
-  return currency === "kr" && (existingWageLevel != null || norwegian);
-}
+/** Agreements are Norwegian. A job already on one keeps the option (WageEditorDraft.offersAgreements). */
+export const offersAgreements = (currency: string, existingWageLevel: number | null | undefined) =>
+  currency === "kr" && (existingWageLevel != null || isNorwegianUser());
 
 function load(draft: WageDraft, input: SnapshotSettings): WageDraft {
   // Only the agreement's rules take the user's combinations: a local rule has none to resolve.
