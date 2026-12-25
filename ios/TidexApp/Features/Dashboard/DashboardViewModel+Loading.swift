@@ -678,7 +678,6 @@ extension DashboardViewModel {
       }
       error = nil
 
-      updateUserAvatarFromSettings()
       dashboardViewModelLogger.info("📋 Loaded snapshots: \(self.snapshots.count)")
       dashboardViewModelLogger.info("📋 Loaded recurring: \(self.recurringShifts.count)")
 
@@ -844,30 +843,20 @@ extension DashboardViewModel {
       let displayKey = "\(displayYM.year)-\(displayYM.month)"  // swiftlint:disable:this explicit_type_interface
       let previousKey = "\(previousYM.year)-\(previousYM.month)"  // swiftlint:disable:this explicit_type_interface
       monthCache[displayKey] = MonthCacheEntry(
-        year: displayYM.year,
-        month: displayYM.month,
         shifts: result.display,
-        events: result.displayEvents,
-        timestamp: Date()
+        events: result.displayEvents
       )
       monthCache[previousKey] = MonthCacheEntry(
-        year: previousYM.year,
-        month: previousYM.month,
         shifts: result.previous,
-        events: result.previousEvents,
-        timestamp: Date()
+        events: result.previousEvents
       )
       monthCache[monthCacheKey(year: earlierYM.year, month: earlierYM.month)] = MonthCacheEntry(
-        year: earlierYM.year,
-        month: earlierYM.month,
         shifts: result.earlier,
-        events: fetchedRawWindows.earlier.events,
-        timestamp: Date()
+        events: fetchedRawWindows.earlier.events
       )
       for (index, laterYM) in laterYMs.enumerated() {
         monthCache[monthCacheKey(laterYM)] = MonthCacheEntry(
-          year: laterYM.year, month: laterYM.month, shifts: result.later[index],
-          events: fetchedRawWindows.later[index].events, timestamp: Date())
+          shifts: result.later[index], events: fetchedRawWindows.later[index].events)
       }
 
       // Evict old cache entries if over limit
@@ -927,7 +916,7 @@ extension DashboardViewModel {
     let key = monthCacheKey(year: year, month: month)  // swiftlint:disable:this explicit_type_interface
 
     // Skip if already cached and valid
-    if let cached = monthCache[key], cached.isValid {
+    if let cached = monthCache[key] {
       return
     }
 
@@ -989,11 +978,8 @@ extension DashboardViewModel {
 
       // Store in cache
       let entry = MonthCacheEntry(  // swiftlint:disable:this explicit_type_interface
-        year: year,
-        month: month,
         shifts: computedShifts,
-        events: monthEvents,
-        timestamp: Date()
+        events: monthEvents
       )
       self.monthCache[key] = entry
 
@@ -1015,7 +1001,7 @@ extension DashboardViewModel {
 
   // MARK: - Private Methods
 
-  /// Get current authenticated user ID and update user profile data
+  /// Get current authenticated user ID
   func getCurrentUserId() async throws -> String? {  // swiftlint:disable:this type_contents_order
     let session: AuthSession
     if let local = AuthSessionManager.shared.localPresentationSession() {
@@ -1029,9 +1015,6 @@ extension DashboardViewModel {
         }
 
         if let offlineUserId = AuthSessionManager.shared.offlineUserIdFallback() {
-          if self.userDisplayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            self.userDisplayName = "User"
-          }
           dashboardViewModelLogger.info("Using offline user id fallback")
           return offlineUserId
         }
@@ -1039,28 +1022,7 @@ extension DashboardViewModel {
         throw error
       }
     }
-    let user = session.user  // swiftlint:disable:this explicit_type_interface
-
-    // Use the profile name, or fall back to the email
-    let displayName: String
-    if let name = user.name, !name.isEmpty {
-      displayName = name
-    } else if let email = user.email {
-      // Use the part before @ for email
-      displayName = email.components(separatedBy: "@").first ?? email
-    } else {
-      displayName = "User"
-    }
-
-    // Update published properties
-    self.userDisplayName = displayName
-
-    return user.normalizedId
-  }
-
-  /// Update user avatar URL from settings (called after settings are loaded)
-  private func updateUserAvatarFromSettings() {  // swiftlint:disable:this type_contents_order
-    self.userAvatarUrl = settings?.profile_picture_url
+    return session.user.normalizedId
   }
 
   /// Trigger shift completion celebration for current month (if applicable)

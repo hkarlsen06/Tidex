@@ -5,7 +5,6 @@ import UIKit
 
 struct SingleShiftContent: View {
   @Bindable var viewModel: AddShiftViewModel
-  var scrollProxy: ScrollViewProxy
   @Binding var focusedTimeField: TimeInputField?
   var usesColumns = false
   var calendarMaxWidth: CGFloat = .infinity
@@ -54,7 +53,6 @@ struct SingleShiftContent: View {
       TimeRangePicker(
         startTime: $viewModel.startTime,
         endTime: $viewModel.endTime,
-        scrollProxy: scrollProxy,
         scrollId: "singleTimePicker",
         focusedFieldBinding: $focusedTimeField,
         chipsAboveInputs: true
@@ -97,7 +95,6 @@ struct SingleShiftContent: View {
 
 struct RecurringShiftContent: View {
   @Bindable var viewModel: AddShiftViewModel
-  var scrollProxy: ScrollViewProxy
   @Binding var focusedTimeField: TimeInputField?
 
   var body: some View {
@@ -131,7 +128,6 @@ struct RecurringShiftContent: View {
       TimeRangePicker(
         startTime: $viewModel.startTime,
         endTime: $viewModel.endTime,
-        scrollProxy: scrollProxy,
         scrollId: "recurringTimePicker",
         focusedFieldBinding: $focusedTimeField,
         chipsAboveInputs: true
@@ -326,7 +322,7 @@ struct AddShiftModeContent: View {
         }
 
         SingleShiftContent(
-          viewModel: viewModel, scrollProxy: scrollProxy,
+          viewModel: viewModel,
           focusedTimeField: $focusedTimeField,
           usesColumns: usesColumns,
           calendarMaxWidth: singleCalendarMaxWidth
@@ -379,7 +375,7 @@ struct AddShiftModeContent: View {
     ScrollView {
       VStack(spacing: Spacing.lg) {
         RecurringShiftContent(
-          viewModel: viewModel, scrollProxy: scrollProxy,
+          viewModel: viewModel,
           focusedTimeField: $focusedTimeField)
       }
       .frame(maxWidth: AdaptiveMaxWidth.tabContent)

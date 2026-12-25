@@ -124,12 +124,6 @@ final class DashboardViewModel: MonthNavigable {  // swiftlint:disable:this expl
   /// Computed month name for immediate display (doesn't wait for API)
   var displayMonthName: String { monthContext.displayMonthName }  // swiftlint:disable:this explicit_acl line_length type_contents_order
 
-  // MARK: - User Profile Data (for UserMenuButton)
-
-  /// User's display name (derived from email or metadata)
-  var userDisplayName: String = ""  // swiftlint:disable:this explicit_acl type_contents_order
-  /// User's profile picture URL
-  var userAvatarUrl: String?  // swiftlint:disable:this explicit_acl type_contents_order
   /// All non-deleted jobs used for dashboard workplace metadata.
   var displayJobs: [Job] = []  // swiftlint:disable:this explicit_acl type_contents_order
 
@@ -158,8 +152,8 @@ final class DashboardViewModel: MonthNavigable {  // swiftlint:disable:this expl
   var previousMonthShifts: [ShiftWithComputations] = []  // swiftlint:disable:this type_contents_order
   // swiftlint:disable:next type_contents_order
   @ObservationIgnored var previousPayrollAdjustments: [PayrollAdjustment] = []
-  @ObservationIgnored var payrollAdjustmentsByPayoutMonth:
-    [PayrollReadMonth: [PayrollAdjustment]] = [:]  // swiftlint:disable:this type_contents_order
+  @ObservationIgnored var payrollAdjustmentsByPayoutMonth: [PayrollReadMonth: [PayrollAdjustment]] =
+    [:]  // swiftlint:disable:this type_contents_order
   @ObservationIgnored var settings: UserSettings?  // swiftlint:disable:this type_contents_order
   @ObservationIgnored var snapshots: [WageSnapshot] = []  // swiftlint:disable:this type_contents_order
   // swiftlint:disable:next type_contents_order
@@ -374,40 +368,13 @@ final class DashboardViewModel: MonthNavigable {  // swiftlint:disable:this expl
   var isUpdatingEvent = false  // swiftlint:disable:this explicit_type_interface
   var isDeletingEvent = false  // swiftlint:disable:this explicit_type_interface
 
-// MARK: - Month Cache Entry
+  // MARK: - Month Cache Entry
 
-/// Cache entry for a single month's computed shifts
-struct MonthCacheEntry {
-  let year: Int
-  let month: Int
-  let shifts: [ShiftWithComputations]
-  let events: [EventRow]
-  let timestamp: Date
-  /// Last access time for LRU eviction
-  var lastAccessed: Date
-
-  var key: String { "\(year)-\(month)" }
-
-  /// Cache validity is managed via explicit invalidation events
-  /// (sync/reload/edit, lifecycle time changes, memory pressure).
-  /// Entries do not expire by fixed TTL.
-  var isValid: Bool {
-    true
+  /// Cache entry for a single month's computed shifts
+  struct MonthCacheEntry {
+    let shifts: [ShiftWithComputations]
+    let events: [EventRow]
+    /// Last access time for LRU eviction
+    var lastAccessed = Date()
   }
-
-  init(
-    year: Int,
-    month: Int,
-    shifts: [ShiftWithComputations],
-    events: [EventRow],
-    timestamp: Date
-  ) {
-    self.year = year
-    self.month = month
-    self.shifts = shifts
-    self.events = events
-    self.timestamp = timestamp
-    self.lastAccessed = timestamp
-  }
-}
 }

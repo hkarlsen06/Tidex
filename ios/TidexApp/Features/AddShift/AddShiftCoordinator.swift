@@ -17,7 +17,6 @@ internal enum AddShiftSubmitBlocker: Hashable {
 /// Used to:
 /// - Communicate whether a shift can be submitted (for save button state)
 /// - Trigger the add action from the save button
-/// - Track current mode for proper action routing
 @MainActor
 @Observable
 internal final class AddShiftCoordinator {
@@ -26,17 +25,8 @@ internal final class AddShiftCoordinator {
   /// Whether a shift can currently be submitted (dates/days selected + valid times)
   internal private(set) var canSubmit: Bool = false
 
-  /// Current add mode - determines which action to trigger
-  internal private(set) var currentMode: AddShiftMode = .single
-
   /// Whether the view is currently loading (submitting)
   internal private(set) var isLoading: Bool = false
-
-  /// Whether the current add-shift context requires explicit job selection before submit.
-  internal private(set) var requiresJobSelection: Bool = false
-
-  /// Currently selected job for add-shift context.
-  internal private(set) var selectedJobId: String?
 
   /// Reasons the Add action is currently blocked.
   internal private(set) var submitBlockers: [AddShiftSubmitBlocker] = []
@@ -57,20 +47,9 @@ internal final class AddShiftCoordinator {
     self.canSubmit = canSubmit
   }
 
-  /// Update the current mode (called by AddShiftViewModel)
-  internal func updateMode(_ mode: AddShiftMode) {
-    self.currentMode = mode
-  }
-
   /// Update the loading state (called by AddShiftViewModel)
   internal func updateIsLoading(_ isLoading: Bool) {
     self.isLoading = isLoading
-  }
-
-  /// Update job selection context (called by AddShiftViewModel)
-  internal func updateJobSelection(selectedJobId: String?, requiresJobSelection: Bool) {
-    self.selectedJobId = selectedJobId
-    self.requiresJobSelection = requiresJobSelection
   }
 
   /// Update blockers that explain why submit is unavailable.

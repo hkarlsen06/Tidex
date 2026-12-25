@@ -482,7 +482,6 @@ struct EventDetailsSheet: View {
       TimeRangePicker(
         startTime: $editedStartTime,
         endTime: $editedEndTime,
-        scrollProxy: nil,
         scrollId: "event-details-time-range",
         focusedFieldBinding: $focusedTimeField
       )

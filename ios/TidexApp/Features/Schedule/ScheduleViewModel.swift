@@ -47,16 +47,10 @@ private struct SelectionSummary {
   let shifts: [ShiftWithComputations]
 }
 
-internal struct CalendarPayTotals {
-  internal let net: Double
-  internal let gross: Double
-}
-
 internal struct ShiftsCalendarPresentation {
   internal let shiftsByDate: [String: [ShiftWithComputations]]
   internal let earningsByDate: [String: CalendarEarningsData]
   internal let hoursByDate: [String: HoursData]
-  internal let monthlyTotals: CalendarPayTotals
   internal let monthlyCurrencyAggregate: JobCurrencyAggregateResolution
   internal let jobsById: [String: Job]
   internal let defaultJobId: String?
@@ -86,7 +80,6 @@ internal struct ShiftsCalendarPresentation {
       shiftsByDate: [:],
       earningsByDate: [:],
       hoursByDate: [:],
-      monthlyTotals: CalendarPayTotals(net: 0, gross: 0),
       monthlyCurrencyAggregate: JobCurrencyAggregateResolver.resolve(
         shifts: [],
         jobs: [],
@@ -111,8 +104,6 @@ internal struct ShiftsCalendarPresentation {
     var earningsByDate: [String: CalendarEarningsData] = [:]
     var hoursByDate: [String: HoursData] = [:]
     var monthlyIncludedShifts: [ShiftWithComputations] = []
-    var monthlyNet: Double = 0
-    var monthlyGross: Double = 0
     var calendar = Calendar.gregorianCurrent
     calendar.timeZone = Date.localTimeZone
 
@@ -137,17 +128,12 @@ internal struct ShiftsCalendarPresentation {
       let components = calendar.dateComponents([.year, .month], from: shiftDate)
       guard components.year == year, components.month == month else { continue }
       monthlyIncludedShifts.append(contentsOf: includedShifts)
-      monthlyGross += includedShifts.reduce(0) { $0 + $1.grossPay }
-      monthlyNet += includedShifts.reduce(0) { partialResult, shift in
-        partialResult + (shift.taxEnabled ? shift.netPay : shift.grossPay)
-      }
     }
 
     return Self(
       shiftsByDate: shiftsByDate,
       earningsByDate: earningsByDate,
       hoursByDate: hoursByDate,
-      monthlyTotals: CalendarPayTotals(net: monthlyNet, gross: monthlyGross),
       monthlyCurrencyAggregate: JobCurrencyAggregateResolver.resolve(
         shifts: monthlyIncludedShifts,
         jobs: jobs,
@@ -291,9 +277,6 @@ final class ShiftsViewModel: MonthNavigable {
   var isSelectionModeEnabled: Bool {
     !selectedDates.isEmpty
   }
-
-  /// Two-click delete confirmation state
-  var confirmingDelete: Bool = false
 
   /// Whether we're currently deleting shifts
   var isDeleting: Bool = false
@@ -563,9 +546,6 @@ final class ShiftsViewModel: MonthNavigable {
   /// Memory warning observer
   @ObservationIgnored private var memoryWarningObserver: NSObjectProtocol?
 
-  /// Shift reminder tap observer for deep linking
-  @ObservationIgnored private var shiftReminderObserver: NSObjectProtocol?
-
   /// Whether cached month data must be rebuilt from local storage before reuse.
   @ObservationIgnored var localDataNeedsReload = false
 
@@ -637,18 +617,6 @@ final class ShiftsViewModel: MonthNavigable {
       }
     }
 
-    // Listen for shift reminder notification taps for deep linking
-    shiftReminderObserver = NotificationCenter.default.addObserver(
-      forName: NSNotification.Name("ShiftReminderTapped"),
-      object: nil,
-      queue: .main
-    ) { [weak self] notification in
-      let shiftDateString = notification.userInfo?["shift_date"] as? String
-      Task { @MainActor in
-        self?.handleShiftReminderTap(shiftDateString: shiftDateString)
-      }
-    }
-
     // Local writes can happen from other tabs.
     // Reload from local storage so cached month data reflects those writes immediately.
     shiftsDidChangeObserver = NotificationCenter.default.addObserver(
@@ -707,9 +675,6 @@ final class ShiftsViewModel: MonthNavigable {
     }
 
     if let observer = memoryWarningObserver {
-      NotificationCenter.default.removeObserver(observer)
-    }
-    if let observer = shiftReminderObserver {
       NotificationCenter.default.removeObserver(observer)
     }
     if let observer = shiftsDidChangeObserver {

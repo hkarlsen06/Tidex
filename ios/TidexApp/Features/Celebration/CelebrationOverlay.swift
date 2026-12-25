@@ -213,7 +213,6 @@ private let previewCelebrationData = CelebrationData(
     taxEnabled: false,
     taxPercentage: 0
   ),
-  completedShiftCount: 1,
   currency: "kr",
   animateFrom: 12_000,
   message: .bestShiftThisMonth

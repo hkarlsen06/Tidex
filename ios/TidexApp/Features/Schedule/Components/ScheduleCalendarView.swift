@@ -36,9 +36,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   // Selection state bindings from ViewModel
   @Binding var selectedDates: Set<String>
 
-  /// Whether delete confirmation is active
-  let confirmingDelete: Bool
-
   /// Whether deletion is in progress
   let isDeleting: Bool
 
@@ -53,9 +50,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   let selectedHasTaxEnabled: Bool
 
   // Action callbacks
-  var onDelete: (() -> Void)?
   var onConfirmDelete: (() -> Void)?
-  var onCancelDelete: (() -> Void)?
   var onCopy: (() -> Void)?
   var onDetails: (() -> Void)?
   var onEdit: (() -> Void)?
@@ -143,15 +138,12 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     onSwipeLeft: (() -> Void)? = nil,
     onSwipeRight: (() -> Void)? = nil,
     selectedDates: Binding<Set<String>>,
-    confirmingDelete: Bool,
     isDeleting: Bool,
     selectedEarnings: (net: Double, gross: Double)?,
     selectedCurrencyAggregate: JobCurrencyAggregateResolution?,
     selectedHasTaxEnabled: Bool,
     selectedShifts: [ShiftWithComputations]? = nil,
-    onDelete: (() -> Void)? = nil,
     onConfirmDelete: (() -> Void)? = nil,
-    onCancelDelete: (() -> Void)? = nil,
     onCopy: (() -> Void)? = nil,
     onDetails: (() -> Void)? = nil,
     onEdit: (() -> Void)? = nil,
@@ -191,15 +183,12 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     self.onSwipeLeft = onSwipeLeft
     self.onSwipeRight = onSwipeRight
     _selectedDates = selectedDates
-    self.confirmingDelete = confirmingDelete
     self.isDeleting = isDeleting
     self.selectedShifts = selectedShifts
     self.selectedEarnings = selectedEarnings
     self.selectedCurrencyAggregate = selectedCurrencyAggregate
     self.selectedHasTaxEnabled = selectedHasTaxEnabled
-    self.onDelete = onDelete
     self.onConfirmDelete = onConfirmDelete
-    self.onCancelDelete = onCancelDelete
     self.onCopy = onCopy
     self.onDetails = onDetails
     self.onEdit = onEdit
@@ -962,7 +951,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
       } else if selectedDates.isEmpty {
         CalendarViewModeToggle(
           viewMode: $viewMode,
-          currency: currency,
           showMoneyOption: showEarnings
         )
       } else if selectedDates.count == 1 {
@@ -972,7 +960,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
       }
     }
     .motionAnimation(.feedback, value: selectedDates.count, reduceMotion: reduceMotion)
-    .motionAnimation(.feedback, value: confirmingDelete, reduceMotion: reduceMotion)
     .motionAnimation(.feedback, value: isCopyMode, reduceMotion: reduceMotion)
     .motionAnimation(.feedback, value: isMoveMode, reduceMotion: reduceMotion)
     .onAppear {
@@ -1188,9 +1175,9 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     actionBarLayout {
       Button {
         toggleHaptic.impactOccurred()
-        // With no shift left on the selected days, onDelete only clears the selection.
+        // With no shift left on the selected days, the button only clears the selection.
         if shiftsToDelete.isEmpty {
-          onDelete?()
+          onClearSelection?()
         } else {
           showMultiSelectionDeleteConfirm = true
         }
@@ -1241,67 +1228,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     }
     .buttonStyle(.plain)
     .disabled(isDeleting)
-  }
-
-  @ViewBuilder
-  private var deleteButton: some View {
-    Button {
-      if confirmingDelete {
-        warningHaptic.notificationOccurred(.warning)
-        onConfirmDelete?()
-      } else {
-        toggleHaptic.impactOccurred()
-        onDelete?()
-      }
-    } label: {
-      HStack(spacing: Spacing.xxxs) {
-        if isDeleting {
-          ProgressView()
-            .progressViewStyle(
-              CircularProgressViewStyle(tint: confirmingDelete ? .tidexTextOnBrand : .tidexError)
-            )
-            .scaleEffect(0.7)
-        } else {
-          Image(systemName: "trash")
-            .font(.tidexLabel)
-        }
-
-        if confirmingDelete {
-          Text(.shiftsConfirm)
-            .font(.tidexLabelStrong)
-        }
-      }
-      .foregroundStyle(confirmingDelete ? Color.tidexTextOnBrand : Color.tidexError)
-      .frame(minWidth: confirmingDelete ? nil : 44, minHeight: 44)
-      .frame(maxWidth: confirmingDelete ? .infinity : nil)
-      .padding(.horizontal, confirmingDelete ? 16 : 0)
-      .background(
-        Capsule().fill(confirmingDelete ? Color.tidexError : Color.tidexError.opacity(0.1))
-      )
-    }
-    .buttonStyle(.plain)
-    .disabled(isDeleting)
-    .accessibilityLabel(Text(.commonDelete))
-  }
-
-  @ViewBuilder
-  private var cancelButton: some View {
-    Button {
-      toggleHaptic.impactOccurred()
-      onCancelDelete?()
-    } label: {
-      HStack(spacing: Spacing.xxxs) {
-        Image(systemName: "xmark")
-          .font(.tidexLabel)
-        Text(.commonCancel)
-          .font(.tidexLabelStrong)
-      }
-      .foregroundStyle(Color.tidexTextOnBrand)
-      .frame(maxWidth: .infinity)
-      .frame(minHeight: 44)
-      .background(Capsule().fill(Color.tidexBrandPrimary))
-    }
-    .buttonStyle(.plain)
   }
 }
 
@@ -1354,7 +1280,6 @@ struct CalendarDayAccessibilityModifier: ViewModifier {
           showEarnings: true,
           jobs: [],
           selectedDates: $selectedDates,
-          confirmingDelete: false,
           isDeleting: false,
           selectedEarnings: nil,
           selectedCurrencyAggregate: nil,

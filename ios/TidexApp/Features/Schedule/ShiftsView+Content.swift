@@ -26,7 +26,6 @@ extension ShiftsView {
 
   /// Shared pull-to-refresh action used across calendar and list surfaces.
   private func refreshShiftsContent() async {
-    AppearanceTracker.shared.reset()
     await viewModel.refresh()
   }
 
@@ -105,30 +104,21 @@ extension ShiftsView {
                 }
               },
               onSwipeLeft: {
-                AppearanceTracker.shared.reset()
                 viewModel.goToNextMonth()
               },
               onSwipeRight: {
-                AppearanceTracker.shared.reset()
                 viewModel.goToPreviousMonth()
               },
               selectedDates: $viewModel.selectedDates,
-              confirmingDelete: viewModel.confirmingDelete,
               isDeleting: viewModel.isDeleting,
               selectedEarnings: viewModel.selectedEarnings,
               selectedCurrencyAggregate: viewModel.selectedCurrencyAggregate,
               selectedHasTaxEnabled: viewModel.selectedHasTaxEnabled,
               selectedShifts: viewModel.selectedShifts,
-              onDelete: {
-                viewModel.beginDeletingSelectedShifts()
-              },
               onConfirmDelete: {
                 runScheduleOperation {
                   try await viewModel.deleteSelectedShifts()
                 }
-              },
-              onCancelDelete: {
-                viewModel.confirmingDelete = false
               },
               onCopy: {
                 beginShiftOperation(.copy)
@@ -353,11 +343,9 @@ extension ShiftsView {
       CalendarPageLayout(
         pinsControlsToBottom: hasAnyShifts, onRefresh: refreshShiftsContent,
         onSwipeLeft: {
-          AppearanceTracker.shared.reset()
           viewModel.goToNextMonth()
         },
         onSwipeRight: {
-          AppearanceTracker.shared.reset()
           viewModel.goToPreviousMonth()
         }
       ) { pinsActionBar in
@@ -378,22 +366,15 @@ extension ShiftsView {
             }
           },
           selectedDates: $viewModel.selectedDates,
-          confirmingDelete: viewModel.confirmingDelete,
           isDeleting: viewModel.isDeleting,
           selectedEarnings: viewModel.selectedEarnings,
           selectedCurrencyAggregate: viewModel.selectedCurrencyAggregate,
           selectedHasTaxEnabled: viewModel.selectedHasTaxEnabled,
           selectedShifts: viewModel.selectedShifts,
-          onDelete: {
-            viewModel.beginDeletingSelectedShifts()
-          },
           onConfirmDelete: {
             runScheduleOperation {
               try await viewModel.deleteSelectedShifts()
             }
-          },
-          onCancelDelete: {
-            viewModel.confirmingDelete = false
           },
           onCopy: {
             beginShiftOperation(.copy)

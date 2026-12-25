@@ -537,12 +537,7 @@ internal final class AddShiftViewModel {
       canSubmit = canSubmitEvent
     }
     addShiftCoordinator.updateCanSubmit(canSubmit)
-    addShiftCoordinator.updateMode(mode)
     addShiftCoordinator.updateIsLoading(isLoading)
-    addShiftCoordinator.updateJobSelection(
-      selectedJobId: mode == .events ? nil : effectiveSelectedJobId,
-      requiresJobSelection: mode == .events ? false : requiresExplicitJobSelection
-    )
     addShiftCoordinator.updateSubmitBlockers(submitBlockers)
   }
 

@@ -167,14 +167,6 @@ private final class SendAttachmentToChatViewModel {
     return []
   }
 
-  var canContinue: Bool {
-    selectedRecipient != nil && !isSubmitting
-  }
-
-  var selectedRecipient: ShareRecipient? {
-    recipientSelection.selectedRecipient(in: recipients)
-  }
-
   func beginSubmitting() -> Bool {
     guard !isSubmitting else { return false }
     isSubmitting = true
@@ -221,18 +213,7 @@ private final class SendAttachmentToChatViewModel {
     }
   }
 
-  func continueToChat() async -> SendShiftToChatResult? {
-    guard let recipient = selectedRecipient else { return nil }
-    guard beginSubmitting() else { return nil }
-    return await continueToChat(recipient: recipient, beganSubmission: true)
-  }
-
-  func continueToChat(recipient: ShareRecipient, beganSubmission: Bool = false) async
-    -> SendShiftToChatResult?
-  {
-    if !beganSubmission, !beginSubmitting() {
-      return nil
-    }
+  func continueToChat(recipient: ShareRecipient) async -> SendShiftToChatResult? {
     defer { isSubmitting = false }
 
     do {
@@ -382,7 +363,7 @@ struct SendAttachmentToChatSheet: View {
 
               Task {
                 let result = await viewModel.continueToChat(
-                  recipient: recipient, beganSubmission: true)
+                  recipient: recipient)
                 if let result { onCompleted(result) }
               }
             }

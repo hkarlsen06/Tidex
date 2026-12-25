@@ -44,7 +44,6 @@ enum FriendInitialMonthResolver {
 enum SharingError: Error, LocalizedError {
   case notAuthenticated
   case loadFailed(underlying: Error)
-  case noSharers
 
   var errorDescription: String? {
     switch self {
@@ -54,8 +53,6 @@ enum SharingError: Error, LocalizedError {
     case .loadFailed:
       return String(localized: .commonErrorLoadFailed)
 
-    case .noSharers:
-      return String(localized: .friendsErrorNoSharers)
     }
   }
 }
@@ -124,9 +121,6 @@ final class SharingViewModel: MonthNavigable {
   /// Why the selected friend's month failed to load.
   private(set) var sharedShiftsLoadErrorMessage: String?
 
-  /// Last cache time for currently displayed shifts
-  private(set) var lastCacheTime: Date?
-
   /// Direction of last navigation (for animations)
   var navigationDirection: MonthNavigationDirection? { monthContext.navigationDirection }
 
@@ -182,25 +176,6 @@ final class SharingViewModel: MonthNavigable {
 
   var displayYear: Int { monthContext.displayYear }
   var displayMonth: Int { monthContext.displayMonth }
-
-  /// Whether viewing the current (real) month (based on committed state)
-  var isCurrentMonth: Bool {
-    let current = Date.currentYearMonth()
-    return committedYear == current.year && committedMonth == current.month
-  }
-
-  /// Computed month name for immediate display (uses committed state for stability)
-  var displayMonthName: String {
-    let formatter = FormatterCache.monthNameFormatter(locale: .appLocale)
-    var components = DateComponents()
-    components.year = committedYear
-    components.month = committedMonth
-    components.day = 1
-    if let date = Calendar.gregorianCurrent.date(from: components) {
-      return formatter.string(from: date)
-    }
-    return ""
-  }
 
   /// Required by MonthNavigable protocol
   var isLoading: Bool { isLoadingSharers || isLoadingShifts }
@@ -705,7 +680,6 @@ final class SharingViewModel: MonthNavigable {
     sharedCurrency = nil
     userShiftsForMonth = []
     userEarningsByDate = [:]
-    lastCacheTime = nil
   }
 
   private struct SharedShiftsLoadRequest {
@@ -778,12 +752,6 @@ final class SharingViewModel: MonthNavigable {
       hasResolvedSelectedSharerShifts = true
       committedYear = year
       committedMonth = month
-      lastCacheTime = sharedShiftsRepository.getLastCacheTime(
-        ownerId: sharer.id,
-        viewerId: userId,
-        year: year,
-        month: month
-      )
       // Don't set isLoadingShifts - we have data to show
     } else if sharedShiftsRepository.hasFetchRecord(
       ownerId: sharer.id,
@@ -837,7 +805,6 @@ final class SharingViewModel: MonthNavigable {
     hasResolvedSelectedSharerShifts = true
     committedYear = year
     committedMonth = month
-    lastCacheTime = Date()
 
     // Save each month payload to cache.
     for key in request.monthWindow {
@@ -994,53 +961,6 @@ final class SharingViewModel: MonthNavigable {
   }
 
   // MARK: - Computed Properties
-
-  /// Whether the view should show the sharer list (no sharer selected)
-  var showingSharerList: Bool {
-    selectedSharer == nil
-  }
-
-  /// Whether there are no sharers at all
-  var hasNoSharers: Bool {
-    sharers.isEmpty && !isLoadingSharers
-  }
-
-  /// Whether earnings are visible for the selected sharer
-  var showEarnings: Bool {
-    selectedSharer?.showEarnings ?? false
-  }
-
-  private var paidSharedShifts: [ShiftWithComputations] {
-    ConflictExclusion.partition(shifts: sharedShifts).includedShifts
-  }
-
-  private var sharedTotals: ShiftTotals {
-    // Shared shifts already carry the effective payout tax, including half tax.
-    PayrollEngine.summarizeShiftTotals(
-      shifts: paidSharedShifts, excludedShiftIds: [], halfTaxMonth: nil, earningsMonth: displayMonth
-    )
-  }
-
-  /// Total paid hours after excluding overlapping shifts.
-  var totalHours: Double {
-    paidSharedShifts.reduce(0) { $0 + $1.paidHours }
-  }
-
-  /// Net earnings, available only when the sharer allows earnings access.
-  var totalEarnings: Double? {
-    guard showEarnings else { return nil }
-    return sharedTotals.net
-  }
-
-  /// Gross earnings, available only when the sharer allows earnings access.
-  var totalGrossEarnings: Double? {
-    guard showEarnings else { return nil }
-    return sharedTotals.gross
-  }
-
-  var hasTaxEnabled: Bool {
-    paidSharedShifts.contains(where: \.taxEnabled)
-  }
 
   /// Shift count for the current month
   var shiftCount: Int {

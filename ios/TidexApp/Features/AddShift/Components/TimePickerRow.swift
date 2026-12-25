@@ -327,7 +327,6 @@ struct TimeRangePicker: View {
 
   @Binding var startTime: Date?
   @Binding var endTime: Date?
-  var scrollProxy: ScrollViewProxy?
   var scrollId: String?
   /// Optional binding to expose/control which field is focused (for keyboard accessory)
   var focusedFieldBinding: Binding<TimeInputField?>?

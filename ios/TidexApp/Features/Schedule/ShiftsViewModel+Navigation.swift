@@ -19,31 +19,6 @@ extension ShiftsViewModel {
 
   // MARK: - Deep Linking
 
-  /// Handle shift reminder notification tap - navigate to the shift's date
-  func handleShiftReminderTap(shiftDateString: String?) {
-    guard let shiftDateString else {
-      kScheduleLogger.warning("Shift reminder tap missing shift_date")
-      return
-    }
-
-    kScheduleLogger.info("Deep linking to shift date: \(shiftDateString)")
-
-    // Parse the shift date (format: "yyyy-MM-dd"). The formatter is read on each use, so it has
-    // the phone's time zone of now and not the one the app started in.
-    guard let shiftDate = FormatterCache.isoDateFormatter().date(from: shiftDateString) else {
-      kScheduleLogger.warning("Failed to parse shift date: \(shiftDateString)")
-      return
-    }
-
-    let calendar = Calendar.gregorianCurrent
-    let year = calendar.component(.year, from: shiftDate)
-    let month = calendar.component(.month, from: shiftDate)
-
-    // Navigate to the month and select the date
-    monthContext.navigateTo(year: year, month: month)
-    selectedDates = [shiftDateString]
-  }
-
   /// Evict least recently used cache entries if over limit
   func evictCacheIfNeeded() {
     guard monthCache.count > Self.maxCacheSize else {

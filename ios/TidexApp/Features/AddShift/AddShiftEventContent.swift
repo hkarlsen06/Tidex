@@ -98,7 +98,6 @@ struct EventContent: View {
     TimeRangePicker(
       startTime: $viewModel.startTime,
       endTime: $viewModel.endTime,
-      scrollProxy: nil,
       scrollId: "eventTimePicker",
       focusedFieldBinding: $focusedTimeField,
       chipsAboveInputs: true

@@ -272,10 +272,7 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
   @ViewBuilder
   private func actionBar(metrics: CalendarMetrics) -> some View {
     if selectedDates.isEmpty {
-      CalendarViewModeToggle(
-        viewMode: $viewMode,
-        currency: currency
-      )
+      CalendarViewModeToggle(viewMode: $viewMode)
     } else if selectedDates.count == 1 {
       singleSelectionBar(metrics: metrics)
     } else {

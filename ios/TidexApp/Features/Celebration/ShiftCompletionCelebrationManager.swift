@@ -109,7 +109,6 @@ final class ShiftCompletionCelebrationManager {
       previousDisplayValue: 0,
       newDisplayValue: amount,
       featuredShift: nil,
-      completedShiftCount: 0,
       currency: currency,
       animateFrom: nil,
       message: .payday
@@ -191,17 +190,6 @@ final class ShiftCompletionCelebrationManager {
     presentation = .idle
   }
 
-  #if DEBUG
-    func requestDebugCelebration(userId: String, month: (year: Int, month: Int)) {
-      guard !userId.isEmpty else { return }
-      CelebrationPersistence.setDebugForceFlag(
-        userId: userId,
-        year: month.year,
-        month: month.month
-      )
-    }
-  #endif
-
   private func apply(result: CelebrationResult, stateKey: String) {
     switch result {
     case .show(let data, let state):
@@ -243,7 +231,6 @@ private struct CelebrationInput {
 
   func celebrationData(
     featuredShift: ShiftWithComputations,
-    completedShiftCount: Int,
     previousDisplayValue: Double,
     taxBasisChanged: Bool,
     message: CelebrationMessage
@@ -252,7 +239,6 @@ private struct CelebrationInput {
       previousDisplayValue: previousDisplayValue,
       newDisplayValue: displayValue,
       featuredShift: featuredShift,
-      completedShiftCount: completedShiftCount,
       currency: currency,
       featuredShiftCurrency: CelebrationDetector.currency(of: featuredShift, jobs: jobs),
       animateFrom: taxBasisChanged ? displayValue : nil,
@@ -270,15 +256,6 @@ private enum CelebrationEvaluator {
       includeVirtual: input.includeVirtual
     )
     let previousState = CelebrationPersistence.loadState(forKey: input.stateKey)
-    #if DEBUG
-      let debugForce = CelebrationPersistence.consumeDebugForceFlag(
-        userId: input.userId,
-        year: input.month.year,
-        month: input.month.month
-      )
-    #else
-      let debugForce = false
-    #endif
 
     let baselineState = CelebrationState(
       lastDisplayValue: input.displayValue,
@@ -286,20 +263,6 @@ private enum CelebrationEvaluator {
       displayTaxEnabled: input.displayTaxEnabled
     )
 
-    if debugForce {
-      return debugResult(
-        input, previousState: previousState, baselineState: baselineState, now: now)
-    }
-    return regularResult(
-      input, previousState: previousState, baselineState: baselineState, now: now)
-  }
-
-  private static func regularResult(
-    _ input: CelebrationInput,
-    previousState: CelebrationState?,
-    baselineState: CelebrationState,
-    now: Date
-  ) -> CelebrationResult {
     let newlyCompleted = CelebrationDetector.newlyCompletedShifts(
       shifts: input.shifts,
       previousCompletedIds: Set(previousState?.completedShiftIds ?? []),
@@ -315,7 +278,6 @@ private enum CelebrationEvaluator {
       return .store(state: baselineState)
     }
 
-    let completedIds = Set(baselineState.completedShiftIds)
     let newlyCompletedIds = Set(newlyCompleted.map(\.id))
     let earlierCompleted = input.shifts.filter {
       completedIds.contains($0.id) && !newlyCompletedIds.contains($0.id)
@@ -325,53 +287,12 @@ private enum CelebrationEvaluator {
     let taxBasisChanged = previousState.displayTaxEnabled != input.displayTaxEnabled
     let data = input.celebrationData(
       featuredShift: featuredShift,
-      completedShiftCount: newlyCompleted.count,
       previousDisplayValue: previousState.lastDisplayValue,
       taxBasisChanged: taxBasisChanged,
       message: CelebrationDetector.message(
         featuredShift: featuredShift,
         earlierCompleted: earlierCompleted,
         newlyCompletedCount: newlyCompleted.count
-      )
-    )
-    return .show(data: data, state: baselineState)
-  }
-
-  private static func debugResult(
-    _ input: CelebrationInput,
-    previousState: CelebrationState?,
-    baselineState: CelebrationState,
-    now: Date
-  ) -> CelebrationResult {
-    let eligibleShifts =
-      input.includeVirtual
-      ? input.shifts
-      : input.shifts.filter { !$0.isVirtual }
-
-    let completedShifts = eligibleShifts.filter { shift in
-      Date.hasShiftEnded(
-        shiftDate: shift.shiftDate,
-        startTime: shift.startTime,
-        endTime: shift.endTime,
-        referenceDate: now
-      )
-    }
-    let featuredShift =
-      CelebrationDetector.selectHighestEarningShift(from: completedShifts)
-      ?? eligibleShifts.first
-
-    guard let featuredShift else { return .store(state: baselineState) }
-
-    let data = input.celebrationData(
-      featuredShift: featuredShift,
-      completedShiftCount: completedShifts.count,
-      // swiftlint:disable:next no_magic_numbers
-      previousDisplayValue: previousState?.lastDisplayValue ?? max(0, input.displayValue - 1_000),
-      taxBasisChanged: previousState?.displayTaxEnabled != input.displayTaxEnabled,
-      message: CelebrationDetector.message(
-        featuredShift: featuredShift,
-        earlierCompleted: completedShifts.filter { $0.id != featuredShift.id },
-        newlyCompletedCount: 1
       )
     )
     return .show(data: data, state: baselineState)
@@ -457,24 +378,4 @@ private enum CelebrationPersistence {
     guard let data = try? JSONEncoder().encode(state) else { return }
     UserDefaults.standard.set(data, forKey: key)
   }
-
-  #if DEBUG
-    static func debugForceKey(userId: String, year: Int, month: Int) -> String {
-      "celebration_debug.force.\(userId).\(year).\(month)"
-    }
-
-    static func setDebugForceFlag(userId: String, year: Int, month: Int) {
-      let key = debugForceKey(userId: userId, year: year, month: month)
-      UserDefaults.standard.set(true, forKey: key)
-    }
-
-    static func consumeDebugForceFlag(userId: String, year: Int, month: Int) -> Bool {
-      let key = debugForceKey(userId: userId, year: year, month: month)
-      let value = UserDefaults.standard.bool(forKey: key)
-      if value {
-        UserDefaults.standard.removeObject(forKey: key)
-      }
-      return value
-    }
-  #endif
 }

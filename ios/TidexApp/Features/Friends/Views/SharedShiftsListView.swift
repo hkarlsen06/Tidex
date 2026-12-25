@@ -255,11 +255,9 @@ extension SharedShiftsListView {
       // The month's controls always end with the button that shows the viewer's own shifts.
       pinsControlsToBottom: true,
       onSwipeLeft: {
-        AppearanceTracker.shared.reset()
         onNextMonth?()
       },
       onSwipeRight: {
-        AppearanceTracker.shared.reset()
         onPreviousMonth?()
       }
     ) { pinsControls in

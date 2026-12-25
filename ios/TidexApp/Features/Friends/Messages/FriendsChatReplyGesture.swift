@@ -3,31 +3,8 @@ import SwiftUI
 import UIKit
 
 struct FriendsChatReplyDragValue {
-  let location: CGPoint
-  let startLocation: CGPoint
   let translation: CGSize
   let velocity: CGSize
-
-  init(
-    location: CGPoint,
-    startLocation: CGPoint,
-    translation: CGSize,
-    velocity: CGSize
-  ) {
-    self.location = location
-    self.startLocation = startLocation
-    self.translation = translation
-    self.velocity = velocity
-  }
-
-  init(_ value: DragGesture.Value) {
-    self.init(
-      location: value.location,
-      startLocation: value.startLocation,
-      translation: value.translation,
-      velocity: value.velocity
-    )
-  }
 }
 
 struct FriendsChatReplyGestureModifier: ViewModifier {
@@ -293,15 +270,8 @@ struct FriendsChatHorizontalPanSurface: UIViewRepresentable {
       let coordinateView: UIView = view.window ?? view
       let translation: CGPoint = recognizer.translation(in: coordinateView)
       let velocity: CGPoint = recognizer.velocity(in: coordinateView)
-      let location: CGPoint = recognizer.location(in: coordinateView)
-      let startLocation: CGPoint = CGPoint(
-        x: location.x - translation.x,
-        y: location.y - translation.y
-      )
 
       return FriendsChatReplyDragValue(
-        location: location,
-        startLocation: startLocation,
         translation: CGSize(width: translation.x, height: translation.y),
         velocity: CGSize(width: velocity.x, height: velocity.y)
       )

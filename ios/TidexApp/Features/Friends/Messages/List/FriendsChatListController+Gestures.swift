@@ -152,10 +152,7 @@ extension FriendsChatListController: UIGestureRecognizerDelegate {
     let space = tableView.window ?? tableView
     let translation = recognizer.translation(in: space)
     let velocity = recognizer.velocity(in: space)
-    let location = recognizer.location(in: space)
     return FriendsChatReplyDragValue(
-      location: location,
-      startLocation: CGPoint(x: location.x - translation.x, y: location.y - translation.y),
       translation: CGSize(width: translation.x, height: translation.y),
       velocity: CGSize(width: velocity.x, height: velocity.y)
     )

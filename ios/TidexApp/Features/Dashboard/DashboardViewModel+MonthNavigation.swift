@@ -176,12 +176,12 @@ extension DashboardViewModel {
     let now = Date()
     let laterYMs = DashboardPayrollSelector.laterMonths(
       after: (year: targetYear, month: targetMonth), now: now)
-    let laterCaches = laterYMs.compactMap { monthCache[monthCacheKey($0)] }.filter(\.isValid)
+    let laterCaches = laterYMs.compactMap { monthCache[monthCacheKey($0)] }
 
     // Require every month used to calculate the payout cards.
-    if var displayCache = monthCache[displayKey], displayCache.isValid,
-      var previousCache = monthCache[previousKey], previousCache.isValid,
-      let earlierCache = monthCache[earlierKey], earlierCache.isValid,
+    if var displayCache = monthCache[displayKey],
+      var previousCache = monthCache[previousKey],
+      let earlierCache = monthCache[earlierKey],
       laterCaches.count == laterYMs.count
     {
       // Use cached data - instant navigation!

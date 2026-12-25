@@ -14,7 +14,6 @@ extension ShiftsViewModel {
   @discardableResult
   func handleDayTapped(dateISO: String, shiftsOnDay: [ShiftWithComputations]) -> Bool {
     // Reset delete confirmation on any tap
-    confirmingDelete = false
 
     guard isSelectionModeEnabled else {
       return true
@@ -35,28 +34,17 @@ extension ShiftsViewModel {
 
   /// Long press + drag on the calendar replaces the selection.
   func applyDragSelection(_ dates: Set<String>) {
-    confirmingDelete = false
     selectedDates = dates
   }
 
   /// Clear all selection state
   func clearSelection() {
     selectedDates.removeAll()
-    confirmingDelete = false
     // Also clear copy/move state
     isCopyMode = false
     isMoveMode = false
     copyTargetDates.removeAll()
     shiftForOperation = nil
-  }
-
-  /// Asks before deleting. Selected days that hold no shift any more leave nothing to ask about.
-  func beginDeletingSelectedShifts() {
-    if selectedShifts.isEmpty {
-      clearSelection()
-    } else {
-      confirmingDelete = true
-    }
   }
 
   /// Delete the shifts on every selected date, also in months other than the one on screen.
@@ -123,7 +111,6 @@ extension ShiftsViewModel {
     copyTargetDates.removeAll()
     isCopyMode = true
     isMoveMode = false
-    confirmingDelete = false
   }
 
   func initiateMove(of shift: ShiftWithComputations) {
@@ -131,7 +118,6 @@ extension ShiftsViewModel {
     copyTargetDates.removeAll()
     isCopyMode = false
     isMoveMode = true
-    confirmingDelete = false
   }
 
   /// Cancel copy/move mode and return to normal selection

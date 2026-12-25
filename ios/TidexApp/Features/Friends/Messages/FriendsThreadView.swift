@@ -979,26 +979,6 @@ struct FriendsThreadView: View {
       .replacingOccurrences(of: "{name}", with: viewModel.route.displayName)
   }
 
-  private var reportReasons: [FriendAbuseReportReason] {
-    switch pendingReportTarget {
-    case .user:
-      return [.harassmentOrBullying, .spam, .inappropriateProfileOrConduct, .other]
-
-    case .message:
-      return [
-        .harassmentOrBullying,
-        .sexualContent,
-        .hateOrDiscriminatoryContent,
-        .violenceOrThreats,
-        .spam,
-        .other,
-      ]
-
-    case .none:
-      return []
-    }
-  }
-
   private func reportButton(_ reason: FriendAbuseReportReason) -> some View {
     Button(reason.localizedTitle) {
       submitReport(reason: reason)

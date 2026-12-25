@@ -18,7 +18,6 @@ struct CelebrationData: Equatable {
   let newDisplayValue: Double
   /// Nil for payday, which has no single shift to show.
   let featuredShift: ShiftWithComputations?
-  let completedShiftCount: Int
   let currency: String
   /// The featured shift's own currency. Its job can pay in another currency than the total's.
   var featuredShiftCurrency: String?
