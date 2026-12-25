@@ -11,7 +11,6 @@ struct FriendsChatMessageGroupContext: Hashable {
   let position: FriendsChatMessageGroupPosition
   let isCurrentUser: Bool
 
-  // swiftlint:disable:next explicit_acl type_contents_order
   func joiningNext() -> Self {
     let updatedPosition: FriendsChatMessageGroupPosition
     switch position {

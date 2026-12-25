@@ -639,7 +639,6 @@ struct FriendsThreadView: View {
       senderFirstName: firstName(from: senderName),
       separatorDate: nil,
       showsSenderLabel: false,
-      showsTimestamp: rowProjection.shouldShowTimestamp,
       messageStatus: rowProjection.messageStatus,
       stackingOrder: Double(messageCount - rowProjection.index),
       onRetry: unlessMenuIsOpen { retry(message) },

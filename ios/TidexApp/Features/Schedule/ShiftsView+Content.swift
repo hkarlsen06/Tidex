@@ -605,7 +605,7 @@ extension ShiftsView {
     calendar.firstWeekday = 2  // Monday
     calendar.minimumDaysInFirstWeek = 4
 
-    var weekMap: [String: (weekNumber: Int, year: Int, total: Double, items: [ShiftListItem])] = [:]
+    var weekMap: [String: (weekNumber: Int, total: Double, items: [ShiftListItem])] = [:]
     let totalCurrency = weekTotalCurrency
 
     for item in items {
@@ -630,20 +630,16 @@ extension ShiftsView {
         weekMap[weekKey] = existing
       } else {
         weekMap[weekKey] = (
-          weekNumber: weekOfYear, year: yearForWeek, total: itemPay, items: [item]
+          weekNumber: weekOfYear, total: itemPay, items: [item]
         )
       }
     }
 
     // Convert to array and sort
-    let committedPrefix = String(
-      format: "%04d-%02d", viewModel.committedYear, viewModel.committedMonth)
     return weekMap.map { entry in
-      let isOutside = !entry.value.items.contains { $0.sortDate.hasPrefix(committedPrefix) }
-      return ListWeekGroup(
+      ListWeekGroup(
         weekKey: entry.key, weekNumber: entry.value.weekNumber, total: entry.value.total,
-        items: entry.value.items,
-        isOutsideMonth: isOutside
+        items: entry.value.items
       )
     }
     .sorted { $0.weekKey < $1.weekKey }

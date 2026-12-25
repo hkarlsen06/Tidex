@@ -1,6 +1,4 @@
-import ImageIO
 import SwiftUI
-import UIKit
 
 struct FriendsChatDetectedLink: Equatable {
   let range: NSRange

@@ -1,6 +1,4 @@
-import ImageIO
 import SwiftUI
-import UIKit
 
 extension FriendLastMessagePreviewKind {
   var friendsChatReplyIconSystemName: String? {
@@ -73,11 +71,8 @@ struct FriendsChatReplySwipeConfiguration {
 struct FriendsChatReactionAnchoredBubbleCard<Content: View, Reaction: View, Status: View>: View {
   let isCurrentUser: Bool
   let groupContext: FriendsChatMessageGroupContext
-  // swiftlint:disable:next explicit_acl
   var minWidth: CGFloat?
-  // swiftlint:disable:next explicit_acl
   var maxWidth: CGFloat?
-  // swiftlint:disable:next explicit_acl
   var replySwipe: FriendsChatReplySwipeConfiguration?
   @ViewBuilder let content: () -> Content
   @ViewBuilder let reaction: () -> Reaction

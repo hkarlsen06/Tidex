@@ -1,13 +1,10 @@
-import ImageIO
 import SwiftUI
-import UIKit
 
 struct ChatShiftSnapshotCard: View {
   let snapshot: FriendShiftSnapshot
   let isCurrentUser: Bool
   var showsOwnerHeader = true
   var topInset: CGFloat = 0
-  // swiftlint:disable:next explicit_acl
   var onTap: (() -> Void)?
 
   private var ownerPrimaryTextColor: Color {

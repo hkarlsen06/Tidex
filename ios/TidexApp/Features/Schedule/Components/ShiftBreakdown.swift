@@ -1,5 +1,4 @@
-import AppIntents
-import SwiftUI
+import Foundation
 
 // MARK: - Supplement Segment
 

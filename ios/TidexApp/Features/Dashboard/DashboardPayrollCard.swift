@@ -1,8 +1,4 @@
-import Combine
 import Foundation
-import Observation
-import UIKit
-import os.log  // swiftlint:disable:this sorted_imports
 
 struct PayrollCardVariant: Identifiable, Equatable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
   let id: String  // swiftlint:disable:this explicit_acl

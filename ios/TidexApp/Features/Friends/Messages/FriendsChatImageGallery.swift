@@ -1,4 +1,3 @@
-import ImageIO
 import SwiftUI
 import UIKit
 
@@ -10,7 +9,6 @@ struct FriendsChatImageAttachmentCard: View {
   let displaySize: CGSize?
   let cornerRadius: CGFloat
   let placeholderSymbolSize: CGFloat
-  // swiftlint:disable:next explicit_acl
   var onTap: (() -> Void)?
 
   @State private var loader: FriendsChatImageLoader

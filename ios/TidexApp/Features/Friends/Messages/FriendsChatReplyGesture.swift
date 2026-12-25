@@ -1,4 +1,3 @@
-import ImageIO
 import SwiftUI
 import UIKit
 
@@ -50,12 +49,10 @@ final class FriendsChatGestureTargetView: UIView {
   }
 
   @available(*, unavailable)
-  // swiftlint:disable:next explicit_acl
   required init?(coder _: NSCoder) {
     fatalError("init(coder:) has not been implemented")
   }
 
-  // swiftlint:disable:next explicit_acl
   override func point(inside _: CGPoint, with _: UIEvent?) -> Bool {
     false
   }
@@ -119,7 +116,6 @@ struct FriendsChatHorizontalPanSurface: UIViewRepresentable {
     context.coordinator.attach(to: uiView)
   }
 
-  // swiftlint:disable:next type_contents_order
   static func dismantleUIView(_: UIView, coordinator: Coordinator) {
     coordinator.detach()
   }

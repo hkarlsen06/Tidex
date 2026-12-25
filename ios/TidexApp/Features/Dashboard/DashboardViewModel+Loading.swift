@@ -1151,7 +1151,6 @@ extension DashboardViewModel {
 
     // Month names for display
     let displayMonthName = monthName(year: displayYM.year, month: displayYM.month)  // swiftlint:disable:this explicit_type_interface line_length
-    let previousMonthName = monthName(year: previousYM.year, month: previousYM.month)  // swiftlint:disable:this explicit_type_interface line_length
 
     return DashboardData(
       displayedYear: displayYM.year,
@@ -1168,15 +1167,12 @@ extension DashboardViewModel {
       currentMonthCompletedGross: displayTotals.completedGross,
       currentMonthCompletedNet: displayTaxEnabled ? displayTotals.completedNet : nil,
       currentMonthShiftCount: currentMonthAggregate.primary.shiftCount,
-      currentMonthCompletedCount: completedShiftsCount,
       currentMonthPlannedCount: plannedShiftsCount,
       percentageChangeVsPrevious: percentChange,
       currentMonthTaxEnabled: displayTaxEnabled,
       featuredItem: featuredSelection.item,
-      featuredShift: featuredSelection.item?.shift,
       featuredShiftIsBestShift: featuredSelection.isBestShift,
       currentMonthName: displayMonthName,
-      previousMonthName: previousMonthName,
       currency: currentMonthAggregate.primary.currency,
       currentMonthCurrencyAggregate: currentMonthAggregate
     )
@@ -1299,7 +1295,6 @@ extension DashboardViewModel {
     )
 
     let displayMonthName = monthNameStatic(year: displayYM.year, month: displayYM.month)  // swiftlint:disable:this explicit_type_interface line_length
-    let previousMonthName = monthNameStatic(year: previousYM.year, month: previousYM.month)  // swiftlint:disable:this explicit_type_interface line_length
 
     return DashboardData(
       displayedYear: displayYM.year,
@@ -1316,15 +1311,12 @@ extension DashboardViewModel {
       currentMonthCompletedGross: displayTotals.completedGross,
       currentMonthCompletedNet: displayTaxEnabled ? displayTotals.completedNet : nil,
       currentMonthShiftCount: currentMonthAggregate.primary.shiftCount,
-      currentMonthCompletedCount: completedShiftsCount,
       currentMonthPlannedCount: plannedShiftsCount,
       percentageChangeVsPrevious: percentChange,
       currentMonthTaxEnabled: displayTaxEnabled,
       featuredItem: featuredSelection.item,
-      featuredShift: featuredSelection.item?.shift,
       featuredShiftIsBestShift: featuredSelection.isBestShift,
       currentMonthName: displayMonthName,
-      previousMonthName: previousMonthName,
       currency: currentMonthAggregate.primary.currency,
       currentMonthCurrencyAggregate: currentMonthAggregate
     )

@@ -1,6 +1,4 @@
-import ImageIO
 import SwiftUI
-import UIKit
 
 struct FriendsChatMessageRowContent: View {
   private static let minimumBubbleWidthForTimestamp: CGFloat = 92
@@ -25,7 +23,6 @@ struct FriendsChatMessageRowContent: View {
   let senderFirstName: String?
   let separatorDate: Date?
   let showsSenderLabel: Bool
-  let showsTimestamp: Bool
   let messageStatus: FriendsChatMessageStatus?
   let stackingOrder: Double
   let onRetry: () -> Void

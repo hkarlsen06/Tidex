@@ -1,19 +1,8 @@
-import Combine
 import Foundation
-import Observation
-import UIKit
-import os.log  // swiftlint:disable:this sorted_imports
-
-// MARK: - Dashboard Data
 
 enum DashboardFeaturedItem: Equatable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
   case shift(ShiftWithComputations)  // swiftlint:disable:this sorted_enum_cases
   case event(EventRow, coveredDateISO: String)  // swiftlint:disable:this sorted_enum_cases
-
-  var shift: ShiftWithComputations? {  // swiftlint:disable:this explicit_acl
-    guard case .shift(let shift) = self else { return nil }  // swiftlint:disable:this conditional_returns_on_newline
-    return shift
-  }
 }
 
 struct DashboardFeaturedSelection: Equatable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl

@@ -34,9 +34,6 @@ struct AdminReportConversation: View {
       senderFirstName: nil,
       separatorDate: Self.startsDay(message, after: previous) ? message.createdAt : nil,
       showsSenderLabel: false,
-      showsTimestamp: FriendsThreadMessageStatusResolver.shouldShowTimestamp(
-        for: message, isCurrentUser: isCurrentUser, groupContext: groupContext,
-        messageStatus: nil),
       messageStatus: nil,
       stackingOrder: Double(messages.count - index),
       onRetry: {},

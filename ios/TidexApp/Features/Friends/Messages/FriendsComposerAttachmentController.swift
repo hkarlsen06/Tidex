@@ -85,7 +85,6 @@ final class FriendsComposerAttachmentController {
     }
   }
 
-  // swiftlint:disable:next type_contents_order
   private func processAttachment(_ loader: () async -> ImageAttachment?) async
     -> ImageAttachment?
   {

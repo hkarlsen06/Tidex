@@ -50,13 +50,6 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
 
   private(set) var displayYear: Int  // swiftlint:disable:this explicit_acl
   private(set) var displayMonth: Int  // swiftlint:disable:this explicit_acl
-  private(set) var displayMonthName: String = ""  // swiftlint:disable:this explicit_acl
-  private(set) var navigationDirection: MonthNavigationDirection?  // swiftlint:disable:this explicit_acl
-
-  /// Whether viewing the current (real) month
-  var isCurrentMonth: Bool {  // swiftlint:disable:this explicit_acl
-    SharedMonthContext.shared.isCurrentMonth
-  }
 
   // MARK: - Private State
 
@@ -67,7 +60,6 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
   private let syncCoordinator: SyncCoordinator
   // swiftlint:disable:next explicit_type_interface
   @ObservationIgnored private var cancellables = Set<AnyCancellable>()
-  @ObservationIgnored private var settings: UserSettings?
   @ObservationIgnored private var activeLoadTask: Task<Void, Never>?
   @ObservationIgnored private var loadGeneration: Int = 0
   /// False while another tab covers Stats. Loads wait until it shows again, like Home's.
@@ -92,7 +84,6 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
     // Initialize from shared context
     self.displayYear = self.monthContext.displayYear
     self.displayMonth = self.monthContext.displayMonth
-    self.displayMonthName = self.monthContext.displayMonthName
 
     preloadInitialStateFromLocalCache()
 
@@ -119,8 +110,6 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
         // Update local state
         displayYear = year
         displayMonth = month
-        displayMonthName = monthContext.displayMonthName
-        navigationDirection = monthContext.navigationDirection
 
         // Reload stats for new month
         reloadWhenOnScreen()
@@ -144,10 +133,7 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
     }
 
     if let loadedSettings = settingsRepository.getSettings(for: userId) {
-      settings = loadedSettings
       currency = loadedSettings.currency ?? "kr"
-    } else {
-      settings = nil
     }
 
     if let inMemoryStats = statsService.stats,
@@ -311,16 +297,10 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
         self.selectedJobId = nil
       }
 
-      if let loadedSettings = settingsRepository.getSettings(for: userId) {
-        settings = loadedSettings
-        currency =
-          jobs.first(where: { $0.id == selectedJobId })?.currency
-          ?? loadedSettings.currency
-          ?? "kr"
-      } else {
-        settings = nil
-        currency = jobs.first(where: { $0.id == selectedJobId })?.currency ?? "kr"
-      }
+      currency =
+        jobs.first(where: { $0.id == selectedJobId })?.currency
+        ?? settingsRepository.getSettings(for: userId)?.currency
+        ?? "kr"
 
       switch period {
       case .month:

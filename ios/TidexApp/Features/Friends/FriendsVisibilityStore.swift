@@ -32,8 +32,4 @@ internal final class FriendsVisibilityStore {
   private func hiddenOutgoingFriendIdsKey(for viewerId: String) -> String {
     "friends.hiddenOutgoingFriendIds.\(viewerId)"
   }
-
-  deinit {
-    // No cleanup is required.
-  }
 }

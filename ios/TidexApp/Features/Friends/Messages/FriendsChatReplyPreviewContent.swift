@@ -1,6 +1,4 @@
-import ImageIO
 import SwiftUI
-import UIKit
 
 struct FriendsChatDateSeparator: View {
   let date: Date
