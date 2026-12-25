@@ -50,9 +50,6 @@ extension ShiftsViewModel {
   private func performRefresh() async {
     kScheduleLogger.info("🔄 Pull-to-refresh: triggering sync then local reload")
 
-    // Store current data as fallback
-    let previousShifts = shifts
-
     do {
       let userId = try await resolveCachedUserId()
 
@@ -80,11 +77,6 @@ extension ShiftsViewModel {
 
     } catch {
       kScheduleLogger.error("❌ Pull-to-refresh failed: \(error.localizedDescription)")
-
-      // Restore previous data so UI doesn't break
-      self.shifts = previousShifts
-
-      kScheduleLogger.info("📦 Restored previous data after refresh failure")
     }
   }
 
@@ -262,9 +254,7 @@ extension ShiftsViewModel {
 
       kScheduleLogger.info("🔄 Schedule cache unavailable on tab re-entry, loading displayed month")
       await loadShiftsForDisplayedMonth(
-        showLoadingState: false,
-        targetYear: targetYear,
-        targetMonth: targetMonth
+        year: targetYear, month: targetMonth
       )
       displayedMonthLoadPending = false
       prefetchNeighboringMonths()
@@ -277,10 +267,9 @@ extension ShiftsViewModel {
   // MARK: - Private Loading Methods
 
   private func loadScheduleDependencies(  // swiftlint:disable:this type_contents_order
-    for userId: String,
-    forceReload: Bool = false
+    for userId: String
   ) async {
-    guard forceReload || !scheduleDependenciesLoaded else {
+    guard !scheduleDependenciesLoaded else {
       return
     }
 
@@ -449,22 +438,9 @@ extension ShiftsViewModel {
     }
   }
 
-  /// Load shifts data for the currently displayed month
-  /// - Parameters:
-  ///   - showLoadingState: Whether to show loading indicator
-  ///   - targetYear: The year to load (for atomic commit)
-  ///   - targetMonth: The month to load (for atomic commit)
-  func loadShiftsForDisplayedMonth(
-    showLoadingState: Bool = true, targetYear: Int? = nil, targetMonth: Int? = nil
-  ) async {
-    if showLoadingState {
-      isLoading = true
-    }
+  /// Loads a month's shifts and shows them if that month is still displayed.
+  func loadShiftsForDisplayedMonth(year loadYear: Int, month loadMonth: Int) async {
     error = nil
-
-    // Use provided targets or fall back to current display values
-    let loadYear = targetYear ?? displayYear
-    let loadMonth = targetMonth ?? displayMonth
 
     do {
       let userId = try await resolveCachedUserId()
@@ -553,7 +529,7 @@ extension ShiftsViewModel {
     let displayYM = (year: displayYear, month: displayMonth)
 
     let previousYM = Date.previousYearMonth(from: displayYM)
-    let nextYM = nextYearMonth(from: displayYM)
+    let nextYM = Date.nextYearMonth(from: displayYM)
 
     prefetchMonthInBackground(year: previousYM.year, month: previousYM.month)
     prefetchMonthInBackground(year: nextYM.year, month: nextYM.month)
@@ -666,20 +642,7 @@ extension ShiftsViewModel {
       )
     }
 
-    do {
-      return try await computeTask.value
-    } catch {
-      computeTask.cancel()
-      throw error
-    }
-  }
-
-  /// Get next year/month (handles year rollover)
-  private func nextYearMonth(from current: (year: Int, month: Int)) -> (year: Int, month: Int) {
-    if current.month == 12 {
-      return (year: current.year + 1, month: 1)
-    }
-    return (year: current.year, month: current.month + 1)
+    return try await computeTask.value
   }
 
   // MARK: - Private Helpers

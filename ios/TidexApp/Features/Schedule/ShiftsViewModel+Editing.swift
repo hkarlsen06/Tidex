@@ -531,8 +531,7 @@ extension ShiftsViewModel {
         return
       }
 
-      await loadShiftsForDisplayedMonth(
-        showLoadingState: false, targetYear: targetYear, targetMonth: targetMonth)
+      await loadShiftsForDisplayedMonth(year: targetYear, month: targetMonth)
 
       // Check again after fetch
       guard !Task.isCancelled,

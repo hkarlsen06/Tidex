@@ -89,7 +89,7 @@ extension ShiftsViewModel {
         ))
 
       // Play deletion feedback
-      Haptics.playShiftDeleted()
+      Haptics.play(.warning)
       UIAccessibility.post(
         notification: .announcement, argument: String(localized: .shiftsAccessibilityShiftsDeleted))
     } catch {
@@ -173,9 +173,6 @@ extension ShiftsViewModel {
         "Copied shift from \(sourceShift.shiftDate) to \(self.copyTargetDates.count) target dates")
 
       // Exit copy mode and clear selection
-      isCopyMode = false
-      copyTargetDates.removeAll()
-      shiftForOperation = nil
       clearSelection()
 
       await reloadFromLocal()
@@ -282,8 +279,6 @@ extension ShiftsViewModel {
       kScheduleLogger.info("Moved shift from \(sourceShift.shiftDate) to \(targetDateISO)")
 
       // Exit move mode and clear selection
-      isMoveMode = false
-      shiftForOperation = nil
       clearSelection()
 
       await reloadFromLocal()
