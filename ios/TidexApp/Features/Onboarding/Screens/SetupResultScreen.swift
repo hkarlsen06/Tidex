@@ -88,9 +88,7 @@ struct SetupResultScreen: View {
 
   private var content: some View {
     VStack(spacing: Spacing.lg) {
-      if let statusIcon {
-        statusIcon
-      }
+      statusIcon
 
       VStack(spacing: Spacing.sm) {
         Text(title)
@@ -145,24 +143,23 @@ struct SetupResultScreen: View {
     .fixedSize(horizontal: false, vertical: true)
   }
 
-  private var statusIcon: AnyView? {
+  @ViewBuilder private var statusIcon: some View {
     switch phase {
     case .saving:
-      return AnyView(
-        ProgressView()
-          .controlSize(.large)
-          .tint(.tidexBlue)
-          .frame(width: iconSize, height: iconSize)
-          .accessibilityHidden(true))
+      ProgressView()
+        .controlSize(.large)
+        .tint(.tidexBlue)
+        .frame(width: iconSize, height: iconSize)
+        .accessibilityHidden(true)
 
     case .failed:
-      return AnyView(icon("exclamationmark.circle.fill", color: .tidexError))
+      icon("exclamationmark.circle.fill", color: .tidexError)
 
     case .ready:
-      return AnyView(icon("checkmark.circle.fill", color: .tidexSuccess))
+      icon("checkmark.circle.fill", color: .tidexSuccess)
 
     case .carriedShift:
-      return nil
+      EmptyView()
     }
   }
 

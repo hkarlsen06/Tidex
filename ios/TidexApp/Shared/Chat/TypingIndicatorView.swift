@@ -4,11 +4,25 @@
 // swiftlint:disable explicit_acl explicit_top_level_acl file_types_order no_magic_numbers
 import SwiftUI
 
-/// Three pulsing dots indicator, similar to iMessage typing indicator.
+/// Typing bubble with three pulsing dots, similar to iMessage.
 struct TypingIndicatorView: View {
   var background: Color = .tidexSurfacePrimary
+
+  var body: some View {
+    TypingDots()
+      .padding(.horizontal, Spacing.md)
+      .padding(.vertical, Spacing.msm)
+      .background(background)
+      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.bubble, style: .continuous))
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(.commonAccessibilityTyping))
+  }
+}
+
+/// Three pulsing dots, still with Reduce Motion.
+struct TypingDots: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var dotScales: [Bool] = [false, false, false]
+  @State private var dotScales = [false, false, false]
 
   var body: some View {
     HStack(spacing: 5) {
@@ -20,12 +34,6 @@ struct TypingIndicatorView: View {
           .opacity(reduceMotion || dotScales[index] ? 1.0 : 0.4)
       }
     }
-    .padding(.horizontal, Spacing.md)
-    .padding(.vertical, Spacing.msm)
-    .background(background)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.bubble, style: .continuous))
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(.commonAccessibilityTyping))
     .onAppear {
       guard !reduceMotion else { return }
       for index in 0..<3 {

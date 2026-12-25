@@ -1375,8 +1375,6 @@ struct FriendsThreadView: View {
 
 private struct FriendsChatTypingRow: View {
   private static let avatarSize = AvatarView.Size.small
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var dotScales: [Bool] = [false, false, false]
 
   let counterpartName: String
   let counterpartAvatarUrl: String?
@@ -1407,28 +1405,8 @@ private struct FriendsChatTypingRow: View {
           isCurrentUser: false,
           groupContext: groupContext
         ) {
-          HStack(spacing: 5) {
-            ForEach(0..<3, id: \.self) { index in
-              Circle()
-                .fill(Color.tidexTextMuted)
-                .frame(width: 7, height: 7)
-                .scaleEffect(reduceMotion || dotScales[index] ? 1.0 : 0.5)
-                .opacity(reduceMotion || dotScales[index] ? 1.0 : 0.4)
-            }
-          }
-          .padding(.vertical, Spacing.xxxs)
-          .onAppear {
-            guard !reduceMotion else { return }
-            for index in 0..<3 {
-              withAnimation(
-                .easeInOut(duration: 0.5)
-                  .repeatForever(autoreverses: true)
-                  .delay(Double(index) * 0.15)
-              ) {
-                dotScales[index] = true
-              }
-            }
-          }
+          TypingDots()
+            .padding(.vertical, Spacing.xxxs)
         } reaction: {
           EmptyView()
         }

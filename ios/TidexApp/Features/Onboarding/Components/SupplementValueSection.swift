@@ -63,7 +63,7 @@ struct SupplementValueSection: View {
 
   /// What VoiceOver reads for the amount, for example "45 kr/t".
   private var spokenValue: String {
-    "\(formatValueWithDecimals(rule.value)) \(unitSuffix)"
+    "\(HourlyRateInputFormatter.display(rule.value)) \(unitSuffix)"
   }
 
   private var valueEditor: some View {
@@ -135,10 +135,10 @@ struct SupplementValueSection: View {
   private var valueDisplayButton: some View {
     Button(action: {
       Haptics.play(.light)
-      valueInputText = formatValueWithDecimals(rule.value)
+      valueInputText = HourlyRateInputFormatter.display(rule.value)
       showingValueInput = true
     }) {
-      Text(formatValueWithDecimals(rule.value))
+      Text(HourlyRateInputFormatter.display(rule.value))
         .font(.tidexLargeTitle)
         .foregroundStyle(Color.tidexBlueText)
         .contentTransition(reduceMotion ? .identity : .numericText())
@@ -148,19 +148,13 @@ struct SupplementValueSection: View {
     .accessibilityLabel(
       Text(verbatim: "\(String(localized: .onboardingSupplementsValueLabel)), \(spokenValue)")
     )
-    .accessibilityInputLabels([formatValueWithDecimals(rule.value)])
-  }
-
-  private func formatValueWithDecimals(_ value: Double) -> String {
-    value.formatted(.number.precision(.fractionLength(0...2)).locale(.appLocale))
+    .accessibilityInputLabels([HourlyRateInputFormatter.display(rule.value)])
   }
 
   private func useTypedValue() {
     if let parsed = HourlyRateInputFormatter.parse(valueInputText) {
-      // Clamp to valid range and round to 2 decimal places
-      let clamped = min(max(parsed, valueRange.lowerBound), valueRange.upperBound)
-      let rounded = (clamped * 100).rounded() / 100
-      rule.value = rounded
+      rule.value = HourlyRateInputFormatter.roundedToCents(
+        min(max(parsed, valueRange.lowerBound), valueRange.upperBound))
     }
   }
 
