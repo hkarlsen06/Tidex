@@ -92,7 +92,7 @@ export function NotificationsScreen() {
               {remindersOn &&
                 minutes.map((m) => (
                   <motion.div key={m} {...rowMotion}>
-                    <ListRow icon={Clock} title={<span className="tabular">{reminderLabel(m)}</span>} chevron onClick={() => setPicker({ editing: m, fromEmptyToggle: false })} />
+                    <ListRow icon={Clock} title={<span className="tabular-nums">{reminderLabel(m)}</span>} chevron onClick={() => setPicker({ editing: m, fromEmptyToggle: false })} />
                   </motion.div>
                 ))}
               {remindersOn && minutes.length < MAX_REMINDERS && (

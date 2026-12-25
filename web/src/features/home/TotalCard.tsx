@@ -102,8 +102,8 @@ function subtitle({ total, main }: { total: TotalFigures | null; main: number })
       </span>,
     ];
   }
-  if (hasFutureShifts) return ["count", <span className="tabular">{t("dashboard.plannedShiftCount", total.plannedCount)}</span>];
-  return ["count", <span className="tabular">{t("common.shiftCount", total.shiftCount)}</span>];
+  if (hasFutureShifts) return ["count", <span className="tabular-nums">{t("dashboard.plannedShiftCount", total.plannedCount)}</span>];
+  return ["count", <span className="tabular-nums">{t("common.shiftCount", total.shiftCount)}</span>];
 }
 
 /** "+17% vs previous month" on a green, red or grey pill (MonthlyEarningsChangeBadge). */
@@ -112,7 +112,7 @@ export function ChangeBadge({ change }: { change: number }) {
   const Icon = whole > 0 ? TrendingUp : whole < 0 ? TrendingDown : ChartLine;
   const tone = whole > 0 ? "bg-success/12 text-success" : whole < 0 ? "bg-danger/12 text-danger" : "bg-text-2/12 text-text-2";
   return (
-    <span className={cn("tabular inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-colors", tone)}>
+    <span className={cn("tabular-nums inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-colors", tone)}>
       <Icon className="size-3.5 shrink-0" strokeWidth={2.5} aria-hidden />
       <span className="text-footnote font-medium text-balance">{t("stats.change.vsPreviousMonth", percentText(whole))}</span>
     </span>

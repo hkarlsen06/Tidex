@@ -10,7 +10,7 @@ import { Spinner } from "@/ui/Spinner";
 import { Swap } from "@/ui/Swap";
 import { noteNewest } from "./arrival";
 import { dayKey, dayLabel, firstName, previewKind, previewText } from "./format";
-import { type GroupPosition, groupPosition, joinsNext, shouldGroup } from "./grouping";
+import { groupPosition, joinsNext, MAX_GAP_MS, shouldGroup } from "./grouping";
 import { MessageRow, type RowStatus, TypingRow } from "./MessageRow";
 import type { ShiftSnapshot } from "./snapshot";
 import type { ChatAttachment, ChatMessage } from "./useChatThread";
@@ -95,14 +95,14 @@ export function MessageList(props: MessageListProps) {
       last !== undefined &&
       last.sender_user_id !== viewerId &&
       last.message_type === "user" &&
-      now - Date.parse(last.created_at) <= 5 * 60_000;
+      now - Date.parse(last.created_at) <= MAX_GAP_MS;
     return messages.map((m, i) => {
       const prev = messages[i - 1];
       const next = messages[i + 1];
       const joinsPrev = prev ? shouldGroup(groupable(prev), groupable(m)) : false;
       let joinsNext = next ? shouldGroup(groupable(m), groupable(next)) : false;
       if (i === messages.length - 1 && typingJoins) joinsNext = true;
-      return { message: m, position: groupPosition(joinsPrev, joinsNext) as GroupPosition, day: dayKey(new Date(m.created_at)) };
+      return { message: m, position: groupPosition(joinsPrev, joinsNext), day: dayKey(new Date(m.created_at)) };
     });
   }, [messages, typing, viewerId]);
 
@@ -135,7 +135,6 @@ export function MessageList(props: MessageListProps) {
         }
       }
     }, READ_DEBOUNCE_MS);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, props.onReadThrough]);
 
   // Which messages are on screen, for read marking.
@@ -247,7 +246,6 @@ export function MessageList(props: MessageListProps) {
   useEffect(() => {
     const el = scroller.current;
     if (el && props.hasMore && !props.loadingOlder && el.scrollTop < OLDER_TRIGGER_PX && messages.length > 0) props.loadOlder();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.hasMore, props.loadingOlder, messages.length]);
 
   const view = messages.length === 0 && !typing ? (props.status === "pending" ? "loading" : "empty") : "list";
@@ -351,7 +349,7 @@ export function MessageList(props: MessageListProps) {
                 <ChevronDown className="size-[18px]" strokeWidth={2.5} aria-hidden />
                 {pill && <span className="text-footnote font-medium">{t("friends.chat.newMessages")}</span>}
                 {pill && (
-                  <span className="rounded-full bg-brand px-1.5 py-0.5 text-caption2 font-semibold text-on-brand tabular">{Math.min(unread, PILL_CAP)}</span>
+                  <span className="rounded-full bg-brand px-1.5 py-0.5 text-caption2 font-semibold text-on-brand tabular-nums">{Math.min(unread, PILL_CAP)}</span>
                 )}
               </motion.button>
             )}

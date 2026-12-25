@@ -20,18 +20,7 @@ import { useOpenChat } from "./openChat";
 import { FriendSchedule, initialMonth } from "./FriendSchedule";
 import { useDirectThreads } from "./list";
 import { isBottomed, useHiddenOutgoing, usePlacements } from "./localPrefs";
-import {
-  avatarUrl,
-  type Bootstrap,
-  type Connection,
-  connectionOf,
-  contactInfo,
-  displayName,
-  firstNameOnly,
-  type Friend,
-  friendsSince,
-  shareFailureMessage,
-} from "./model";
+import { avatarName, avatarUrl, type Bootstrap, type Connection, connectionOf, contactInfo, displayName, firstNameOnly, type Friend, friendsSince, isHiddenInList, shareFailureMessage } from "./model";
 import { selectPreview, shiftsInRange } from "./schedule";
 
 /**
@@ -104,8 +93,6 @@ export function FriendDetail({ friend, bootstrap, date, dates, profile = false }
   );
 }
 
-const avatarName = (friend: Friend) => friend.firstName ?? friend.username ?? friend.email;
-
 function BackLink() {
   const back = useBackToList();
   return (
@@ -160,7 +147,7 @@ function FriendSettings({ friend, connection, message }: { friend: Friend; conne
   const first = firstNameOnly(friend);
   const name = displayName(friend);
   const bottomed = isBottomed(placements[friend.id], thread?.lastMessageAt ?? null);
-  const hidden = friend.sharesWithMe ? friend.sharesWithMe.hidden : hiddenIds.includes(friend.id);
+  const hidden = isHiddenInList(friend, hiddenIds);
   const since = friendsSince(friend);
 
   /** A setting write; Convex shows it at once and rolls it back if it fails. Switches don't wait on each other. */

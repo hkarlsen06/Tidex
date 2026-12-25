@@ -310,7 +310,7 @@ export function clockOutShift(
   return { shift };
 }
 
-/** Whole minutes as "Xh Ym" for the review header, "--" when the range is not positive. */
+/** The range in whole hours and minutes, or null when it is not positive. */
 export function durationParts(start: number, end: number): { hours: number; minutes: number } | null {
   const minutes = Math.floor((end - start) / 60_000);
   if (!(minutes > 0)) return null;

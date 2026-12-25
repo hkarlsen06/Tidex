@@ -1,20 +1,18 @@
 import { isWageAddition, type PricedShift, supplementSegmentTimeRange } from "@payroll";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { currentLocale, t } from "@/i18n";
+import { t } from "@/i18n";
 import { cn, formatMoney, formatRate } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
+import { hoursText } from "@/features/home/format";
 import { formatDate } from "@/features/shifts/dates";
 import { shiftBreakdown } from "./breakdown";
-
-const hoursText = (hours: number) =>
-  `${new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(hours)} ${t("common.hours.short")}`;
 
 function Row({ label, value, tone, children }: { label: ReactNode; value: string; tone?: "danger"; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5">
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-subheadline wrap-anywhere text-text-2">{label}</span>
-      <span className={cn("ms-auto text-end text-subheadline font-medium tabular", tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
+      <span className={cn("ms-auto text-end text-subheadline font-medium tabular-nums", tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
       {children}
     </div>
   );
@@ -35,7 +33,7 @@ function Expandable({ label, value, tone, badge, children }: { label: string; va
           <ChevronDown className={cn("size-4 text-text-3 transition-transform duration-250 ease-spring motion-reduce:transition-none", open && "rotate-180")} aria-hidden />
           {badge}
         </span>
-        <span className={cn("ms-auto text-end text-subheadline font-medium tabular", tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
+        <span className={cn("ms-auto text-end text-subheadline font-medium tabular-nums", tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
       </button>
       <Collapse open={open}>
         <div className="flex flex-col gap-2 pb-2">{children}</div>
@@ -54,9 +52,9 @@ function DetailCard({ title, detail, value, amount }: { title?: string; detail?:
             {detail}
           </p>
         )}
-        <p className="text-footnote text-text-3 tabular">{value}</p>
+        <p className="text-footnote text-text-3 tabular-nums">{value}</p>
       </div>
-      <span className="text-footnote font-medium text-text tabular">{amount}</span>
+      <span className="text-footnote font-medium text-text tabular-nums">{amount}</span>
     </div>
   );
 }
@@ -164,7 +162,7 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
           {/* The total: a heavier line, then the pay the headline shows. */}
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t-2! border-border! py-3" data-testid="shift-earnings.total">
             <span className="min-w-0 text-body font-semibold wrap-anywhere text-text">= {t(breakdown.headline.net ? "shifts.netPay" : "shifts.grossPay")}</span>
-            <span className="ms-auto text-end text-body font-semibold tabular text-text">{money(breakdown.headline.amount)}</span>
+            <span className="ms-auto text-end text-body font-semibold tabular-nums text-text">{money(breakdown.headline.amount)}</span>
           </div>
         </div>
       )}

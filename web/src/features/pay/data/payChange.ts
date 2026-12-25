@@ -1,3 +1,4 @@
+import { withoutUndefined } from "@/data/changes";
 // One save of the pay editor through `wageSnapshots:applyChange`, planned over the job's snapshots.
 import type { api } from "@convex/_generated/api";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
@@ -11,9 +12,6 @@ export type SnapshotWriteArgs = ApplyChangeArgs["snapshots"][number];
 export type ApplyChangeReply = FunctionReturnType<typeof api.wageSnapshots.applyChange>;
 /** What one attempt sends: the planned writes and the job's snapshots they were planned over. */
 export type PlannedChange = Pick<ApplyChangeArgs, "planned_over" | "snapshots">;
-
-const withoutUndefined = <O extends object>(obj: O): O =>
-  Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as O;
 
 /** The planned writes as `wageSnapshots:applyChange` takes them. */
 function snapshotWriteArgs(jobId: string, writes: WageSnapshotWrite[], rows: WageSnapshotRow[]): SnapshotWriteArgs[] {

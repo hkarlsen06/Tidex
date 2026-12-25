@@ -256,7 +256,7 @@ function ActionRow({
   const content = (
     <>
       <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
-      {detail && <span className="tabular max-w-[50%] text-end text-subheadline font-normal wrap-anywhere text-text-2">{detail}</span>}
+      {detail && <span className="tabular-nums max-w-[50%] text-end text-subheadline font-normal wrap-anywhere text-text-2">{detail}</span>}
       {icon}
     </>
   );

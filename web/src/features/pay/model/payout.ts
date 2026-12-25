@@ -177,7 +177,7 @@ export type PayoutChangeDraft = {
   payday: PaydayChangeDraft;
   /** The pay period from the chosen window on; follows the one in effect there until the user picks another. */
   period: StoredPayPeriod;
-  firstUnpaidStart: string | null;
+  firstUnpaidStart: string;
 };
 
 export function createPayoutDraft(schedule: PayoutSchedule, today: string, items: { payday: boolean; payPeriod: boolean }): PayoutChangeDraft {
@@ -187,7 +187,7 @@ export function createPayoutDraft(schedule: PayoutSchedule, today: string, items
     changesPeriod: items.payPeriod,
     payday,
     period: periodOn(schedule, payday.windowStart),
-    firstUnpaidStart: payday.windowOptions.length === 0 ? null : payday.windowStart,
+    firstUnpaidStart: payday.windowStart,
   };
 }
 
@@ -257,8 +257,8 @@ export function payoutChangeGaps(d: PayoutChangeDraft): PayoutGap[] {
 }
 
 export const upcomingWindows = (d: PayoutChangeDraft) =>
-  d.firstUnpaidStart === null ? [] : d.payday.windowOptions.filter((w) => w.start >= d.firstUnpaidStart!);
+  d.payday.windowOptions.filter((w) => w.start >= d.firstUnpaidStart);
 
 /** Most recent first. */
 export const earlierWindows = (d: PayoutChangeDraft) =>
-  (d.firstUnpaidStart === null ? d.payday.windowOptions : d.payday.windowOptions.filter((w) => w.start < d.firstUnpaidStart!)).toReversed();
+  d.payday.windowOptions.filter((w) => w.start < d.firstUnpaidStart).toReversed();

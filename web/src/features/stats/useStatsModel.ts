@@ -63,7 +63,6 @@ export function useStatsModel(): StatsModel {
       return { error };
     }
     // `attempt` forces a recompute when the user presses "Try again".
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [payroll, year, timeZone, jobId, attempt]);
 
   const today = todayIn(now, timeZone);
@@ -80,7 +79,6 @@ export function useStatsModel(): StatsModel {
       return { error };
     }
     // `today` follows `now`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [payroll, fullYear, period, year, month, jobId, now, timeZone]);
 
   if (!loaded || !payroll) return { kind: "loading" };

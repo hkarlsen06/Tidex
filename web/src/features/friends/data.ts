@@ -4,7 +4,7 @@ import { api } from "@convex/_generated/api";
 import type { OptimisticLocalStore } from "convex/browser";
 import { useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
-import { PAYROLL_REVISION } from "@/data/writes";
+import { PAYROLL_REVISION } from "@payroll/revision";
 import { askForNotifications } from "@/features/push";
 import type { Bootstrap, Friend } from "./model";
 

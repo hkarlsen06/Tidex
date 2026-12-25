@@ -110,7 +110,7 @@ export function BackButton({ onClick, disabled }: { onClick(): void; disabled?: 
 export function ScreenHeader({ step, title, subtitle }: { step?: string; title: string; subtitle?: ReactNode }) {
   return (
     <header className="flex flex-col gap-2 text-center">
-      {step && <p className="text-footnote font-medium tabular text-text-3">{step}</p>}
+      {step && <p className="text-footnote font-medium tabular-nums text-text-3">{step}</p>}
       <h1 className="text-title font-bold text-balance wrap-anywhere text-text">{title}</h1>
       {subtitle && <p className="text-body text-pretty text-text-2">{subtitle}</p>}
     </header>

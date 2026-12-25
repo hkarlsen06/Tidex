@@ -1,3 +1,4 @@
+import { configuredJobIds } from "@/features/shifts/jobs";
 import { api } from "@convex/_generated/api";
 import { Link } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
@@ -8,7 +9,7 @@ import { newId } from "@/data/ids";
 import { errorCode, errorMessage } from "@/data/errors";
 import { useJobs, useRecurringShifts, useShifts, useWageSnapshots } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
-import { PAYROLL_REVISION } from "@/data/writes";
+import { PAYROLL_REVISION } from "@payroll/revision";
 import { celebrateFirstShift, isFirstShiftSave } from "@/features/celebration";
 import { useFunnel } from "@/features/onboarding/useFunnel";
 import { formatClock } from "@/features/shifts/format";
@@ -56,7 +57,7 @@ export function CalendarImport() {
 
   // Active jobs with pay set up can take shifts: JobPaySetupStatusService.configuredJobIds.
   const eligibleJobs = useMemo(() => {
-    const configured = new Set((snapshots ?? []).filter((s) => s.from_date == null).map((s) => s.job_id));
+    const configured = configuredJobIds(snapshots ?? []);
     return (jobs ?? []).filter((job) => job.archived_at == null && configured.has(job.id));
   }, [jobs, snapshots]);
   const job = eligibleJobs.find((j) => j.id === pickedJobId) ?? eligibleJobs.find((j) => j.is_default) ?? eligibleJobs[0] ?? null;

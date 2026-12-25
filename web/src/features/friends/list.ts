@@ -8,7 +8,7 @@ import { type PreviewKind, previewText } from "@/features/chat/format";
 import { type PendingMessage, useLatestPendingByThread } from "@/features/chat/outbox";
 import { useTypingThreadIds } from "@/features/chat/typing";
 import { isBottomed, usePlacements, useHiddenOutgoing } from "./localPrefs";
-import { type Bootstrap, displayName, type Friend, type Sharer } from "./model";
+import { type Bootstrap, displayName, type Friend, isHiddenInList, type Sharer } from "./model";
 import { type FriendShift, type Interval, selectPreview, shiftsInRange, statusAt } from "./schedule";
 
 /** How shifts flow, as the card shows it (FriendCard.Connection). */
@@ -128,7 +128,7 @@ export function useFriendEntries(bootstrap: Bootstrap | undefined, now: number):
         friend,
         sharer,
         connection,
-        hidden: friend.sharesWithMe ? friend.sharesWithMe.hidden : hiddenIds.includes(friend.id),
+        hidden: isHiddenInList(friend, hiddenIds),
         ownerTimeZone: payload?.owner_time_zone ?? null,
         preview,
         calendarAvailable:

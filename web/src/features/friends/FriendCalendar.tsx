@@ -155,7 +155,7 @@ export function FriendCalendar({
           ) : (
             <span className="animate-fade-in text-headline font-semibold text-text">—</span>
           )}
-          {totals.secondary !== null && <span className="tabular text-footnote text-text-2">{totals.secondary.map((a) => formatMoney(a.amount, a.currency)).join(" + ")}</span>}
+          {totals.secondary !== null && <span className="tabular-nums text-footnote text-text-2">{totals.secondary.map((a) => formatMoney(a.amount, a.currency)).join(" + ")}</span>}
         </div>
       </Collapse>
       <CalendarGrid
@@ -194,7 +194,7 @@ export function FriendCalendar({
               ) : (
                 <p className="flex min-h-11 flex-1 animate-fade-in items-center justify-center gap-2 text-callout font-semibold text-text" aria-live="polite">
                   <CheckCircle2 className="size-5" aria-hidden />
-                  <span className="tabular" aria-label={t("common.accessibility.selectedCount", dates.length)}>
+                  <span className="tabular-nums" aria-label={t("common.accessibility.selectedCount", dates.length)}>
                     {dates.length}
                   </span>
                 </p>

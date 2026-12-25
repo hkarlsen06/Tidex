@@ -1,12 +1,13 @@
+import { roundToCents } from "@payroll";
 import { Check, Keyboard } from "lucide-react";
 import { useRef, useState } from "react";
 import { currentLocale, t } from "@/i18n";
 import { cn, currencyOption, formatMoney, Slider, WAGE_TIERS } from "@/ui";
-import { roundedToCents, typedHourlyRate } from "./hourlyRate";
+import { typedHourlyRate } from "./hourlyRate";
 
 /** HourlyRateInputFormatter.display: up to two decimals, the app language's separators. */
 const displayRate = (amount: number) =>
-  new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(roundedToCents(amount));
+  new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(roundToCents(amount));
 
 /**
  * The hourly wage slider of OnboardingRateSlider (.full style). The range follows the currency's
@@ -35,7 +36,7 @@ export function RateSlider({ value, onChange, currency }: { value: number; onCha
   };
 
   const symbolText = <span className="text-body font-medium text-text-2">{symbol}</span>;
-  const valueStyle = "h-11 w-[8ch] rounded-md px-1 text-center text-title2 font-semibold tabular";
+  const valueStyle = "h-11 w-[8ch] rounded-md px-1 text-center text-title2 font-semibold tabular-nums";
   const rate =
     typing === null ? (
       <button
@@ -48,7 +49,6 @@ export function RateSlider({ value, onChange, currency }: { value: number; onCha
       </button>
     ) : (
       <input
-        // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
         inputMode="decimal"
         enterKeyHint="done"
@@ -104,7 +104,7 @@ export function RateSlider({ value, onChange, currency }: { value: number; onCha
         aria-label={label}
         aria-valuetext={spoken}
       />
-      <div className="flex justify-between gap-2 text-footnote tabular text-text-2">
+      <div className="flex justify-between gap-2 text-footnote tabular-nums text-text-2">
         <span>{formatMoney(min, currency)}</span>
         <span>{formatMoney(max, currency)}</span>
       </div>

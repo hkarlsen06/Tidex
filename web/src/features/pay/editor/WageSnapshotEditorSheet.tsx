@@ -77,7 +77,6 @@ export function WageSnapshotEditorSheet(props: Props) {
     }
     return { date: route.snapshot.from_date ?? today, source: route.snapshot, items: new Set<PayChangeItem>() };
     // The editor keeps its own state once open, like the iOS sheet's @State.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [date, setDate] = useState(initial.date);

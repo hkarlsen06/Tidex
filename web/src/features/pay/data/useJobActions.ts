@@ -7,7 +7,8 @@ import { useMemo } from "react";
 import { errorCode } from "@/data/errors";
 import type { JobRow, WageSnapshotRow } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
-import { asOneWrite, type ClearableColumn, PAYROLL_REVISION, type RowChanges, type RowVersion, useWrites, type WriteResult } from "@/data/writes";
+import { asOneWrite, type ClearableColumn, type RowChanges, type RowVersion, useWrites, type WriteResult } from "@/data/writes";
+import { PAYROLL_REVISION } from "@payroll/revision";
 import { type MessageKey, t } from "@/i18n";
 import { payErrorMessage } from "../errors";
 import { WageChangePlanError, type WageSnapshotWrite } from "../model/planner";
@@ -94,7 +95,7 @@ export function useJobActions() {
 
       /**
        * JobsRepository.completePaySetup: the payday and half-tax month, then the baseline. The
-       * server keeps a job's currency, so a job made with the wrong one keeps it (see the report).
+       * server keeps a job's currency, so a job made with the wrong one keeps it.
        * `opening` is the job as the setup opened with it.
        */
       async completePaySetup(opening: JobRow, input: { payrollDay: number; halfTaxMonth: number | null; baseline: BaselineInput }, hasBaseline: boolean) {

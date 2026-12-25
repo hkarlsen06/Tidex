@@ -16,7 +16,7 @@ import { Spinner } from "@/ui/Spinner";
 import { Swap } from "@/ui/Swap";
 import { useFriendWrites } from "./data";
 import { useHiddenOutgoing } from "./localPrefs";
-import { avatarUrl, type Bootstrap, contactInfo, displayName, type Friend, shareFailureMessage } from "./model";
+import { avatarName, avatarUrl, type Bootstrap, contactInfo, displayName, type Friend, isHiddenInList, shareFailureMessage } from "./model";
 
 const NAME_WAIT_MS = 4000;
 
@@ -175,11 +175,6 @@ function AddForm({
   );
 }
 
-/** Whether the friend is kept out of the list: server-hidden incoming, or locally hidden outgoing. */
-export function isHiddenInList(friend: Friend, hiddenOutgoing: readonly string[]) {
-  return friend.sharesWithMe ? friend.sharesWithMe.hidden : hiddenOutgoing.includes(friend.id);
-}
-
 function SharingStarted({ name, onDone }: { name: string; onDone: () => void }) {
   return (
     <div className="flex flex-col items-center gap-2 pt-4 text-center" role="status">
@@ -280,7 +275,7 @@ function PersonRow({
   const contact = contactInfo(friend);
   return (
     <div className="flex min-h-14 items-center gap-3 px-4 py-2">
-      <Avatar src={avatarUrl(friend)} name={friend.firstName ?? friend.username ?? friend.email} size={40} decorative />
+      <Avatar src={avatarUrl(friend)} name={avatarName(friend)} size={40} decorative />
       <div className="min-w-0 flex-1">
         <p className="user-label truncate text-body font-medium text-text">{name}</p>
         {contact && <p className="user-label truncate text-footnote text-text-3">{contact}</p>}

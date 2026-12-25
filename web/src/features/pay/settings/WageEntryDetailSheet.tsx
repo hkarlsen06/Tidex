@@ -37,7 +37,7 @@ export function WageEntryDetailSheet({ open, entry, currency, shiftCount, onCorr
         {entry.changes.length > 0 && (
           <PaySettingsSection title={t("settings.pay.entry.changes")}>
             {entry.changes.map((change, index) => (
-              <p key={index} className="flex min-h-11 items-center px-4 py-3 text-body text-text tabular">
+              <p key={index} className="flex min-h-11 items-center px-4 py-3 text-body text-text tabular-nums">
                 {change.description}
               </p>
             ))}

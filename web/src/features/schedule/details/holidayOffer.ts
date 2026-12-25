@@ -1,3 +1,4 @@
+import { combinationOf } from "./supplements";
 import { addDays, getNorwegianHolidays, isNorwegianPublicHolidayDate } from "@payroll";
 import { currentLanguage } from "@/i18n";
 import { holidayWindow } from "./holiday";
@@ -31,5 +32,5 @@ export function holidaySuggestion(shift: { date: string; start: string; end: str
 }
 
 /** Whether the rules already hold this supplement, so the card has nothing left to offer. */
-export const isHolidayAccepted = (suggestion: HolidaySuggestion, rules: readonly EditorRule[], addsOnTop: (rule: EditorRule) => boolean) =>
-  rules.some((rule) => addsOnTop(rule) && rule.from === suggestion.from && rule.to === suggestion.to);
+export const isHolidayAccepted = (suggestion: HolidaySuggestion, rules: readonly EditorRule[]) =>
+  rules.some((rule) => combinationOf(rule) === "addsOnTop" && rule.from === suggestion.from && rule.to === suggestion.to);

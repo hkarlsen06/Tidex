@@ -301,7 +301,6 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
     setResume(null);
     dispatch({ type: "job", jobId: resume.jobId });
     if (resume.then === "add") void add();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resume, data]);
 
   // A skeleton until the jobs and shifts load, since a form that may give way to the placeholder would only flash.

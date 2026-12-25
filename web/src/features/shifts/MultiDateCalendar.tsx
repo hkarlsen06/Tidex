@@ -273,10 +273,10 @@ export function MultiDateCalendar({
                             : "border-transparent bg-surface group-hover:bg-surface-2",
                     )}
                   />
-                  <DayNumber date={date} className={cn("font-medium tabular", date === today && "text-link")} />
+                  <DayNumber date={date} className={cn("font-medium tabular-nums", date === today && "text-link")} />
                   <Mark id={mark}>
                     {mark === "amount" ? (
-                      <FittedNumber className={cn("tabular text-[0.6875rem] leading-tight font-semibold", conflict ? "text-warning" : "text-link")}>
+                      <FittedNumber className={cn("tabular-nums text-[0.6875rem] leading-tight font-semibold", conflict ? "text-warning" : "text-link")}>
                         {formatAmount(amount!)}
                       </FittedNumber>
                     ) : mark === "check" ? (
@@ -288,7 +288,7 @@ export function MultiDateCalendar({
                     )}
                   </Mark>
                   {mark === null && shift && (
-                    <span className="mt-auto flex flex-col text-[min(0.75rem,34cqw)] leading-[1.1] tabular text-text-2" dir="ltr">
+                    <span className="mt-auto flex flex-col text-[min(0.75rem,34cqw)] leading-[1.1] tabular-nums text-text-2" dir="ltr">
                       <span>{shift.start}</span>
                       <span>{endTimeText(shift.end)}</span>
                     </span>

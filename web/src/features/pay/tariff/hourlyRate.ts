@@ -1,3 +1,4 @@
+import { roundToCents } from "@payroll";
 // HourlyRateInputFormatter (Onboarding/Components/OnboardingRateSlider.swift): reading a typed hourly rate.
 
 import { asciiDigits } from "@/ui/digits";
@@ -36,10 +37,9 @@ function isSingleGrouping(separator: string, text: string): boolean {
   return parts.length === 2 && parts[0].length >= 1 && parts[1].length === 3 && parts.every((part) => /^\d+$/.test(part));
 }
 
-export const roundedToCents = (amount: number) => Math.round(amount * 100) / 100;
 
 /** What a manually typed rate becomes: clamped to 0-10000, rounded to cents. Null when the text is not a number. */
 export function typedHourlyRate(text: string): number | null {
   const parsed = parseHourlyRate(text);
-  return parsed === null ? null : roundedToCents(Math.min(Math.max(parsed, 0), MAX_RATE));
+  return parsed === null ? null : roundToCents(Math.min(Math.max(parsed, 0), MAX_RATE));
 }

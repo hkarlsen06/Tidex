@@ -4,8 +4,8 @@ import type { EventRow, JobRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
 import { formatDate } from "@/features/shifts/dates";
 import { formatClock, formatEndClock, formatTimeRange } from "@/features/shifts/format";
-import { type PricedShift, shiftGrossPay, shiftNetPay } from "@/features/shifts/pricing";
-import { shiftTaxAmount } from "@payroll";
+import { type PricedShift } from "@/features/shifts/pricing";
+import { shiftGrossPay, shiftNetPay, shiftTaxAmount } from "@payroll";
 import { cn, formatAmount, formatMoney, JOB_BADGE_FALLBACK, JobBadge, parseJobColor } from "@/ui";
 
 // The colour is a variable, so the actions that cover the card's end on hover can take it. A press on
@@ -35,7 +35,7 @@ export type ShiftRowFlags = {
 /** The date column of a row: "Wed · 4 Dec" with a Today chip. */
 function DateLine({ date, today }: { date: string; today: boolean }) {
   return (
-    <span className="tabular flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-body font-medium">
+    <span className="tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-body font-medium">
       <span className="text-text">{formatDate(date, { weekday: "short" })}</span>
       <span aria-hidden className="text-text-3">·</span>
       <span className="text-text-3">{formatDate(date, { day: "numeric", month: "short" })}</span>

@@ -10,7 +10,7 @@ export function PaycheckPreview({ currency }: { currency: string }) {
     <div aria-hidden className="@container w-full max-w-[280px] space-y-3 rounded-card border border-separator bg-surface px-6 py-5 shadow-card">
       <div className="mx-auto h-2 w-20 rounded-full bg-text-3/20" />
       <Swap id={currency} resize={false}>
-        <p className="text-center text-amount font-semibold tabular wrap-anywhere text-link @max-[14rem]:text-title">{amount}</p>
+        <p className="text-center text-amount font-semibold tabular-nums wrap-anywhere text-link @max-[14rem]:text-title">{amount}</p>
       </Swap>
       <hr />
       <div className="space-y-2">

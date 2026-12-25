@@ -79,7 +79,7 @@ export function FriendShiftSheet({ shift, open, onOpenChange, ownerZone, display
               <p className="text-subheadline text-text-2 first-letter:uppercase">{formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
               {job?.name && <JobBadge color={job.color ?? null}>{job.name}</JobBadge>}
             </div>
-            <p className="text-title font-semibold text-text tabular" dir="ltr">
+            <p className="text-title font-semibold text-text tabular-nums" dir="ltr">
               {range}
             </p>
             <p className="flex items-center gap-3 text-footnote text-text-2">
@@ -98,7 +98,7 @@ export function FriendShiftSheet({ shift, open, onOpenChange, ownerZone, display
             {otherRange && (
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-separator pt-3 text-footnote">
                 <span className="text-text-2">{otherLabel}</span>
-                <span className="tabular text-text" dir="ltr">
+                <span className="tabular-nums text-text" dir="ltr">
                   {otherRange}
                 </span>
               </div>

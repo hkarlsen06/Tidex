@@ -82,7 +82,7 @@ export function PaySetupSheet({ open, item, date, today, snapshots, schedule, cu
               <span className="block text-body text-text">{row.rate ? overtimeRateTitle(row.rate) : overtimeDays(row.rule.days)}</span>
               <span className="block text-footnote text-text-2">{row.rate ? overtimeRateSubtitle(row.rate) : `${row.rule.from}–${endTimeText(row.rule.to)}`}</span>
             </span>
-            <span className="flex shrink-0 flex-col items-end tabular">
+            <span className="flex shrink-0 flex-col items-end tabular-nums">
               <span className="text-body font-medium text-link">{percentRange([row.rule.percent])}</span>
               <span className="text-footnote text-text-2">{summary.perHour(overtimeHourlyPay(row.rule.percent, draft.customWage, config))}</span>
             </span>

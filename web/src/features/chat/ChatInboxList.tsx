@@ -74,7 +74,7 @@ function Row({
                 )}
               >
                 <MetaIcon className={cn("size-3", unread && "fill-current")} aria-hidden />
-                <span className="tabular">{relativeTime(new Date(thread.last_message_at), now)}</span>
+                <span className="tabular-nums">{relativeTime(new Date(thread.last_message_at), now)}</span>
               </span>
             )}
           </span>
@@ -95,7 +95,7 @@ function Row({
                   initial={{ opacity: 0, scale: 0.6 }}
                   animate={{ opacity: 1, scale: 1, transition: { default: spring.emphasis, opacity: fade.in } }}
                   exit={{ opacity: 0, scale: 0.6, transition: fade.out }}
-                  className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-brand px-1.5 text-caption font-semibold text-on-brand tabular"
+                  className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-brand px-1.5 text-caption font-semibold text-on-brand tabular-nums"
                   aria-label={t("friends.accessibility.unreadCount", thread.unread_count)}
                   data-testid="thread-unread"
                 >

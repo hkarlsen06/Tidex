@@ -190,10 +190,10 @@ export function ShiftDetailsSheet({
           </JobBadge>
         )}
       </div>
-      <p className="text-title font-semibold tracking-tight tabular text-text" dir="ltr">
+      <p className="text-title font-semibold tracking-tight tabular-nums text-text" dir="ltr">
         {formatTimeRange(row.start_time, row.end_time)}
       </p>
-      <p className="tabular flex flex-wrap items-center gap-x-3 gap-y-1 text-footnote text-text-2">
+      <p className="tabular-nums flex flex-wrap items-center gap-x-3 gap-y-1 text-footnote text-text-2">
         <span>
           {new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(shown.computed.paidHours)}{" "}
           {t("common.hours")}

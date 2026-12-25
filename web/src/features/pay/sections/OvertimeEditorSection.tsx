@@ -33,7 +33,7 @@ import {
 } from "../model/overtime";
 import type { OvertimeDraft, OvertimeRuleDraft } from "../model/types";
 import { weekdayName } from "../model/weekdays";
-import { perHour } from "./controls";
+import { hourlyAmount } from "../model/timeline";
 import { DailyOvertimeLimit, formatHours, HoursRow } from "./DailyOvertimeLimit";
 import { OvertimeRateSheet } from "./OvertimeRateSheet";
 import { overtimeDays, overtimePercent, overtimeRateSubtitle, overtimeRateTitle, overtimeTimes } from "./overtimeText";
@@ -66,7 +66,7 @@ export function OvertimeEditorSection({ value, onChange, onEnabledChange, curren
 
   const rules = value.rules.map(overtimeRuleFromDraft);
   const hourlyPay = (percent: number): string | null =>
-    hourlyWage === undefined ? null : perHour(overtimeHourlyPay(percent, hourlyWage, value), currency);
+    hourlyWage === undefined ? null : hourlyAmount(overtimeHourlyPay(percent, hourlyWage, value), currency);
   const premiumBase = hourlyWage === undefined ? null : overtimePremiumBase(hourlyWage, value);
 
   /** Why the entry can't be saved yet, in the words of the setting to fix. */
@@ -168,7 +168,7 @@ export function OvertimeEditorSection({ value, onChange, onEnabledChange, curren
         open={sheet.open}
         initial={sheet.row ? (sheet.row.rate ?? fallbackRate(sheet.row.rule)) : null}
         pay={hourlyPay}
-        premiumBase={premiumBase === null ? null : perHour(premiumBase, currency)}
+        premiumBase={premiumBase === null ? null : hourlyAmount(premiumBase, currency)}
         onCancel={() => setSheet((s) => ({ ...s, open: false }))}
         onDelete={
           sheet.row
@@ -192,7 +192,7 @@ export function OvertimeEditorSection({ value, onChange, onEnabledChange, curren
 /** The percentage and, when the wage is known, what an overtime hour pays. */
 function RateFigures({ percent, pay }: { percent: number; pay: string | null }) {
   return (
-    <span className="flex max-w-[45%] shrink-0 flex-col items-end text-end wrap-anywhere tabular">
+    <span className="flex max-w-[45%] shrink-0 flex-col items-end text-end wrap-anywhere tabular-nums">
       <span className="text-body font-medium text-link">{overtimePercent(percent)}</span>
       {pay && <span className="text-footnote text-text-2">{pay}</span>}
     </span>
@@ -220,7 +220,7 @@ function CalendarRow({ rule, pay }: { rule: OvertimeRuleDraft; pay: string | nul
         onClick={() => setExpanded((e) => !e)}
         className="row-interactive flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start"
       >
-        <span className="min-w-0 flex-1 wrap-anywhere tabular">
+        <span className="min-w-0 flex-1 wrap-anywhere tabular-nums">
           <span className="block text-body text-text">{title}</span>
           <span className="mt-0.5 block text-footnote text-text-2">{subtitle}</span>
         </span>
@@ -228,7 +228,7 @@ function CalendarRow({ rule, pay }: { rule: OvertimeRuleDraft; pay: string | nul
         <ChevronDown className={cn("size-4 shrink-0 text-text-3 transition-transform", expanded && "rotate-180")} aria-hidden />
       </button>
       <Collapse open={expanded}>
-        <p className="px-4 pb-2.5 text-footnote text-text-2 tabular">{rule.dates == null ? t("settings.pay.editor.overtime.notOn", list) : list}</p>
+        <p className="px-4 pb-2.5 text-footnote text-text-2 tabular-nums">{rule.dates == null ? t("settings.pay.editor.overtime.notOn", list) : list}</p>
       </Collapse>
     </div>
   );

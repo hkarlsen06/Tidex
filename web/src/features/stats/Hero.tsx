@@ -32,9 +32,9 @@ export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Met
 
   const taxQualifier =
     hero.qualifier.kind === "noShifts" ? (
-      <span className="text-text-3">{t(hero.qualifier.isAhead ? "stats.hero.nothingPlanned" : "stats.hero.noShifts")}</span>
+      <span className="text-text-3">{plainQualifier()}</span>
     ) : hero.qualifier.kind === "untaxed" ? (
-      t("stats.hero.untaxed")
+      plainQualifier()
     ) : (
       <span className="[&_strong]:font-semibold [&_strong]:text-text">{tx("stats.hero.taxedYear", money(hero.qualifier.gross, currency))}</span>
     );
@@ -124,7 +124,7 @@ function HeroAmount({ amount, currency, muted }: { amount: number; currency: str
     <p
       aria-hidden
       className={cn(
-        "tabular flex w-full items-center text-[clamp(2.75rem,15vw,4.5rem)] leading-none font-medium tracking-tight transition-colors",
+        "tabular-nums flex w-full items-center text-[clamp(2.75rem,15vw,4.5rem)] leading-none font-medium tracking-tight transition-colors",
         muted ? "text-text-3" : "text-text",
       )}
       data-testid="stats-amount"
@@ -182,9 +182,9 @@ export function MetricStrip({ data }: { data?: { metrics: Metrics; currency: str
 
 /** A count that rolls to its new value like the pay beside it (numericText on iOS). Screen readers get `text`. */
 function RollingCount({ value, text, fractionDigits }: { value: number; text: string; fractionDigits: number }) {
-  if (!useRollingNumbers(currentLocale())) return <span className="tabular">{text}</span>;
+  if (!useRollingNumbers(currentLocale())) return <span className="tabular-nums">{text}</span>;
   return (
-    <span className="tabular inline-flex" role="text" aria-label={text}>
+    <span className="tabular-nums inline-flex" role="text" aria-label={text}>
       <AnimateNumber aria-hidden locales={currentLocale()} format={{ maximumFractionDigits: fractionDigits, roundingMode: "halfEven" }} transition={ROLL}>
         {value}
       </AnimateNumber>

@@ -68,7 +68,6 @@ export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedu
   const wage = context.wageSnapshot;
   return (
     <PaySettingsSection>
-      {/* The header: the card's name on the left, the date it shows on the right. */}
       <div className="flex min-h-13 items-center gap-3 px-4 py-1.5">
         <h2 className="min-w-0 flex-1 text-headline font-semibold text-text">{t("settings.pay.current.header")}</h2>
         <div className="flex shrink-0 items-center gap-2" data-testid="pay-settings.work-date">

@@ -99,7 +99,7 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
               hideLabel
               value={percent}
               onValueChange={setPercent}
-              className="ms-auto w-36 tabular"
+              className="ms-auto w-36 tabular-nums"
               leading={<span className="shrink-0 text-text-2" aria-hidden>+</span>}
               trailing={<span className="shrink-0 text-text-2" aria-hidden>%</span>}
             />

@@ -59,7 +59,7 @@ function RowContent({ title, subtitle, icon: Icon, iconClassName, value, trailin
         <span className={cn("block text-body wrap-anywhere", destructive ? "text-danger" : "text-text")}>{title}</span>
         {subtitle && <span className={cn("mt-0.5 block text-footnote wrap-anywhere text-text-2", Icon && "col-start-2")}>{subtitle}</span>}
       </span>
-      {value !== undefined && <span className="tabular min-w-0 max-w-[55%] text-end text-body wrap-anywhere text-text-2">{value}</span>}
+      {value !== undefined && <span className="tabular-nums min-w-0 max-w-[55%] text-end text-body wrap-anywhere text-text-2">{value}</span>}
       {trailing}
       {chevron && <RowChevron />}
     </>

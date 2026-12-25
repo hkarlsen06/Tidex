@@ -2,7 +2,7 @@ import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { type ConvexReactClient, useQuery } from "convex/react";
 import { useOptionalViewer } from "./viewer";
-import { PAYROLL_REVISION } from "./writes";
+import { PAYROLL_REVISION } from "@payroll/revision";
 
 // The viewer's live rows, kept current by Convex. Each hook returns undefined while
 // loading and null before the viewer exists. Rows have the shape sync:pull returns.

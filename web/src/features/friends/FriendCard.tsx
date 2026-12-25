@@ -18,7 +18,7 @@ import { compactCountdown } from "./countdown";
 import { useFriendWrites } from "./data";
 import type { CardMessage, FriendEntry } from "./list";
 import { useOpenChat } from "./openChat";
-import { avatarUrl, displayName, firstNameOnly, shareFailureMessage } from "./model";
+import { avatarName, avatarUrl, displayName, firstNameOnly, shareFailureMessage } from "./model";
 import { clockIn, differs, endClock, endsNextDay, statusAt, viewerZone } from "./schedule";
 
 const RING = 3;
@@ -29,7 +29,7 @@ function RingAvatar({ entry, now, size }: { entry: FriendEntry; now: number; siz
   const interval = entry.preview?.interval;
   const active = interval && statusAt(interval, now) === "active";
   const progress = active ? Math.min(1, Math.max(0, (now - interval.start) / (interval.end - interval.start))) : 0;
-  const name = entry.friend.firstName ?? entry.friend.username ?? entry.friend.email;
+  const name = avatarName(entry.friend);
   if (!active) return <Avatar src={avatarUrl(entry.friend)} name={name} size={size} decorative />;
   const r = (size - RING) / 2;
   const circumference = 2 * Math.PI * r;
@@ -54,8 +54,8 @@ function RingAvatar({ entry, now, size }: { entry: FriendEntry; now: number; siz
   );
 }
 
-const CLOCK = "tabular text-subheadline font-medium";
-const NEXT_DAY = "tabular text-caption2 font-medium";
+const CLOCK = "tabular-nums text-subheadline font-medium";
+const NEXT_DAY = "tabular-nums text-caption2 font-medium";
 
 /**
  * The right-hand tile: the friend's current, next or last shift in the viewer's clock (FriendCard
@@ -103,7 +103,7 @@ function TileContent({ entry, now }: { entry: FriendEntry; now: number }) {
         <span className="block text-headline">
           <span
             className={cn(
-              "text-caption font-semibold tabular",
+              "text-caption font-semibold tabular-nums",
               status === "active" ? "text-success" : status === "upcoming" ? "text-link" : "text-text-3",
             )}
           >
@@ -210,7 +210,7 @@ function MessageMeta({ message, opened, now }: { message: CardMessage; opened: b
       )}
     >
       <Icon className={cn("size-3", filled && "fill-current")} aria-label={label} role="img" />
-      <span className="tabular">{relativeTime(new Date(message.at), new Date(now))}</span>
+      <span className="tabular-nums">{relativeTime(new Date(message.at), new Date(now))}</span>
     </span>
   );
 }
@@ -310,7 +310,7 @@ export function FriendCard({
                     initial={{ opacity: 0, scale: 0.6 }}
                     animate={{ opacity: 1, scale: 1, transition: { default: spring.emphasis, opacity: fade.in } }}
                     exit={{ opacity: 0, scale: 0.6, transition: fade.out }}
-                    className="min-w-5 shrink-0 rounded-full bg-brand px-1.5 text-center text-caption leading-5 font-semibold text-on-brand tabular"
+                    className="min-w-5 shrink-0 rounded-full bg-brand px-1.5 text-center text-caption leading-5 font-semibold text-on-brand tabular-nums"
                     aria-label={t("friends.accessibility.unreadCount", entry.unread)}
                   >
                     {entry.unread > 9 ? "9+" : entry.unread}

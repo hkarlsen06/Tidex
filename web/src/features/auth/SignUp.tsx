@@ -12,7 +12,7 @@ import {
   AuthHero,
   AuthScreen,
   PreAuthBackButton,
-  CodeInput,
+  CodeForm,
   CredentialInput,
   FooterLinks,
   footerLink,
@@ -179,20 +179,9 @@ export function SignUp() {
               <p className="mt-2 text-footnote text-text-3">{t("signup.verify.hint")}</p>
             </div>
             {messages}
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void verify();
-              }}
-            >
-              <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} error={codeError} disabled={loading} />
-              <Button type="submit" block disabled={loading || code.length < 6}>
-                {t("otp.submitButton")}
-              </Button>
-            </form>
+            <CodeForm code={code} onCode={setCode} onVerify={verify} error={codeError} loading={loading} />
             <div className="flex flex-col items-center">
-              <Button variant="plain" disabled={loading || cooldown.secondsLeft > 0} onClick={resend} className="tabular">
+              <Button variant="plain" disabled={loading || cooldown.secondsLeft > 0} onClick={resend} className="tabular-nums">
                 {cooldown.secondsLeft > 0 ? t("signup.verify.resendIn", cooldown.secondsLeft) : t("otp.resendCode")}
               </Button>
               <Button

@@ -42,7 +42,7 @@ export function useCelebrationIdle(): boolean {
   return useSyncExternalStore(subscribe, () => presentation.phase === "idle");
 }
 
-function read(key: string): string | null {
+export function readStored(key: string): string | null {
   try {
     return localStorage.getItem(key);
   } catch {
@@ -55,8 +55,6 @@ function write(key: string, value: string) {
     localStorage.setItem(key, value);
   } catch {}
 }
-
-export const readCelebrationState = read;
 
 /** Applies an evaluation: a baseline is saved at once; a sheet saves its baseline as it starts to close. */
 export function applyCelebrationResult(result: CelebrationResult, key: string) {
@@ -85,7 +83,7 @@ export function celebratePaydayIfNeeded(input: {
     amount: input.amount,
     payoutDate: input.payoutDate,
     today: input.today,
-    lastCelebrated: read(key),
+    lastCelebrated: readStored(key),
     busy: isCelebrationBusy(),
   });
   if (!eligible) return;

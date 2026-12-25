@@ -4,12 +4,9 @@ import { useMutation } from "convex/react";
 import { useCallback, useMemo } from "react";
 import { PAYROLL_REVISION } from "@payroll/revision";
 import { errorCode, errorMessage } from "./errors";
-import { removeRow, updateRow } from "./changes";
+import { removeRow, updateRow, withoutUndefined } from "./changes";
 import { newId } from "./ids";
 import { useViewer } from "./viewer";
-
-/** The pay-rule version this bundle understands; the shared engine and the backend change it together. */
-export { PAYROLL_REVISION };
 
 const MODULES = {
   jobs: api.jobs,
@@ -49,9 +46,6 @@ export type Change<T extends IdTable> = { set: RowChanges<T>; clear?: ClearableC
  * row instead of resending a list that would undo another device's dates.
  */
 export type Rebase<T extends IdTable> = (row: Row<T>) => Change<T>;
-
-const withoutUndefined = <O extends object>(obj: O): O =>
-  Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as O;
 
 type AnyMutation = FunctionReference<"mutation">;
 

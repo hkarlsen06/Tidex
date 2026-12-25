@@ -1,6 +1,9 @@
 import { newId } from "./ids";
 import type { IdTable, NewRow, Rebase, RowVersion, WriteResult } from "./writes";
 
+export const withoutUndefined = <O extends object>(obj: O): O =>
+  Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as O;
+
 /**
  * The columns of an edit that differ from the row the person edited, so a retry on the
  * server's newer row reasserts only their own changes and keeps what another device changed.

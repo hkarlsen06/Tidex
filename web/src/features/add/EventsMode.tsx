@@ -4,14 +4,13 @@ import { EventReminderEditor } from "@/features/shifts/EventReminderEditor";
 import { formatDate } from "@/features/shifts/dates";
 import { MultiDateCalendar } from "@/features/shifts/MultiDateCalendar";
 import { TimeRangeInput } from "@/features/shifts/TimeRangeInput";
-import { storedEndTime } from "@/features/shifts/time";
 import type { TimePair } from "@/features/shifts/timeInput";
 import { t } from "@/i18n";
 import { inputBox, ToggleRow } from "@/ui";
 import { AutoHeight } from "@/ui/AutoHeight";
 import { Collapse } from "@/ui/Collapse";
 import { Swap } from "@/ui/Swap";
-import { eventDays } from "./model";
+import { eventDays, eventEndsLater } from "./model";
 import { MODE_GRID, type ModeProps } from "./modes";
 
 const rangeSummary = (start: string, end: string) =>
@@ -29,10 +28,11 @@ export function EventsMode({
   chips,
 }: Pick<ModeProps, "draft" | "dispatch" | "year" | "month" | "today"> & { chips: readonly TimePair[] }) {
   const { event } = draft;
-  const selected = useMemo(() => new Set(eventDays(event)), [event]);
-  const crossesMidnight = !event.allDay && draft.start !== null && draft.end !== null && !(storedEndTime(draft.end, draft.start) > draft.start);
-  const first = event.startDate <= event.endDate ? event.startDate : event.endDate;
-  const last = event.startDate <= event.endDate ? event.endDate : event.startDate;
+  const days = useMemo(() => eventDays(event), [event]);
+  const selected = useMemo(() => new Set(days), [days]);
+  const crossesMidnight = !event.allDay && draft.start !== null && draft.end !== null && !eventEndsLater(draft);
+  const first = days[0]!;
+  const last = days.at(-1)!;
   return (
     <div className={`${MODE_GRID} gap-y-6`}>
       <div className="flex flex-col gap-4">

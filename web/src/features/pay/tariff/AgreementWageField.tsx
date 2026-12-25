@@ -50,7 +50,7 @@ export function AgreementWageField({
             {t("web.pay.agreementWage.below", money(-difference), money(tableRate))}
           </p>
           <Button variant="plain" className="-ms-3" onClick={onReset}>
-            {t("web.pay.agreementWage.reset")}
+            {t("settings.pay.agreementWage.reset")}
           </Button>
         </div>
       </Collapse>

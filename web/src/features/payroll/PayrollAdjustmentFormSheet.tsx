@@ -158,7 +158,7 @@ function Form({ open, onOpenChange, context, onSaved }: FormProps) {
             value={amountText}
             onChange={(event) => edit({ amountText: sanitizeAmount(event.target.value) })}
             trailing={amountText ? <span className="shrink-0 animate-fade-in font-medium text-text-2">{currency}</span> : undefined}
-            className="tabular"
+            className="tabular-nums"
           />
         </div>
 

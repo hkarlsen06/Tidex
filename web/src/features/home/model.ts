@@ -237,12 +237,11 @@ export function fallbackPayout(input: {
 }): HomePayout {
   const { displayYM, settings, jobs, now, timeZone } = input;
   const payoutDate = nominalPayrollDate(displayYM, settings);
-  const previousMonth = displayYM.month === 1 ? 12 : displayYM.month - 1;
   const halfTaxMonth = settings?.half_tax_month ?? null;
   const snapshots = input.snapshots.filter((s) => s.deleted_at == null).map(toWageSnapshot);
   const monthKey = payoutDate.slice(0, 7);
   const adjustments = input.adjustments.filter((a) => a.deleted_at == null && a.payout_date.slice(0, 7) === monthKey);
-  const shiftTotals = summarizeShiftTotals(input.previousMonthShifts, { halfTaxMonth, earningsMonth: previousMonth, now, timeZone });
+  const shiftTotals = summarizeShiftTotals(input.previousMonthShifts, { halfTaxMonth, earningsMonth: previousYearMonth(displayYM).month, now, timeZone });
   const fallbackTax = payrollTaxSettingsFromShifts(input.previousMonthShifts, payoutDate, snapshots, jobs, null);
   const defaultJobId = jobs.find((j) => j.is_default)?.id ?? null;
   const adjustmentTotals = payrollAdjustmentTotals(

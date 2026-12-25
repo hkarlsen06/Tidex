@@ -11,7 +11,7 @@ import { isoWeekKey } from "@/features/schedule/model";
 import { ViewModeToggle } from "@/features/schedule/ViewModeToggle";
 import { currentLanguage, t, tx } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
-import { PAYROLL_REVISION } from "@/data/writes";
+import { PAYROLL_REVISION } from "@payroll/revision";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
@@ -26,7 +26,7 @@ import { useIsWide } from "@/ui/useMediaQuery";
 import { formatLongDate, gridRange, localDate, monthGridDays } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
 import { MonthSlide } from "@/features/shifts/MonthSlide";
-import { earningsOf } from "./calendar";
+import { earningsOf, shownAmount } from "./calendar";
 import { FriendCalendar, MoneySum } from "./FriendCalendar";
 import { FriendShiftSheet, type TimeDisplay } from "./FriendShiftSheet";
 import { avatarUrl, displayName, firstNameOnly, type Friend } from "./model";
@@ -171,12 +171,12 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
               const totalText = !showEarnings ? formatEmptyMoney(currency) : totals.map((a) => formatMoney(a.amount, a.currency)).join(" + ");
               return (
                 <section key={key} aria-label={totalText ? t("shifts.accessibility.weekTotal", `${t("shifts.weekLabel")} ${week}`, totalText) : `${t("shifts.weekLabel")} ${week}`}>
-                  <h3 className="tabular mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 px-1">
+                  <h3 className="tabular-nums mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 px-1">
                     <span className="text-footnote text-text-2">
                       {t("shifts.weekLabel")} <span className="font-semibold text-text">{week}</span>
                     </span>
                     {!showEarnings ? (
-                      <span className="tabular text-footnote font-semibold text-text-3">{totalText}</span>
+                      <span className="tabular-nums text-footnote font-semibold text-text-3">{totalText}</span>
                     ) : totals.length > 0 ? (
                       <MoneySum amounts={totals} className="text-footnote font-semibold text-text" />
                     ) : null}
@@ -395,7 +395,7 @@ export function ShiftRow({
   const weekday = new Intl.DateTimeFormat(language, { weekday: "long", timeZone: "UTC" }).format(date);
   const dayMonth = new Intl.DateTimeFormat(language, { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
   const today = shift.shiftDate === localDate();
-  const amount = shift.pay ? (shift.pay.taxEnabled ? shift.pay.net : shift.pay.gross) : null;
+  const amount = shift.pay ? shownAmount(shift) : null;
   return (
     <li>
       <Row
@@ -416,14 +416,14 @@ export function ShiftRow({
             <span className="font-normal text-text-3">{dayMonth}</span>
             {today && <span className="rounded-full bg-brand px-2 py-0.5 text-caption2 font-semibold text-on-brand">{t("common.today")}</span>}
           </p>
-          <p className="tabular mt-1 flex items-center gap-1.5 text-subheadline text-text-2">
+          <p className="tabular-nums mt-1 flex items-center gap-1.5 text-subheadline text-text-2">
             <Clock className="size-4" aria-hidden />
             {formatTimeRange(shift.startTime, shift.endTime)}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           {!showEarnings ? (
-            <span className="tabular text-title3 font-semibold text-text-3">{formatEmptyMoney(currency)}</span>
+            <span className="tabular-nums text-title3 font-semibold text-text-3">{formatEmptyMoney(currency)}</span>
           ) : amount !== null ? (
             <Money amount={amount} currency={currency} className={cn("text-title3 font-semibold", shift.excluded ? "text-text-3 line-through" : "text-text")} />
           ) : null}
@@ -433,7 +433,7 @@ export function ShiftRow({
               {job.name}
             </JobBadge>
           ) : showEarnings && shift.pay?.taxEnabled && shift.pay.tax > 0 ? (
-            <span className="tabular text-footnote text-text-3">
+            <span className="tabular-nums text-footnote text-text-3">
               {formatAmount(shift.pay.gross)} − {formatAmount(shift.pay.tax)}
             </span>
           ) : null}

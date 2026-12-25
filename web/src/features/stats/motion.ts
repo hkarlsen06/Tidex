@@ -27,7 +27,7 @@ export function useTweened(target: readonly number[]): number[] {
   const [value, setValue] = useState<number[]>(() => [...target]);
   const shown = useRef<number[]>([...target]);
   const key = target.join(",");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the target's contents.
+  // `key` stands for the target's contents.
   useEffect(() => {
     const to = [...target];
     if (reduce) {

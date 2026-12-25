@@ -143,7 +143,6 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
         String(i + 1),
         ...series.map((s) => money(s.values[i]!, currency)),
       ]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [pace, currency, alone],
   );
 

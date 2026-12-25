@@ -40,7 +40,6 @@ export function JobBasicsScreen({
           maxLength={100}
           autoCapitalize="words"
           autoComplete="off"
-          // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={startedEmpty.current}
           enterKeyHint="done"
           onChange={(e) => onName(e.target.value)}

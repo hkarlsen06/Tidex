@@ -60,8 +60,6 @@ export type WageDraft = {
 };
 
 
-type SnapshotRow = NonNullable<WageDraft["source"]>;
-
 const rateFor = (version: TariffVersion | null, level: number): number | undefined => version?.rates[String(level)];
 
 /** The region the browser's language tag names, as `Locale.current.region`. "en" names none. */
@@ -121,7 +119,7 @@ function load(draft: WageDraft, input: SnapshotSettings): WageDraft {
 }
 
 /** `WageEditorDraft.init(source:canUseTariff:)`. */
-export function createDraft(source: SnapshotRow | null, canUseTariff: boolean): WageDraft {
+export function createDraft(source: WageSnapshotRow | null, canUseTariff: boolean): WageDraft {
   const empty: WageDraft = {
     canUseTariff,
     source,
@@ -305,7 +303,7 @@ export function editedSections(draft: WageDraft): Set<SnapshotSection> {
  * `row`'s settings now, with each of `sections` the person changed taken from the draft. The rest
  * keep what another device saved after the editor opened, instead of the values it showed.
  */
-export function draftOver(draft: WageDraft, row: SnapshotRow, fromDate: string | null, sections: Iterable<SnapshotSection>): SnapshotSettings {
+export function draftOver(draft: WageDraft, row: WageSnapshotRow, fromDate: string | null, sections: Iterable<SnapshotSection>): SnapshotSettings {
   const edited = draftSettings(draft, fromDate);
   const changed = editedSections(draft);
   let result: SnapshotSettings = { ...settingsFromRow(row), fromDate };
@@ -327,7 +325,7 @@ function isUnedited(current: SnapshotSettings, original: SnapshotSettings, secti
  * `rebasingUneditedSettings(from:onto:)`: when a new change moves to another entry's dates, the
  * sections the user has not touched follow that entry. The `kept` ones are the user's.
  */
-function rebasingUneditedSettings(current: SnapshotSettings, next: SnapshotRow, kept: ReadonlySet<SnapshotSection>): SnapshotSettings {
+function rebasingUneditedSettings(current: SnapshotSettings, next: WageSnapshotRow, kept: ReadonlySet<SnapshotSection>): SnapshotSettings {
   const replacement = settingsFromRow(next);
   let result = current;
   for (const section of SNAPSHOT_SECTIONS) {
@@ -347,7 +345,7 @@ export function newPayDraft(currency: string, canUseTariff = offersAgreements(cu
 }
 
 /** `WageEditorDraft.rebase(onto:)`. */
-export function rebaseDraft(draft: WageDraft, next: SnapshotRow): WageDraft {
+export function rebaseDraft(draft: WageDraft, next: WageSnapshotRow): WageDraft {
   const previous = draft.source;
   if (previous === null || previous.id === next.id) return draft;
   const current = draftSettings(draft, null);

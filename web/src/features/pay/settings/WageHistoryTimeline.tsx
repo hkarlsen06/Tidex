@@ -80,11 +80,11 @@ function HistoryRow({
       type="button"
       onClick={onClick}
       data-testid={`pay-history.period.${id}`}
-      className="row-interactive flex min-h-13 w-full items-center gap-3 px-4 py-3 text-start tabular"
+      className="row-interactive flex min-h-13 w-full items-center gap-3 px-4 py-3 text-start tabular-nums"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-footnote font-medium text-text-2">{title}</span>
-        <span className={cn("block text-text tabular", type === "past" ? "text-body font-medium" : "text-headline")}>{headline}</span>
+        <span className={cn("block text-text tabular-nums", type === "past" ? "text-body font-medium" : "text-headline")}>{headline}</span>
         {details.length > 0 && <span className="block text-footnote text-text-2">{details.join(" · ")}</span>}
       </span>
       {/* A row that becomes the current one, or stops being it, fades its marker. */}

@@ -5,7 +5,7 @@
 
 /* Values come from the iOS asset catalog (ios/TidexApp/Resources/Assets.xcassets/Colors)
    and Color+Tidex.swift. data-theme on <html> is set by public/theme-init.js and
-   src/app/theme.tsx from the user's System / Light / Dark setting. */
+   src/app/theme.ts from the user's System / Light / Dark setting. */
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant hover {
@@ -459,10 +459,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
   gap: --spacing(3);
-}
-
-@utility tabular {
-  font-variant-numeric: tabular-nums;
 }
 
 /*

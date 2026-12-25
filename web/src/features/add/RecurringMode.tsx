@@ -1,3 +1,4 @@
+import { storedEndTime } from "@/features/shifts/time";
 import { useMemo } from "react";
 import { AnchorCalendar, EndConditionPicker, RepeatIntervalPicker, WeekdayChipBar } from "@/features/shifts/RecurringPatternControls";
 import { conflictingDates, projectMonth } from "@/features/shifts/projection";
@@ -12,7 +13,7 @@ export function RecurringMode({ draft, dispatch, data, pricing, year, month, tod
   const conflicts = useMemo(() => {
     if (!draft.start || !draft.end || !pricing) return new Set<string>();
     const projected = projectMonth({ selectedDays: draft.days, interval: draft.interval, endCondition: draft.endCondition }, year, month);
-    return conflictingDates(projected, draft.start, draft.end === "00:00" && draft.start !== "00:00" ? "24:00" : draft.end, pricing.existing);
+    return conflictingDates(projected, draft.start, storedEndTime(draft.end, draft.start), pricing.existing);
   }, [draft.days, draft.interval, draft.endCondition, draft.start, draft.end, pricing, year, month]);
   // The heading spans both columns, so on wide screens it starts where the calendar does.
   return (

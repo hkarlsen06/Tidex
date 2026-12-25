@@ -9,7 +9,7 @@ export function useJobLookup() {
   const settings = useUserSettings();
   return useMemo(() => {
     const byId = new Map<string, JobRow>((jobs ?? []).filter((job) => job.deleted_at == null).map((job) => [job.id, job]));
-    const fallback = (settings as { currency?: string | null } | null | undefined)?.currency ?? DEFAULT_CURRENCY.value;
+    const fallback = settings?.currency ?? DEFAULT_CURRENCY.value;
     return {
       byId,
       job: (id: string | null | undefined) => (id ? (byId.get(id) ?? null) : null),

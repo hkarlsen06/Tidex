@@ -264,7 +264,7 @@ export type BlockerContext = {
 };
 
 /** A timed event ends later the same day, in the form shifts store their end. */
-const eventEndsLater = (d: AddDraft) => d.start !== null && d.end !== null && storedEndTime(d.end, d.start) > d.start;
+export const eventEndsLater = (d: AddDraft) => d.start !== null && d.end !== null && storedEndTime(d.end, d.start) > d.start;
 const missingTimes = (d: AddDraft) => d.start === null || d.end === null;
 
 type Rule = { modes: readonly AddMode[]; key: BlockerKey; fails: (draft: AddDraft, context: BlockerContext) => boolean };

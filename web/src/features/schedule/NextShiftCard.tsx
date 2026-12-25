@@ -8,7 +8,8 @@ import type { PricedShift } from "@/features/shifts/pricing";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
-import { dayBar, endClock, endsNextDay, nextOf, statusAt, timedShifts, viewerZone } from "./nextShift";
+import { dayBar, nextOf, timedShifts } from "./nextShift";
+import { endClock, endsNextDay, statusAt, viewerZone } from "@/features/friends/schedule";
 
 const HOURS = ["00", "06", "12", "18", "24"];
 

@@ -106,7 +106,7 @@ export function laterTaxOverride(
   return { start: last.from_date, payout };
 }
 
-/** The snapshot's settings after applying `writes`, for previews and tests. */
+/** The snapshot's settings after applying `writes`, for tests. */
 export function applyWrites<S extends PlannerSnapshot>(
   writes: WageSnapshotWrite[],
   snapshots: S[],

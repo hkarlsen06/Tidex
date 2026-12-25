@@ -22,10 +22,10 @@ export function Money({
 }) {
   const canRoll = useRollingNumbers(currentLanguage());
   const label = formatMoney(amount, currency);
-  if (!animate || !canRoll) return <span className={cn("tabular", className)}>{label}</span>;
+  if (!animate || !canRoll) return <span className={cn("tabular-nums", className)}>{label}</span>;
   const { value, display } = currencyOption(currency);
   return (
-    <span className={cn("tabular inline-flex", className)} role="text" aria-label={label}>
+    <span className={cn("tabular-nums inline-flex", className)} role="text" aria-label={label}>
       <AnimateNumber
         aria-hidden
         locales={currentLanguage()}

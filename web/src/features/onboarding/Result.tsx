@@ -24,7 +24,7 @@ function Line({ label, amount, currency }: { label: string; amount: number; curr
   return (
     <div className="flex items-baseline justify-between gap-3 text-subheadline">
       <span className="text-text-2">{label}</span>
-      <span className="max-w-3/5 shrink-0 text-end tabular wrap-anywhere text-text">
+      <span className="max-w-3/5 shrink-0 text-end tabular-nums wrap-anywhere text-text">
         {amount < 0 ? "−" : ""}
         {formatMoney(Math.abs(amount), currency)}
       </span>
@@ -66,7 +66,7 @@ function CarriedOverview({ pay }: { pay: CarriedShiftPay }) {
       <div className="flex flex-col gap-1">
         <div className="flex flex-col gap-0.5">
           <Line label={t("shifts.basePay")} amount={pay.basePay} currency={pay.currency} />
-          <p className="tabular text-footnote text-text-3">
+          <p className="tabular-nums text-footnote text-text-3">
             {formatTimeRange(pay.shift.startTime, pay.shift.endTime)} · {hoursText} × {rateText}
           </p>
         </div>

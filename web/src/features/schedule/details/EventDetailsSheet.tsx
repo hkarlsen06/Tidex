@@ -295,11 +295,11 @@ export function EventDetailsSheet({
                   onClick={startEditing}
                 >
                   <span className="text-title2 font-semibold whitespace-pre-wrap wrap-anywhere text-text">{current.note}</span>
-                  <span className="tabular flex items-center gap-3 text-body font-medium text-text">
+                  <span className="tabular-nums flex items-center gap-3 text-body font-medium text-text">
                     <CalendarDays className="size-5 shrink-0 text-text-2" aria-hidden />
                     {dateText}
                   </span>
-                  <span className="tabular flex items-center gap-3 text-body font-medium text-text">
+                  <span className="tabular-nums flex items-center gap-3 text-body font-medium text-text">
                     <Clock className="size-5 shrink-0 text-text-2" aria-hidden />
                     {timeText}
                   </span>

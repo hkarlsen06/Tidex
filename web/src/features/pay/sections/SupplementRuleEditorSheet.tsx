@@ -123,7 +123,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
               value={amount}
               onValueChange={setAmount}
               onBlur={() => setAmount((a) => (a === null ? draft.value : clampAmount(a)))}
-              className="w-40 tabular"
+              className="w-40 tabular-nums"
               trailing={<span className="shrink-0 text-text-2">{draft.type === "fixed" ? hourSuffix : "%"}</span>}
             />
             <Slider

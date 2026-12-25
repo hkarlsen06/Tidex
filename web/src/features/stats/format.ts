@@ -38,7 +38,7 @@ export const compact = (value: number) =>
 /** Whole percent with an explicit sign, "+17%" or "-8%", with no "-0%". */
 export function percentText(change: number): string {
   // Swift rounds half away from zero.
-  const whole = Math.sign(change) * Math.round(Math.abs(change));
+  const whole = roundHalfAway(change);
   return formatter("signed", (locale) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" })).format(
     (whole === 0 ? 0 : whole) / 100,
   );

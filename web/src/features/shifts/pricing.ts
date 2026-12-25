@@ -58,6 +58,3 @@ export function usePricedRange(start: string, end: string): PricedRange | undefi
     return { shifts, analysis, included: includedShifts };
   }, [input, start, end, timeZone]);
 }
-
-/** Headline pay as iOS shows it: after tax when the shift's job has tax on, else gross. */
-export { shiftGrossPay, shiftNetPay } from "@payroll";

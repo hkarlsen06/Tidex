@@ -31,6 +31,9 @@ export function isoWeekNumber(date: string): number {
   return Math.round((Date.parse(thursday) - Date.parse(week1)) / (7 * 86_400_000)) + 1;
 }
 
+/** `selected_days` keys, Monday first as the chips and the calendar are. */
+export const WEEKDAY_ORDER = ["1", "2", "3", "4", "5", "6", "0"] as const;
+
 /** 0 = Sunday ... 6 = Saturday, the keys recurring `selected_days` uses. */
 export const weekdayIndex = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 

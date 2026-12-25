@@ -1,13 +1,14 @@
+import { hourlyAmount } from "../model/timeline";
 import { Check, Search } from "lucide-react";
 import { useId, useState } from "react";
 import { t } from "@/i18n";
-import { formatMoney, ListSection, Sheet, TextField } from "@/ui";
+import { ListSection, Sheet, TextField } from "@/ui";
 
 import { levelDisplayName, type TariffLevel } from "./catalogue";
 import { ChoiceField, matchesSearch } from "./ChoiceField";
 
 /** "184,54 kr/hr". Agreement rates are kroner whatever the display currency. */
-const formatTariffRate = (rate: number) => `${formatMoney(rate, "kr", { decimals: true })}${t("common.perHour.short")}`;
+const formatTariffRate = (rate: number) => hourlyAmount(rate, "kr");
 
 /**
  * The pay category picker: a button showing the chosen category and its rate, and a searchable
@@ -36,7 +37,7 @@ export function TariffCategorySelector({
         testId="tariff.category-picker"
       >
         {selected && (
-          <span className="tabular block text-subheadline font-semibold text-link" data-testid="pay-settings.hourly-wage">
+          <span className="tabular-nums block text-subheadline font-semibold text-link" data-testid="pay-settings.hourly-wage">
             {formatTariffRate(selected.rate)}
           </span>
         )}
@@ -98,7 +99,7 @@ function CategoryRow({ level, rate, selected, onPick }: { level: TariffLevel; ra
         <span id={nameId} className="block text-body font-medium text-text">
           {levelDisplayName(level)}
         </span>
-        <span id={rateId} className="tabular block text-subheadline text-text-2">
+        <span id={rateId} className="tabular-nums block text-subheadline text-text-2">
           {rate}
         </span>
       </span>

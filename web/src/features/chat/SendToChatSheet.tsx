@@ -1,11 +1,12 @@
+import { isDirectThreadRefusal } from "@/features/friends/openChat";
 import { api } from "@convex/_generated/api";
 import { useMutation } from "convex/react";
 import { UsersRound, WifiOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { errorCode, errorMessage } from "@/data/errors";
+import { errorMessage } from "@/data/errors";
 import { useFriendsBootstrap } from "@/features/friends/data";
-import { contactInfo, displayName, avatarUrl, type Friend, seesMyEarnings } from "@/features/friends/model";
+import { avatarName, avatarUrl, contactInfo, displayName, type Friend, seesMyEarnings } from "@/features/friends/model";
 import { type MessageKey, t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { Collapse } from "@/ui/Collapse";
@@ -85,8 +86,7 @@ export function SendToChatSheet({
       onStaged?.();
       await navigate({ to: "/friends/chat/$threadId", params: { threadId: thread.thread_id } });
     } catch (cause) {
-      const blocked = errorCode(cause) === "direct_thread_not_allowed" || (cause instanceof Error && cause.message === "direct_thread_not_allowed");
-      setError(cause instanceof StagingFailed ? t(cause.key) : blocked ? t("friends.chat.openFailed") : errorMessage(cause, "friends.chat.openFailed"));
+      setError(cause instanceof StagingFailed ? t(cause.key) : isDirectThreadRefusal(cause) ? t("friends.chat.openFailed") : errorMessage(cause, "friends.chat.openFailed"));
     } finally {
       setBusyId(null);
     }
@@ -122,7 +122,7 @@ export function SendToChatSheet({
                   aria-busy={busyId === friend.id || undefined}
                   className="row-interactive flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start disabled:not-aria-busy:opacity-60 aria-busy:cursor-progress"
                 >
-                  <Avatar src={avatarUrl(friend)} name={friend.firstName ?? friend.username ?? friend.email} size={40} decorative />
+                  <Avatar src={avatarUrl(friend)} name={avatarName(friend)} size={40} decorative />
                   <span className="min-w-0 flex-1">
                     <span className="user-label block truncate text-body text-text">{displayName(friend)}</span>
                     {contactInfo(friend) && <span className="user-label block truncate text-footnote text-text-3">{contactInfo(friend)}</span>}

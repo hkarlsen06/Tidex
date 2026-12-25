@@ -1,21 +1,13 @@
-import {
-  computeShiftsInRange,
-  type PayrollInput,
-  type PayRecurringRow,
-  type PayShiftRow,
-  type PricedShift,
-  partitionConflicts,
-  shiftGrossPay,
-  shiftNetPay,
-} from "@payroll";
+import { shiftDisplayAmount } from "@/features/home/FeaturedCards";
+import { computeShiftsInRange, type PayrollInput, type PayRecurringRow, type PayShiftRow, type PricedShift, partitionConflicts } from "@payroll";
 import { useMemo } from "react";
-import { type JobRow, useJobs, useRecurringShifts, useShifts, useWageSnapshots } from "@/data/reads";
+import { useJobs, useRecurringShifts, useShifts, useWageSnapshots } from "@/data/reads";
 import { gridRange, monthGridDays } from "@/features/shifts/dates";
 import { configuredJobIds } from "@/features/shifts/jobs";
 import { browserTimeZone, usePayrollInput, usePricedRange } from "@/features/shifts/pricing";
 import type { Slot } from "@/features/shifts/projection";
 import { clock, storedEndTime } from "@/features/shifts/time";
-import { type TimePair, timePairCounts } from "@/features/shifts/timeInput";
+import { timePairCounts } from "@/features/shifts/timeInput";
 import type { AddDraft } from "./model";
 
 /** The jobs, pay setup and time pairs Add needs, or undefined while any of it loads. */
@@ -29,8 +21,7 @@ export function useAddData() {
     const active = jobs.filter((job) => job.archived_at == null && job.deleted_at == null);
     const configured = configuredJobIds(snapshots);
     const live = shifts.filter((s) => s.deleted_at == null);
-    const pairs: TimePair[] = timePairCounts(live);
-    return { jobs: active as JobRow[], configured, shifts: live, patterns: patterns.filter((p) => p.deleted_at == null), pairs };
+        return { jobs: active, configured, shifts: live, patterns: patterns.filter((p) => p.deleted_at == null), pairs: timePairCounts(live) };
   }, [jobs, snapshots, shifts, patterns]);
 }
 
@@ -39,8 +30,6 @@ export type AddData = NonNullable<ReturnType<typeof useAddData>>;
 const DRAFT_PATTERN = "draft-pattern";
 const draftShiftId = (date: string) => `draft:${date}`;
 const isDraft = (shift: PricedShift) => shift.shift.id.startsWith("draft:") || shift.shift.id.startsWith(`virtual-${DRAFT_PATTERN}-`);
-/** Net pay where the job has tax on, else gross, as iOS shows. */
-const primaryPay = (shift: PricedShift) => (shift.taxEnabled ? shiftNetPay(shift) : shiftGrossPay(shift));
 
 export type AddPricing = {
   /** Saved shifts' hours on days of the displayed month. */
@@ -59,7 +48,7 @@ const monthSum = (shifts: readonly PricedShift[], year: number, month: number) =
   let afterTax = false;
   for (const shift of shifts) {
     if (!shift.shift.shift_date.startsWith(prefix)) continue;
-    sum += primaryPay(shift);
+    sum += shiftDisplayAmount(shift);
     afterTax ||= shift.taxEnabled;
   }
   return { sum, afterTax };
@@ -116,7 +105,7 @@ export function useAddPricing(draft: AddDraft, jobId: string | null, jobConfigur
     const priced = computeShiftsInRange(withDraft, grid.start, grid.end, browserTimeZone());
     for (const shift of priced) {
       if (!isDraft(shift)) continue;
-      amounts.set(shift.shift.shift_date, primaryPay(shift));
+      amounts.set(shift.shift.shift_date, shiftDisplayAmount(shift));
     }
     const { includedShifts } = partitionConflicts(priced);
     const total = monthSum(includedShifts, year, month);

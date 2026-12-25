@@ -65,7 +65,7 @@ function Badge({ count }: { count?: number }) {
           initial={pop ? { opacity: 0, scale: 0.6 } : false}
           animate={{ opacity: 1, scale: 1, transition: { opacity: fade.in, scale: spring.emphasis } }}
           exit={{ opacity: 0, scale: 0.6, transition: fade.out }}
-          className="tabular absolute -top-1 start-[calc(50%+6px)] min-w-[18px] shrink-0 rounded-full bg-danger px-1 text-center text-caption2 leading-[18px] font-semibold text-on-danger md:static md:ms-auto"
+          className="tabular-nums absolute -top-1 start-[calc(50%+6px)] min-w-[18px] shrink-0 rounded-full bg-danger px-1 text-center text-caption2 leading-[18px] font-semibold text-on-danger md:static md:ms-auto"
         >
           <span aria-hidden>{count > 99 ? "99+" : count}</span>
           <span className="sr-only">{t("friends.accessibility.unreadCount", count)}</span>

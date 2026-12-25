@@ -54,6 +54,5 @@ export function useScheduleLink(
     // Dropping the link from the URL leaves the list where it scrolled to show the day.
     void navigate({ to: ".", search: {}, replace: true, resetScroll: false });
     // Only the loaded month matters; `open` is rebuilt on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, year, month, key]);
 }

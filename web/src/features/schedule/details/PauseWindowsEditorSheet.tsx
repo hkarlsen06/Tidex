@@ -98,7 +98,7 @@ export function PauseWindowsEditorSheet({
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-footnote text-text-3">{t("shifts.pause.editor.durationLabel")}</span>
-                  <span className="text-body font-medium text-text tabular">
+                  <span className="text-body font-medium text-text tabular-nums">
                     {draft.start && draft.end ? `${shiftLengthMinutes(draft.start, draft.end)} ${t("common.min.short")}` : "—"}
                   </span>
                 </div>

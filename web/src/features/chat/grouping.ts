@@ -3,7 +3,7 @@
 // an image message joins the group before it only if nothing precedes it, and only a
 // caption-less image message lets the next one join.
 
-const MAX_GAP_MS = 5 * 60_000;
+export const MAX_GAP_MS = 5 * 60_000;
 
 export type GroupPosition = "standalone" | "leading" | "middle" | "trailing";
 

@@ -1,3 +1,4 @@
+import type { Id } from "@convex/_generated/dataModel";
 import { api } from "@convex/_generated/api";
 import { useMutation } from "convex/react";
 import { useState } from "react";
@@ -47,8 +48,8 @@ export function useAvatarUpload() {
       const { upload_url, intent_id } = await generateUrl({ expected_user_id: viewer.id });
       const response = await fetch(upload_url, { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
       if (!response.ok) return false;
-      const { storageId } = (await response.json()) as { storageId: string };
-      const result = await setPicture({ expected_user_id: viewer.id, intent_id, storage_id: storageId as never });
+      const { storageId } = (await response.json()) as { storageId: Id<"_storage"> };
+      const result = await setPicture({ expected_user_id: viewer.id, intent_id, storage_id: storageId });
       return "url" in result;
     });
 

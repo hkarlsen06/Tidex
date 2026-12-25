@@ -28,10 +28,10 @@ export function SupplementRateRow({ rate, currency, style, addsOnTop }: Props) {
     <>
       <span className="min-w-0 grow basis-28">
         <span className={cn("block text-text", style !== "admin" && "font-medium")}>{title}</span>
-        <span className={cn("block text-text-2 tabular", style !== "admin" && "text-caption")}>{subtitle}</span>
+        <span className={cn("block text-text-2 tabular-nums", style !== "admin" && "text-caption")}>{subtitle}</span>
         {addsOnTop && <span className="mt-1 inline-block rounded-full bg-surface px-2 py-0.5 text-caption2 text-text-2">{t("supplements.addOnTop.tag")}</span>}
       </span>
-      <span className="ms-auto flex items-center gap-1 text-end font-semibold text-link tabular">
+      <span className="ms-auto flex items-center gap-1 text-end font-semibold text-link tabular-nums">
         {value}
         {hasDetails && <RowChevron />}
       </span>
@@ -50,7 +50,7 @@ export function SupplementRateRow({ rate, currency, style, addsOnTop }: Props) {
       {hasDetails && (
         <Sheet open={open} onOpenChange={setOpen} title={title}>
           <div className="flex flex-col gap-5 pt-2 wrap-anywhere">
-            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 font-medium tabular">
+            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 font-medium tabular-nums">
               <span>{subtitle}</span>
               <span className="ms-auto text-link">{value}</span>
             </div>

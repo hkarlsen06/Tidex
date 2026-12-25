@@ -37,7 +37,7 @@ export function AddJobPayDetailsCard({ payrollDay, onChange }: { payrollDay: num
                 onChange(day);
               }}
               className={cn(
-                "press-control min-h-11 min-w-0 rounded-lg px-2 py-1 text-body font-medium text-balance wrap-anywhere tabular",
+                "press-control min-h-11 min-w-0 rounded-lg px-2 py-1 text-body font-medium text-balance wrap-anywhere tabular-nums",
                 selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text-2 hover:bg-text/10 hover:text-text",
               )}
             >
@@ -58,7 +58,7 @@ export function AddJobPayDetailsCard({ payrollDay, onChange }: { payrollDay: num
           onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 2))}
           onBlur={apply}
           onKeyDown={(e) => e.key === "Enter" && apply()}
-          className="tabular [&_input]:text-center"
+          className="tabular-nums [&_input]:text-center"
         />
       ) : (
         <button
@@ -69,7 +69,7 @@ export function AddJobPayDetailsCard({ payrollDay, onChange }: { payrollDay: num
             setTyping(true);
           }}
           className={cn(
-            "press-control inline-flex min-h-12 items-center justify-center gap-1 rounded-lg px-2 text-subheadline font-medium tabular",
+            "press-control inline-flex min-h-12 items-center justify-center gap-1 rounded-lg px-2 text-subheadline font-medium tabular-nums",
             custom ? "bg-brand text-on-brand" : "bg-surface-2 text-text-2 hover:bg-text/10 hover:text-text",
           )}
         >

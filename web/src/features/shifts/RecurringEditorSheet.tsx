@@ -91,7 +91,6 @@ export function RecurringEditorSheet({
     setForm(next);
     setSeeding((n) => n + 1);
     setView(monthOf(Object.values(next.days).sort()[0], today));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, patternId]);
 
   const changes = useMemo(() => (opened && form ? patternChanges(opened, form) : null), [opened, form]);

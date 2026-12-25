@@ -1,4 +1,5 @@
-import { clockIn, dateIn, endClock, endsNextDay, type Interval, intervalOf, statusAt, viewerZone } from "@/features/friends/schedule";
+import { clockMinutes } from "@/features/shifts/time";
+import { clockIn, dateIn, type Interval, intervalOf, viewerZone } from "@/features/friends/schedule";
 import type { PricedShift } from "@/features/shifts/pricing";
 
 export type TimedShift = { shift: PricedShift; interval: Interval };
@@ -20,8 +21,6 @@ export const nextOf = (timed: readonly TimedShift[], now: number) => timed.find(
 
 export type DayBar = { from: number; to: number; now: number | null };
 
-const minutesOf = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
-
 /**
  * The shift on a 24-hour bar. It shows today when the shift touches today, so an overnight
  * shift that started yesterday shows its morning part; otherwise the day it starts (ShiftDayBar).
@@ -30,10 +29,8 @@ export function dayBar(interval: Interval, now: number, zone = viewerZone()): Da
   const today = dateIn(now, zone);
   const touchesToday = dateIn(interval.start, zone) <= today && dateIn(interval.end - 1, zone) >= today;
   const day = touchesToday ? today : dateIn(interval.start, zone);
-  const fraction = (ms: number) => minutesOf(clockIn(ms, zone)) / 1440;
+  const fraction = (ms: number) => clockMinutes(clockIn(ms, zone)) / 1440;
   const from = dateIn(interval.start, zone) < day ? 0 : fraction(interval.start);
   const to = dateIn(interval.end, zone) > day ? 1 : fraction(interval.end);
   return { from, to: Math.max(from, to), now: touchesToday ? fraction(now) : null };
 }
-
-export { endClock, endsNextDay, statusAt, viewerZone };

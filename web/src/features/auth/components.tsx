@@ -6,10 +6,10 @@ import { type ComponentProps, type ReactNode, useEffect, useId, useLayoutEffect,
 import { currentLanguage, type MessageKey, t } from "@/i18n";
 import { legalUrl } from "@/app/terms";
 import { PaycheckPreview } from "@/features/onboarding/PaycheckPreview";
-import { preAuth, welcomeHandoff } from "@/features/onboarding/storage";
+import { preAuth, startingCurrency, welcomeHandoff } from "@/features/onboarding/storage";
+import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
-import { startingCurrency } from "@/features/onboarding/storage";
 import { FieldShell, TextField } from "@/ui/Field";
 import { Logo } from "@/ui/Logo";
 
@@ -170,8 +170,37 @@ export function MessageSlot({ message, children }: { message: string | null; chi
   );
 }
 
+/** The emailed-code step's form: `header`, the six boxes, the button and whatever follows it. */
+export function CodeForm({ code, onCode, onVerify, error, loading, header, children }: {
+  code: string;
+  onCode: (code: string) => void;
+  /** Called with the code when the last box fills, and without one from the button. */
+  onVerify: (code?: string) => Promise<void>;
+  error: string | null;
+  loading: boolean;
+  header?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void onVerify();
+      }}
+    >
+      {header}
+      <CodeInput value={code} onChange={onCode} onComplete={(v) => void onVerify(v)} error={error} disabled={loading} />
+      <Button type="submit" block disabled={loading || code.length < 6}>
+        {t("otp.submitButton")}
+      </Button>
+      {children}
+    </form>
+  );
+}
+
 /** Six digit boxes for an emailed code; pastes and autofill fill every box and submit. */
-export function CodeInput({
+function CodeInput({
   value,
   onChange,
   onComplete,
@@ -217,7 +246,7 @@ export function CodeInput({
                   key={index}
                   index={index}
                   className={cn(
-                    "ms-0 grid h-14 w-full min-w-0 place-items-center rounded-lg border bg-surface font-mono text-[1.5rem] font-semibold tabular text-text transition-[border-color,box-shadow] data-active:outline-hidden",
+                    "ms-0 grid h-14 w-full min-w-0 place-items-center rounded-lg border bg-surface font-mono text-[1.5rem] font-semibold tabular-nums text-text transition-[border-color,box-shadow] data-active:outline-hidden",
                     invalid ? "border-danger data-active:shadow-[inset_0_0_0_1px_var(--tx-danger)]" : "border-border data-active:border-focus data-active:shadow-[inset_0_0_0_1px_var(--tx-focus)]",
                   )}
                 />

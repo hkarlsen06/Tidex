@@ -1,3 +1,4 @@
+import { activeJobs } from "../useHomeData";
 import type { PricedShift } from "@payroll";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { JobRow, RecurringShiftRow, ShiftRow } from "@/data/reads";
@@ -19,8 +20,7 @@ export type ActiveClock =
 /** Active jobs, default first, then sort order and name (sortClockJobs). */
 export function clockJobs(jobs: readonly JobRow[]): JobRow[] {
   const collator = new Intl.Collator(undefined, { sensitivity: "base" });
-  return jobs
-    .filter((j) => j.archived_at == null && j.deleted_at == null)
+  return activeJobs(jobs)
     .sort((a, b) => Number(b.is_default) - Number(a.is_default) || a.sort_order - b.sort_order || collator.compare(a.name, b.name));
 }
 
@@ -64,7 +64,6 @@ export function useClock({
   const active = useMemo<ActiveClock>(() => {
     if (session && !exceedsMaxDuration(session.startedAt, now)) return { kind: "temporary", session };
     return runningShift(shifts ?? [], displayedMonthShifts ?? [], now, timeZone) ?? { kind: "none" };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, shifts, displayedMonthShifts, timeZone, minute]);
 
   // ClockSessionReconciler: a session past 24 hours is dropped, and one overtaken by a stored

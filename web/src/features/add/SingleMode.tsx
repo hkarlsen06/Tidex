@@ -1,3 +1,4 @@
+import { storedEndTime } from "@/features/shifts/time";
 import { Info } from "lucide-react";
 import { useMemo } from "react";
 import { MultiDateCalendar } from "@/features/shifts/MultiDateCalendar";
@@ -25,7 +26,7 @@ export function SingleMode({
 }: ModeProps & { payment: PaymentSuggestion | null; onProposePayment: () => void }) {
   const selected = useMemo(() => new Set(draft.dates), [draft.dates]);
   const conflicts = useMemo(
-    () => (draft.start && draft.end && pricing ? conflictingDates(draft.dates, draft.start, draft.end === "00:00" && draft.start !== "00:00" ? "24:00" : draft.end, pricing.existing) : new Set<string>()),
+    () => (draft.start && draft.end && pricing ? conflictingDates(draft.dates, draft.start, storedEndTime(draft.end, draft.start), pricing.existing) : new Set<string>()),
     [draft.dates, draft.start, draft.end, pricing],
   );
   return (

@@ -66,17 +66,17 @@ export function CompactShiftPreview({ preview, now, className }: { preview: Coun
     <span className={cn("flex items-start gap-3 rounded-card bg-surface px-4 py-2 text-start shadow-sm dark:ring-1 dark:ring-separator dark:ring-inset", className)}>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-body font-medium text-text first-letter:uppercase">{date}</span>
-        <span className="tabular block text-footnote text-text-2" dir="ltr">
+        <span className="tabular-nums block text-footnote text-text-2" dir="ltr">
           {range}
         </span>
         {differs(interval, zone) && (
-          <span className="tabular block text-caption text-text-3">{t("sharing.time.friendTimeRange", preview.friendName, ownerRange)}</span>
+          <span className="tabular-nums block text-caption text-text-3">{t("sharing.time.friendTimeRange", preview.friendName, ownerRange)}</span>
         )}
       </span>
       <span className="flex shrink-0 flex-col items-end">
-        <span className={cn("text-body font-medium tabular", status === "active" ? "text-success" : "text-text")}>{statusText}</span>
+        <span className={cn("text-body font-medium tabular-nums", status === "active" ? "text-success" : "text-text")}>{statusText}</span>
         {preview.showEarnings && preview.amount !== null && (
-          <span className="tabular text-footnote text-text-2">{formatMoney(preview.amount, preview.currency)}</span>
+          <span className="tabular-nums text-footnote text-text-2">{formatMoney(preview.amount, preview.currency)}</span>
         )}
       </span>
     </span>

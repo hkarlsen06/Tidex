@@ -49,18 +49,18 @@ export function RecurringPreviewSheet({
         {/* The badge sits on the title's row, so the subtitle gets the full width instead of wrapping beside it. */}
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <p className="flex min-w-0 items-center gap-2 text-title3 font-bold text-text tabular" data-testid="preview-title">
+            <p className="flex min-w-0 items-center gap-2 text-title3 font-bold text-text tabular-nums" data-testid="preview-title">
               {indefinite ? t("preview.ongoingShifts") : t("preview.shiftsCount", preview.projected.length)}
               {indefinite && <InfinityIcon className="size-5 shrink-0 text-link" aria-hidden />}
             </p>
             {conflicts.size > 0 && (
-              <span className="flex shrink-0 items-center gap-1 rounded-full bg-warning px-3 py-1 text-footnote font-semibold text-on-warning tabular" data-testid="preview-excluded">
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-warning px-3 py-1 text-footnote font-semibold text-on-warning tabular-nums" data-testid="preview-excluded">
                 <TriangleAlert className="size-3.5" aria-hidden />
                 {t("preview.conflictBadge", conflicts.size)}
               </span>
             )}
           </div>
-          <p className="tabular text-subheadline text-text-2" dir="ltr">
+          <p className="tabular-nums text-subheadline text-text-2" dir="ltr">
             {indefinite ? `${times} · ${t("preview.ongoingHint")}` : times}
           </p>
         </div>
@@ -83,7 +83,7 @@ export function RecurringPreviewSheet({
               >
                 <span className="min-w-0 flex-1">
                   <span className={cn("block text-body font-medium first-letter:uppercase", skipped ? "text-text-3 line-through" : "text-text")}>{label}</span>
-                  <span className={cn("tabular block text-subheadline", skipped ? "text-text-3 line-through" : "text-text-2")} dir="ltr">
+                  <span className={cn("tabular-nums block text-subheadline", skipped ? "text-text-3 line-through" : "text-text-2")} dir="ltr">
                     {times}
                   </span>
                 </span>

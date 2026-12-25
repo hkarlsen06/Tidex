@@ -8,7 +8,7 @@ import { Button } from "@/ui/Button";
 import { LoadingOverlay } from "@/ui/LoadingOverlay";
 import { Swap } from "@/ui/Swap";
 import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail, stopIfOffline } from "./clerkErrors";
-import { CodeInput, CredentialInput, FooterLinks, footerLink, MessageSlot, useStepStartsAtTop } from "./components";
+import { CodeForm, CredentialInput, FooterLinks, footerLink, MessageSlot, useStepStartsAtTop } from "./components";
 import { authDraft } from "./draft";
 import { PasswordToggle } from "./PasswordToggle";
 
@@ -183,26 +183,24 @@ export function ResetPassword() {
         )}
 
         {step === "code" && (
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void verify();
-            }}
+          <CodeForm
+            code={code}
+            onCode={setCode}
+            onVerify={verify}
+            error={fieldError}
+            loading={loading}
+            header={
+              <div className="text-center">
+                <h1 className="text-title font-bold text-balance text-text">{t("otp.title")}</h1>
+                <p className="mt-2 text-body wrap-anywhere text-text-2">{t("otp.subtitle", email.trim())}</p>
+              </div>
+            }
           >
-            <div className="text-center">
-              <h1 className="text-title font-bold text-balance text-text">{t("otp.title")}</h1>
-              <p className="mt-2 text-body wrap-anywhere text-text-2">{t("otp.subtitle", email.trim())}</p>
-            </div>
-            <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} error={fieldError} disabled={loading} />
-            <Button type="submit" block disabled={loading || code.length < 6}>
-              {t("otp.submitButton")}
-            </Button>
             <Button variant="plain" disabled={loading} onClick={resend} className="self-center">
               {t("otp.resendCode")}
             </Button>
             {backButton}
-          </form>
+          </CodeForm>
         )}
 
         {step === "newPassword" && (

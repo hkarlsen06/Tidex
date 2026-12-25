@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import { cn, TEXT_COLOR, TEXT_SIZE, withDefaults } from "./cn";
 import { ease, fade } from "./motion";
 import { Spinner } from "./Spinner";
@@ -41,10 +41,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   block?: boolean;
   /** Shows a spinner in place of the label and blocks presses. */
   loading?: boolean;
-  /** For `variant="icon"`, the accessible name is required. */
-  "aria-label"?: string;
   ref?: Ref<HTMLButtonElement>;
-  children?: ReactNode;
 };
 
 export function Button({

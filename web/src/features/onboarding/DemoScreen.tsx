@@ -1,3 +1,4 @@
+import { monthYear } from "@/features/home/format";
 import { type DemoLine, zonedISODate } from "@payroll";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type Ref, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -42,8 +43,8 @@ function PaySummary({ lines, net, rate, currency, ref }: { lines: DemoLine[]; ne
           {lines.map((line) => (
             <motion.li key={`${line.kind}-${"supplement" in line ? line.supplement : ""}`} {...rowMotion}>
               <div className="flex items-baseline justify-between gap-3 py-px text-subheadline">
-                <span className="text-text-2 tabular">{lineLabel(line, currency)}</span>
-                <span className="max-w-3/5 shrink-0 text-end tabular wrap-anywhere text-text">
+                <span className="text-text-2 tabular-nums">{lineLabel(line, currency)}</span>
+                <span className="max-w-3/5 shrink-0 text-end tabular-nums wrap-anywhere text-text">
                   {line.amount < 0 ? "−" : ""}
                   {formatMoney(Math.abs(line.amount), currency)}
                 </span>
@@ -52,7 +53,7 @@ function PaySummary({ lines, net, rate, currency, ref }: { lines: DemoLine[]; ne
           ))}
         </AnimatePresence>
       </ul>
-      <p className="text-footnote tabular text-text-3">{t("onboarding.addSimulator.exampleRate", formatMoney(rate, currency))}</p>
+      <p className="text-footnote tabular-nums text-text-3">{t("onboarding.addSimulator.exampleRate", formatMoney(rate, currency))}</p>
     </div>
   );
 }
@@ -82,7 +83,7 @@ export function DemoScreen({
   const pay = useMemo(() => (shift ? demoPay(shift, currency) : null), [shift, currency]);
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
-  const monthName = new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric", timeZone: "UTC", calendar: "gregory" }).format(new Date(Date.UTC(year, month - 1, 1)));
+  const monthName = monthYear(today);
   const showsPay = pay !== null;
 
   // On a phone the pay panel is pinned over the bottom of the page, and grows upwards as the pay

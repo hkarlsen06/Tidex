@@ -54,7 +54,7 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
 
       <Collapse open={enabled} gap={16}>
         <div className="flex flex-col gap-4">
-          <p className="text-footnote tabular text-text-2">{t("settings.pay.review.breakSummary", formatDeduction(deductionMinutes), formatThreshold(thresholdHours))}</p>
+          <p className="text-footnote tabular-nums text-text-2">{t("settings.pay.review.breakSummary", formatDeduction(deductionMinutes), formatThreshold(thresholdHours))}</p>
           <div className="flex flex-col">
             <button
               type="button"
@@ -142,7 +142,7 @@ function StepperField({ label, text, value, min, max, step, onChange }: { label:
     <div className="flex flex-col gap-1.5">
       <span className="text-subheadline font-medium text-text-2">{label}</span>
       <div role="group" aria-label={label} className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 p-1.5 ps-3">
-        <span className="text-body font-medium text-text tabular" aria-live="polite">
+        <span className="text-body font-medium text-text tabular-nums" aria-live="polite">
           {text}
         </span>
         <Stepper value={value} min={min} max={max} step={step} onChange={onChange} decrementLabel={`${label}: −`} incrementLabel={`${label}: +`} />

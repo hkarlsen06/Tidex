@@ -41,7 +41,7 @@ export function displayName(person: Person): string {
   const username = formattedUsername(person);
   if (username) return username;
   if (person.email) return person.email.split("@")[0] || person.email;
-  return t("web.friends.unknown");
+  return t("share.recipient.unknown");
 }
 
 /** The first word of the display name, for toggles that name the friend. */
@@ -56,6 +56,13 @@ export function contactInfo(person: Person): string | null {
 }
 
 export const avatarUrl = (person: Person) => person.profilePictureUrl ?? person.oauthAvatarUrl;
+/** The name an avatar without a picture takes its initials from. */
+export const avatarName = (friend: Friend) => friend.firstName ?? friend.username ?? friend.email;
+
+/** Whether the friend is kept out of the list: server-hidden incoming, or locally hidden outgoing. */
+export function isHiddenInList(friend: Friend, hiddenOutgoing: readonly string[]) {
+  return friend.sharesWithMe ? friend.sharesWithMe.hidden : hiddenOutgoing.includes(friend.id);
+}
 
 /** The earlier of the two shares' start dates (FriendProfileView.friendshipStartDate). */
 export function friendsSince(friend: Friend): Date | null {

@@ -94,7 +94,7 @@ export function FeedbackScreen() {
                 <p
                   id={countId}
                   role="note"
-                  className={cn("ms-auto flex shrink-0 items-center gap-1 whitespace-nowrap tabular transition-colors", over ? "text-danger" : "text-text-3")}
+                  className={cn("ms-auto flex shrink-0 items-center gap-1 whitespace-nowrap tabular-nums transition-colors", over ? "text-danger" : "text-text-3")}
                   aria-label={over ? t("settings.accessibility.feedbackOverLimit", `${count} / ${MAX_LENGTH}`) : undefined}
                 >
                   {over && <TriangleAlert className="size-3.5 animate-pop-in" aria-hidden />}
@@ -129,7 +129,7 @@ export function FeedbackScreen() {
                         onClick={() => setOpen(expanded ? null : item.id)}
                         className="flex min-h-12 w-full flex-col items-start gap-1 px-4 py-2.5 text-start row-interactive"
                       >
-                        <span className="flex w-full items-center gap-2 text-footnote tabular wrap-anywhere text-text-2">
+                        <span className="flex w-full items-center gap-2 text-footnote tabular-nums wrap-anywhere text-text-2">
                           <span>
                             {t("feedback.history.submittedOn")} {dateFormat(item.created_at)}
                           </span>

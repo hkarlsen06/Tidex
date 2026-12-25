@@ -81,8 +81,7 @@ export function SupplementsEditorSheet({
 
   // Offered until the shift has it; a collective agreement's own groups are never mixed with it.
   const holiday = isAgreement ? null : holidaySuggestion(shift);
-  const addsOnTop = (rule: EditorRule) => combinationOf(rule) === "addsOnTop";
-  const offerHoliday = holiday && !isHolidayAccepted(holiday, state.visible, addsOnTop) ? holiday : null;
+  const offerHoliday = holiday && !isHolidayAccepted(holiday, state.visible) ? holiday : null;
   const addHoliday = () => {
     if (!offerHoliday) return;
     const saved = holidayWindow({ date: priced.shift.shift_date, start: clock(priced.shift.start_time), end: clock(priced.shift.end_time) });
@@ -159,7 +158,7 @@ export function SupplementsEditorSheet({
                       <motion.li key={rule.key} data-testid="supplement-rule" {...ruleMotion}>
                         <div className="flex items-center gap-2 rounded-lg bg-surface py-2 ps-4 pe-1">
                           <div className="min-w-0 flex-1">
-                            <p className="text-body font-medium text-text tabular" dir="ltr">
+                            <p className="text-body font-medium text-text tabular-nums" dir="ltr">
                               {rule.from} – {endTimeText(rule.to)}
                             </p>
                             <p className="text-footnote text-text-2">

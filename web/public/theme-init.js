@@ -1,5 +1,5 @@
 // Runs before first paint so a saved dark or light theme never flashes the other one.
-// Kept as a file because the CSP allows no inline scripts. Mirrors src/app/theme.tsx.
+// Kept as a file because the CSP allows no inline scripts. Mirrors src/app/theme.ts.
 (function () {
   var pref = "system";
   try {

@@ -140,7 +140,6 @@ export function Composer(props: ComposerProps) {
       setDraft(suspended.current);
       suspended.current = null;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing?.key]);
 
   useEffect(() => {
@@ -302,7 +301,7 @@ export function Composer(props: ComposerProps) {
                   {message}
                 </p>
                 {showCounter && (
-                  <span className={cn("tabular transition-colors", tooLong ? "text-danger" : "text-text-3")}>
+                  <span className={cn("tabular-nums transition-colors", tooLong ? "text-danger" : "text-text-3")}>
                     {length}/{MAX_BODY}
                   </span>
                 )}

@@ -1,6 +1,6 @@
 import type { EndCondition, SelectedDays } from "@convex/lib/shared/recurring/types";
 import { generateVirtualShiftsForMonth, resolveEndWindow } from "@convex/lib/shared/recurring/utils";
-import { addDays } from "@payroll";
+import { addDays, monthsInRange } from "@payroll";
 import { clock, clockMinutes } from "./time";
 
 // What a recurring pattern produces and where it collides with shifts already saved:
@@ -8,7 +8,7 @@ import { clock, clockMinutes } from "./time";
 
 export type { EndCondition, SelectedDays };
 
-/** Months a pattern with no end is projected for in the preview, as RecurringShiftProjector.generateDates does. */
+/** Years a pattern with no end is projected for in the preview, as RecurringShiftProjector.generateDates does. */
 const INDEFINITE_PREVIEW_YEARS = 2;
 
 export type PatternShape = {
@@ -47,8 +47,10 @@ export function normalizeEndCondition(raw: unknown): EndCondition {
   return null;
 }
 
-const monthsBetween = (from: Date, to: Date) =>
-  (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
+/** The draft's dates in every month from `first`'s to `last`'s. */
+function datesBetween(draft: Parameters<typeof generateVirtualShiftsForMonth>[1], first: string, last: string): string[] {
+  return monthsInRange(first, last).flatMap((month) => generateVirtualShiftsForMonth(month, draft).map((shift) => shift.date));
+}
 
 /** Every date the pattern falls on, earliest first. A pattern with no end is projected two years from its first anchor. */
 export function projectDates(pattern: PatternShape, exclusions: readonly string[] = []): string[] {
@@ -64,14 +66,8 @@ export function projectDates(pattern: PatternShape, exclusions: readonly string[
     end_condition: endCondition,
     exclusions: [...exclusions],
   };
-  const dates: string[] = [];
-  for (let step = 0; step <= monthsBetween(window.minMonth, window.maxMonth); step++) {
-    const month = new Date(Date.UTC(window.minMonth.getUTCFullYear(), window.minMonth.getUTCMonth() + step, 1));
-    for (const shift of generateVirtualShiftsForMonth({ year: month.getUTCFullYear(), month: month.getUTCMonth() + 1 }, draft)) {
-      dates.push(shift.date);
-    }
-  }
-  return [...new Set(dates)].sort();
+  const day = (date: Date) => date.toISOString().slice(0, 10);
+  return [...new Set(datesBetween(draft, day(window.minMonth), day(window.maxMonth)))].sort();
 }
 
 /** The pattern's dates in one calendar month, for the anchor calendar. A pattern with no end has none to stop at. */
@@ -163,13 +159,8 @@ export function existingSlots(shifts: readonly StoredShift[], patterns: readonly
       end_condition: normalizeEndCondition(pattern.end_condition),
       exclusions: Array.isArray(pattern.exclusions) ? (pattern.exclusions as string[]) : [],
     };
-    const first = new Date(`${addDays(from, -1)}T00:00:00Z`);
-    const last = new Date(`${to}T00:00:00Z`);
-    for (let step = 0; step <= monthsBetween(first, last); step++) {
-      const month = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + step, 1));
-      for (const shift of generateVirtualShiftsForMonth({ year: month.getUTCFullYear(), month: month.getUTCMonth() + 1 }, draft)) {
-        slots.push({ date: shift.date, start: clock(pattern.start_time), end: clock(pattern.end_time) });
-      }
+    for (const date of datesBetween(draft, addDays(from, -1), to)) {
+      slots.push({ date, start: clock(pattern.start_time), end: clock(pattern.end_time) });
     }
   }
   return slots;

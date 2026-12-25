@@ -72,7 +72,7 @@ function ReactionStrip({ reactions, mine, onOpen }: { reactions: Reaction[]; min
             {reactions.map((r) => (
               <motion.span key={r.emoji} {...pop} layout="position" className="flex items-center gap-1 px-0.5" data-testid="reaction">
                 <span className="text-[22px] leading-none drop-shadow-sm">{r.emoji}</span>
-                {r.count > 1 && <span className="text-caption text-text-2 tabular">{r.count}</span>}
+                {r.count > 1 && <span className="text-caption text-text-2 tabular-nums">{r.count}</span>}
               </motion.span>
             ))}
           </AnimatePresence>
@@ -131,7 +131,7 @@ function QuotedPreview({
               <span key={a.id} className="relative">
                 <AttachmentImage attachmentId={a.id} className={cn("rounded-md", images.length === 1 ? "size-14" : "size-[34px]")} />
                 {i === 2 && images.length > 3 && (
-                  <span className="absolute inset-0 grid place-items-center rounded-md bg-black/65 text-caption font-semibold text-white tabular">
+                  <span className="absolute inset-0 grid place-items-center rounded-md bg-black/65 text-caption font-semibold text-white tabular-nums">
                     +{images.length - 3}
                   </span>
                 )}

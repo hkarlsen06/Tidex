@@ -111,8 +111,6 @@ function sectionsOf(
   );
 }
 
-const displayAmount = (s: Pick<Section, "taxEnabled" | "net" | "gross">) => payoutAmount(s);
-
 export function PayoutDetailsSheet({
   open,
   onOpenChange,
@@ -227,7 +225,7 @@ function Row({ label, value, strong }: { label: ReactNode; value: ReactNode; str
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
       <span className={cn("min-w-0", strong ? "text-body font-medium text-text" : "text-subheadline text-text-2")}>{label}</span>
-      <span className="tabular ms-auto max-w-full text-end text-body font-medium wrap-anywhere text-text">{value}</span>
+      <span className="tabular-nums ms-auto max-w-full text-end text-body font-medium wrap-anywhere text-text">{value}</span>
     </div>
   );
 }
@@ -263,7 +261,7 @@ function ExpandRow({
         {label}
         {onToggle && <ChevronDown className={cn("size-3.5 shrink-0 text-text-3 transition-transform motion-reduce:transition-none", open && "rotate-180")} aria-hidden />}
       </span>
-      <span className="tabular ms-auto max-w-full text-end text-body font-medium wrap-anywhere text-text">{value}</span>
+      <span className="tabular-nums ms-auto max-w-full text-end text-body font-medium wrap-anywhere text-text">{value}</span>
     </>
   );
   return (
@@ -293,9 +291,9 @@ function DetailLine({ title, detail, amount }: { title: ReactNode; detail?: Reac
     <div className="flex items-start justify-between gap-3 ps-4" dir="auto">
       <span className="min-w-0">
         <span className="block text-footnote text-text">{title}</span>
-        {detail && <span className="tabular block text-footnote text-text-3">{detail}</span>}
+        {detail && <span className="tabular-nums block text-footnote text-text-3">{detail}</span>}
       </span>
-      <span className="tabular shrink-0 text-footnote text-text">{amount}</span>
+      <span className="tabular-nums shrink-0 text-footnote text-text">{amount}</span>
     </div>
   );
 }
@@ -441,7 +439,7 @@ function SectionView({
       )}
 
       <hr />
-      <Highlight label={t(taxEnabled ? "dashboard.payrollDetails.net" : "dashboard.payrollDetails.beforeTax")} amount={displayAmount(section)} currency={currency} />
+      <Highlight label={t(taxEnabled ? "dashboard.payrollDetails.net" : "dashboard.payrollDetails.beforeTax")} amount={payoutAmount(section)} currency={currency} />
 
       {!taxEnabled && section.isJobCurrency && <p className="text-footnote text-text-2">{t("settings.pay.review.taxOff")}</p>}
 
@@ -531,7 +529,7 @@ function AdjustmentCard({ adjustment, currency, onEdit }: { adjustment: PayrollA
       >
         <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
           <span className="min-w-0 truncate text-callout font-semibold text-text">{t(CATEGORY_LABELS[adjustment.category])}</span>
-          <span className="tabular shrink-0 text-callout font-semibold text-text">{money(adjustment.amount, currency)}</span>
+          <span className="tabular-nums shrink-0 text-callout font-semibold text-text">{money(adjustment.amount, currency)}</span>
         </span>
         <span className="line-clamp-3 text-footnote wrap-anywhere text-text-2">{adjustment.description}</span>
       </button>

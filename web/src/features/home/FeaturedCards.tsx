@@ -80,7 +80,7 @@ export function FeaturedShiftCard({
     <ShiftCardLayout
       leadingTop={<DateLine date={shift.shift.shift_date} />}
       leadingBottom={
-        <span className="tabular flex items-center gap-1 text-subheadline text-text">
+        <span className="tabular-nums flex items-center gap-1 text-subheadline text-text">
           <Clock className="size-4 shrink-0 text-text-3" aria-hidden />
           {times}
           {live && !endSkeleton && <LiveDots />}
@@ -149,7 +149,7 @@ export function FeaturedEventCard({
     <ShiftCardLayout
       leadingTop={<DateLine date={coveredDate} />}
       leadingBottom={
-        <span className="tabular flex min-w-0 items-center gap-1 text-subheadline text-text">
+        <span className="tabular-nums flex min-w-0 items-center gap-1 text-subheadline text-text">
           <Icon className="size-3.5 shrink-0 text-text-3" aria-hidden />
           <span className="truncate" dir="ltr">
             {subtitle}

@@ -3,7 +3,6 @@ import { type ReactNode, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
-import { formatMoney } from "@/ui/format";
 import { weekdayInitial, weekdayName } from "../model/weekdays";
 
 /**
@@ -19,9 +18,6 @@ export function useOpenGeneration(open: boolean): number {
   }
   return generation;
 }
-
-/** "kr 276/hr" the way PaySettingsSummary.perHour writes it. */
-export const perHour = (amount: number, currency: string) => formatMoney(amount, currency, { decimals: true }) + t("common.perHour.short");
 
 /** A pill that toggles on and off: quick values and day choices. */
 export function Chip({
@@ -41,7 +37,7 @@ export function Chip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "press-control inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-2 text-subheadline font-medium tabular",
+        "press-control inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-2 text-subheadline font-medium tabular-nums",
         selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text-2 hover:bg-text/10 hover:text-text",
         className,
       )}

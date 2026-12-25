@@ -437,7 +437,7 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
       </div>
       {items.length > 1 && (
         <p
-          className="pointer-events-none absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] mx-auto md:bottom-3 w-fit rounded-full bg-black/65 px-3 py-1 text-footnote text-white tabular"
+          className="pointer-events-none absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] mx-auto md:bottom-3 w-fit rounded-full bg-black/65 px-3 py-1 text-footnote text-white tabular-nums"
           role="status"
         >
           <span aria-hidden dir="ltr">{index + 1} / {items.length}</span>

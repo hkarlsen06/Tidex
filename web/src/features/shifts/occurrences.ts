@@ -1,3 +1,4 @@
+import { exclusionsOf } from "./recurringEdit";
 import type { CustomSupplementsData } from "@payroll";
 import type { PatternColumn } from "@/data/writes";
 import { storedEndTime } from "./time";
@@ -19,9 +20,6 @@ export type PatternRow = {
 export function occurrenceOf(shift: { recurring_id?: string | null; shift_date: string }): Occurrence | null {
   return shift.recurring_id ? { recurringId: shift.recurring_id, date: shift.shift_date } : null;
 }
-
-const exclusionsOf = (row: PatternRow): string[] =>
-  Array.isArray(row.exclusions) ? row.exclusions.filter((d): d is string => typeof d === "string") : [];
 
 export const notesOf = (row: PatternRow): Record<string, string> =>
   row.date_specific_notes && typeof row.date_specific_notes === "object" ? { ...(row.date_specific_notes as Record<string, string>) } : {};

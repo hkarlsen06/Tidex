@@ -15,11 +15,11 @@ function PayPreview({ currency }: { currency: string }) {
     <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-separator bg-surface p-4 text-start">
       <div className="min-w-0">
         <p className="truncate text-subheadline font-semibold text-text first-letter:uppercase">{day}</p>
-        <p className="text-footnote text-text-2 tabular">{formatTimeRange("08:00", "16:00")}</p>
+        <p className="text-footnote text-text-2 tabular-nums">{formatTimeRange("08:00", "16:00")}</p>
       </div>
       <div className="max-w-3/5 shrink-0 text-end wrap-anywhere">
-        <p className="text-title3 font-semibold text-text tabular">{formatMoney(pay.gross, currency)}</p>
-        <p className="text-footnote text-text-3 tabular">+{formatMoney(pay.supplementPay, currency)}</p>
+        <p className="text-title3 font-semibold text-text tabular-nums">{formatMoney(pay.gross, currency)}</p>
+        <p className="text-footnote text-text-3 tabular-nums">+{formatMoney(pay.supplementPay, currency)}</p>
       </div>
     </div>
   );
@@ -35,7 +35,7 @@ function FriendsPreview() {
         <p className="line-clamp-2 text-footnote text-pretty text-text-2">{t("onboarding.postAuth.purpose.friendsPreviewMessage")}</p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <span className="text-caption tabular text-text-3">{ago}</span>
+        <span className="text-caption tabular-nums text-text-3">{ago}</span>
         <span aria-hidden className="size-2.5 rounded-full bg-brand" />
       </div>
     </div>

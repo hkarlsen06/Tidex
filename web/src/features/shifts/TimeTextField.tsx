@@ -28,7 +28,7 @@ export function TimeTextField({
             {...inputProps}
             placeholder="00:00"
             disabled={disabled}
-            className="min-w-0 flex-1 bg-transparent py-3 text-body tabular outline-none placeholder:text-text-3 disabled:cursor-not-allowed"
+            className="min-w-0 flex-1 bg-transparent py-3 text-body tabular-nums outline-none placeholder:text-text-3 disabled:cursor-not-allowed"
           />
         </div>
       )}

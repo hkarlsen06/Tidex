@@ -32,7 +32,7 @@ import {
   finishDismissCelebration,
   isCelebrationBusy,
   onCelebrationDismissed,
-  readCelebrationState,
+  readStored,
   resetCelebrationPresentation,
   useCelebrationPresentation,
 } from "./store";
@@ -75,7 +75,7 @@ export function CelebrationOverlay() {
   }, [closing]);
 
   // The sheet stays rendered between celebrations, so it slides in when one starts and all the way
-  // out after the store goes idle, even when a slow swipe outlasts CLOSE_MS.
+  // out after the store goes idle, even after a slow swipe.
   const last = useRef<Celebration | null>(null);
   if (presentation.phase !== "idle" && last.current?.data !== presentation.data) {
     last.current = { data: presentation.data, id: (last.current?.id ?? 0) + 1 };
@@ -172,7 +172,7 @@ function useCelebrationChecks() {
       applyCelebrationResult(
         evaluateCelebration({
           shifts,
-          previous: parseCelebrationState(readCelebrationState(key)),
+          previous: parseCelebrationState(readStored(key)),
           displayValue: celebrationDisplayValue(totals.totals, taxEnabled),
           displayTaxEnabled: taxEnabled,
           // The display value is the primary currency's total, so it carries that currency.

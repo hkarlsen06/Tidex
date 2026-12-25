@@ -27,7 +27,7 @@ export function TariffSourceDetails({ version }: { version: TariffVersion }) {
         <div className="flex flex-col gap-2 pt-1 pb-2">
           {note && <p className="text-footnote text-text-2">{note}</p>}
           {published && (
-            <p className="text-footnote tabular text-text-2">
+            <p className="text-footnote tabular-nums text-text-2">
               {t("tariff.publishedDate")} {published}
             </p>
           )}

@@ -43,7 +43,7 @@ export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
       <SettingsError error={error} onDismiss={dismissError} />
 
       <ListSection header={t("data.export.periodLabel")}>
-        <div role="radiogroup" aria-label={t("data.export.periodLabel")} onKeyDown={radioNavigation} className="grouped-separators tabular">
+        <div role="radiogroup" aria-label={t("data.export.periodLabel")} onKeyDown={radioNavigation} className="grouped-separators tabular-nums">
           {PERIOD_PRESETS.map((option) => (
             <button
               key={option}

@@ -202,7 +202,6 @@ function LoadedDashboard({
   const minute = Math.floor(now / 60_000);
   const context = useMemo(
     () => payoutContext({ payout: data.payout, displayYM: data.displayYM, jobs: rows.jobs, settings: rows.settings, markedReceived, now, timeZone }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [data.payout, data.displayYM, rows.jobs, rows.settings, markedReceived, minute, timeZone],
   );
 
@@ -298,7 +297,6 @@ function LoadedDashboard({
       return;
     }
     void commitReview(resume.review).then((failure) => failure && toast.error(failure.error));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resume, rows.snapshots]);
 
   return (

@@ -7,12 +7,9 @@ import { Collapse } from "@/ui/Collapse";
 import { fade, spring } from "@/ui/motion";
 import { radioNavigation } from "@/ui/radioNavigation";
 import { Swap } from "@/ui/Swap";
-import { addDays, formatDate } from "./dates";
+import { addDays, formatDate, WEEKDAY_ORDER } from "./dates";
 import { MultiDateCalendar, type MultiDateCalendarProps } from "./MultiDateCalendar";
 import { type EndCondition, type PatternShape, projectMonth, type SelectedDays } from "./projection";
-
-/** Monday first, as the chips and the calendar are. */
-const WEEKDAY_ORDER = ["1", "2", "3", "4", "5", "6", "0"] as const;
 
 /**
  * The bar of chosen anchor days. It keeps its height empty so the page does not jump, and glides
@@ -232,7 +229,7 @@ export function EndConditionPicker({
 function LabelledSlider({ label, text, min, max, value, onChange }: { label: string; text: string; min: number; max: number; value: number; onChange: (value: number) => void }) {
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-surface-2 p-4">
-      <p className="tabular text-callout font-semibold text-text" aria-live="polite">
+      <p className="tabular-nums text-callout font-semibold text-text" aria-live="polite">
         {text}
       </p>
       <Slider

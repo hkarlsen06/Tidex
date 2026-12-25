@@ -149,7 +149,6 @@ export function NumberField({ value, onValueChange, maxDecimals = 2, onBlur, ...
   useEffect(() => {
     if (parseDecimal(text) !== value) setText(formatForEditing(value, maxDecimals));
     // Only an outside change of `value` should rewrite the text.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
   return (
     <TextField
@@ -182,7 +181,7 @@ export function MoneyField({ currency, ...props }: NumberFieldProps & { currency
       {...props}
       leading={display === "prefix" ? symbol : props.leading}
       trailing={display === "suffix" ? symbol : props.trailing}
-      className={cn("tabular", props.className)}
+      className={cn("tabular-nums", props.className)}
     />
   );
 }

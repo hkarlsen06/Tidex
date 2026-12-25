@@ -19,24 +19,6 @@
         }
       }
     },
-    "web.a11y.notifications": {
-      "comment": "Accessible name of the area where toasts (short status messages) appear.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notifications"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Varsler"
-          }
-        }
-      }
-    },
     "web.a11y.skipToContent": {
       "comment": "Keyboard link at the top of every page that jumps past the navigation.",
       "extractionState": "manual",
@@ -775,24 +757,6 @@
         }
       }
     },
-    "web.friends.unknown": {
-      "comment": "The name shown for a friend with no name, username or email.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ukjent"
-          }
-        }
-      }
-    },
     "web.impersonation.expiresInHoursMinutes": {
       "comment": "Impersonation banner countdown with hours left: hours then minutes.",
       "extractionState": "manual",
@@ -969,24 +933,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ under tariff (%2$@)"
-          }
-        }
-      }
-    },
-    "web.pay.agreementWage.reset": {
-      "comment": "Button that sets the hourly wage on agreement pay back to the agreement's table rate for the level.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use agreement rate"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bruk tarifflønn"
           }
         }
       }

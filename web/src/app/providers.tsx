@@ -25,7 +25,6 @@ function useConvexAuthFromClerk() {
       // close every open screen, so that waits for the connection instead.
       tokenWhenReachable(() => getToken({ skipCache: forceRefreshToken }), { superseded: () => current.current !== fetcher }),
     // A new function per session, or per Retry, makes Convex fetch a fresh token.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [sessionId, attempt],
   );
   return useMemo(

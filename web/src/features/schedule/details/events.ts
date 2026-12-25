@@ -1,3 +1,4 @@
+import { storedEndTime } from "@/features/shifts/time";
 // Event rules shared by the details sheet: EventDetailsSheet.swift and EventReminderPlanner.
 import { DEFAULT_REMINDER_ANCHOR } from "@/features/shifts/reminders";
 
@@ -39,8 +40,6 @@ export function withAllDay(draft: EventDraft, allDay: boolean): EventDraft {
   return { ...draft, allDay, date: draft.startDate, endDate: draft.startDate, anchorTime: null };
 }
 
-const stored = (end: string | null, start: string | null) => (end === "00:00" && start && start !== "00:00" ? "24:00" : end);
-
 /** The row the draft would save, or null when the editor's save rules refuse it. */
 export function eventRowFromDraft(draft: EventDraft) {
   const note = draft.note.trim();
@@ -60,7 +59,7 @@ export function eventRowFromDraft(draft: EventDraft) {
       notification_anchor_time: reminders ? draft.anchorTime : null,
     };
   }
-  const end = stored(draft.end, draft.start);
+  const end = draft.end && storedEndTime(draft.end, draft.start ?? "");
   if (!draft.start || !end || !(end > draft.start)) return null;
   return {
     note,

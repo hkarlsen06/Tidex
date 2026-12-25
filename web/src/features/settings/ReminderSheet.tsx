@@ -63,11 +63,11 @@ export function ReminderSheet({
       }
     >
       <div className="flex flex-col gap-4 pt-2">
-        <div className="grid grid-cols-2 items-end gap-3 tabular">
+        <div className="grid grid-cols-2 items-end gap-3 tabular-nums">
           <Select label={t("settings.accessibility.hours")} value={String(hours)} options={HOURS} onValueChange={(v) => setHours(Number(v))} />
           <Select label={t("settings.accessibility.minutes")} value={String(minutes)} options={MINUTES} onValueChange={(v) => setMinutes(Number(v))} />
         </div>
-        <p className="text-center text-headline text-text tabular" aria-live="polite">
+        <p className="text-center text-headline text-text tabular-nums" aria-live="polite">
           {reminderPreview(hours, minutes)}
         </p>
       </div>
