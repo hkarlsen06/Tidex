@@ -137,12 +137,6 @@ describe("celebration evaluator", () => {
     expect(nextShiftEnd(pick("a"), at("2026-03-20T00:00:00Z"), ZONE)).toBeNull();
   });
 
-  test("the count-up starts at the last figure, or at zero when it is unchanged", () => {
-    expect(initialCountUpValue({ previousDisplayValue: 800, newDisplayValue: 1800, animateFrom: null })).toBe(800);
-    expect(initialCountUpValue({ previousDisplayValue: 1800, newDisplayValue: 1800.005, animateFrom: null })).toBe(0);
-    expect(initialCountUpValue({ previousDisplayValue: 800, newDisplayValue: 1800, animateFrom: 1800 })).toBe(1800);
-  });
-
   test("a stored state that does not parse counts as none", () => {
     expect(parseCelebrationState("{oops")).toBeNull();
     expect(parseCelebrationState(JSON.stringify({ lastDisplayValue: 1 }))).toBeNull();

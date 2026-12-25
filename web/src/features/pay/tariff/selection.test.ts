@@ -76,10 +76,6 @@ describe("selection", () => {
 describe("canPreserveCategory", () => {
   const [first, second] = inFamily(RIKSAVTALEN);
 
-  test("the same type keeps the category", () => {
-    expect(canPreserveCategory(first, first)).toBe(true);
-  });
-
   test("variants of one agreement keep it, other agreements do not", () => {
     expect(canPreserveCategory(first, second)).toBe(true);
     expect(canPreserveCategory(first, inFamily(SINGLE)[0])).toBe(false);

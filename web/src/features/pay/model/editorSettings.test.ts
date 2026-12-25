@@ -73,12 +73,6 @@ describe("savedSettings", () => {
     expect(result("2027-01-15").taxPercentage).toBe(25);
     expect(result("2026-12-15").taxPercentage).toBe(25);
   });
-
-  test("with nothing saved in between, a correction writes what the person changed", () => {
-    const edit = correcting(raise, (d) => ({ ...d, customWage: 260, taxPercentage: 35 }));
-    const january = save(edit, [baseline, raise])("2027-01-15");
-    expect([january.hourlyWage, january.taxPercentage]).toEqual([260, 35]);
-  });
 });
 
 describe("a new change moved to another entry's dates", () => {

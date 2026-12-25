@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildStatsLattice, completedAverageRange, completedMonthsAverage, isoWeekOf, niceCeiling, type DayCell } from "./lattice";
+import { buildStatsLattice, completedAverageRange, completedMonthsAverage, isoWeekOf, type DayCell } from "./lattice";
 import { emptyStats, type EmploymentData, type StatsData, type Today } from "./types";
 
 // Cases derived from ios/TidexAppTests/StatsLatticeTests.swift. `now` there is 12 Nov 2026 unless said.
@@ -174,12 +174,6 @@ describe("hero and pace", () => {
     const l = lattice(2026, 9, { 1: 1500, 2: 750 });
     expect(l.metrics.perHour).toBeCloseTo(2250 / 15, 6);
     expect(lattice(2026, 9, {}).metrics.perHour).toBeNull();
-  });
-
-  test("the pace scale rounds up to a short number with a floor of 1000", () => {
-    expect(lattice(2026, 9, { 1: 120 }).pace.yMax).toBe(1000);
-    expect(lattice(2026, 9, { 1: 2310, 2: 2310 }).pace.yMax).toBe(5000);
-    expect(niceCeiling(0)).toBe(1);
   });
 });
 

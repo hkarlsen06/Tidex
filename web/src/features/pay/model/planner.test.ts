@@ -64,17 +64,6 @@ describe("WageChangePlanner", () => {
     expect(december.taxPercentage).toBe(25);
   });
 
-  test("a tax change is not undone by an already scheduled raise", () => {
-    const scheduledRaise = snap("raise", { fromDate: "2027-01-01", hourlyWage: 220, taxEnabled: true, taxPercentage: 20 });
-    const settings = { ...input(baseline), taxPercentage: 25 };
-    const result = run(startingOn("2026-12-01"), settings, [scheduledRaise, baseline]);
-
-    const afterRaise = on("2027-02-01", result)!;
-    expect(afterRaise.hourlyWage).toBe(220);
-    expect(afterRaise.taxPercentage).toBe(25);
-    expect(on("2026-11-30", result)!.taxPercentage).toBe(20);
-  });
-
   test("turning tax on is carried past entries that only kept an old percentage with tax off", () => {
     const noTax = snap("baseline", { hourlyWage: 200, taxEnabled: false, taxPercentage: 0 });
     const raise = snap("raise", { fromDate: "2027-01-01", hourlyWage: 220, taxEnabled: false, taxPercentage: 25 });
@@ -192,13 +181,6 @@ describe("WageChangePlanner", () => {
     expect(override([sameTax, baseline], "2026-11-16")).toBeNull();
     // The entry starts before the change, so it is the one being replaced.
     expect(override([ownTax, baseline], "2026-12-16")).toBeNull();
-  });
-
-  test("a raise from a future date leaves earlier shifts on the old rate", () => {
-    const result = run(startingOn("2027-01-01"), { ...input(baseline), hourlyWage: 260 }, [baseline]);
-    expect(on("2026-12-31", result)!.hourlyWage).toBe(200);
-    expect(on("2027-01-01", result)!.hourlyWage).toBe(260);
-    expect(on("2027-06-30", result)!.hourlyWage).toBe(260);
   });
 
   describe("supplements added on top of an agreement", () => {

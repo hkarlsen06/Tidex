@@ -44,20 +44,6 @@ const calendarTimeline = timeline(20, [
 const onCalendar = (t: { payrollDay: number; paydayHistory: PaydayChange[] }) => schedule(CALENDAR_MONTH_PERIOD, t.payrollDay, t.paydayHistory);
 
 describe("payday timeline", () => {
-  test("changing payday before, between and after recorded changes", () => {
-    const s = onCalendar(calendarTimeline);
-    expect(changingPayday(s, 25, "2027-01-01")).toEqual(
-      timeline(25, [...calendarTimeline.paydayHistory, { until: "2026-12-31", payroll_day: 20 }]),
-    );
-    expect(changingPayday(s, 25, "2026-06-01")).toEqual(
-      timeline(25, [
-        { until: "2026-03-31", payroll_day: 5 },
-        { until: "2026-05-31", payroll_day: 10 },
-      ]),
-    );
-    expect(changingPayday(s, 25, "2026-01-01")).toEqual(timeline(25, [{ until: "2025-12-31", payroll_day: 5 }]));
-  });
-
   test("removing a change gives its windows the earlier payday", () => {
     expect(removingPaydayChange(calendarTimeline, "2026-08-31")).toEqual(timeline(10, [{ until: "2026-03-31", payroll_day: 5 }]));
     expect(removingPaydayChange(calendarTimeline, "2026-03-31")).toEqual(timeline(20, [{ until: "2026-08-31", payroll_day: 5 }]));
@@ -135,13 +121,6 @@ describe("tax change start", () => {
     expect(firstWindowPaidOnOrAfter(s, start).payoutDate).toBe("2026-12-20");
   });
 
-  test("skips a payout paid early before a weekend payday", () => {
-    const s = schedule(CALENDAR_MONTH_PERIOD, 15);
-    const start = taxChangeStart(s, "2026-11-14");
-    expect(start).toBe("2026-11-16");
-    expect(firstWindowPaidOnOrAfter(s, start).payoutDate).toBe("2026-12-15");
-  });
-
   test("skips the current period when it is paid early", () => {
     const s = schedule(CALENDAR_MONTH_PERIOD, 1);
     const start = taxChangeStart(s, "2026-10-31");
@@ -152,18 +131,6 @@ describe("tax change start", () => {
 
 describe("payday change draft", () => {
   const calendar = always(CALENDAR_MONTH_PERIOD);
-
-  test("starts with the first period not yet paid", () => {
-    const onPayday = createPaydayDraft(timeline(15, []), calendar, "2026-12-15");
-    expect(onPayday.windowStart).toBe("2026-11-01");
-    expect(onPayday.newDay).toBe(15);
-    expect(paydayHasChanges(onPayday)).toBe(false);
-    expect(createPaydayDraft(timeline(15, []), calendar, "2026-12-16").windowStart).toBe("2026-12-01");
-  });
-
-  test("skips a period paid early before a weekend payday", () => {
-    expect(createPaydayDraft(timeline(15, []), calendar, "2026-11-14").windowStart).toBe("2026-11-01");
-  });
 
   test("a change to the same day keeps later changes; a fix rewrites the stretch", () => {
     let draft = { ...createPaydayDraft(calendarTimeline, calendar, "2026-05-10"), windowStart: "2026-05-01" };

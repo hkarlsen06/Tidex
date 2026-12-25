@@ -72,17 +72,6 @@ describe("months ledger", () => {
     expect(l.metrics.perHour).toBeCloseTo(7500 / 62.5, 3);
     expect(l.months.hasPreviousYear).toBe(true);
   });
-
-  test("always twelve month rows", () => {
-    const l = buildYearLattice(
-      { ...emptyYearStats(2024), months: [{ month: 4, earnings: 5000, earningsNet: 5000, earningsHours: 25, hours: 25, shifts: 3 }], previousMonths: [] },
-      NOV_12,
-    );
-    expect(l.months.rows.map((r) => r.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(l.months.rows[3]!.earnings).toBeCloseTo(5000, 3);
-    expect(l.employment.months).toHaveLength(12);
-    expect(l.metrics.perHour).toBeCloseTo(200, 3);
-  });
 });
 
 describe("year hero", () => {

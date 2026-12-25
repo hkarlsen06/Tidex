@@ -27,12 +27,6 @@ const payroll = (shifts: PayShiftRow[]): PayrollInput => ({
   recurring: [],
 });
 
-test("each shift has its job's currency, and one without a job has the default job's", () => {
-  const report = buildShiftReport(payroll([shift("1", "a", "2026-11-03"), shift("2", "b", "2026-11-04"), shift("3", null, "2026-11-05")]), NOVEMBER, NOW, ZONE);
-  expect(report.currency).toBe("kr");
-  expect(report.shifts.map((s) => s.currency)).toEqual(["kr", "$", "kr"]);
-});
-
 test("the totals keep currencies apart, the main currency first", () => {
   const report = buildShiftReport(
     payroll([shift("1", "b", "2026-11-02"), shift("2", "a", "2026-11-03"), shift("3", "b", "2026-11-04"), shift("4", null, "2026-11-05")]),

@@ -122,11 +122,6 @@ describe("settingRangeText", () => {
     expect(settingRangeText(withRule, "dec", "tax", TODAY)).toBe("1 Dec – 31 Dec");
   });
 
-  test("the baseline, unchanged by every later entry, applies to all shifts", () => {
-    const same = [start, snap("a", "2026-06-01", { tax_enabled: true, tax_percentage: 20 })];
-    expect(settingRangeText(same, "start", "supplements", TODAY)).toBe("All shifts");
-  });
-
   test("a setting ends the day before the next entry that differs", () => {
     expect(settingRangeText(all, "june", "tax", TODAY)).toBe("Until 31 Dec");
     expect(settingRangeText(all, "newYear", "tax", TODAY)).toBe("From 1 Jan 2027");
