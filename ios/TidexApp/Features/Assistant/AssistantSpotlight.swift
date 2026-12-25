@@ -60,14 +60,13 @@ enum AssistantSpotlight {
         return
       }
 
+      // A failure below leaves the index incomplete, so the old digest no longer describes it.
+      store?.removeObject(forKey: digestDefaultsKey)
       try await index.deleteAppEntities(ofType: ShiftEntity.self)
       try await index.deleteAppEntities(ofType: JobEntity.self)
 
       // Read access after the deletes, so a sign-out or impersonation that started meanwhile wins.
-      guard (access ?? .current) == .user(id: normalizedUserId) else {
-        store?.removeObject(forKey: digestDefaultsKey)
-        return
-      }
+      guard (access ?? .current) == .user(id: normalizedUserId) else { return }
 
       try await index.indexAppEntities(shiftEntities, priority: 0)
       try await index.indexAppEntities(jobEntities, priority: 0)
