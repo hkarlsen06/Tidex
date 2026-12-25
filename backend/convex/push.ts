@@ -265,9 +265,6 @@ export const record = internalMutation({
     updates: v.array(statusUpdate),
     // The APNs tokens that failed as dead, with the row each was read from.
     dead_tokens: v.optional(v.array(v.object({ device_id: v.string(), apns_token: v.string() }))),
-    // A run that started before dead_tokens existed sends ids alone. With no token to compare,
-    // they are left for the next send to report.
-    dead_token_device_ids: v.optional(v.array(v.string())),
     environments: v.array(v.object({ device_id: v.string(), environment: v.union(v.literal("production"), v.literal("sandbox")) })),
     web_results: v.optional(v.array(webPushResult)),
   },
