@@ -18,8 +18,8 @@ final class PushNotificationManager {
     case unknown  // Haven't attempted registration yet
     case registered  // Successfully registered
     case permissionDenied  // User denied notification permission
-    case apnsFailed(String)  // APNs registration failed (iOS-level failure)
-    case serverFailed(String)  // Server API registration failed
+    case apnsFailed  // APNs registration failed (iOS-level failure)
+    case serverFailed  // Server API registration failed
   }
 
   private(set) var registrationState: RegistrationState = .unknown
@@ -40,20 +40,6 @@ final class PushNotificationManager {
 
     default:
       return false
-    }
-  }
-
-  /// The error message to display in the alert
-  var alertMessage: String? {
-    switch registrationState {
-    case .apnsFailed(let message):
-      return message
-
-    case .serverFailed(let message):
-      return message
-
-    default:
-      return nil
     }
   }
 
@@ -99,8 +85,9 @@ final class PushNotificationManager {
     if isTransientNetworkError(error) {
       return
     }
-    guard let message = ErrorTranslations.translate(error) else { return }
-    registrationState = .apnsFailed(message)
+    // Nil means the registration was cancelled.
+    guard ErrorTranslations.translate(error) != nil else { return }
+    registrationState = .apnsFailed
   }
 
   /// Called when server API registration fails
@@ -111,12 +98,8 @@ final class PushNotificationManager {
     if messageLooksTransientNetworkFailure(message) {
       return
     }
-    if let error {
-      guard let message = ErrorTranslations.translate(error) else { return }
-      registrationState = .serverFailed(message)
-    } else {
-      registrationState = .serverFailed(String(localized: .commonErrorGeneric))
-    }
+    if let error, ErrorTranslations.translate(error) == nil { return }
+    registrationState = .serverFailed
   }
 
   /// Called when user dismisses the failure alert
