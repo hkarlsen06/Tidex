@@ -655,48 +655,12 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
       .sheet(isPresented: $showCalendarSubscriptionSettings) {
         SettingsView(initialDestination: .calendarSync)
       }
-      .alert(
-        shiftToDelete?.isVirtual == true
-          ? String(localized: .shiftsExcludeConfirmTitle)
-          : String(localized: .shiftsDeleteConfirmTitle),
-        isPresented: $showDeleteConfirmation,
-        presenting: shiftToDelete
-      ) { shift in
-        Button(String(localized: .commonCancel), role: .cancel) {
-          shiftToDelete = nil
-        }
-        Button(
-          shift.isVirtual
-            ? String(localized: .shiftsExcludeButton)
-            : String(localized: .shiftsDeleteButton),
-          role: .destructive
-        ) {
-          Task {
-            await deleteShift(shift)
-          }
-        }
-      } message: { shift in
-        Text(
-          shift.isVirtual
-            ? String(localized: .shiftsExcludeConfirmMessage)
-            : String(localized: .shiftsDeleteConfirmMessage))  // swiftlint:disable:this multiline_arguments_brackets
-      }
-      .alert(
-        String(localized: .eventsDeleteConfirmTitle),
-        isPresented: $showEventDeleteConfirmation,
-        presenting: eventToDelete
-      ) { event in
-        Button(String(localized: .commonCancel), role: .cancel) {
-          eventToDelete = nil
-        }
-        Button(String(localized: .eventsDeleteButton), role: .destructive) {
-          Task {
-            await deleteEvent(event)
-          }
-        }
-      } message: { _ in
-        Text(.eventsDeleteConfirmMessage)
-      }
+      .modifier(
+        DeleteConfirmations(
+          asksAboutShift: $showDeleteConfirmation, shift: $shiftToDelete, deleteShift: deleteShift,
+          asksAboutEvent: $showEventDeleteConfirmation, event: $eventToDelete,
+          deleteEvent: deleteEvent)
+      )
       .sheet(item: $recurringShiftToEdit) { recurring in
         RecurringShiftEditorSheet(
           recurringShift: recurring,
