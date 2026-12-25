@@ -7,18 +7,11 @@ enum ErrorTranslations {
   static func translate(_ error: Error, fallback: LocalizedStringResource? = nil) -> String? {
     guard !Task.isCancelled, !isCancellation(error) else { return nil }
     if isOffline(error) { return offlineMessage }
+    if let underlying = underlyingError(of: error) {
+      return translate(underlying, fallback: fallback)
+    }
 
     switch error {
-    case SharingServiceError.networkError(let underlying),
-      SharingServiceError.decodingError(let underlying),
-      FriendsMessagingServiceError.networkError(let underlying),
-      FriendsMessagingServiceError.decodingError(let underlying),
-      ShiftsError.dataLoadFailed(let underlying),
-      DashboardError.dataLoadFailed(let underlying),
-      SharingError.loadFailed(let underlying),
-      StatsServiceError.computationFailed(let underlying):
-      return translate(underlying, fallback: fallback)
-
     case SharingServiceError.httpError(let status, _),
       FriendsMessagingServiceError.httpError(let status, _):
       return UserFacingError.message(
@@ -52,7 +45,18 @@ enum ErrorTranslations {
   }
 
   static func isCancellation(_ error: Error) -> Bool {
-    if UserFacingError.isCancellation(error) { return true }
+    UserFacingError.isCancellation(error) || underlyingError(of: error).map(isCancellation) ?? false
+  }
+
+  @MainActor
+  static func isOffline(_ error: Error) -> Bool {
+    if let underlying = underlyingError(of: error) { return isOffline(underlying) }
+    if case FriendsAPIError.offline = error { return true }
+    return AuthSessionManager.shared.isTransientSessionResolutionError(error)
+  }
+
+  /// The error a service error wraps.
+  private static func underlyingError(of error: Error) -> Error? {
     switch error {
     case SharingServiceError.networkError(let underlying),
       SharingServiceError.decodingError(let underlying),
@@ -62,24 +66,9 @@ enum ErrorTranslations {
       DashboardError.dataLoadFailed(let underlying),
       SharingError.loadFailed(let underlying),
       StatsServiceError.computationFailed(let underlying):
-      return isCancellation(underlying)
+      return underlying
     default:
-      return false
-    }
-  }
-
-  @MainActor
-  static func isOffline(_ error: Error) -> Bool {
-    switch error {
-    case SharingServiceError.networkError(let underlying),
-      SharingServiceError.decodingError(let underlying),
-      FriendsMessagingServiceError.networkError(let underlying),
-      FriendsMessagingServiceError.decodingError(let underlying):
-      return isOffline(underlying)
-    case FriendsAPIError.offline:
-      return true
-    default:
-      return AuthSessionManager.shared.isTransientSessionResolutionError(error)
+      return nil
     }
   }
 }
