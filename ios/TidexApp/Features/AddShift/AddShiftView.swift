@@ -35,6 +35,8 @@ struct AddShiftView: View {
 
   private func loadAddShiftContent() async {
     guard !shouldShowWorkSetupRequiredPlaceholder else { return }
+    // Loading can start before onAppear. The draft must know which mode the link asks for.
+    handleDeepLink(coordinator.pendingDeepLink)
     await viewModel.loadData()
   }
 
