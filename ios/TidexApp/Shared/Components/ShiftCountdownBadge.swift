@@ -7,12 +7,12 @@
 import SwiftUI
 
 /// Shared badge style for shift countdown/status labels.
+/// The text switches without animation. It can change every second, and animating that would redraw
+/// the screen nonstop for as long as the badge is visible.
 struct ShiftCountdownBadge: View {
   let text: String
   let status: ShiftPreviewStatus
   var finalCountdownSeconds: Int?
-
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let finalSeconds = finalCountdownSeconds.flatMap { status == .active && $0 > 0 ? $0 : nil }
@@ -25,8 +25,6 @@ struct ShiftCountdownBadge: View {
       .padding(.vertical, Spacing.xxs)
       .background(backgroundColor, in: .rect(cornerRadius: CornerRadius.sm))
       .foregroundStyle(textColor)
-      .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
-      .motionAnimation(.feedback, value: label, reduceMotion: reduceMotion)
       .accessibilityAddTraits(.updatesFrequently)
   }
 

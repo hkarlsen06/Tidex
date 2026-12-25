@@ -258,7 +258,7 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
     HStack(alignment: .firstTextBaseline, spacing: 0) {
       Text(timeRangeText)
       if shouldShowLiveEndTimeIndicator {
-        LiveTypingDots()
+        OngoingDots()
           .padding(.leading, 1)
       }
     }
@@ -307,38 +307,17 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
   }
 }
 
-private struct LiveTypingDots: View {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion  // swiftlint:disable:this explicit_type_interface
-  @State private var activeDotIndex: Int?
-
+/// Marks the end time as still running. The dots stay still, because Home stays open for long
+/// stretches and moving them would redraw the screen the whole time.
+private struct OngoingDots: View {
   var body: some View {
     HStack(spacing: 2) {  // swiftlint:disable:this no_magic_numbers
-      ForEach(0..<3, id: \.self) { index in  // swiftlint:disable:this no_magic_numbers
-        let isActive = activeDotIndex == index  // swiftlint:disable:this explicit_type_interface
+      ForEach(0..<3, id: \.self) { _ in  // swiftlint:disable:this no_magic_numbers
         Circle()
           .fill(Color.tidexTextMuted)
           .frame(width: 3, height: 3)  // swiftlint:disable:this no_magic_numbers
-          .scaleEffect(reduceMotion ? 1.0 : (isActive ? 1.0 : 0.55))  // swiftlint:disable:this no_magic_numbers
-          .opacity(reduceMotion ? 1.0 : (isActive ? 1.0 : 0.35))  // swiftlint:disable:this no_magic_numbers
-          .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: activeDotIndex)  // swiftlint:disable:this line_length no_magic_numbers
       }
     }
     .frame(width: 14, alignment: .leading)  // swiftlint:disable:this no_magic_numbers
-    .task(id: reduceMotion) {
-      guard !reduceMotion else { return }  // swiftlint:disable:this conditional_returns_on_newline
-      while !Task.isCancelled {
-        for index in 0..<3 {  // swiftlint:disable:this no_magic_numbers
-          activeDotIndex = index
-          do {
-            try await Task.sleep(for: .milliseconds(170))  // swiftlint:disable:this no_magic_numbers
-          } catch { return }
-        }
-        activeDotIndex = nil
-        // Deliberate gap after each full wave to make the indicator feel less frantic.
-        do {
-          try await Task.sleep(for: .milliseconds(520))  // swiftlint:disable:this no_magic_numbers
-        } catch { return }
-      }
-    }
   }
 }
