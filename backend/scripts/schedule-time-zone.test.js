@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { record } from "../convex/appActivity";
-import { backfill, setMine } from "../convex/scheduleTimeZone";
+import { setMine } from "../convex/scheduleTimeZone";
 import { friendsBootstrap, sharedMonth } from "../convex/sharing";
 import { isScheduleTimeZone } from "../convex/lib/scheduleTimeZone";
 
@@ -33,7 +33,6 @@ function context() {
         unique: async () => selected()[0] ?? null,
         first: async () => selected()[0] ?? null,
         collect: async () => selected(),
-        paginate: async () => ({ page: selected(), isDone: true, continueCursor: "done" }),
       };
       return query;
     },
@@ -58,21 +57,6 @@ test("accept named zones supported by both clients, reject offsets, abbreviation
   for (const zone of [undefined, "", "+01:00", "PST", "GMT+0100", "europe/oslo", "Europe/oslo", "Fake/City"]) {
     expect(isScheduleTimeZone(zone)).toBe(false);
   }
-});
-
-test("backfill is previewable and repeatable, and leaves explicit owner choices in place", async () => {
-  const ctx = context();
-  ctx.seed("user_app_activity", { user_id: "viewer", time_zone: "Europe/London" });
-  ctx.seed("user_app_activity", { user_id: "invalid", time_zone: "PST" });
-  ctx.seed("user_app_activity", { user_id: "chosen", time_zone: "America/New_York" });
-  const chosen = ctx.seed("profiles", { id: "chosen", schedule_time_zone: "Asia/Tokyo" });
-  const preview = await backfill._handler(ctx, { cursor: null, apply: false });
-  expect(preview.eligible).toBe(1);
-  expect(ctx.rows("profiles").length).toBe(1);
-  await backfill._handler(ctx, { cursor: null, apply: true });
-  expect(ctx.rows("profiles").find(p => p.id === "viewer").schedule_time_zone).toBe("Europe/London");
-  expect(chosen.schedule_time_zone).toBe("Asia/Tokyo");
-  expect((await backfill._handler(ctx, { cursor: null, apply: true })).eligible).toBe(0);
 });
 
 test("travel, a second device and an old client cannot move the shared schedule", async () => {

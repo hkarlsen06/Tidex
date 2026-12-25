@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
 import { isScheduleTimeZone, saveScheduleTimeZone, scheduleTimeZone } from "./lib/scheduleTimeZone";
 import { reject, requireExpectedUser } from "./lib/syncWrite";
@@ -21,21 +21,5 @@ export const setMine = mutation({
     if (!isScheduleTimeZone(time_zone)) reject("invalid_time_zone");
     await saveScheduleTimeZone(ctx, user.id, time_zone, false);
     return time_zone;
-  },
-});
-
-/** Run once before shipping the client. Repeat pages safely; never overwrite an owner's choice. */
-export const backfill = internalMutation({
-  args: { cursor: v.union(v.string(), v.null()), apply: v.boolean() },
-  handler: async (ctx, { cursor, apply }) => {
-    const page = await ctx.db.query("user_app_activity").paginate({ cursor, numItems: 100 });
-    let eligible = 0;
-    for (const row of page.page) {
-      if (!isScheduleTimeZone(row.time_zone)) continue;
-      if (await scheduleTimeZone(ctx, row.user_id) !== null) continue;
-      eligible += 1;
-      if (apply) await saveScheduleTimeZone(ctx, row.user_id, row.time_zone, true);
-    }
-    return { scanned: page.page.length, eligible, applied: apply, isDone: page.isDone, cursor: page.continueCursor };
   },
 });
