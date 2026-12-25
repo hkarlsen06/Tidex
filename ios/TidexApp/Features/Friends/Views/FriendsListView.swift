@@ -32,7 +32,8 @@ struct FriendsListOrdering {
       messageStatus: messageStatus(for: sharer.id),
       shiftStatus: isLoadingShiftPreviews ? nil : preview?.status,
       shiftPriority: isLoadingShiftPreviews ? 3 : shiftStatusPriority(for: preview?.status),
-      shiftTime: isLoadingShiftPreviews ? nil : preview?.shift.flatMap { shiftStartTime(for: $0) }
+      shiftTime: isLoadingShiftPreviews
+        ? nil : preview?.shift.flatMap { FriendShiftTiming(shift: $0)?.start }
     )
   }
 
@@ -169,11 +170,6 @@ struct FriendsListOrdering {
     case .past: return 2
     case .none: return 3
     }
-  }
-
-  private func shiftStartTime(for shift: SharedShiftData) -> Date? {
-    return FriendShiftTiming(shift: shift)?.start
-
   }
 }
 

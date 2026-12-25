@@ -68,13 +68,14 @@ struct SharedShiftRow: View {
     if showEarnings {
       VStack(alignment: alignment, spacing: Spacing.micro) {
         let displayAmount = shift.taxEnabled ? shift.netPay : shift.grossPay
-        Text(formatCurrency(displayAmount))
+        Text(CurrencyConfig.format(displayAmount, currency: currency))
           .font(.tidexTitle)
           .tracking(-0.5)
           .foregroundStyle(Color.tidexTextPrimary)
         if shift.taxEnabled, shift.taxAmount > 0 {
           Text(
-            verbatim: "\(formatPlainAmount(shift.grossPay)) − \(formatPlainAmount(shift.taxAmount))"
+            verbatim:
+              "\(CurrencyConfig.formatPlain(shift.grossPay)) − \(CurrencyConfig.formatPlain(shift.taxAmount))"
           )
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextMuted)
@@ -94,16 +95,6 @@ struct SharedShiftRow: View {
         .font(.tidexLabel)
     }
     .foregroundStyle(Color.tidexTextMuted)
-  }
-
-  // MARK: - Formatting
-
-  private func formatCurrency(_ amount: Double) -> String {
-    CurrencyConfig.format(amount, currency: currency)
-  }
-
-  private func formatPlainAmount(_ amount: Double) -> String {
-    CurrencyConfig.formatPlain(amount)
   }
 
   private var isRTL: Bool {
