@@ -87,8 +87,7 @@ struct PayrollConflictShift {
 
   func overlaps(_ other: PayrollConflictShift) -> Bool {
     func minutes(_ value: String) -> Int {
-      let parts = value.split(separator: ":").compactMap { Int($0) }
-      return parts.count >= 2 ? parts[0] * 60 + parts[1] : 0
+      WagePeriodBuilder.clockMinutes(value) ?? 0
     }
     let start = minutes(startTime)
     let end = minutes(endTime)

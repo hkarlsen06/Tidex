@@ -52,7 +52,8 @@ struct ShiftSchedule: Equatable {
     if let newEnd {
       endTime = newEnd.toHourMinuteString()
     } else if newStart != nil {
-      endTime = Self.time(fromMinutes: Self.minutes(startTime) + lengthInMinutes)
+      endTime = Self.time(
+        fromMinutes: CalendarGridHelper.timeToMinutes(startTime) + lengthInMinutes)
     } else {
       endTime = self.endTime
     }
@@ -61,14 +62,10 @@ struct ShiftSchedule: Equatable {
   }
 
   private var lengthInMinutes: Int {
-    let length = (Self.minutes(endTime) - Self.minutes(startTime)) % Self.minutesPerDay
+    let length =
+      (CalendarGridHelper.timeToMinutes(endTime) - CalendarGridHelper.timeToMinutes(startTime))
+      % Self.minutesPerDay
     return length <= 0 ? length + Self.minutesPerDay : length
-  }
-
-  private static func minutes(_ time: String) -> Int {
-    let parts = time.split(separator: ":").compactMap { Int($0) }
-    guard parts.count == 2 else { return 0 }
-    return parts[0] * 60 + parts[1]
   }
 
   private static func time(fromMinutes minutes: Int) -> String {

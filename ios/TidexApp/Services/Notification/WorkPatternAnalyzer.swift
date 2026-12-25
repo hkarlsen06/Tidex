@@ -125,8 +125,8 @@ struct WorkPatternAnalyzer {
     results.reserveCapacity(shifts.count)
 
     for shift in shifts {
-      guard let startMinutes = parseMinutes(shift.start_time),
-        let endMinutes = parseMinutes(shift.end_time)
+      guard let startMinutes = WagePeriodBuilder.clockMinutes(shift.start_time),
+        let endMinutes = WagePeriodBuilder.clockMinutes(shift.end_time)
       else {
         continue
       }
@@ -190,12 +190,6 @@ struct WorkPatternAnalyzer {
     logger.info(
       "Detected \(typicalWorkDays.count) typical work days (threshold: \(self.frequencyThreshold))")
     return .success(WorkPattern(typicalWorkDays: typicalWorkDays))
-  }
-
-  private static func parseMinutes(_ time: String) -> Int? {
-    let parts = time.split(separator: ":").compactMap { Int($0) }
-    guard parts.count >= 2 else { return nil }
-    return (parts[0] * 60) + parts[1]
   }
 
   private static func median(of values: [Int]) -> Int? {

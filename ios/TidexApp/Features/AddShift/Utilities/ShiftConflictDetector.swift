@@ -22,10 +22,9 @@ struct ShiftConflictDetector {
     existingRecurringShifts: [RecurringShiftRow] = []
   ) -> Set<String> {
     guard !dates.isEmpty else { return [] }
-    // A stored time can carry seconds.
-    let startTime = String(startTime.prefix(5))
-    let endTime = String(endTime.prefix(5))
-    guard isValidTime(startTime), isValidTime(endTime) else { return [] }
+    guard let startMinutes = WagePeriodBuilder.clockMinutes(startTime),
+      let endMinutes = WagePeriodBuilder.clockMinutes(endTime)
+    else { return [] }
 
     var conflicts = Set<String>()
 
@@ -47,8 +46,6 @@ struct ShiftConflictDetector {
       datesToCheck: expandedDates
     )
 
-    let startMinutes = toMinutes(startTime)
-    let endMinutes = toMinutes(endTime)
     let isCrossMidnight = endMinutes <= startMinutes
 
     for dateISO in dates {
@@ -112,8 +109,8 @@ struct ShiftConflictDetector {
     startTime: String,
     endTime: String
   ) {
-    let sMin = toMinutes(startTime)
-    let eMin = toMinutes(endTime)
+    let sMin = WagePeriodBuilder.clockMinutes(startTime) ?? 0
+    let eMin = WagePeriodBuilder.clockMinutes(endTime) ?? 0
 
     if eMin > sMin {
       // Same day shift
@@ -160,17 +157,6 @@ struct ShiftConflictDetector {
 
   private static func overlaps(_ aStart: Int, _ aEnd: Int, _ bStart: Int, _ bEnd: Int) -> Bool {
     return aStart < bEnd && bStart < aEnd
-  }
-
-  private static func toMinutes(_ hhmm: String) -> Int {
-    let parts = hhmm.split(separator: ":").compactMap { Int($0) }
-    guard parts.count >= 2 else { return 0 }
-    return parts[0] * 60 + parts[1]
-  }
-
-  private static func isValidTime(_ time: String) -> Bool {
-    let pattern = #"^\d{2}:\d{2}$"#
-    return time.range(of: pattern, options: .regularExpression) != nil
   }
 
   private static func addDays(to dateISO: String, days: Int) -> String? {
