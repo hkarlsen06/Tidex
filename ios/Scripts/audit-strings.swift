@@ -476,8 +476,8 @@ private func findLocalizationReferences(in directory: String) -> LocalizationRef
     result.dynamicPrefixes.formUnion(extractCaptures(from: content, using: dynamicKeyRegexes))
   }
 
-  // Push payloads name catalog keys directly, e.g. { "loc-key": "liveActivity.pushStart.alertBody" }
-  for file in findServerFiles() {
+  // Push payloads and the web app name catalog keys directly, e.g. { "loc-key": "liveActivity.pushStart.alertBody" }
+  for file in findTypeScriptFiles() {
     guard let content = try? String(contentsOfFile: file, encoding: .utf8) else { continue }
     result.directKeys.formUnion(extractCaptures(from: content, using: directKeyRegexes))
   }
@@ -485,19 +485,20 @@ private func findLocalizationReferences(in directory: String) -> LocalizationRef
   return result
 }
 
-/// TypeScript sources of the Convex backend, which sends localized push notifications.
-private func findServerFiles() -> [String] {
-  let backendDirectory = URL(fileURLWithPath: #filePath)
+/// TypeScript sources that name catalog keys: the Convex backend's push notifications and the
+/// web app, which takes its copy from the iOS catalog.
+private func findTypeScriptFiles() -> [String] {
+  let repository = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent()
-    .appendingPathComponent("../../backend/convex")
+    .appendingPathComponent("../..")
     .standardizedFileURL
-    .path
-  guard let enumerator = FileManager.default.enumerator(atPath: backendDirectory) else {
-    return []
+  return ["backend/convex", "web/src"].flatMap { folder -> [String] in
+    let directory = repository.appendingPathComponent(folder).path
+    guard let enumerator = FileManager.default.enumerator(atPath: directory) else { return [] }
+    return enumerator.compactMap { $0 as? String }
+      .filter { ($0.hasSuffix(".ts") || $0.hasSuffix(".tsx")) && !$0.contains("node_modules/") }
+      .map { (directory as NSString).appendingPathComponent($0) }
   }
-  return enumerator.compactMap { $0 as? String }
-    .filter { $0.hasSuffix(".ts") && !$0.contains("node_modules/") }
-    .map { (backendDirectory as NSString).appendingPathComponent($0) }
 }
 
 // MARK: - Orphaned Key Detection

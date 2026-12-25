@@ -44,7 +44,7 @@ jobs:
         run: bun run ios:l10n:validate
 
       - name: Audit iOS localization
-        run: bun run ios:l10n:audit
+        run: bun run ios:l10n:audit -- --strict
 
       # Debug builds use Xcode's compilation cache, so with an earlier run's cache only
       # changed code compiles. Each run on main saves its own, because caches never update.

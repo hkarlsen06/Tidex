@@ -245,7 +245,7 @@ struct ShiftLockScreenWidgetEntryView: View {
 
     default:
       // Fallback for unsupported families
-      Text("---")
+      Text(verbatim: "---")
     }
   }
 }
