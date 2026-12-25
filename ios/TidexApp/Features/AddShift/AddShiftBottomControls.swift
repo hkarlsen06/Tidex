@@ -7,7 +7,6 @@ struct AddShiftBottomControls: View {
   let viewModel: AddShiftViewModel
   let onStartFresh: () -> Void
   let onSave: () -> Void
-  private let addShiftCoordinator = AddShiftCoordinator.shared
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   /// The job picker and Add button stack at accessibility text sizes so neither is squeezed.
@@ -109,7 +108,7 @@ struct AddShiftBottomControls: View {
         .accessibilityHidden(true)
     }
     .buttonStyle(.plain)
-    .disabled(!viewModel.hasContent || addShiftCoordinator.isLoading)
+    .disabled(!viewModel.hasContent || viewModel.isLoading)
     .tidexGlass(
       shape: .rect(cornerRadius: MonthPickerLayout.cornerRadius),
       interactive: true
@@ -118,9 +117,9 @@ struct AddShiftBottomControls: View {
   }
 
   private var saveButtonHint: Text {
-    guard !addShiftCoordinator.canSubmit else { return Text(verbatim: "") }
+    guard !viewModel.canSubmit else { return Text(verbatim: "") }
     let message: LocalizedStringResource =
-      addShiftCoordinator.submitBlockers.first?.requirementMessage
+      viewModel.submitBlockers.first?.requirementMessage
       ?? .addShiftSubmitRequirementsGeneric
     return Text(message)
   }
@@ -134,22 +133,22 @@ struct AddShiftBottomControls: View {
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
         .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.85)
         .multilineTextAlignment(.center)
-        .foregroundStyle(addShiftCoordinator.canSubmit ? Color.tidexBlueText : Color.tidexTextMuted)
-        .tidexBusyLabel(addShiftCoordinator.isLoading, tint: .tidexBlueText)
+        .foregroundStyle(viewModel.canSubmit ? Color.tidexBlueText : Color.tidexTextMuted)
+        .tidexBusyLabel(viewModel.isLoading, tint: .tidexBlueText)
         .padding(.horizontal, Spacing.md)
         .frame(maxWidth: .infinity)
         .frame(minHeight: MonthPickerLayout.height)
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .disabled(addShiftCoordinator.isLoading)
+    .disabled(viewModel.isLoading)
     .tidexGlass(
       shape: .rect(cornerRadius: MonthPickerLayout.cornerRadius),
       interactive: true
     )
     // The button stays active when it can't submit, so it explains what is missing instead.
     .accessibilityLabel(Text(.addShiftSubmitButton))
-    .accessibilityValue(addShiftCoordinator.isLoading ? Text(.commonLoading) : Text(verbatim: ""))
+    .accessibilityValue(viewModel.isLoading ? Text(.commonLoading) : Text(verbatim: ""))
     .accessibilityHint(saveButtonHint)
     .accessibilityIdentifier("add-shift.save")
   }

@@ -8,7 +8,6 @@ struct AddShiftView: View {
 
   @Environment(AppCoordinator.self) private var coordinator
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  private let addShiftCoordinator = AddShiftCoordinator.shared
   @State private var viewModel = AddShiftViewModel()
   @State private var workSetupPresentationViewModel = WorkSetupPresentationViewModel()
   /// Called after saving so the presenter can pop the screen.
@@ -248,11 +247,11 @@ struct AddShiftView: View {
   }
 
   private func handleSaveTap() {
-    guard !addShiftCoordinator.isLoading else { return }
+    guard !viewModel.isLoading else { return }
 
-    if addShiftCoordinator.canSubmit {
+    if viewModel.canSubmit {
       Haptics.play(.selection)
-      addShiftCoordinator.triggerAdd()
+      viewModel.submit()
       return
     }
 
@@ -261,7 +260,7 @@ struct AddShiftView: View {
   }
 
   private var submitRequirementsMessage: String {
-    let blockers = addShiftCoordinator.submitBlockers
+    let blockers = viewModel.submitBlockers
     guard !blockers.isEmpty else {
       return String(localized: .addShiftSubmitRequirementsGeneric)
     }

@@ -48,7 +48,6 @@ internal final class AddShiftViewModel {
   let snapshotsRepository: SnapshotsRepository
   let jobPaySetupStatusService: JobPaySetupStatusService
   let monthContext: SharedMonthContext
-  private let addShiftCoordinator: AddShiftCoordinator
   let draftDefaults: UserDefaults
   @ObservationIgnored var eventRangeAnchorDate: Date?
   @ObservationIgnored var didEditEventCalendarSinceEnteringEvents: Bool = false
@@ -67,7 +66,6 @@ internal final class AddShiftViewModel {
         selectedDays.removeAll()
       }
       scheduleConflictsAndPreviewsRecompute()
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
@@ -79,7 +77,6 @@ internal final class AddShiftViewModel {
     didSet {
       // Debounce time changes - schedule recomputation
       schedulePreviewUpdate()
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
@@ -88,20 +85,16 @@ internal final class AddShiftViewModel {
     didSet {
       // Debounce time changes - schedule recomputation
       schedulePreviewUpdate()
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
-  internal var isLoading: Bool = false {
-    didSet { publishStateToCoordinator() }
-  }
+  internal var isLoading: Bool = false
   internal var error: String?
 
   // MARK: - Event Mode State
 
   internal var eventNote: String = "" {
     didSet {
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
@@ -135,7 +128,6 @@ internal final class AddShiftViewModel {
         eventReminderAnchorTime = nil
         eventRangeAnchorDate = eventDate
       }
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
@@ -154,7 +146,6 @@ internal final class AddShiftViewModel {
         }
         eventRangeAnchorDate = eventDate
       }
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
@@ -170,7 +161,6 @@ internal final class AddShiftViewModel {
         }
         eventRangeAnchorDate = eventStartDate
       }
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
@@ -180,7 +170,6 @@ internal final class AddShiftViewModel {
       guard oldValue != eventEndDate else {
         return
       }
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
@@ -198,7 +187,6 @@ internal final class AddShiftViewModel {
       if isEventAllDay, !normalized.isEmpty, eventReminderAnchorTime == nil {
         eventReminderAnchorTime = Self.defaultEventReminderAnchorTime()
       }
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
@@ -208,7 +196,6 @@ internal final class AddShiftViewModel {
       guard oldValue != eventReminderAnchorTime else {
         return
       }
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
@@ -228,7 +215,6 @@ internal final class AddShiftViewModel {
       guard oldValue != selectedJobId else {
         return
       }
-      publishStateToCoordinator()
       scheduleDraftSave()
       scheduleConflictsAndPreviewsRecompute()
     }
@@ -324,9 +310,6 @@ internal final class AddShiftViewModel {
   /// Subscription to SharedMonthContext changes
   @ObservationIgnored private var monthContextCancellable: AnyCancellable?
 
-  /// Subscription to tab bar add action trigger
-  @ObservationIgnored private var addActionCancellable: AnyCancellable?
-
   /// Track the last observed month to detect changes
   @ObservationIgnored private var lastObservedYear: Int = 0
   @ObservationIgnored private var lastObservedMonth: Int = 0
@@ -350,7 +333,6 @@ internal final class AddShiftViewModel {
 
   var selectedDates: Set<String> = [] {  // ISO dates (YYYY-MM-DD)
     didSet {
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
@@ -366,7 +348,6 @@ internal final class AddShiftViewModel {
   }
   var selectedDays: [String: String] = [:] {  // weekday "0"-"6" -> anchor ISO date
     didSet {
-      publishStateToCoordinator()
       scheduleDraftSave()
     }
   }
@@ -434,7 +415,6 @@ internal final class AddShiftViewModel {
     snapshotsRepository: SnapshotsRepository? = nil,
     jobPaySetupStatusService: JobPaySetupStatusService? = nil,
     monthContext: SharedMonthContext? = nil,
-    addShiftCoordinator: AddShiftCoordinator? = nil,
     draftDefaults: UserDefaults = .standard
   ) {
     self.shiftsRepository = shiftsRepository ?? ShiftsRepository.shared
@@ -445,7 +425,6 @@ internal final class AddShiftViewModel {
     self.snapshotsRepository = snapshotsRepository ?? SnapshotsRepository.shared
     self.jobPaySetupStatusService = jobPaySetupStatusService ?? JobPaySetupStatusService.shared
     self.monthContext = monthContext ?? SharedMonthContext.shared
-    self.addShiftCoordinator = addShiftCoordinator ?? AddShiftCoordinator.shared
     self.draftDefaults = draftDefaults
 
     // Initialize tracking to current month context values
@@ -454,14 +433,10 @@ internal final class AddShiftViewModel {
 
     // Subscribe to month context changes
     setupMonthContextSubscription()
-
-    // Subscribe to tab bar add action trigger
-    setupAddActionSubscription()
   }
 
   isolated deinit {
     monthContextCancellable?.cancel()
-    addActionCancellable?.cancel()
     previewUpdateTask?.cancel()
     draftSaveTask?.cancel()
   }
@@ -489,22 +464,11 @@ internal final class AddShiftViewModel {
 
         // Reload shifts and publish the new month's cell data together.
         reloadShiftsForDisplayedMonth()
-        // Whether a timed event still needs a date depends on the month on screen.
-        publishStateToCoordinator()
       }
   }
 
-  /// Subscribe to tab bar add action trigger
-  private func setupAddActionSubscription() {
-    addActionCancellable = addShiftCoordinator.triggerAddAction
-      .receive(on: DispatchQueue.main)
-      .sink { [weak self] in
-        self?.handleTabBarAddTrigger()
-      }
-  }
-
-  /// Handle the add action triggered from tab bar
-  private func handleTabBarAddTrigger() {
+  /// Adds what the form holds, or shows the preview for a recurring shift.
+  func submit() {
     switch mode {
     case .single:
       Task {
@@ -521,22 +485,12 @@ internal final class AddShiftViewModel {
     }
   }
 
-  /// Publish current state to the coordinator (call after state changes)
-  func publishStateToCoordinator() {
-    let canSubmit: Bool
+  var canSubmit: Bool {
     switch mode {
-    case .single:
-      canSubmit = canSubmitSingle
-
-    case .recurring:
-      canSubmit = canSubmitRecurring
-
-    case .events:
-      canSubmit = canSubmitEvent
+    case .single: canSubmitSingle
+    case .recurring: canSubmitRecurring
+    case .events: canSubmitEvent
     }
-    addShiftCoordinator.updateCanSubmit(canSubmit)
-    addShiftCoordinator.updateIsLoading(isLoading)
-    addShiftCoordinator.updateSubmitBlockers(submitBlockers)
   }
 
   var paymentFormContext: PayrollAdjustmentFormContext?

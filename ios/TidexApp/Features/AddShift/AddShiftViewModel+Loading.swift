@@ -30,8 +30,6 @@ extension AddShiftViewModel {
     hasLoadedInitialData = true
     applyPendingDeepLinkMode()
 
-    publishStateToCoordinator()
-
     logCounts("Loaded data")
   }
 
@@ -69,8 +67,6 @@ extension AddShiftViewModel {
     }
 
     reloadCaches(for: userId)
-
-    publishStateToCoordinator()
 
     logCounts("Refreshed add tab data")
   }
