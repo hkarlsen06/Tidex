@@ -576,10 +576,12 @@ export async function softDeleteMessage(ctx: MutationCtx, message: Doc<"messages
         if (state === null) return null;
         const readMarker =
           state.last_read_message_id === undefined ? null : await messageById(ctx, state.last_read_message_id);
+        // maintenance.purgeSoftDeletes may have removed the marker's message; last_read_at keeps its time.
         const alreadyRead =
-          readMarker !== null &&
-          (message.created_at < readMarker.created_at ||
-            (message.created_at === readMarker.created_at && message.id <= readMarker.id));
+          readMarker === null
+            ? state.last_read_at !== undefined && message.created_at <= state.last_read_at
+            : message.created_at < readMarker.created_at ||
+              (message.created_at === readMarker.created_at && message.id <= readMarker.id);
         return alreadyRead ? null : state;
       }),
     )
