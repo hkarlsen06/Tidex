@@ -24,18 +24,7 @@ async function reserveAnonymousEvent(ctx: MutationCtx, now: number, since: numbe
       .withIndex("by_shard", (q) => q.eq("shard", shard))
       .unique();
     if (row === null) {
-      // First write after rollout. Carry over the old window and create every
-      // shard atomically. Concurrent initializers will retry against these rows.
-      const prior = await ctx.db.query("auth_diagnostic_events")
-        .withIndex("by_user_occurred_at", (q) => q.eq("user_id", undefined).gte("occurred_at", new Date(since).toISOString()))
-        .take(ANONYMOUS_PER_HOUR);
-      if (prior.length >= ANONYMOUS_PER_HOUR) rateLimited();
-      const buckets = Array.from({ length: SHARDS }, (): number[] => []);
-      prior.forEach((event, index) => buckets[index % SHARDS].push(Date.parse(event.occurred_at)));
-      buckets[prior.length % SHARDS].push(now);
-      for (const [shard, timestamps] of buckets.entries()) {
-        await ctx.db.insert("anonymous_diagnostic_limits", { shard, timestamps });
-      }
+      await ctx.db.insert("anonymous_diagnostic_limits", { shard, timestamps: [now] });
       return;
     }
     const recent = row.timestamps.filter((timestamp) => timestamp >= since);

@@ -20,7 +20,7 @@ function diagnostics() {
         });
       }
     });
-  return { record, seed };
+  return { t, record, seed };
 }
 
 test("the install limit counts the same id that is stored, including long ids", async () => {
@@ -32,11 +32,16 @@ test("the install limit counts the same id that is stored, including long ids", 
   expect(await record("another-phone")).toEqual({ success: true });
 });
 
-test("rotating install ids cannot exceed the rolling anonymous quota across rollout", async () => {
-  const { record, seed } = diagnostics();
+test("rotating install ids cannot exceed the rolling anonymous quota", async () => {
+  const { t, record } = diagnostics();
   const time = Date.parse("2026-12-22T09:59:59Z");
   setSystemTime(time);
-  await seed(2999, (i) => String(i));
+  // One call short of the 3000 an hour that 50 rows share.
+  await t.run(async (ctx) => {
+    for (let shard = 0; shard < 50; shard++) {
+      await ctx.db.insert("anonymous_diagnostic_limits", { shard, timestamps: Array(shard === 7 ? 59 : 60).fill(time) });
+    }
+  });
   setSystemTime(time + 2000);
   expect(await record("new-phone")).toEqual({ success: true });
   await expect(record("another-phone")).rejects.toThrow(/rate_limited/);
