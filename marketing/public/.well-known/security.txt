@@ -4,7 +4,7 @@
 
 Contact: mailto:contact@tidex.no
 # Expires: update yearly
-Expires: 2027-01-05T00:00:00.000Z
+Expires: 2027-12-20T00:00:00.000Z
 Preferred-Languages: no, en
 Canonical: https://tidex.no/.well-known/security.txt
 Policy: https://tidex.no/security
