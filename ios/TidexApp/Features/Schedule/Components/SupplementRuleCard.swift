@@ -103,7 +103,9 @@ struct CustomSupplementRuleWithId: Identifiable, Equatable {
   func formattedValue(currency: String) -> String {
     let currencyConfig = CurrencyConfig.get(currency)
     if let pct = percent {
-      return "\(Int(pct))%"
+      let formatted = pct.formatted(
+        .number.precision(.fractionLength(0...2)).locale(.appLocale))
+      return "\(formatted)%"
     }
     if let r = rate {
       let formatted = r.formatted(
