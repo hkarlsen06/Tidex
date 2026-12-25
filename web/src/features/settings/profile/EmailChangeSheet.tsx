@@ -20,7 +20,8 @@ export function EmailChangeSheet({ open, onOpenChange }: { open: boolean; onOpen
   );
 }
 
-type Pending = { id: string; address: string; verify: (code: string) => Promise<unknown> };
+type User = NonNullable<ReturnType<typeof useUser>["user"]>;
+type Pending = { address: string; resource: User["emailAddresses"][number] };
 
 function Flow({ close }: { close: () => void }) {
   const clerk = useClerk();
@@ -33,6 +34,16 @@ function Flow({ close }: { close: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const makePrimary = async (id: string) => {
+    if (!user) return;
+    const previous = user.primaryEmailAddress;
+    await user.update({ primaryEmailAddressId: id });
+    if (previous?.id !== id) await previous?.destroy().catch(() => {});
+    await syncFromClerk({});
+    await clerk.session?.getToken({ skipCache: true }).catch(() => null);
+    close();
+  };
+
   const send = async () => {
     const address = email.trim();
     if (!EMAIL.test(address)) return setError(t("profile.emailChange.errors.invalidEmail"));
@@ -41,9 +52,16 @@ function Flow({ close }: { close: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      const created = await user.createEmailAddress({ email: address });
-      await created.prepareVerification({ strategy: "email_code" });
-      setPending({ id: created.id, address, verify: (value) => created.attemptVerification({ code: value }) });
+      // An earlier attempt that stopped halfway leaves its address on the account, and Clerk won't add it twice.
+      const target =
+        user.emailAddresses.find((e) => e.emailAddress.toLowerCase() === address.toLowerCase()) ??
+        (await user.createEmailAddress({ email: address }));
+      if (target.verification.status === "verified") {
+        await makePrimary(target.id);
+        return;
+      }
+      await target.prepareVerification({ strategy: "email_code" });
+      setPending({ address, resource: target });
     } catch (failure) {
       setError(clerkMessage(failure));
     }
@@ -55,13 +73,11 @@ function Flow({ close }: { close: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      const previous = user.primaryEmailAddress;
-      await pending.verify(code.trim());
-      await user.update({ primaryEmailAddressId: pending.id });
-      await previous?.destroy().catch(() => {});
-      await syncFromClerk({});
-      await clerk.session?.getToken({ skipCache: true }).catch(() => null);
-      close();
+      // A retry after a later step failed must not check the code again: Clerk refuses a used one.
+      if (pending.resource.verification.status !== "verified") {
+        await pending.resource.attemptVerification({ code: code.trim() });
+      }
+      await makePrimary(pending.resource.id);
     } catch (failure) {
       if (isWrongCode(clerkCode(failure))) {
         setError(t("signup.verify.errors.invalidCode"));
