@@ -101,7 +101,8 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
           } else {
             guard let onCreateAdjustment else { return }  // swiftlint:disable:this conditional_returns_on_newline
             let adjustment = try await onCreateAdjustment(draft)  // swiftlint:disable:this explicit_type_interface
-            createdAdjustmentsByJobId[context.jobId, default: []].append(adjustment)
+            createdAdjustmentsByJobId[adjustment.job_id ?? context.jobId, default: []]
+              .append(adjustment)
           }
         },
         onDelete: context.adjustment == nil
@@ -1024,7 +1025,8 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
         ?? (context.taxEnabled ? .grossTaxable : .netManual)
     )
     _note = State(initialValue: adjustment?.note ?? "")
-    _selectedJobId = State(initialValue: adjustment?.job_id ?? context.jobId)
+    _selectedJobId = State(
+      initialValue: adjustment == nil ? context.jobId : adjustment?.job_id)
     let earnedFrom = adjustment?.earned_from_date.flatMap { Date.fromISODateString($0) }  // swiftlint:disable:this explicit_type_interface line_length
     let earnedTo = adjustment?.earned_to_date.flatMap { Date.fromISODateString($0) }  // swiftlint:disable:this explicit_type_interface line_length
     _useEarnedRange = State(initialValue: earnedFrom != nil || earnedTo != nil)
