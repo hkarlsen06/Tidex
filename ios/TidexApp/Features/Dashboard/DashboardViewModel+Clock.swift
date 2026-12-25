@@ -232,7 +232,6 @@ extension DashboardViewModel {
         jobId: job.id,
         payrollDay: input.payrollDay,
         halfTaxMonth: input.halfTaxMonth,
-        monthlyGoal: job.monthly_goal,
         baselineSnapshot: input.baselineSnapshot
       )
       displayJobs = jobsRepository.getNonDeletedJobs(for: userId)

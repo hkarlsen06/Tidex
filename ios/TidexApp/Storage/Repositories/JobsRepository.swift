@@ -176,16 +176,14 @@ extension JobsRepository {
   }
 
   // swiftlint:disable:next function_parameter_count
-  func createJobWithBaselineSnapshot(
+  private func createJobWithBaselineSnapshot(
     userId: String,
     name: String,
     color: String?,
     currency: String,
     payrollDay: Int?,
     halfTaxMonth: Int?,
-    monthlyGoal: Int?,
-    baselineSnapshot: JobBaselineSnapshotInput,
-    payPeriod: PayPeriod? = nil
+    baselineSnapshot: JobBaselineSnapshotInput
   ) async throws -> Job {
     let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmedName.isEmpty else {
@@ -206,8 +204,8 @@ extension JobsRepository {
       sortOrder: nextSortOrder,
       payrollDay: payrollDay ?? 15,
       halfTaxMonth: halfTaxMonth,
-      payPeriod: payPeriod,
-      monthlyGoal: monthlyGoal
+      payPeriod: nil,
+      monthlyGoal: nil
     )
 
     do {
@@ -314,13 +312,31 @@ extension JobsRepository {
     return existingJob
   }
 
-  // swiftlint:disable:next function_parameter_count
+  /// Saves the setup sheet's job and pay. It creates the job unless the sheet was opened for one
+  /// that lacked pay settings.
+  func saveJobSetup(_ input: AddJobSetupInput, userId: String) async throws -> Job {
+    guard let existing = input.existingJobSetup else {
+      return try await createJobWithBaselineSnapshot(
+        userId: userId, name: input.name, color: input.color, currency: input.currency,
+        payrollDay: input.payrollDay, halfTaxMonth: input.halfTaxMonth,
+        baselineSnapshot: input.baselineSnapshot)
+    }
+    guard
+      try await updateJob(
+        userId: userId, jobId: existing.id, name: input.name, color: input.color) != nil
+    else {
+      throw JobsRepositoryError.jobNotFound
+    }
+    return try await completePaySetup(
+      userId: userId, jobId: existing.id, payrollDay: input.payrollDay,
+      halfTaxMonth: input.halfTaxMonth, baselineSnapshot: input.baselineSnapshot)
+  }
+
   func completePaySetup(
     userId: String,
     jobId: String,
     payrollDay: Int,
     halfTaxMonth: Int?,
-    monthlyGoal: Int?,
     baselineSnapshot: JobBaselineSnapshotInput
   ) async throws -> Job {
     let existingJob = try existingLiveJob(id: jobId, userId: userId)
@@ -332,7 +348,7 @@ extension JobsRepository {
       jobId: jobId,
       payrollDay: payrollDay,
       halfTaxMonth: halfTaxMonth,
-      monthlyGoal: monthlyGoal,
+      monthlyGoal: existingJob.monthly_goal,
       payPeriod: existingJob.pay_period
     )
 

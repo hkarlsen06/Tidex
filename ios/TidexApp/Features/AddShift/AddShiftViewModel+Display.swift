@@ -115,41 +115,8 @@ extension AddShiftViewModel {
     }
 
     do {
-      let createdJob: Job
-      if let existingJobSetup = input.existingJobSetup {
-        guard
-          try await jobsRepository.updateJob(
-            userId: userId,
-            jobId: existingJobSetup.id,
-            name: input.name,
-            color: input.color
-          ) != nil
-        else {
-          throw JobsRepositoryError.jobNotFound
-        }
-
-        createdJob = try await jobsRepository.completePaySetup(
-          userId: userId,
-          jobId: existingJobSetup.id,
-          payrollDay: input.payrollDay,
-          halfTaxMonth: input.halfTaxMonth,
-          monthlyGoal: activeJobs.first(where: { $0.id == existingJobSetup.id })?.monthly_goal,
-          baselineSnapshot: input.baselineSnapshot
-        )
-      } else {
-        createdJob = try await jobsRepository.createJobWithBaselineSnapshot(
-          userId: userId,
-          name: input.name,
-          color: input.color,
-          currency: input.currency,
-          payrollDay: input.payrollDay,
-          halfTaxMonth: input.halfTaxMonth,
-          monthlyGoal: nil,
-          baselineSnapshot: input.baselineSnapshot
-        )
-      }
-
-      selectedJobId = createdJob.id
+      let savedJob = try await jobsRepository.saveJobSetup(input, userId: userId)
+      selectedJobId = savedJob.id
       await refreshData()
       Haptics.play(.success)
       return true
@@ -202,7 +169,6 @@ extension AddShiftViewModel {
         jobId: job.id,
         payrollDay: input.payrollDay,
         halfTaxMonth: input.halfTaxMonth,
-        monthlyGoal: job.monthly_goal,
         baselineSnapshot: input.baselineSnapshot
       )
       await refreshData()

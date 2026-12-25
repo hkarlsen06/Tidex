@@ -648,31 +648,13 @@ extension SettingsView {
       return false
     }
 
-    guard let existingJobSetup = input.existingJobSetup else {
+    guard input.existingJobSetup != nil else {
       presentPayChooserError(String(localized: .settingsPayErrorSaveFailed))
       return false
     }
 
     do {
-      guard
-        try await jobsRepository.updateJob(
-          userId: userId,
-          jobId: existingJobSetup.id,
-          name: input.name,
-          color: input.color
-        ) != nil
-      else {
-        throw JobsRepositoryError.jobNotFound
-      }
-
-      let configuredJob = try await jobsRepository.completePaySetup(
-        userId: userId,
-        jobId: existingJobSetup.id,
-        payrollDay: input.payrollDay,
-        halfTaxMonth: input.halfTaxMonth,
-        monthlyGoal: jobsRepository.getJob(id: existingJobSetup.id)?.monthly_goal,
-        baselineSnapshot: input.baselineSnapshot
-      )
+      let configuredJob = try await jobsRepository.saveJobSetup(input, userId: userId)
 
       pendingPaySetupAction = nil
       refreshPayJobLists(for: userId)
@@ -926,7 +908,6 @@ extension SettingsView {
         jobId: job.id,
         payrollDay: input.payrollDay,
         halfTaxMonth: input.halfTaxMonth,
-        monthlyGoal: job.monthly_goal,
         baselineSnapshot: input.baselineSnapshot
       )
       refreshPayJobLists(for: userId)

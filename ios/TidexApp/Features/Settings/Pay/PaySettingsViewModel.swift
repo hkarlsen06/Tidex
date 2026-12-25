@@ -356,7 +356,6 @@ extension PaySettingsViewModel {
         jobId: job.id,
         payrollDay: input.payrollDay,
         halfTaxMonth: input.halfTaxMonth,
-        monthlyGoal: job.monthly_goal,
         baselineSnapshot: input.baselineSnapshot
       )
       requiresJobReselection = false

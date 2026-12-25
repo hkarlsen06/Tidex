@@ -196,39 +196,7 @@ struct WorkSetupRequiredPlaceholder<Header: View>: View {
     guard let userId = coordinator.getCurrentUserId() else { return false }
 
     do {
-      if let existingJobSetup = input.existingJobSetup {
-        guard
-          try await jobsRepository.updateJob(
-            userId: userId,
-            jobId: existingJobSetup.id,
-            name: input.name,
-            color: input.color
-          ) != nil
-        else {
-          throw JobsRepositoryError.jobNotFound
-        }
-
-        _ = try await jobsRepository.completePaySetup(
-          userId: userId,
-          jobId: existingJobSetup.id,
-          payrollDay: input.payrollDay,
-          halfTaxMonth: input.halfTaxMonth,
-          monthlyGoal: jobsRepository.getJob(id: existingJobSetup.id)?.monthly_goal,
-          baselineSnapshot: input.baselineSnapshot
-        )
-      } else {
-        _ = try await jobsRepository.createJobWithBaselineSnapshot(
-          userId: userId,
-          name: input.name,
-          color: input.color,
-          currency: input.currency,
-          payrollDay: input.payrollDay,
-          halfTaxMonth: input.halfTaxMonth,
-          monthlyGoal: nil,
-          baselineSnapshot: input.baselineSnapshot
-        )
-      }
-
+      _ = try await jobsRepository.saveJobSetup(input, userId: userId)
       jobNeedingSetup = nil
       NotificationCenter.default.post(name: .workSetupDataDidChange, object: nil)
       Haptics.play(.success)
