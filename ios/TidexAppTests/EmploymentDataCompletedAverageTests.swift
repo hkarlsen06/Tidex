@@ -68,23 +68,16 @@ final class EmploymentDataCompletedAverageTests: XCTestCase {
       "jan.", "feb.", "mar.", "apr.", "mai", "jun.",
       "jul.", "aug.", "sep.", "okt.", "nov.", "des.",
     ]
-    let fullMonthNames = [
-      "Januar", "Februar", "Mars", "April", "Mai", "Juni",
-      "Juli", "August", "September", "Oktober", "November", "Desember",
-    ]
-
     return EmploymentData(
       monthlyData: percentages.enumerated().map { index, percentage in
         EmploymentMonthlyData(
           month: shortMonthNames[index],
-          fullMonth: fullMonthNames[index],
           year: year,
           monthNumber: index + 1,
           averagePercentage: percentage,
           hasShifts: percentage > 0
         )
       },
-      yearlyAverage: nil,
       fullTimeHoursPerWeek: 40
     )
   }

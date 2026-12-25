@@ -352,11 +352,8 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
           snapshots: scopedSnapshots
         )
 
-        let yearlyIncomeData = Self.buildYearlyIncomeData(  // swiftlint:disable:this explicit_type_interface
-          focusYear: targetYear,
-          shifts: primaryYearShifts,
-          pay: pay
-        )
+        let yearlyIncomeData = Self.groupedByMonth(primaryYearShifts)  // swiftlint:disable:this explicit_type_interface
+          .mapValues { $0.reduce(0) { $0 + pay($1) } }
 
         let statsData = StatsData(  // swiftlint:disable:this explicit_type_interface
           focusMonth: FocusMonth(year: targetYear, month: targetMonth),
@@ -817,10 +814,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     let currentMonth = calendar.component(.month, from: now)  // swiftlint:disable:this explicit_type_interface
     let isCurrentSelection = targetYear == currentYear && targetMonth == currentMonth  // swiftlint:disable:this explicit_type_interface line_length
 
-    // Today's day number (or end of month if viewing a past month)
-    let todayDayNumber =  // swiftlint:disable:this explicit_type_interface
-      isCurrentSelection ? calendar.component(.day, from: now) : daysInCurrentMonth
-
     // Build earnings per day maps
     var currentMonthEarningsPerDay: [Int: Double] = [:]
     var previousMonthEarningsPerDay: [Int: Double] = [:]
@@ -865,9 +858,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       let dataPoint = DailyCumulativeData(  // swiftlint:disable:this explicit_type_interface
         day: day,
         currentMonth: currentCumulative,
-        lastMonth: previousCumulative,
-        isToday: isCurrentSelection && day == todayDayNumber,
-        isFuture: day > todayDayNumber
+        lastMonth: previousCumulative
       )
       cumulativeData.append(dataPoint)
     }
@@ -919,11 +910,10 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     }
   }
 
-  nonisolated static func monthNames(locale: Locale = .current) -> (short: [String], full: [String])
-  {
+  nonisolated static func monthNames(locale: Locale = .current) -> [String] {
     var calendar: Calendar = Calendar(identifier: .gregorian)
     calendar.locale = locale
-    return (calendar.shortMonthSymbols, calendar.monthSymbols.map { $0.sentenceCased() })
+    return calendar.shortMonthSymbols
   }
 
   // MARK: - Employment Percentage Calculation
@@ -935,8 +925,8 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
   ///   - focusYear: The year to calculate employment data for
   ///   - shifts: All computed shifts for the year
   ///   - snapshots: Wage snapshots to determine break deduction settings
-  /// - Returns: Employment data with monthly breakdown and yearly average
-  nonisolated static func buildEmploymentData(  // swiftlint:disable:this cyclomatic_complexity explicit_acl function_body_length line_length
+  /// - Returns: Employment data with monthly breakdown
+  nonisolated static func buildEmploymentData(  // swiftlint:disable:this explicit_acl function_body_length
     focusYear: Int,
     shifts: [ShiftWithComputations],
     snapshots: [WageSnapshot]
@@ -947,37 +937,17 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     let breakDeductionEnabled = baselineSnapshot?.effectiveBreakEnabled ?? true  // swiftlint:disable:this explicit_type_interface line_length
     let fullTimeHoursPerWeek: Double = breakDeductionEnabled ? 37.5 : 40  // swiftlint:disable:this no_magic_numbers
 
-    let (shortMonthNames, fullMonthNames) = Self.monthNames()
+    let shortMonthNames = Self.monthNames()
 
     var calendar = Calendar(identifier: .gregorian)  // swiftlint:disable:this explicit_type_interface
     calendar.timeZone = Date.localTimeZone
-    calendar.firstWeekday = 2  // Monday // swiftlint:disable:this no_magic_numbers
-
-    // Build a map of date -> hours worked
-    var hoursPerDay: [String: Double] = [:]
-    for shift in shifts {
-      let dateStr = shift.shiftDate  // swiftlint:disable:this explicit_type_interface
-      hoursPerDay[dateStr, default: 0] += shift.paidHours
-    }
-
-    // Track which days have shifts for hasShifts flag
-    var daysWithShiftsPerMonth: [Int: Set<Int>] = [:]
-    for shift in shifts {
-      let components = shift.shiftDate.split(separator: "-")  // swiftlint:disable:this explicit_type_interface
-      if components.count >= 3,  // swiftlint:disable:this no_magic_numbers
-        let month = Int(components[1]),
-        let day = Int(components[2])  // swiftlint:disable:this no_magic_numbers
-      {
-        daysWithShiftsPerMonth[month, default: []].insert(day)
-      }
-    }
 
     // A full-time month is its weekdays at a fifth of the weekly full-time hours,
     // so someone working every weekday shows 100% whether the month has 20 or 23 of them.
     var hoursPerMonth: [Int: Double] = [:]
-    for (dateStr, hours) in hoursPerDay where dateStr.hasPrefix("\(focusYear)-") {
-      if let month = Int(dateStr.split(separator: "-")[1]) {
-        hoursPerMonth[month, default: 0] += hours
+    for shift in shifts where shift.shiftDate.hasPrefix("\(focusYear)-") {
+      if let month = Int(shift.shiftDate.split(separator: "-")[1]) {
+        hoursPerMonth[month, default: 0] += shift.paidHours
       }
     }
     var fullTimeHoursPerMonth: [Int: Double] = [:]
@@ -998,15 +968,11 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
 
     // Build monthly data
     var monthlyData: [EmploymentMonthlyData] = []
-    var yearlySum: Double = 0
-    var monthsWithShifts = 0  // swiftlint:disable:this explicit_type_interface
 
     for month in 1...12 {  // swiftlint:disable:this no_magic_numbers
       let fullTimeHours = fullTimeHoursPerMonth[month] ?? 0  // swiftlint:disable:this explicit_type_interface
       let averagePercentage =
         fullTimeHours > 0 ? (hoursPerMonth[month] ?? 0) / fullTimeHours * 100 : 0  // swiftlint:disable:this explicit_type_interface line_length
-
-      let hasShifts = !(daysWithShiftsPerMonth[month]?.isEmpty ?? true)  // swiftlint:disable:this explicit_type_interface line_length
 
       // Round to 1 decimal place
       let roundedPercentage = (averagePercentage * 10).rounded() / 10  // swiftlint:disable:this explicit_type_interface line_length no_magic_numbers
@@ -1014,31 +980,15 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       monthlyData.append(
         EmploymentMonthlyData(
           month: shortMonthNames[month - 1],
-          fullMonth: fullMonthNames[month - 1],
           year: focusYear,
           monthNumber: month,
           averagePercentage: roundedPercentage,
-          hasShifts: hasShifts
+          hasShifts: hoursPerMonth[month] != nil
         ))  // swiftlint:disable:this multiline_arguments_brackets
-
-      // Add to yearly sum if month has shifts
-      if hasShifts, fullTimeHours > 0 {
-        yearlySum += averagePercentage
-        monthsWithShifts += 1
-      }
-    }
-
-    // Calculate yearly average
-    let yearlyAverage: Double?
-    if monthsWithShifts > 0 {
-      yearlyAverage = (yearlySum / Double(monthsWithShifts) * 10).rounded() / 10  // swiftlint:disable:this line_length no_magic_numbers
-    } else {
-      yearlyAverage = nil
     }
 
     return EmploymentData(
       monthlyData: monthlyData,
-      yearlyAverage: yearlyAverage,
       fullTimeHoursPerWeek: fullTimeHoursPerWeek
     )
   }
@@ -1144,7 +1094,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     }
   }
 
-  /// Groups by the month in `shift_date`, the way `buildYearlyIncomeData` does.
+  /// Groups by the month in `shift_date`.
   nonisolated private static func groupedByMonth(_ shifts: [ShiftWithComputations])
     -> [Int: [ShiftWithComputations]]
   {
@@ -1159,68 +1109,16 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     return byMonth
   }
 
-  // MARK: - Yearly Income Data
-
-  /// Build monthly income breakdown for the focus year
-  /// - Parameters:
-  ///   - focusYear: The year to calculate income data for
-  ///   - shifts: All computed shifts for the year
-  ///   - pay: A shift's pay in the screen's basis
-  /// - Returns: Array of monthly income data for all 12 months
-  nonisolated private static func buildYearlyIncomeData(
-    focusYear: Int,
-    shifts: [ShiftWithComputations],
-    pay: (ShiftWithComputations) -> Double
-  ) -> [MonthlyIncomeData] {
-    let (shortMonthNames, fullMonthNames) = Self.monthNames()
-
-    // Group shifts by month
-    var monthlyEarnings: [Int: Double] = [:]
-    var monthlyHours: [Int: Double] = [:]
-    var monthlyShiftCounts: [Int: Int] = [:]
-
-    for shift in shifts {
-      // Parse month from shift_date string (YYYY-MM-DD)
-      let components = shift.shiftDate.split(separator: "-")  // swiftlint:disable:this explicit_type_interface
-      guard components.count >= 2,  // swiftlint:disable:this no_magic_numbers
-        let month = Int(components[1]),
-        month >= 1, month <= 12  // swiftlint:disable:this no_magic_numbers
-      else {
-        continue
-      }
-
-      monthlyEarnings[month, default: 0] += pay(shift)
-      monthlyHours[month, default: 0] += shift.paidHours
-      monthlyShiftCounts[month, default: 0] += 1
-    }
-
-    // Build monthly data for all 12 months
-    return (1...12).map { month in  // swiftlint:disable:this no_magic_numbers
-      MonthlyIncomeData(
-        month: shortMonthNames[month - 1],
-        fullMonth: fullMonthNames[month - 1],
-        year: focusYear,
-        monthNumber: month,
-        earnings: monthlyEarnings[month] ?? 0,
-        hours: monthlyHours[month] ?? 0,
-        shifts: monthlyShiftCounts[month] ?? 0
-      )
-    }
-  }
 }
 
 // MARK: - Errors
 
 enum StatsServiceError: Error, LocalizedError {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
-  case notAuthenticated  // swiftlint:disable:this sorted_enum_cases
   case noLocalData
   case computationFailed(underlying: Error)  // swiftlint:disable:this sorted_enum_cases
 
   var errorDescription: String? {  // swiftlint:disable:this explicit_acl
     switch self {
-    case .notAuthenticated:
-      return String(localized: .commonErrorNotAuthenticated)
-
     case .noLocalData:
       return String(localized: .commonErrorNoLocalData)
 

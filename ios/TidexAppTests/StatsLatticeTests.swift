@@ -166,7 +166,7 @@ final class StatsLatticeTests: XCTestCase {
     let cumulative = days.map { day in
       running += day.earnings
       return DailyCumulativeData(
-        day: day.day, currentMonth: running, lastMonth: 0, isToday: false, isFuture: false)
+        day: day.day, currentMonth: running, lastMonth: 0)
     }
     let gross = pay.values.reduce(0, +)
     let stats = StatsData(
@@ -184,11 +184,7 @@ final class StatsLatticeTests: XCTestCase {
       thisMonthCumulative: cumulative,
       days: days,
       employment: nil,
-      yearlyIncome: yearlyIncome?.map { month, earnings in
-        MonthlyIncomeData(
-          month: "", fullMonth: "", year: year, monthNumber: month, earnings: earnings, hours: 0,
-          shifts: earnings > 0 ? 1 : 0)
-      }
+      yearlyIncome: yearlyIncome
     )
     return StatsLattice(stats: stats, now: now, calendar: calendar)
   }

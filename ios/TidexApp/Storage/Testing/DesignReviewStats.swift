@@ -170,7 +170,8 @@
         thisMonthCumulative: cumulative(month, days: days, previous: previous),
         days: days,
         employment: employmentData(year: month.year, percentages: year.employment),
-        yearlyIncome: yearlyIncome(year: month.year, pay: pay.map { $0 * share })
+        yearlyIncome: Dictionary(
+          uniqueKeysWithValues: pay.enumerated().map { ($0 + 1, $1 * share) })
       )
     }
 
@@ -188,8 +189,7 @@
           previousRunning += previous.filter { $0.day > days.count }.reduce(0) { $0 + $1.earnings }
         }
         return DailyCumulativeData(
-          day: day.day, currentMonth: running, lastMonth: previousRunning, isToday: false,
-          isFuture: false)
+          day: day.day, currentMonth: running, lastMonth: previousRunning)
       }
     }
 
@@ -198,22 +198,12 @@
       return EmploymentData(
         monthlyData: percentages.enumerated().map { index, percentage in
           EmploymentMonthlyData(
-            month: names.short[index], fullMonth: names.full[index], year: year,
-            monthNumber: index + 1, averagePercentage: percentage ?? 0,
+            month: names[index], year: year, monthNumber: index + 1,
+            averagePercentage: percentage ?? 0,
             hasShifts: percentage != nil)
         },
-        yearlyAverage: nil,
         fullTimeHoursPerWeek: 37.5
       )
-    }
-
-    private static func yearlyIncome(year: Int, pay: [Double]) -> [MonthlyIncomeData] {
-      let names = StatsService.monthNames()
-      return pay.enumerated().map { index, earnings in
-        MonthlyIncomeData(
-          month: names.short[index], fullMonth: names.full[index], year: year,
-          monthNumber: index + 1, earnings: earnings, hours: 0, shifts: 0)
-      }
     }
 
     // MARK: Year fixtures

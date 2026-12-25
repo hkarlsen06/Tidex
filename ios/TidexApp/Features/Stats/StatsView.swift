@@ -30,7 +30,6 @@ struct StatsView: View {  // swiftlint:disable:this explicit_acl explicit_top_le
 
   /// Shared refresh action used by pull-to-refresh and sync retry UI.
   private func refreshStatsContent() async {  // swiftlint:disable:this type_contents_order
-    AppearanceTracker.shared.reset()
     await viewModel.refresh()
   }
 

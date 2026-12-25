@@ -18,7 +18,7 @@ struct StatsData: Codable, Equatable {  // swiftlint:disable:this explicit_acl e
   /// One entry per day of the focus month, days without shifts included.
   let days: [DayStats]  // swiftlint:disable:this explicit_acl
   let employment: EmploymentData?  // Employment percentage data for the focus year // swiftlint:disable:this explicit_acl line_length
-  let yearlyIncome: [MonthlyIncomeData]?  // Monthly income data for the focus year // swiftlint:disable:this discouraged_optional_collection explicit_acl line_length
+  let yearlyIncome: [Int: Double]?  // Pay per month number of the focus year // swiftlint:disable:this discouraged_optional_collection explicit_acl line_length
 }
 
 // MARK: - Sub-types
@@ -42,14 +42,10 @@ struct MonthStats: Codable, Equatable {  // swiftlint:disable:this explicit_acl 
 
 /// Daily cumulative earnings data for progress chart
 /// Shows cumulative earnings per day for current month vs last month
-struct DailyCumulativeData: Codable, Equatable, Identifiable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl line_length
+struct DailyCumulativeData: Codable, Equatable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl line_length
   let day: Int  // Day of month (1-31) // swiftlint:disable:this explicit_acl
   let currentMonth: Double  // Cumulative earnings up to this day // swiftlint:disable:this explicit_acl
   let lastMonth: Double  // Last month's cumulative earnings up to same day // swiftlint:disable:this explicit_acl
-  let isToday: Bool  // Whether this is today's date // swiftlint:disable:this explicit_acl
-  let isFuture: Bool  // Whether this day is in the future // swiftlint:disable:this explicit_acl
-
-  var id: Int { day }  // swiftlint:disable:this explicit_acl
 }
 
 /// Pay on one day of the focus month. Earnings, hours and shifts count the primary currency,
@@ -68,7 +64,6 @@ struct DayStats: Codable, Equatable, Identifiable {  // swiftlint:disable:this e
 /// Shows average employment percentage for each month of the year
 struct EmploymentMonthlyData: Codable, Equatable, Identifiable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl line_length
   let month: String  // Short month name (e.g., "jan.", "feb.") // swiftlint:disable:this explicit_acl
-  let fullMonth: String  // Full month name (e.g., "Januar", "Februar") // swiftlint:disable:this explicit_acl
   let year: Int  // Year (e.g., 2025) // swiftlint:disable:this explicit_acl
   let monthNumber: Int  // Month number (1-12) // swiftlint:disable:this explicit_acl
   let averagePercentage: Double  // Average employment percentage for the month // swiftlint:disable:this explicit_acl
@@ -77,10 +72,9 @@ struct EmploymentMonthlyData: Codable, Equatable, Identifiable {  // swiftlint:d
   var id: String { "\(year)-\(monthNumber)" }  // swiftlint:disable:this explicit_acl
 }
 
-/// Employment data containing monthly breakdown and yearly average
+/// Employment data containing the monthly breakdown
 struct EmploymentData: Codable, Equatable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
   let monthlyData: [EmploymentMonthlyData]  // All 12 months of the focus year // swiftlint:disable:this explicit_acl
-  let yearlyAverage: Double?  // Yearly average (nil if no shifts) // swiftlint:disable:this explicit_acl
   let fullTimeHoursPerWeek: Double  // Full-time hours used (37.5 or 40) // swiftlint:disable:this explicit_acl
 
   func completedMonthsAverage(  // swiftlint:disable:this explicit_acl
@@ -161,20 +155,6 @@ extension [Int] {  // swiftlint:disable:this extension_access_modifier file_type
     guard let first, let last else { return true }  // swiftlint:disable:this conditional_returns_on_newline
     return count == last - first + 1
   }
-}
-
-/// Monthly income data for yearly income chart
-/// Shows earnings, hours, and shifts for each month
-struct MonthlyIncomeData: Codable, Equatable, Identifiable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl line_length
-  let month: String  // Short month name (e.g., "jan.", "feb.") // swiftlint:disable:this explicit_acl
-  let fullMonth: String  // Full month name (e.g., "Januar", "Februar") // swiftlint:disable:this explicit_acl
-  let year: Int  // Year (e.g., 2026) // swiftlint:disable:this explicit_acl
-  let monthNumber: Int  // Month number (1-12) // swiftlint:disable:this explicit_acl
-  let earnings: Double  // swiftlint:disable:this explicit_acl
-  let hours: Double  // Total hours worked // swiftlint:disable:this explicit_acl
-  let shifts: Int  // Number of shifts // swiftlint:disable:this explicit_acl
-
-  var id: String { "\(year)-\(monthNumber)" }  // swiftlint:disable:this explicit_acl
 }
 
 // MARK: - Year

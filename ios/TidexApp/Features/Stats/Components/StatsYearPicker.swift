@@ -92,7 +92,6 @@ struct StatsYearPicker: View {
   }
 
   private func goToYear(_ target: Int) {
-    AppearanceTracker.shared.reset()
     monthContext.navigateTo(year: target, month: monthContext.displayMonth)
   }
 

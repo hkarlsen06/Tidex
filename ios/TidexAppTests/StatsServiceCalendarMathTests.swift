@@ -15,7 +15,6 @@ final class StatsServiceCalendarMathTests: XCTestCase {
       let data = try XCTUnwrap(employment.monthlyData.first { $0.monthNumber == month })
       XCTAssertEqual(data.averagePercentage, 100, accuracy: 0.001, "month \(month)")
     }
-    XCTAssertEqual(employment.yearlyAverage ?? 0, 100, accuracy: 0.001)
   }
 
   func testEmploymentCountsWeekendHoursTowardTheMonth() throws {

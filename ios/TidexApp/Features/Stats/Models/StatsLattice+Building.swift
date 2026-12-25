@@ -266,8 +266,7 @@ extension StatsLattice {
     -> Year
   {
     let focus = stats.focusMonth
-    let income = Dictionary(
-      (stats.yearlyIncome ?? []).map { ($0.monthNumber, $0.earnings) }, uniquingKeysWith: +)
+    let income = stats.yearlyIncome ?? [:]
     let months = (1...monthSlots).map { number in
       MonthSlot(
         id: number,
