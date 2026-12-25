@@ -71,3 +71,33 @@ jobs:
             ~/Library/Developer/Xcode/DerivedData/CompilationCache.noindex
             ~/Library/Caches/org.swift.swiftpm
           key: ${{ steps.compilation-cache.outputs.cache-primary-key }}
+
+  web-tests:
+    name: Web unit tests
+    # Dependabot runs can't read the token that Motion+ installs with.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      # Some web tests import backend code, which finds its packages in backend/.
+      - name: Install backend dependencies
+        run: bun install --frozen-lockfile
+        working-directory: backend
+
+      - name: Install web dependencies
+        run: bun install --frozen-lockfile
+        working-directory: web
+        env:
+          MOTION_TOKEN: ${{ secrets.MOTION_PLUS_ACCESS_TOKEN }}
+
+      - name: Run the web unit tests
+        run: bun run test
+        working-directory: web
