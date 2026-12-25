@@ -20,24 +20,16 @@ extension AddShiftViewModel {
 
   /// Whether the single shift form can be submitted
   var canSubmitSingle: Bool {
-    !selectedDates.isEmpty
-      && hasValidTimes
-      && !activeJobs.isEmpty
-      && effectiveSelectedJobId != nil
+    submitBlockers(for: .single).isEmpty
   }
 
   /// Whether the recurring shift form can be submitted
   var canSubmitRecurring: Bool {
-    !selectedDays.isEmpty
-      && hasValidTimes
-      && !activeJobs.isEmpty
-      && effectiveSelectedJobId != nil
+    submitBlockers(for: .recurring).isEmpty
   }
 
   var canSubmitEvent: Bool {
-    hasEventNote
-      && (isEventAllDay ? isEventDateRangeValid : hasValidEventTimes && !needsEventDate)
-      && hasValidEventReminderConfiguration
+    submitBlockers(for: .events).isEmpty && hasValidEventReminderConfiguration
   }
 
   /// A timed event shows its date only as the marked day in the calendar, and the date is today
@@ -246,6 +238,10 @@ extension AddShiftViewModel {
   }
 
   var submitBlockers: [AddShiftSubmitBlocker] {
+    submitBlockers(for: mode)
+  }
+
+  private func submitBlockers(for mode: AddShiftMode) -> [AddShiftSubmitBlocker] {
     var blockers: [AddShiftSubmitBlocker] = []
 
     switch mode {
@@ -310,8 +306,7 @@ extension AddShiftViewModel {
       return !selectedDays.isEmpty || startTime != nil || endTime != nil
 
     case .events:
-      return !eventNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        || startTime != nil || endTime != nil
+      return hasEventNote || startTime != nil || endTime != nil
         || eventDate != Calendar.gregorianCurrent.startOfDay(for: Date())
         || eventStartDate != Calendar.gregorianCurrent.startOfDay(for: Date())
         || eventEndDate != Calendar.gregorianCurrent.startOfDay(for: Date())
