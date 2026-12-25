@@ -71,12 +71,6 @@ final class NotificationSettingsViewModel {
   /// Current status of smart notifications
   var smartStatus: SmartNotificationScheduler.Status?
 
-  /// Loading state
-  var isLoading: Bool = false
-
-  /// Error message
-  var errorMessage: String?
-
   // MARK: - Private Properties
 
   private let preferencesRepository = NotificationPreferencesRepository.shared
@@ -91,21 +85,16 @@ final class NotificationSettingsViewModel {
 
   /// Load notification settings
   func loadSettings() async {
-    isLoading = true
-    clearMessages()
-
     // Get current user
     do {
       // The preferences are stored on the device, so they load and save without a connection.
       userId = try await AuthSessionManager.shared.localDataUserId()
     } catch {
       logger.error("Failed to get user session: \(error.localizedDescription)")
-      isLoading = false
       return
     }
 
     guard let userId else {
-      isLoading = false
       return
     }
 
@@ -127,7 +116,6 @@ final class NotificationSettingsViewModel {
     // Load smart notification status
     smartStatus = await SmartNotificationScheduler.shared.getStatus(for: userId)
 
-    isLoading = false
     logger.info("Loaded notification preferences")
   }
 
@@ -148,11 +136,6 @@ final class NotificationSettingsViewModel {
   func openSystemSettings() {
     guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
     UIApplication.shared.open(url)
-  }
-
-  /// Clear messages
-  func clearMessages() {
-    errorMessage = nil
   }
 
   // MARK: - Time Picker Methods

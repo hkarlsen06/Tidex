@@ -52,7 +52,6 @@ struct SignupView: View {
         #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
     .onAppear {
-      viewModel.onNavigateToLogin = onNavigateToLogin
       runEntranceAnimationIfNeeded()
       OnboardingFunnelRecorder.shared.recordPreAuth("signup_screen")
     }

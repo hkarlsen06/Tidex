@@ -171,7 +171,6 @@ final class AppCoordinator {
   // MARK: - Dependencies
 
   private let authService: AuthService
-  private let settingsService: SettingsService
   private let syncCoordinator: SyncCoordinator
 
   // MARK: - Private
@@ -199,12 +198,10 @@ final class AppCoordinator {
 
   private init(
     authService: AuthService? = nil,
-    settingsService: SettingsService? = nil,
     syncCoordinator: SyncCoordinator? = nil
   ) {
     launchLog.info("[Launch] AppCoordinator.init START")
     self.authService = authService ?? AuthService.shared
-    self.settingsService = settingsService ?? SettingsService.shared
     self.syncCoordinator = syncCoordinator ?? SyncCoordinator.shared
     #if DEBUG
       if AppStoreScreenshotFixture.isActive {

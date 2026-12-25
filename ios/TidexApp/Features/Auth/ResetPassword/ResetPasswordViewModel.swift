@@ -27,23 +27,12 @@ final class ResetPasswordViewModel {
 
   var fieldErrors = FieldErrors()
 
-  // MARK: - Navigation Callback
-
-  var onNavigateToLogin: (() -> Void)?
-
   // MARK: - Types
 
   enum ResetStep {
     case input  // Email input
     case otp  // Code from the reset email
     case newPassword  // Enter new password
-  }
-
-  /// `.recovery` served the old reset link. Nothing starts it any more, so `RootView` can
-  /// drop its recovery cover and this enum with it.
-  enum PresentationMode {
-    case standard
-    case recovery
   }
 
   struct FieldErrors {
@@ -60,28 +49,10 @@ final class ResetPasswordViewModel {
     }
   }
 
-  // MARK: - Private State
-
-  private let presentationMode: PresentationMode
-
-  // MARK: - Computed Properties
-
-  var isRecoveryMode: Bool {
-    presentationMode == .recovery
-  }
-
   // MARK: - Initialization
 
-  init(
-    authService: AuthService? = nil,
-    presentationMode: PresentationMode = .standard
-  ) {
+  init(authService: AuthService? = nil) {
     self.authService = authService ?? AuthService.shared
-    self.presentationMode = presentationMode
-
-    if presentationMode == .recovery {
-      currentStep = .newPassword
-    }
   }
 
   // MARK: - Actions
@@ -154,10 +125,6 @@ final class ResetPasswordViewModel {
     clearMessages()
     fieldErrors.clear()
 
-    if presentationMode == .recovery {
-      return
-    }
-
     switch currentStep {
     case .input:
       break
@@ -193,11 +160,6 @@ final class ResetPasswordViewModel {
         handleError(error)
       }
     }
-  }
-
-  /// Navigate to login screen
-  func navigateToLogin() {
-    onNavigateToLogin?()
   }
 
   // MARK: - Validation

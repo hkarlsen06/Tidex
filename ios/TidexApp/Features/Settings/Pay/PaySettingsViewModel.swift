@@ -51,16 +51,12 @@ final class PaySettingsViewModel {
 
   /// Error message to display
   var errorMessage: String?
-  /// Optional specific title for the current error alert.
-  var errorTitle: String?
 
   /// Whether a job-level action is currently being applied.
   private(set) var isProcessingJobAction = false
 
   /// Active jobs for job-scoped timeline filtering.
   private(set) var activeJobs: [Job] = []
-  /// Whether the user has archived workplaces.
-  private(set) var hasArchivedJobs = false
 
   /// Selected job for this screen's wage timeline.
   private(set) var selectedJobId: String?
@@ -123,9 +119,6 @@ final class PaySettingsViewModel {
       self.userId = userId
       let jobs = jobsRepository.getActiveJobs(for: userId)
       activeJobs = jobs
-      hasArchivedJobs = jobsRepository.getNonDeletedJobs(for: userId).contains {
-        $0.archived_at != nil
-      }
       applySelection(from: jobs)
 
       // Load snapshots and settings
@@ -155,9 +148,6 @@ final class PaySettingsViewModel {
 
     let jobs = jobsRepository.getActiveJobs(for: userId)
     activeJobs = jobs
-    hasArchivedJobs = jobsRepository.getNonDeletedJobs(for: userId).contains {
-      $0.archived_at != nil
-    }
     applySelection(from: jobs)
 
     if let selectedJobId {
@@ -276,11 +266,6 @@ extension PaySettingsViewModel {
     return offlineUserId
   }
 
-  var jobNeedingSetupBeforeAddingSecond: Job? {
-    guard activeJobs.count == 1 else { return nil }
-    return activeJobs.first
-  }
-
   var selectedJobPayrollDay: Int {
     selectedJob?.payroll_day ?? globalSettings?.effectivePayrollDay ?? 15
   }
@@ -311,13 +296,6 @@ extension PaySettingsViewModel {
       payday: canChangePayday
         ? selectedJobPaydayTimeline.changes(periods: selectedJobPayoutSchedule.periods) : [],
       today: Date().toISODateString())
-  }
-
-  func selectJob(_ jobId: String) {
-    guard selectedJobId != jobId else { return }
-    requiresJobReselection = false
-    selectedJobId = jobId
-    refreshData()
   }
 
   func resolveRequiredJobSelection(_ jobId: String) {
@@ -790,6 +768,5 @@ extension PaySettingsViewModel {
 
   func clearError() {
     errorMessage = nil
-    errorTitle = nil
   }
 }

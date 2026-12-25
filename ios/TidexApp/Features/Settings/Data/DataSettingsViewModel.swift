@@ -1403,30 +1403,17 @@ private struct PDFField {
 // MARK: - Export Errors
 
 internal enum ExportError: LocalizedError {
-  case csvGenerationFailed
   case invalidDateRange
-  case invalidURL
-  case networkError
-  case pdfGenerationFailed
   case serverError(code: Int, message: String)
   case unauthorized
 
   internal var errorDescription: String? {
     switch self {
-    case .csvGenerationFailed:
-      return String(localized: .dataExportErrorCsvFailed)
-
     case .invalidDateRange:
       return String(localized: .dataExportErrorInvalidPeriod)
 
-    case .invalidURL, .serverError:
+    case .serverError:
       return String(localized: .dataExportErrorFailed)
-
-    case .networkError:
-      return String(localized: .dataExportErrorNetwork)
-
-    case .pdfGenerationFailed:
-      return String(localized: .dataExportErrorPdfFailed)
 
     case .unauthorized:
       return String(localized: .commonErrorNotAuthenticated)

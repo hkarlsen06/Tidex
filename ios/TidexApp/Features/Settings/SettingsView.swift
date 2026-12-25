@@ -45,8 +45,6 @@ struct SettingsView: View {
   @State private var payChooserPayrollDay = 15
   /// User ID for the current pay chooser session.
   @State private var payChooserUserId: String?
-  /// Selected job in the pay chooser (confirmed explicitly before navigation).
-  @State private var selectedPayChooserJobId: String?
   /// Toggles archived jobs visibility in the management sheet.
   @State private var showArchivedPayJobs = false
   /// Error shown when preparing pay chooser/add fails.
@@ -102,8 +100,7 @@ struct SettingsView: View {
     var id: String { jobId }
   }
 
-  private struct PayChooserErrorAlert: Identifiable {
-    let id = UUID()
+  private struct PayChooserErrorAlert {
     let title: String
     let message: String
   }
@@ -636,7 +633,6 @@ extension SettingsView {
         monthlyGoal: nil
       )
 
-      selectedPayChooserJobId = createdJob.id
       refreshPayJobLists(for: userId)
       refreshPayChooserDefaults(for: userId)
       return createdJob
@@ -687,7 +683,6 @@ extension SettingsView {
         baselineSnapshot: input.baselineSnapshot
       )
 
-      selectedPayChooserJobId = configuredJob.id
       pendingPaySetupAction = nil
       refreshPayJobLists(for: userId)
       refreshPayChooserDefaults(for: userId)
@@ -703,7 +698,6 @@ extension SettingsView {
   }
 
   private func openPayForSelectedJob(_ job: Job) {
-    selectedPayChooserJobId = job.id
     guard payConfiguredJobIds.contains(job.id) else {
       beginPaySetup(for: job, action: .openPay)
       return
@@ -774,20 +768,6 @@ extension SettingsView {
       applyPayChooserDetent(archivedVisible: false)
     }
 
-    if let selectedPayChooserJobId,
-      payChooserJobs.contains(where: { $0.id == selectedPayChooserJobId }) == false
-    {
-      self.selectedPayChooserJobId =
-        payChooserJobs.first(where: \.is_default)?.id
-        ?? payChooserJobs.first?.id
-      return
-    }
-
-    if selectedPayChooserJobId == nil {
-      selectedPayChooserJobId =
-        payChooserJobs.first(where: \.is_default)?.id
-        ?? payChooserJobs.first?.id
-    }
   }
 
   private func refreshPayChooserDefaults(for userId: String) {
@@ -813,15 +793,15 @@ extension SettingsView {
     payChooserErrorAlert = nil
   }
 
-  private func presentPayChooserError(_ message: String, title: String? = nil) {
-    let resolvedTitle = title ?? String(localized: .commonError)
+  private func presentPayChooserError(_ message: String) {
     payChooserError = message
-    payChooserErrorAlert = PayChooserErrorAlert(title: resolvedTitle, message: message)
+    payChooserErrorAlert = PayChooserErrorAlert(
+      title: String(localized: .commonError), message: message)
   }
 
   private func presentPayChooserError(_ error: Error) {
     guard let message = ErrorTranslations.translate(error) else { return }
-    presentPayChooserError(message, title: (error as? JobsRepositoryError)?.alertTitle)
+    presentPayChooserError(message)
   }
 
   private func movePayJobs(from source: IndexSet, to destination: Int) {
@@ -931,7 +911,6 @@ extension SettingsView {
 
     do {
       try await jobsRepository.setDefaultJob(userId: payChooserUserId, jobId: jobId)
-      selectedPayChooserJobId = jobId
       refreshPayJobLists(for: payChooserUserId)
     } catch {
       presentPayChooserError(error)
@@ -965,13 +944,11 @@ extension SettingsView {
       switch pendingPaySetupAction {
       case .setDefault:
         try await jobsRepository.setDefaultJob(userId: userId, jobId: configuredJob.id)
-        selectedPayChooserJobId = configuredJob.id
         refreshPayJobLists(for: userId)
         pendingPaySetupAction = nil
         pendingPaySetupDismissAction = .presentChooser
 
       case .openPay, .none:
-        selectedPayChooserJobId = configuredJob.id
         pendingPaySetupAction = nil
         pendingPaySetupDismissAction = .presentPayScreen(jobId: configuredJob.id)
       }

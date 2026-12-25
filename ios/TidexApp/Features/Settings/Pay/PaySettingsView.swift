@@ -90,7 +90,7 @@ struct PaySettingsView: View {
       Text(.settingsPayJobActionsArchiveConfirmMessage)
     }
     .alert(
-      viewModel.errorTitle ?? String(localized: .commonError),
+      String(localized: .commonError),
       isPresented: .init(
         get: { viewModel.errorMessage != nil && viewModel.presentedSheet == nil },
         set: { if !$0 { viewModel.clearError() } }

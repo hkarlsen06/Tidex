@@ -3,19 +3,9 @@ import SwiftUI
 /// Reset password screen with native iOS styling
 /// Step 1: Enter email -> Step 2: Code from the reset email -> Step 3: New password
 internal struct ResetPasswordView: View {
-  @State private var viewModel: ResetPasswordViewModel
+  @State private var viewModel = ResetPasswordViewModel()
   @ScaledMetric(relativeTo: .title) private var iconSize: CGFloat = 36
   var onNavigateToLogin: (() -> Void)?
-
-  init(
-    presentationMode: ResetPasswordViewModel.PresentationMode = .standard,
-    onNavigateToLogin: (() -> Void)? = nil
-  ) {
-    _viewModel = State(
-      wrappedValue: ResetPasswordViewModel(presentationMode: presentationMode)
-    )
-    self.onNavigateToLogin = onNavigateToLogin
-  }
 
   var body: some View {
     GeometryReader { geometry in
@@ -47,9 +37,6 @@ internal struct ResetPasswordView: View {
     .onTapGesture {
       UIApplication.shared.sendAction(
         #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-    }
-    .onAppear {
-      viewModel.onNavigateToLogin = onNavigateToLogin
     }
   }
 
@@ -231,9 +218,7 @@ internal struct ResetPasswordView: View {
           isLoading: viewModel.isLoading
         )
 
-        if !viewModel.isRecoveryMode {
-          backButton
-        }
+        backButton
       }
     }
   }

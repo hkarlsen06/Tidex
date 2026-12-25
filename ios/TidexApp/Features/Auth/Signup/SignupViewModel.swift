@@ -20,7 +20,6 @@ final class SignupViewModel {
   var lastName: String = ""
   var email: String = ""
   var password: String = ""
-  var confirmPassword: String = ""
   var otpCode: String = ""
 
   var step: Step = .form
@@ -36,8 +35,6 @@ final class SignupViewModel {
   var fieldErrors = FieldErrors()
 
   // MARK: - Navigation Callback
-
-  var onNavigateToLogin: (() -> Void)?
 
   // MARK: - Types
 
@@ -57,7 +54,6 @@ final class SignupViewModel {
     var lastName: String?
     var email: String?
     var password: String?
-    var confirmPassword: String?
     var otp: String?
 
     mutating func clear() {
@@ -66,16 +62,10 @@ final class SignupViewModel {
       lastName = nil
       email = nil
       password = nil
-      confirmPassword = nil
     }
   }
 
   // MARK: - Computed Properties
-
-  /// Full name combined from first and last name
-  var fullName: String {
-    "\(firstName) \(lastName)".trimmingCharacters(in: .whitespaces)
-  }
 
   // MARK: - Private State
 
@@ -267,11 +257,6 @@ final class SignupViewModel {
     }
   }
 
-  /// Navigate to login screen
-  func navigateToLogin() {
-    onNavigateToLogin?()
-  }
-
   func applyLoginPrefill(email: String, password: String) {
     let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
     let isEmail = AuthIdentityInput.isEmail(trimmed)
@@ -314,11 +299,6 @@ final class SignupViewModel {
       isValid = false
     } else if password.count < 8 {
       fieldErrors.password = String(localized: .signupErrorsPasswordTooShort)
-      isValid = false
-    }
-
-    if !confirmPassword.isEmpty, password != confirmPassword {
-      fieldErrors.confirmPassword = String(localized: .signupErrorsPasswordMismatch)
       isValid = false
     }
 

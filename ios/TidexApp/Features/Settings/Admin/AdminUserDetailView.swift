@@ -184,7 +184,7 @@ struct AdminUserDetailView: View {
         .modifier(SettingsFormField())
       Button("Impersonate", systemImage: "person.crop.circle.badge.questionmark") {
         run {
-          _ = try await ImpersonationManager.shared.startImpersonation(
+          try await ImpersonationManager.shared.startImpersonation(
             targetUserId: user.id, reason: trimmedReason)
         } then: { _ in
         }

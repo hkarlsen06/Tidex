@@ -73,30 +73,25 @@ enum HourlyRateInputFormatter {
 }
 
 /// Hourly rate entry shared by onboarding and the pay editor.
-struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl type_body_length
+struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
   @Binding var value: Double
   var currency: String?  // Optional currency override (uses locale default if nil) // swiftlint:disable:this explicit_acl line_length type_contents_order
-  var style: Style = .compact
+  let style: Style
 
   @State private var showingCustomInput = false
   @State private var inputText = ""
   @FocusState private var isInputFocused: Bool
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @ScaledMetric(relativeTo: .title2) private var compactInputWidth: CGFloat = 112
   @ScaledMetric(relativeTo: .title) private var fullInputWidth: CGFloat = 148
 
   enum Style {
-    case compact
     case full
     case payEditor
   }
 
   var body: some View {
     switch style {
-    case .compact:
-      compactLayout
-
     case .full:
       fullLayout
 
@@ -139,43 +134,6 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
     currencyConfig.value
   }
 
-  private var hourSuffix: String {
-    String(localized: .commonPerHourShort)
-  }
-
-  // MARK: - Compact Layout (inline)
-
-  @ViewBuilder
-  private var compactLayout: some View {
-    VStack(spacing: Spacing.sm) {
-      // Current value display: "Your hourly rate" on left, "200 kr/t" on right
-      let layout =
-        dynamicTypeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-        : AnyLayout(HStackLayout(spacing: Spacing.xxs))
-      layout {
-        Text(.onboardingSliderLabel)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextSecondary)
-
-        if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
-
-        if showingCustomInput {
-          customInputField
-        } else {
-          tappableValue
-        }
-      }
-
-      sliderControl
-
-      minMaxLabels(font: .tidexMicro)
-    }
-    .padding(Spacing.md)
-    .background(Color.tidexSurfaceSecondary)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xxl, style: .continuous))
-  }
-
   // MARK: - Full Layout (with label and helper)
 
   @ViewBuilder
@@ -202,7 +160,7 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
     VStack(spacing: style == .payEditor ? Spacing.xs : Spacing.md) {
       fullValueRow
       sliderControl
-      minMaxLabels(font: .tidexCaptionRegular)
+      minMaxLabels
     }
   }
 
@@ -284,16 +242,16 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
   }
 
   @ViewBuilder
-  private func minMaxLabels(font: Font) -> some View {
+  private var minMaxLabels: some View {
     HStack {
       Text(formatCurrencyLabel(minValue))
-        .font(font)
+        .font(.tidexCaptionRegular)
         .foregroundStyle(Color.tidexTextMuted)
 
       Spacer()
 
       Text(formatCurrencyLabel(maxValue))
-        .font(font)
+        .font(.tidexCaptionRegular)
         .foregroundStyle(Color.tidexTextMuted)
         .multilineTextAlignment(.trailing)
     }
@@ -352,16 +310,12 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
     showingCustomInput = true
   }
 
-  private var rateFont: Font {
-    style == .compact ? .tidexLargeTitle : .title.weight(.semibold)
-  }
-
   private var tappableValue: some View {
     let rate = displayedRate
-    let label = style == .compact ? rate.withCurrency + hourSuffix : rate.withCurrency
+    let label = rate.withCurrency
     return Button(action: beginTypingRate) {
       Text(verbatim: label)
-        .font(rateFont)
+        .font(.title.weight(.semibold))
         .lineLimit(1)
         .minimumScaleFactor(0.6)
         .foregroundStyle(Color.tidexBlueText)
@@ -377,14 +331,14 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
 
   private var customInputField: some View {
     TextField("", text: $inputText)
-      .font(rateFont)
+      .font(.title.weight(.semibold))
       .foregroundStyle(Color.tidexBlueText)
       .keyboardType(.decimalPad)
-      .multilineTextAlignment(style == .compact ? .trailing : .leading)
+      .multilineTextAlignment(.leading)
       .focused($isInputFocused)
       .onAppear { isInputFocused = true }
       .accessibilityLabel(Text(.onboardingSliderLabel))
-      .frame(maxWidth: style == .compact ? compactInputWidth : fullInputWidth)
+      .frame(maxWidth: fullInputWidth)
       .payNumberField(isFocused: isInputFocused)
       .onSubmit { applyCustomValue() }
       // The decimal pad has no return key, so a Save tapped while typing must find the wage here.
@@ -420,12 +374,6 @@ private struct TypeRateLabelStyle: LabelStyle {
         .frame(minWidth: 20)
     }
   }
-}
-
-#Preview("Compact") {
-  OnboardingRateSlider(value: .constant(200), style: .compact)
-    .padding()
-    .background(Color.tidexBackground)
 }
 
 #Preview("Full") {

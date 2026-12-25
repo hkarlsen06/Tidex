@@ -23,14 +23,12 @@ struct AddJobSheet: View {
     case wage
     case supplements
     case deductions
-    case existingJobSetup
   }
 
   @Environment(\.dismiss) private var dismiss
 
   let initialCurrency: String
   let prefilledBasicJob: Job?
-  let existingJobNeedingSetup: Job?
   let setupDismissTitle: String
   let onSaveBasics: ((AddJobBasicsInput) async -> Job?)?
   let onSave: (AddJobSetupInput) async -> Bool
@@ -41,8 +39,6 @@ struct AddJobSheet: View {
 
   @State private var name = ""
   @State private var selectedColorHex = OnboardingData.defaultJobColor
-  @State private var existingJobName = ""
-  @State private var existingJobColorHex = OnboardingData.defaultJobColor
   @State private var payrollDay: Int
   @State private var showingPaydayInput = false
   @State private var paydayInputText = ""
@@ -56,14 +52,12 @@ struct AddJobSheet: View {
     initialCurrency: String,
     initialPayrollDay: Int = 15,
     prefilledBasicJob: Job? = nil,
-    existingJobNeedingSetup: Job? = nil,
     setupDismissTitle: String = String(localized: .commonCancel),
     onSaveBasics: ((AddJobBasicsInput) async -> Job?)? = nil,
     onSave: @escaping (AddJobSetupInput) async -> Bool
   ) {
     self.initialCurrency = initialCurrency
     self.prefilledBasicJob = prefilledBasicJob
-    self.existingJobNeedingSetup = existingJobNeedingSetup
     self.setupDismissTitle = setupDismissTitle
     self.onSaveBasics = onSaveBasics
     self.onSave = onSave
@@ -87,32 +81,22 @@ struct AddJobSheet: View {
       case .deductions:
         SettingsAccordionScreen(
           data: onboardingData,
-          onContinue: proceedFromDeductions,
+          onContinue: { Task { await submit() } },
           onBack: { step = onboardingData.wageType == .custom ? .supplements : .wage },
           topTrailingTitle: dismissTitle,
           onTopTrailingAction: { dismiss() },
           showsPayday: false,
-          continueTitle: String(localized: shouldSetupExistingJob ? .commonContinue : .commonSave)
+          continueTitle: String(localized: .commonSave)
         )
-
-      case .existingJobSetup:
-        existingJobSetupStep
       }
     }
     .loading(isSaving, message: String(localized: .commonLoading))
     .onAppear {
       onboardingData.currency =
-        prefilledBasicJob?.currency ?? existingJobNeedingSetup?.currency
-        ?? initialCurrency
+        prefilledBasicJob?.currency ?? initialCurrency
       onboardingData.payrollDay = payrollDay
       if let color = prefilledBasicJob?.color {
         selectedColorHex = color
-      }
-      if let existingJobNeedingSetup {
-        existingJobName = existingJobNeedingSetup.name
-        if let color = existingJobNeedingSetup.color {
-          existingJobColorHex = color
-        }
       }
     }
     .alert(String(localized: .commonError), isPresented: $showSaveError) {
@@ -156,42 +140,11 @@ extension AddJobSheet {
       colorCard
       CurrencySelector(
         selectedCurrency: $onboardingData.currency,
-        isLocked: savedBasicJob != nil || shouldSetupExistingJob
+        isLocked: savedBasicJob != nil
       )
       .addJobCardChrome()
       payDetailsCard
     }
-  }
-
-  private var shouldSetupExistingJob: Bool {
-    existingJobNeedingSetup != nil
-  }
-
-  private var existingJobSetupCard: some View {
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      Text(.settingsPayAddJobCurrentWorkplaceTitle)
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextSecondary)
-
-      VStack(alignment: .leading, spacing: Spacing.xs) {
-        Text(.settingsPayAddJobName)
-          .font(.tidexLabel)
-          .foregroundStyle(Color.tidexTextSecondary)
-
-        nameField(text: $existingJobName)
-      }
-
-      VStack(alignment: .leading, spacing: Spacing.xs) {
-        Text(.settingsPayAddJobColorLabel)
-          .font(.tidexLabel)
-          .foregroundStyle(Color.tidexTextSecondary)
-
-        WorkplaceColorGrid(selectedHex: existingJobColorHex) { existingJobColorHex = $0 }
-      }
-    }
-    .addJobCardChrome()
-    .tidexFieldOutline(
-      isFocused: isNameFocused, hasError: validationError != nil, cornerRadius: CornerRadius.xxl)
   }
 
   private var jobNameCard: some View {
@@ -269,45 +222,6 @@ extension AddJobSheet {
     )
   }
 
-  private var existingJobSetupStep: some View {
-    AddJobStepPage(
-      icon: "pencil.and.list.clipboard",
-      title: .settingsPayAddJobOneLastThingTitle,
-      continueTitle: String(localized: .commonSave),
-      isContinueEnabled: !isSaving,
-      validationError: validationError,
-      isContinueHidden: isNameFocused,
-      onContinue: { Task { await submit() } }
-    ) {
-      HStack {
-        Button {
-          backFromExistingJobSetup()
-        } label: {
-          HStack(spacing: Spacing.xxxs) {
-            Image(systemName: "chevron.backward")
-              .font(.tidexSubheadline)
-              .accessibilityHidden(true)
-            Text(.commonBack)
-          }
-          .font(.tidexBody)
-          .foregroundStyle(Color.tidexBlueText)
-        }
-        .disabled(isSaving)
-
-        Spacer()
-
-        Button(String(localized: .commonCancel)) {
-          dismiss()
-        }
-        .font(.tidexBody)
-        .foregroundStyle(Color.tidexBlueText)
-        .disabled(isSaving)
-      }
-    } cards: {
-      existingJobSetupCard
-    }
-  }
-
   private var dismissTitle: String {
     savedBasicJob == nil ? String(localized: .commonCancel) : setupDismissTitle
   }
@@ -326,7 +240,7 @@ extension AddJobSheet {
     }
 
     onboardingData.payrollDay = payrollDay
-    guard savedBasicJob == nil, !shouldSetupExistingJob, let onSaveBasics else {
+    guard savedBasicJob == nil, let onSaveBasics else {
       step = .wage
       return
     }
@@ -351,18 +265,6 @@ extension AddJobSheet {
     step = .wage
   }
 
-  private func proceedFromDeductions() {
-    if shouldSetupExistingJob {
-      step = .existingJobSetup
-      return
-    }
-    Task { await submit() }
-  }
-
-  private func backFromExistingJobSetup() {
-    step = .deductions
-  }
-
   private func applyPaydayInput() {
     if let parsed = Int(paydayInputText) {
       payrollDay = min(max(parsed, 1), 31)
@@ -371,37 +273,18 @@ extension AddJobSheet {
     isPaydayInputFocused = false
   }
 
-  /// Checks the job names on both pages. When one is empty, this shows that page with an
-  /// error and returns nil.
+  /// Checks the job name. When it is empty, this shows its page with an error and returns nil.
   private func validatedSetup() -> (name: String, existingJobSetup: ExistingJobSetupInput?)? {
-    var existingJobSetupInput: ExistingJobSetupInput?
-    if let savedBasicJob {
-      existingJobSetupInput = ExistingJobSetupInput(
-        id: savedBasicJob.id,
-        name: name.trimmingCharacters(in: .whitespacesAndNewlines),
-        color: selectedColorHex
-      )
-    } else if let existingJobNeedingSetup {
-      let trimmedExistingName = existingJobName.trimmingCharacters(in: .whitespacesAndNewlines)
-      guard !trimmedExistingName.isEmpty else {
-        step = .existingJobSetup
-        validationError = String(localized: .settingsPayAddJobErrorCurrentName)
-        return nil
-      }
-      existingJobSetupInput = ExistingJobSetupInput(
-        id: existingJobNeedingSetup.id,
-        name: trimmedExistingName,
-        color: existingJobColorHex
-      )
-    }
-
     let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmedName.isEmpty else {
       step = .jobDetails
       validationError = String(localized: .settingsPayAddJobErrorName)
       return nil
     }
-    return (trimmedName, existingJobSetupInput)
+    let existingJobSetup = savedBasicJob.map {
+      ExistingJobSetupInput(id: $0.id, name: trimmedName, color: selectedColorHex)
+    }
+    return (trimmedName, existingJobSetup)
   }
 
   private func submit() async {

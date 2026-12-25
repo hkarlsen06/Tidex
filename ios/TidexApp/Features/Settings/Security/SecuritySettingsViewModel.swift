@@ -13,21 +13,15 @@ final class SecuritySettingsViewModel {
 
   // MARK: - Published State
 
-  /// User's email address
-  var email: String = ""
-
   /// Authentication provider info
   private(set) var hasPassword = false
   private(set) var hasGoogleConnected = false
   private(set) var hasAppleConnected = false
-  private(set) var isOAuthOnly = false
 
   /// Whether user can disconnect providers (must have at least one auth method)
   private(set) var canDisconnectGoogle = false
   private(set) var canDisconnectApple = false
 
-  /// Loading states
-  private(set) var isLoading = false
   private(set) var isSettingPassword = false
   private(set) var isConnectingProvider = false
 
@@ -52,7 +46,6 @@ final class SecuritySettingsViewModel {
 
   /// Load the user's security information
   func loadSecurityInfo() async {
-    isLoading = true
     errorMessage = nil
     isOfflineLimited = false
 
@@ -70,12 +63,10 @@ final class SecuritySettingsViewModel {
         errorMessage = ErrorTranslations.translate(error, fallback: .securityErrorsLoadFailed)
       }
     }
-
-    isLoading = false
   }
 
   private func apply(_ user: User) {
-    email = user.primaryEmailAddress?.emailAddress ?? ""
+    let email = user.primaryEmailAddress?.emailAddress ?? ""
     hasPassword = user.passwordEnabled
     hasGoogleConnected = user.verifiedExternalAccounts.contains { Self.name(of: $0) == "google" }
     hasAppleConnected = user.verifiedExternalAccounts.contains { Self.name(of: $0) == "apple" }
@@ -87,9 +78,6 @@ final class SecuritySettingsViewModel {
     // Can only disconnect if there's more than one auth method
     canDisconnectGoogle = hasGoogleConnected && authMethodCount > 1
     canDisconnectApple = hasAppleConnected && authMethodCount > 1
-
-    // OAuth-only: has OAuth but no password
-    isOAuthOnly = (hasGoogleConnected || hasAppleConnected) && !hasPassword
   }
 
   /// Clerk names providers "google" or "oauth_google" depending on the endpoint.
