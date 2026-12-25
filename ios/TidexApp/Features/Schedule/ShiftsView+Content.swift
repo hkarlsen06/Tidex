@@ -59,7 +59,7 @@ extension ShiftsView {
         .frame(maxWidth: min(500, max(350, availableSize.height * 0.6)))
 
       // Right side: Shifts list
-      shiftsPanelForWideLayout
+      listViewContent
         .frame(maxWidth: 480)
 
       Spacer()
@@ -71,9 +71,9 @@ extension ShiftsView {
   private var calendarPanelForWideLayout: some View {
     PullToRefreshContainer(onRefresh: {
       await refreshShiftsContent()
-    }) {  // swiftlint:disable:this closure_body_length
-      GeometryReader { _ in  // swiftlint:disable:this closure_body_length
-        ZStack {  // swiftlint:disable:this closure_body_length
+    }) {
+      GeometryReader { _ in
+        ZStack {
           // Background layer to dismiss selection when tapping outside calendar
           Color.clear
             .contentShape(Rectangle())
@@ -85,96 +85,11 @@ extension ShiftsView {
             .accessibilityHidden(true)
 
           // Calendar content - centered
-          VStack {  // swiftlint:disable:this closure_body_length
+          VStack {
             Spacer()
-            ShiftsCalendarView(
-              shifts: viewModel.shifts,
-              eventCoverageByDate: viewModel.eventCoverageByDate,
-              presentation: viewModel.calendarPresentation,
-              year: viewModel.committedYear,
-              monthNumber: viewModel.committedMonth,
-              currency: viewModel.currency,
-              showEarnings: true,
-              jobs: viewModel.activeJobs,
-              phase: transitionPhase,
-              onDayTapped: { dateISO, shiftsOnDay in
-                if viewModel.handleDayTapped(dateISO: dateISO, shiftsOnDay: shiftsOnDay) {
-                  presentDayItems(dateISO: dateISO, shifts: shiftsOnDay)
-                }
-              },
-              onSwipeLeft: {
-                viewModel.goToNextMonth()
-              },
-              onSwipeRight: {
-                viewModel.goToPreviousMonth()
-              },
-              selectedDates: $viewModel.selectedDates,
-              isDeleting: viewModel.isDeleting,
-              selectedCurrencyAggregate: viewModel.selectedCurrencyAggregate,
-              selectedShifts: viewModel.selectedShifts,
-              onConfirmDelete: {
-                runScheduleOperation {
-                  try await viewModel.deleteSelectedShifts()
-                }
-              },
-              onCopy: {
-                beginShiftOperation(.copy)
-              },
-              onDetails: {
-                handleSelectedDayDetails()
-              },
-              onEdit: {
-                beginShiftOperation(.edit)
-              },
-              onMove: {
-                beginShiftOperation(.move)
-              },
-              onClearSelection: {
-                viewModel.clearSelection()
-              },
-              onDragSelect: { dates in
-                viewModel.applyDragSelection(dates)
-              },
-              onEmptyDayTapped: { dateISO in
-                if viewModel.isCopyMode || viewModel.isMoveMode {
-                  viewModel.cancelCopyMoveMode()
-                  return
-                }
-                // Ignore empty cell taps while dates are selected
-                if !viewModel.selectedDates.isEmpty {
-                  return
-                }
-                if let dateISO {
-                  openAddShift(preselectedDate: dateISO)
-                }
-              },
-              isCopyMode: viewModel.isCopyMode,
-              isMoveMode: viewModel.isMoveMode,
-              isCopying: viewModel.isCopying,
-              isMoving: viewModel.isMoving,
-              copyTargetDates: viewModel.copyTargetDates,
-              copyPreview: viewModel.copyPreview,
-              copyPreviewConflictDates: viewModel.copyPreviewConflictDates,
-              onCopyToDate: { targetDateISO in
-                viewModel.toggleCopyTargetDate(targetDateISO)
-              },
-              onFinishCopy: {
-                runScheduleOperation {
-                  try await viewModel.finishCopyToSelectedDates()
-                }
-              },
-              onMoveToDate: { targetDateISO in
-                runScheduleOperation {
-                  try await viewModel.handleMoveToDate(targetDateISO)
-                }
-              },
-              onCancelCopyMove: {
-                viewModel.cancelCopyMoveMode()
-              },
-              newlyAddedDates: celebrationManager.newlyAddedDates,
-              deepLinkHighlightDates: deepLinkHighlightDates,
-              conflictDates: viewModel.conflictDates,
-              excludedFromTotalIds: viewModel.excludedFromTotalIds
+            scheduleCalendar(
+              onSwipeLeft: { viewModel.goToNextMonth() },
+              onSwipeRight: { viewModel.goToPreviousMonth() }
             )
             .padding(.horizontal, Spacing.md)
             Spacer()
@@ -185,6 +100,107 @@ extension ShiftsView {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
+  }
+
+  /// The month grid with its selection, copy and move actions, for both layouts.
+  private func scheduleCalendar(
+    pinsActionBar: Bool = false,
+    onSwipeLeft: (() -> Void)? = nil,
+    onSwipeRight: (() -> Void)? = nil,
+    shiftCard: NextShiftDayCard? = nil
+  ) -> some View {
+    ShiftsCalendarView(
+      shifts: viewModel.shifts,
+      eventCoverageByDate: viewModel.eventCoverageByDate,
+      presentation: viewModel.calendarPresentation,
+      year: viewModel.committedYear,
+      monthNumber: viewModel.committedMonth,
+      currency: viewModel.currency,
+      showEarnings: true,
+      jobs: viewModel.activeJobs,
+      pinsActionBarToBottom: pinsActionBar,
+      phase: transitionPhase,
+      onDayTapped: { dateISO, shiftsOnDay in
+        if viewModel.handleDayTapped(dateISO: dateISO, shiftsOnDay: shiftsOnDay) {
+          presentDayItems(dateISO: dateISO, shifts: shiftsOnDay)
+        }
+      },
+      onSwipeLeft: onSwipeLeft,
+      onSwipeRight: onSwipeRight,
+      selectedDates: $viewModel.selectedDates,
+      isDeleting: viewModel.isDeleting,
+      selectedCurrencyAggregate: viewModel.selectedCurrencyAggregate,
+      selectedShifts: viewModel.selectedShifts,
+      onConfirmDelete: {
+        runScheduleOperation {
+          try await viewModel.deleteSelectedShifts()
+        }
+      },
+      onCopy: {
+        beginShiftOperation(.copy)
+      },
+      onDetails: {
+        handleSelectedDayDetails()
+      },
+      onEdit: {
+        beginShiftOperation(.edit)
+      },
+      onMove: {
+        beginShiftOperation(.move)
+      },
+      onClearSelection: {
+        viewModel.clearSelection()
+      },
+      onDragSelect: { dates in
+        viewModel.applyDragSelection(dates)
+      },
+      onEmptyDayTapped: { dateISO in
+        // If in copy/move mode, handle that instead
+        if viewModel.isCopyMode || viewModel.isMoveMode {
+          // Tapping outside valid dates cancels operation
+          viewModel.cancelCopyMoveMode()
+          return
+        }
+
+        // Ignore empty cell taps while dates are selected
+        if !viewModel.selectedDates.isEmpty {
+          return
+        }
+
+        // No selection active - navigate to Add tab with date pre-selected
+        if let dateISO {
+          openAddShift(preselectedDate: dateISO)
+        }
+      },
+      isCopyMode: viewModel.isCopyMode,
+      isMoveMode: viewModel.isMoveMode,
+      isCopying: viewModel.isCopying,
+      isMoving: viewModel.isMoving,
+      copyTargetDates: viewModel.copyTargetDates,
+      copyPreview: viewModel.copyPreview,
+      copyPreviewConflictDates: viewModel.copyPreviewConflictDates,
+      onCopyToDate: { targetDateISO in
+        viewModel.toggleCopyTargetDate(targetDateISO)
+      },
+      onFinishCopy: {
+        runScheduleOperation {
+          try await viewModel.finishCopyToSelectedDates()
+        }
+      },
+      onMoveToDate: { targetDateISO in
+        runScheduleOperation {
+          try await viewModel.handleMoveToDate(targetDateISO)
+        }
+      },
+      onCancelCopyMove: {
+        viewModel.cancelCopyMoveMode()
+      },
+      newlyAddedDates: celebrationManager.newlyAddedDates,
+      deepLinkHighlightDates: deepLinkHighlightDates,
+      conflictDates: viewModel.conflictDates,
+      excludedFromTotalIds: viewModel.excludedFromTotalIds,
+      shiftCard: shiftCard
+    )
   }
 
   /// Which empty state the list shows instead of its rows, if any.
@@ -249,83 +265,11 @@ extension ShiftsView {
     }
   }
 
-  /// Shift list beside the calendar.
-  @ViewBuilder
-  private var shiftsPanelForWideLayout: some View {
-    if let listEmptyState {
-      ScrollView {
-        VStack(spacing: 0) {
-          filterBarAboveEmptyState
-          scheduleEmptyState(
-            listEmptyState,
-            monthName: viewModel.displayMonthName,
-            isFutureMonth: viewModel.isFutureMonth,
-            onAddShift: { openAddShift() }
-          )
-          .padding(.top, Spacing.xxl)
-        }
-        .padding(.horizontal, Spacing.md)
-        .padding(.bottom, MonthPickerLayout.totalBottomInset + Spacing.md)
-      }
-      .refreshable {
-        await refreshShiftsContent()
-      }
-    } else {
-      ScrollViewReader { proxy in
-        List {
-          if shouldShowListJobFilter {
-            Section {
-              listJobFilterBar
-                .listRowInsets(.top, 4)
-                .listRowInsets(.bottom, 8)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            }
-          }
-
-          ForEach(weekGroupsWithPlaceholderCache, id: \.weekKey) { weekGroup in
-            Section {
-              ForEach(weekGroup.items) { item in
-                listItemRow(item: item)
-                  .id(item.id)
-              }
-            } header: {
-              WeekHeaderView(
-                weekNumber: weekGroup.weekNumber,
-                total: weekGroup.total
-              )
-              .userCurrency(weekTotalCurrency)
-              .listRowInsets(.top, 8)
-              .listRowInsets(.bottom, 4)
-              .listRowBackground(Color.clear)
-            }
-          }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .background(Color.clear)
-        .contentMargins(
-          .bottom, MonthPickerLayout.totalBottomInset + Spacing.md, for: .scrollContent
-        )
-        .refreshable {
-          await refreshShiftsContent()
-        }
-        .opacity(listReady ? 1 : 0)
-        .onAppear {
-          scrollToTodayItem(using: proxy)
-        }
-        .onDisappear {
-          listReady = false
-        }
-      }
-    }
-  }
-
   // MARK: - Calendar View Content
 
   @ViewBuilder
   private var calendarViewContent: some View {
-    ZStack {  // swiftlint:disable:this closure_body_length
+    ZStack {
       // Background layer to dismiss selection when tapping outside calendar
       Color.clear
         .contentShape(Rectangle())
@@ -345,97 +289,10 @@ extension ShiftsView {
           viewModel.goToPreviousMonth()
         }
       ) { pinsActionBar in
-        ShiftsCalendarView(
-          shifts: viewModel.shifts,
-          eventCoverageByDate: viewModel.eventCoverageByDate,
-          presentation: viewModel.calendarPresentation,
-          year: viewModel.committedYear,
-          monthNumber: viewModel.committedMonth,
-          currency: viewModel.currency,
-          showEarnings: true,
-          jobs: viewModel.activeJobs,
-          pinsActionBarToBottom: pinsActionBar,
-          phase: transitionPhase,
-          onDayTapped: { dateISO, shiftsOnDay in
-            if viewModel.handleDayTapped(dateISO: dateISO, shiftsOnDay: shiftsOnDay) {
-              presentDayItems(dateISO: dateISO, shifts: shiftsOnDay)
-            }
-          },
-          selectedDates: $viewModel.selectedDates,
-          isDeleting: viewModel.isDeleting,
-          selectedCurrencyAggregate: viewModel.selectedCurrencyAggregate,
-          selectedShifts: viewModel.selectedShifts,
-          onConfirmDelete: {
-            runScheduleOperation {
-              try await viewModel.deleteSelectedShifts()
-            }
-          },
-          onCopy: {
-            beginShiftOperation(.copy)
-          },
-          onDetails: {
-            handleSelectedDayDetails()
-          },
-          onEdit: {
-            beginShiftOperation(.edit)
-          },
-          onMove: {
-            beginShiftOperation(.move)
-          },
-          onClearSelection: {
-            viewModel.clearSelection()
-          },
-          onDragSelect: { dates in
-            viewModel.applyDragSelection(dates)
-          },
-          onEmptyDayTapped: { dateISO in
-            // If in copy/move mode, handle that instead
-            if viewModel.isCopyMode || viewModel.isMoveMode {
-              // Tapping outside valid dates cancels operation
-              viewModel.cancelCopyMoveMode()
-              return
-            }
-
-            // Ignore empty cell taps while dates are selected
-            if !viewModel.selectedDates.isEmpty {
-              return
-            }
-
-            // No selection active - navigate to Add tab with date pre-selected
-            if let dateISO {
-              openAddShift(preselectedDate: dateISO)
-            }
-          },
-          isCopyMode: viewModel.isCopyMode,
-          isMoveMode: viewModel.isMoveMode,
-          isCopying: viewModel.isCopying,
-          isMoving: viewModel.isMoving,
-          copyTargetDates: viewModel.copyTargetDates,
-          copyPreview: viewModel.copyPreview,
-          copyPreviewConflictDates: viewModel.copyPreviewConflictDates,
-          onCopyToDate: { targetDateISO in
-            viewModel.toggleCopyTargetDate(targetDateISO)
-          },
-          onFinishCopy: {
-            runScheduleOperation {
-              try await viewModel.finishCopyToSelectedDates()
-            }
-          },
-          onMoveToDate: { targetDateISO in
-            runScheduleOperation {
-              try await viewModel.handleMoveToDate(targetDateISO)
-            }
-          },
-          onCancelCopyMove: {
-            viewModel.cancelCopyMoveMode()
-          },
-          newlyAddedDates: celebrationManager.newlyAddedDates,
-          deepLinkHighlightDates: deepLinkHighlightDates,
-          conflictDates: viewModel.conflictDates,
-          excludedFromTotalIds: viewModel.excludedFromTotalIds,
+        scheduleCalendar(
+          pinsActionBar: pinsActionBar,
           shiftCard: viewModel.isCurrentMonth
-            ? NextShiftDayCard(shifts: viewModel.shifts, onTap: handleShiftTapped) : nil
-        )
+            ? NextShiftDayCard(shifts: viewModel.shifts, onTap: handleShiftTapped) : nil)
       } emptyContent: {
         if !hasAnyShifts {
           FirstShiftPrompt { openAddShift() }
