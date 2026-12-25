@@ -241,7 +241,8 @@ struct WorkPatternAnalyzer {
 
     var typicalWorkDays: [Int: DayPattern] = [:]
     for (weekday, dayShifts) in byWeekday {
-      let frequency = Double(dayShifts.count) / Double(weeksCount)
+      // Two shifts on one day are still one day worked.
+      let frequency = Double(Set(dayShifts.map(\.dateISO)).count) / Double(weeksCount)
       guard frequency >= frequencyThreshold else { continue }
 
       let startMinutes: [Int] = dayShifts.map(\.startMinutes).sorted()
