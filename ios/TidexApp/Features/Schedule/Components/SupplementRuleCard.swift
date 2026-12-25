@@ -415,40 +415,15 @@ struct SupplementRuleEditorSheet: View {
     title: LocalizedStringResource,
     subtitle: String
   ) -> some View {
-    Button {
+    TypeButton(
+      title: String(localized: title), subtitle: subtitle, isSelected: supplementType == type
+    ) {
       Haptics.play(.light)
       withAnimation(reduceMotion ? nil : .default) {
         supplementType = type
         value = defaultValue(for: type)
       }
-    } label: {
-      VStack(spacing: Spacing.xxs) {
-        Text(title)
-          .font(.tidexLabelStrong)
-          .multilineTextAlignment(.center)
-          .foregroundStyle(
-            supplementType == type ? Color.tidexTextPrimary : Color.tidexTextSecondary)
-
-        Text(verbatim: subtitle)
-          .font(.tidexCaptionRegular)
-          .foregroundStyle(Color.tidexTextMuted)
-      }
-      .padding(Spacing.xs)
-      .frame(maxWidth: .infinity, minHeight: 64)
-      .background(
-        supplementType == type
-          ? Color.tidexBlue.opacity(0.08) : Color.tidexSurfaceSecondary
-      )
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous)
-          .strokeBorder(
-            supplementType == type ? Color.tidexBlueText : Color.tidexBorder,
-            lineWidth: supplementType == type ? 2 : 1)
-      )
     }
-    .buttonStyle(TidexPressStyle())
-    .accessibilityAddTraits(supplementType == type ? .isSelected : [])
   }
 
   // MARK: - Value Section

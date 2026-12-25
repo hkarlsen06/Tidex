@@ -13,8 +13,8 @@ private struct PauseWindowDraft: Identifiable, Equatable {
 
   init(window: PauseWindow) {
     self.init(
-      startTime: Self.date(for: window.start),
-      endTime: Self.date(for: window.end)
+      startTime: EventSheetFormatter.date(from: window.start),
+      endTime: EventSheetFormatter.date(from: window.end)
     )
   }
 
@@ -27,31 +27,11 @@ private struct PauseWindowDraft: Identifiable, Equatable {
   }
 
   var durationMinutes: Int? {
-    guard let startTime, let endTime else { return nil }
-    let start = Self.minutes(for: startTime.toHourMinuteString())
-    var end = Self.minutes(for: endTime.toHourMinuteString())
-    if end <= start {
-      end += 24 * 60
-    }
+    guard let startTime, let endTime,
+      let (start, end) = WagePeriodBuilder.shiftMinutes(
+        startTime: startTime.toHourMinuteString(), endTime: endTime.toHourMinuteString())
+    else { return nil }
     return end - start
-  }
-
-  static func date(for time: String) -> Date {
-    let components = time.split(separator: ":")
-    guard components.count == 2,
-      let hour = Int(components[0]),
-      let minute = Int(components[1])
-    else {
-      return Date()
-    }
-
-    return Date.clockTime(hour: hour, minute: minute) ?? Date()
-  }
-
-  private static func minutes(for hhmm: String) -> Int {
-    let parts = hhmm.split(separator: ":").compactMap { Int($0) }
-    guard parts.count == 2 else { return 0 }
-    return (parts[0] * 60) + parts[1]
   }
 }
 
@@ -246,8 +226,8 @@ struct CustomPauseWindowsEditorSheet: View {
   private func defaultDraft() -> PauseWindowDraft {
     let calendar = Calendar.gregorianCurrent
     let start =
-      PauseWindowDraft.date(
-        for: shift.startTime.count >= 5 ? String(shift.startTime.prefix(5)) : "12:00")
+      EventSheetFormatter.date(
+        from: shift.startTime.count >= 5 ? String(shift.startTime.prefix(5)) : "12:00") ?? Date()
     let end = calendar.date(byAdding: .minute, value: 30, to: start) ?? start
     return PauseWindowDraft(startTime: start, endTime: end)
   }
