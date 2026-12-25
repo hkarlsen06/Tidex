@@ -44,27 +44,30 @@ struct ShareableCalendarView: View {
     }
   }
 
-  /// Monthly totals (net and gross, excludes conflicting shifts)
-  private var monthlyTotals: (net: Double, gross: Double) {
+  /// The month's shifts that count in its totals, without conflicting ones
+  private var countedShifts: [ShiftWithComputations] {
     let calendar = Calendar.gregorianCurrent
-    let filteredShifts = shifts.filter { shift in
+    return shifts.filter { shift in
       // Skip shifts excluded from totals
       guard !excludedFromTotalIds.contains(shift.id) else { return false }
       guard let date = Date.fromISODateString(shift.shiftDate) else { return false }
       let components = calendar.dateComponents([.year, .month], from: date)
       return components.year == year && components.month == month
     }
+  }
 
-    let gross = filteredShifts.reduce(0) { $0 + $1.grossPay }
-    let net = filteredShifts.reduce(0) {
+  private var monthlyTotals: (net: Double, gross: Double) {
+    let counted = countedShifts
+    let gross = counted.reduce(0) { $0 + $1.grossPay }
+    let net = counted.reduce(0) {
       $0 + ($1.taxEnabled ? $1.netPay : $1.grossPay)
     }
     return (net: net, gross: gross)
   }
 
-  /// Whether tax is enabled for any shift
+  /// Whether tax is enabled for any counted shift. Without it, net and gross are the same.
   private var hasTaxEnabled: Bool {
-    shifts.contains(where: \.taxEnabled)
+    countedShifts.contains(where: \.taxEnabled)
   }
 
   /// Shifts grouped by ISO date string
