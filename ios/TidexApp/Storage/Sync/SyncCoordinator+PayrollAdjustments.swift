@@ -23,6 +23,7 @@ extension SyncCoordinator {
     var rowsPushed = 0
     var failedRows = 0
     var newConflicts = 0
+    var rebased = 0
 
     for adjustment in dirtyAdjustments {
       let adjustmentId = adjustment.id
@@ -53,6 +54,7 @@ extension SyncCoordinator {
 
       case .rebased:
         rowsPushed += 1
+        rebased += 1
 
       case .noChange:
         break
@@ -64,7 +66,7 @@ extension SyncCoordinator {
       table: .payrollAdjustments,
       rowsPushed: rowsPushed,
       newConflicts: newConflicts,
-      rebased: 0,
+      rebased: rebased,
       failedRows: failedRows
     )
   }
@@ -329,6 +331,7 @@ extension SyncCoordinator {
 
     let storeActor = await MainActor.run { LocalStore.shared.storeActor }
     var newConflicts = 0
+    var autoMerged = 0
     var affectedMonths = Self.affectedMonths(forPayrollAdjustmentRows: rows)
 
     for row in rows {
@@ -340,6 +343,7 @@ extension SyncCoordinator {
         try await self.applyPayrollAdjustmentRow(row, storeActor: storeActor)
       }
       if result == .conflict { newConflicts += 1 }
+      if result == .autoMerged { autoMerged += 1 }
     }
 
     try await storeActor.save()
@@ -348,7 +352,7 @@ extension SyncCoordinator {
       rowsProcessed: rows.count,
       cursor: page.cursor,
       newConflicts: newConflicts,
-      autoMerged: 0,
+      autoMerged: autoMerged,
       hasMore: !page.done,
       affectedMonths: affectedMonths
     )
