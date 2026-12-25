@@ -77,9 +77,7 @@ Result:
 
 ### Segmented/toggle controls
 
-- Use a **single moving glass underlay pill** behind labels.
-- Keep labels/buttons above the underlay.
-- Avoid creating separate glass capsules as sibling background layers per segment when that causes z-order/compositing artifacts.
+- Use the native segmented picker. In a custom control, keep labels inside the glass-composited view, not as siblings of a glass layer.
 
 ## Recommended A/B Matrix For Future Regressions
 
@@ -90,14 +88,6 @@ Result:
 
 Interpretation:
 - If A is stable and B regresses, issue is likely morph pairing/geometry mismatch.
-
-### Toggle
-
-1. A: single moving underlay pill  
-2. B: per-segment selected capsule
-
-Interpretation:
-- If A is stable and B regresses, issue is likely compositing/z-order interaction.
 
 ## Primary Sources
 
