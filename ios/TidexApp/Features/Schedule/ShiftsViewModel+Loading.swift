@@ -666,7 +666,8 @@ extension ShiftsViewModel {
       guard let self else {
         return
       }
-      defer { prefetchTasks.removeValue(forKey: key) }
+      // Whoever cancels a prefetch also clears its entry, which may hold a newer one by now.
+      defer { if !Task.isCancelled { prefetchTasks.removeValue(forKey: key) } }
 
       guard let userId = cachedUserId,
         let currentSettings = settings
