@@ -9,22 +9,7 @@ extension DashboardView {
     Haptics.play(.medium)
 
     do {
-      if shift.isVirtual {
-        guard let recurringId = shift.shift.recurring_id else {
-          return
-        }
-        try await RecurringShiftsRepository.shared.addExclusion(
-          id: recurringId,
-          date: shift.shiftDate
-        )
-      } else {
-        try await ShiftsRepository.shared.deleteShift(id: shift.id)
-      }
-
-      NotificationCenter.default.postShiftsDidChange(
-        context: .affecting(isoDate: shift.shiftDate)
-      )
-
+      guard try await ShiftsRepository.shared.deleteOrExclude(shift) else { return }
     } catch {
       operationErrorMessage = ErrorTranslations.translate(error)
     }

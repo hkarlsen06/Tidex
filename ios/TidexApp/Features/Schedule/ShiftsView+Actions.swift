@@ -285,23 +285,7 @@ extension ShiftsView {
     Haptics.play(.medium)
 
     do {
-      if shift.isVirtual {
-        // Virtual shift: add date to exclusions of parent recurring shift
-        guard let recurringId = shift.shift.recurring_id else {
-          return
-        }
-        try await RecurringShiftsRepository.shared.addExclusion(
-          id: recurringId,
-          date: shift.shiftDate
-        )
-      } else {
-        // Regular shift: mark for deletion
-        try await ShiftsRepository.shared.deleteShift(id: shift.id)
-      }
-
-      NotificationCenter.default.postShiftsDidChange(
-        context: .affecting(isoDate: shift.shiftDate)
-      )
+      guard try await ShiftsRepository.shared.deleteOrExclude(shift) else { return }
       AccessibilityNotification.Announcement(String(localized: .shiftsAccessibilityShiftsDeleted))
         .post()
 

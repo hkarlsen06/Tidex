@@ -328,3 +328,19 @@ extension ShiftsRepository {
     logger.info("Marked \(uniqueIds.count) shifts for batch deletion")
   }
 }
+
+extension ShiftsRepository {
+  /// Deletes a shift, or excludes its date when it comes from a recurring shift.
+  /// - Returns: False when the recurring shift is unknown, so nothing was deleted.
+  func deleteOrExclude(_ shift: ShiftWithComputations) async throws -> Bool {
+    if shift.isVirtual {
+      guard let recurringId = shift.shift.recurring_id else { return false }
+      try await RecurringShiftsRepository.shared.addExclusion(
+        id: recurringId, date: shift.shiftDate)
+    } else {
+      try await deleteShift(id: shift.id)
+    }
+    NotificationCenter.default.postShiftsDidChange(context: .affecting(isoDate: shift.shiftDate))
+    return true
+  }
+}
