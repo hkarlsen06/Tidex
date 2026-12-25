@@ -28,79 +28,75 @@ const captions = {
     ['02-statistics', 'Følg inntekten<br>over tid'],
   ],
 };
+const family = 'iPad';
+const width = 2064;
+const height = 2752;
 const browser = await chromium.launch({ headless: true });
 try {
   for (const [locale, screens] of Object.entries(captions)) {
     const folder = path.join(output, locale);
     await mkdir(folder, { recursive: true });
-    for (const [family, width, height] of [['iPad', 2064, 2752]]) {
-      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-      const previews = [];
-      for (const [index, [screen, caption]] of screens.entries()) {
-        const bytes = await readFile(path.join(raw, locale, `${family}-${screen}.png`));
-        if (bytes.readUInt32BE(16) !== width || bytes.readUInt32BE(20) !== height) {
-          throw new Error(`Wrong ${family} capture dimensions: ${screen}`);
-        }
-        const bottom = index % 2 === 1;
-        const html = `<!doctype html><html lang="${locale}"><meta charset="utf-8">
-          <style>
-            * { box-sizing: border-box; }
-            html, body { margin: 0; width: ${width}px; height: ${height}px; overflow: hidden; }
-            @font-face { font-family: Poppins; font-weight: 600; src: url(data:font/ttf;base64,${font}); }
-            body { background: linear-gradient(204deg, #1f1d58, #658fe2); }
-            h1 { position: absolute; margin: 0; left: 5%; width: 90%;
-              ${bottom ? 'bottom' : 'top'}: ${family === 'iPhone' ? '4.7%' : '3.1%'};
-              height: ${family === 'iPhone' ? '8.4%' : '7.2%'};
-              display: flex; align-items: center; justify-content: center; text-align: center;
-              color: white; font: 600 ${family === 'iPhone' ? '103px' : '112px'}/1.08 Poppins, sans-serif;
-            }
-            img { position: absolute; display: block; object-fit: contain;
-              width: ${family === 'iPhone' ? '80%' : '82%'}; height: auto;
-              left: ${family === 'iPhone' ? '10%' : '9%'};
-              ${bottom ? 'top' : 'bottom'}: 4%;
-              border-radius: ${family === 'iPhone' ? '58px' : '38px'};
-              box-shadow: 0 17px 32px #080c2b65, 0 3px 8px #080c2b55;
-            }
-            .pay-arrow { position: absolute; width: 12%; height: 5.5%; left: 67%; top: 12.5%; }
-          </style><h1><span>${caption}</span></h1>
-          <img alt="Tidex ${screen}" src="data:image/png;base64,${bytes.toString('base64')}">
-          ${screen === '05-add' && family === 'iPhone' ? `<svg class="pay-arrow" viewBox="0 0 150 150">
-            <path d="M15 135 L121 29" stroke="#d72308" stroke-width="17" fill="none"/>
-            <path d="M93 22 L145 6 L129 58 Z" fill="#d72308"/>
-          </svg>` : ''}`;
-        await page.setContent(html);
-        await page.evaluate(async () => {
-          await document.fonts.ready;
-          await Promise.all([...document.images].map(image => image.decode()));
-          const capture = document.images[0];
-          const heading = document.querySelector('h1 span').getBoundingClientRect();
-          const screen = capture.getBoundingClientRect();
-          if (heading.top < 0 || heading.bottom > innerHeight || heading.left < 0 || heading.right > innerWidth
-              || !(heading.bottom <= screen.top || heading.top >= screen.bottom)) {
-            throw new Error('Marketing caption is clipped or overlaps the app capture');
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = capture.naturalWidth;
-          canvas.height = capture.naturalHeight;
-          const context = canvas.getContext('2d');
-          context.drawImage(capture, 0, 0);
-          const [r, g, b] = context.getImageData(1, Math.floor(canvas.height / 2), 1, 1).data;
-          if (Math.max(r, g, b) > 120) throw new Error('Capture is not in dark mode');
-        });
-        const name = `${family}-${String(index + 1).padStart(2, '0')}-${screen.slice(3)}.png`;
-        await page.screenshot({ path: path.join(folder, name), type: 'png', omitBackground: false });
-        previews.push({ name, source: (await readFile(path.join(folder, name))).toString('base64') });
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+    const previews = [];
+    for (const [index, [screen, caption]] of screens.entries()) {
+      const bytes = await readFile(path.join(raw, locale, `${family}-${screen}.png`));
+      if (bytes.readUInt32BE(16) !== width || bytes.readUInt32BE(20) !== height) {
+        throw new Error(`Wrong ${family} capture dimensions: ${screen}`);
       }
-      await page.close();
-      const preview = await browser.newPage({ viewport: { width: 1740, height: family === 'iPhone' ? 618 : 398 } });
-      await preview.setContent(`<style>body{margin:0;padding:24px;display:flex;gap:24px;background:white}
-        img{width:262px;height:auto;border-radius:30px;align-self:flex-start}</style>`
-        + previews.map(p => `<img alt="${p.name}" src="data:image/png;base64,${p.source}">`).join(''));
-      await preview.evaluate(() => Promise.all([...document.images].map(image => image.decode())));
-      await preview.screenshot({ path: path.join(output, `${locale}-${family}-preview.png`) });
-      await preview.close();
-      console.log(`Rendered ${screens.length} ${locale} ${family} marketing screenshots`);
+      const bottom = index % 2 === 1;
+      const html = `<!doctype html><html lang="${locale}"><meta charset="utf-8">
+        <style>
+          * { box-sizing: border-box; }
+          html, body { margin: 0; width: ${width}px; height: ${height}px; overflow: hidden; }
+          @font-face { font-family: Poppins; font-weight: 600; src: url(data:font/ttf;base64,${font}); }
+          body { background: linear-gradient(204deg, #1f1d58, #658fe2); }
+          h1 { position: absolute; margin: 0; left: 5%; width: 90%;
+            ${bottom ? 'bottom' : 'top'}: 3.1%;
+            height: 7.2%;
+            display: flex; align-items: center; justify-content: center; text-align: center;
+            color: white; font: 600 112px/1.08 Poppins, sans-serif;
+          }
+          img { position: absolute; display: block; object-fit: contain;
+            width: 82%; height: auto;
+            left: 9%;
+            ${bottom ? 'top' : 'bottom'}: 4%;
+            border-radius: 38px;
+            box-shadow: 0 17px 32px #080c2b65, 0 3px 8px #080c2b55;
+          }
+        </style><h1><span>${caption}</span></h1>
+        <img alt="Tidex ${screen}" src="data:image/png;base64,${bytes.toString('base64')}">`;
+      await page.setContent(html);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all([...document.images].map(image => image.decode()));
+        const capture = document.images[0];
+        const heading = document.querySelector('h1 span').getBoundingClientRect();
+        const screen = capture.getBoundingClientRect();
+        if (heading.top < 0 || heading.bottom > innerHeight || heading.left < 0 || heading.right > innerWidth
+            || !(heading.bottom <= screen.top || heading.top >= screen.bottom)) {
+          throw new Error('Marketing caption is clipped or overlaps the app capture');
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = capture.naturalWidth;
+        canvas.height = capture.naturalHeight;
+        const context = canvas.getContext('2d');
+        context.drawImage(capture, 0, 0);
+        const [r, g, b] = context.getImageData(1, Math.floor(canvas.height / 2), 1, 1).data;
+        if (Math.max(r, g, b) > 120) throw new Error('Capture is not in dark mode');
+      });
+      const name = `${family}-${String(index + 1).padStart(2, '0')}-${screen.slice(3)}.png`;
+      await page.screenshot({ path: path.join(folder, name), type: 'png', omitBackground: false });
+      previews.push({ name, source: (await readFile(path.join(folder, name))).toString('base64') });
     }
+    await page.close();
+    const preview = await browser.newPage({ viewport: { width: 1740, height: 398 } });
+    await preview.setContent(`<style>body{margin:0;padding:24px;display:flex;gap:24px;background:white}
+      img{width:262px;height:auto;border-radius:30px;align-self:flex-start}</style>`
+      + previews.map(p => `<img alt="${p.name}" src="data:image/png;base64,${p.source}">`).join(''));
+    await preview.evaluate(() => Promise.all([...document.images].map(image => image.decode())));
+    await preview.screenshot({ path: path.join(output, `${locale}-${family}-preview.png`) });
+    await preview.close();
+    console.log(`Rendered ${screens.length} ${locale} ${family} marketing screenshots`);
   }
 } finally {
   await browser.close();

@@ -39,7 +39,7 @@ export default {
   },
 };
 
-export function fallback(request) {
+function fallback(request) {
   const url = new URL(request.url);
   const service = services.find((entry) => entry.domain === url.hostname);
   const headers = { "Cache-Control": "no-store", "Retry-After": "60", "X-Status-Fallback": "1" };
@@ -64,7 +64,7 @@ export function fallback(request) {
   });
 }
 
-export function language(service, acceptLanguage) {
+function language(service, acceptLanguage) {
   if (!(service.languages ?? []).includes("nb-NO")) return "en";
   const first = (acceptLanguage ?? "").split(",")[0].trim().slice(0, 2).toLowerCase();
   return ["nb", "nn", "no"].includes(first) ? "nb" : "en";

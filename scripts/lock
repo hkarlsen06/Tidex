@@ -444,12 +444,9 @@ case "${1:-}" in
     release "$2"
     ;;
   status)
-    # A simulator lock in the repo's own lock dir is left from before the
-    # simulator lock became machine-wide, so it is not listed.
     for dir in "$REPO_LOCK_ROOT"/*/; do
       [ -d "$dir" ] || continue
       name="$(basename "$dir")"
-      [ "$dir" != "$REPO_LOCK_ROOT/simulator/" ] || continue
       if is_stale "$name"; then
         echo "$(describe "$name") (stale)"
       else

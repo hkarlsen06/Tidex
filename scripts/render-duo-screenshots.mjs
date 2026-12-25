@@ -31,9 +31,6 @@ try {
   else await mkdir(rendered);
   for (const locale of locales) {
     await rm(path.join(rendered, locale), { recursive: true, force: true });
-    for (const display of ['inner', 'outer']) {
-      await rm(path.join(rendered, `${locale}-Duo-${display}-preview.png`), { force: true });
-    }
   }
   const result = spawnSync(process.execPath, [path.join(root, 'scripts/render-3d-screenshots.mjs'),
     path.join(root, 'scripts/assets/app-store/tidex-duo-3d.json'), captures, rendered, ...locales],

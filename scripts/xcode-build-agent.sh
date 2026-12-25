@@ -32,7 +32,6 @@ HEARTBEAT_INTERVAL="${XCODE_BUILD_AGENT_HEARTBEAT_INTERVAL:-$DEFAULT_HEARTBEAT_I
 RESULT_BUNDLE="${TMPDIR:-/tmp}/tidex-build-$(date +%s)-$$.xcresult"
 LOG_FILE="$(mktemp "${TMPDIR:-/tmp}/tidex-build-log.XXXXXX")"
 JSON_FILE="$(mktemp "${TMPDIR:-/tmp}/tidex-build-json.XXXXXX")"
-PARSED_FILE="$(mktemp "${TMPDIR:-/tmp}/tidex-build-parsed.XXXXXX")"
 XCODEBUILD_PID=""
 
 if ! [[ "$HEARTBEAT_INTERVAL" =~ ^[0-9]+$ ]]; then
@@ -44,7 +43,7 @@ fi
 cleanup() {
   xa_stop_xcodebuild "${XCODEBUILD_PID:-}"
   xa_stop_heartbeat
-  rm -f "$LOG_FILE" "$JSON_FILE" "$PARSED_FILE" "${XA_STATUS_FILE:-}"
+  rm -f "$LOG_FILE" "$JSON_FILE" "${XA_STATUS_FILE:-}"
   rm -rf "$RESULT_BUNDLE"
 }
 trap cleanup EXIT
@@ -98,14 +97,14 @@ if [ -d "$RESULT_BUNDLE" ]; then
   fi
 fi
 
-python3 - "$MODE" "$STATUS" "$JSON_FILE" "$PARSED_FILE" "$LOG_FILE" "$XCRESULT_OK" \
+python3 - "$MODE" "$STATUS" "$JSON_FILE" "$LOG_FILE" "$XCRESULT_OK" \
   "$QUEUED" "$COMPILED" <<'PY'
 import json
 import re
 import sys
 from pathlib import Path
 
-mode, status, json_path, parsed_path, log_path, xcresult_ok, queued, compiled = sys.argv[1:9]
+mode, status, json_path, log_path, xcresult_ok, queued, compiled = sys.argv[1:8]
 xcresult_ok = xcresult_ok == "1"
 
 warnings = []
@@ -181,8 +180,6 @@ payload = {
     "warnings": warnings,
     "errors": errors,
 }
-
-Path(parsed_path).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
 if mode == "json":
     print(json.dumps(payload, ensure_ascii=False))
