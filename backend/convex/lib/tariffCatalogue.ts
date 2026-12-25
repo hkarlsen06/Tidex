@@ -53,7 +53,7 @@ export const unavailableTariffs = [
     source_url:
       "https://www.ks.no/fagomrader/lonn-og-tariff/hovedtariffavtalen/endringer-i-tilleggene-i-hta-kapittel-1--5-fra-forste-oktober/",
     reason:
-      "Extension of night premium to08:00 depends on a qualifying night shift. Rota overtime uses position relative to the contracted shift, not clock time. Enter these adjustments manually.",
+      "Extension of night premium to 08:00 depends on a qualifying night shift. Rota overtime uses position relative to the contracted shift, not clock time. Enter these adjustments manually.",
   },
 ];
 export function requireCatalogueRevision(revision: string): void {

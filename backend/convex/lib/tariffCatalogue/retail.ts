@@ -272,7 +272,7 @@ for (const shifts of [1, 2, 3]) {
             ],
       overtime,
       noteEn: `${retailNoteEn} ${shifts === 1 ? "Early work must be agreed locally." : "Shift overtime depends on the scheduled shift and is entered manually."} Company-specific BTA and the 150% combined shift/overtime cap require the local agreement. ${fagbrevEn}`,
-      noteNb: `${retailNoteNb} ${shifts === 1 ? "Tidlig arbeid må være avtalt lokalt." : "Skiftovertid følger arbeidsplanen og legges inn manuelt."} Bedriftstilpasset arbeidstid og grensen på150% for samlet skift/overtid krever lokal avtale. ${fagbrevNb}`,
+      noteNb: `${retailNoteNb} ${shifts === 1 ? "Tidlig arbeid må være avtalt lokalt." : "Skiftovertid følger arbeidsplanen og legges inn manuelt."} Bedriftstilpasset arbeidstid og grensen på 150% for samlet skift/overtid krever lokal avtale. ${fagbrevNb}`,
     }),
   );
 }
