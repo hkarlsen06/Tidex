@@ -7,13 +7,8 @@ struct StatsPaceSection: View {
   @Environment(\.userCurrency) private var currency
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var scrub: Scrub = .idle
+  @State private var scrubbedDay: Int?
   @State private var voiceOverDay: Int?
-
-  private enum Scrub: Equatable {
-    case idle
-    case day(Int)
-  }
 
   private static let plotHeight: CGFloat = 220
   private static let tickDays: [Int] = [1, 7, 14, 21, 28]
@@ -40,9 +35,9 @@ struct StatsPaceSection: View {
     .onChange(of: pace.month) {
       voiceOverDay = nil
     }
-    .onChange(of: scrub) { _, newValue in
-      onScrubbingChange(newValue != .idle)
-      if case .day = newValue {
+    .onChange(of: scrubbedDay) { _, newValue in
+      onScrubbingChange(newValue != nil)
+      if newValue != nil {
         Haptics.play(.selection)
       }
     }
@@ -75,7 +70,7 @@ struct StatsPaceSection: View {
     .contentShape(Rectangle())
     .gesture(
       StatsPaceScrubGesture { locationX in
-        scrub = locationX.map { .day(geometry.day(at: $0, dayCount: pace.dayCount)) } ?? .idle
+        scrubbedDay = locationX.map { geometry.day(at: $0, dayCount: pace.dayCount) }
       })
   }
 
@@ -132,10 +127,6 @@ struct StatsPaceSection: View {
   }
 
   // MARK: Readout
-
-  private var scrubbedDay: Int? {
-    if case .day(let day) = scrub { day } else { nil }
-  }
 
   private var readoutDay: Int {
     scrubbedDay ?? voiceOverDay ?? pace.reference.day

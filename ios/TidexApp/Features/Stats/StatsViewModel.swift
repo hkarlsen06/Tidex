@@ -90,10 +90,6 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
   }
 
   isolated deinit {  // swiftlint:disable:this type_contents_order
-    // Cancel all Combine subscriptions to prevent memory leaks
-    // While [weak self] prevents retain cycles, the subscriptions
-    // themselves remain active without explicit cancellation
-    cancellables.removeAll()
     activeLoadTask?.cancel()
   }
 
@@ -278,7 +274,7 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
     error = nil
 
     do {
-      let userId = try await resolveUserIdForLocalStats()  // swiftlint:disable:this explicit_type_interface
+      let userId = try await AuthSessionManager.shared.localDataUserId()  // swiftlint:disable:this explicit_type_interface
 
       let jobs = jobsRepository.getNonDeletedJobs(for: userId)  // swiftlint:disable:this explicit_type_interface
       activeJobs = jobs
@@ -338,10 +334,6 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
 
     guard generation == loadGeneration else { return }  // swiftlint:disable:this conditional_returns_on_newline
     isLoading = false
-  }
-
-  private func resolveUserIdForLocalStats() async throws -> String {
-    try await AuthSessionManager.shared.localDataUserId()
   }
 
   /// Refresh stats by syncing first, then recomputing from local data

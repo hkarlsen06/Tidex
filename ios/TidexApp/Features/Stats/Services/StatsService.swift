@@ -706,6 +706,11 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     return TaxSettings(enabled: settings.enabled, percentage: settings.percentage)
   }
 
+  nonisolated private static func dayOfMonth(_ shift: ShiftWithComputations) -> Int? {
+    let parts = shift.shiftDate.split(separator: "-")  // swiftlint:disable:this explicit_type_interface
+    return parts.count >= 3 ? Int(parts[2]) : nil  // swiftlint:disable:this no_magic_numbers
+  }
+
   /// Build cumulative earnings data for the progress chart
   /// - Parameters:
   ///   - currentMonthShifts: Computed shifts for the target month
@@ -717,7 +722,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
   ///   - now: Current date for determining today/future
   ///   - pay: A shift's pay in the screen's basis
   /// - Returns: Array of cumulative data for each day of the month
-  nonisolated static func buildCumulativeData(  // swiftlint:disable:this explicit_acl function_body_length function_parameter_count line_length
+  nonisolated static func buildCumulativeData(  // swiftlint:disable:this explicit_acl function_parameter_count line_length
     currentMonthShifts: [ShiftWithComputations],
     previousMonthShifts: [ShiftWithComputations],
     targetYear: Int,
@@ -738,22 +743,13 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     let currentMonth = calendar.component(.month, from: now)  // swiftlint:disable:this explicit_type_interface
     let isCurrentSelection = targetYear == currentYear && targetMonth == currentMonth  // swiftlint:disable:this explicit_type_interface line_length
 
-    var currentMonthEarningsPerDay: [Int: Double] = [:]
-    var previousMonthEarningsPerDay: [Int: Double] = [:]
-
-    for shift in currentMonthShifts {
-      let components = shift.shiftDate.split(separator: "-")  // swiftlint:disable:this explicit_type_interface
-      if components.count >= 3, let day = Int(components[2]) {  // swiftlint:disable:this no_magic_numbers
-        currentMonthEarningsPerDay[day, default: 0] += pay(shift)
+    func payPerDay(_ shifts: [ShiftWithComputations]) -> [Int: Double] {
+      shifts.reduce(into: [:]) { days, shift in
+        if let day = dayOfMonth(shift) { days[day, default: 0] += pay(shift) }
       }
     }
-
-    for shift in previousMonthShifts {
-      let components = shift.shiftDate.split(separator: "-")  // swiftlint:disable:this explicit_type_interface
-      if components.count >= 3, let day = Int(components[2]) {  // swiftlint:disable:this no_magic_numbers
-        previousMonthEarningsPerDay[day, default: 0] += pay(shift)
-      }
-    }
+    let currentMonthEarningsPerDay: [Int: Double] = payPerDay(currentMonthShifts)
+    let previousMonthEarningsPerDay: [Int: Double] = payPerDay(previousMonthShifts)
 
     var cumulativeData: [DailyCumulativeData] = []
     var currentCumulative: Double = 0
@@ -801,9 +797,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     var allCounts = [Int](repeating: 0, count: dayCount)  // swiftlint:disable:this explicit_type_interface
 
     func dayIndex(of shift: ShiftWithComputations) -> Int? {
-      let components = shift.shiftDate.split(separator: "-")  // swiftlint:disable:this explicit_type_interface
-      guard components.count >= 3, let day = Int(components[2]) else { return nil }
-      return (1...dayCount).contains(day) ? day - 1 : nil
+      dayOfMonth(shift).flatMap { (1...dayCount).contains($0) ? $0 - 1 : nil }
     }
 
     for shift in primaryShifts {
