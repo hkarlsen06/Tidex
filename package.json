@@ -9,7 +9,6 @@
   "description": "Tidex monorepo - iOS app and supporting backend/web infrastructure",
   "scripts": {
     "dev": "bun run --filter marketing dev",
-    "dev:https": "bun run --filter marketing dev",
     "build": "bun run --filter marketing build",
     "brand:generate": "bun scripts/generate-brand-assets.mjs",
     "start": "bun run --filter marketing start",

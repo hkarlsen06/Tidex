@@ -7,13 +7,11 @@
 // Defaults render Tidex from ios/ASConnectScreenshots/<version>/raw-dark into .../<version>/3d.
 import { readFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { releaseVersion, root } from './lib/app-store-connect.mjs';
 import { launch, openPage, renderPhones, threeImports } from './lib/phone3d.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const version = (await readFile(path.join(root, 'ios/Version.xcconfig'), 'utf8'))
-  .match(/^MARKETING_VERSION = (\S+)/m)[1];
+const version = await releaseVersion();
 const configPath = path.resolve(process.argv[2] ?? path.join(root, 'scripts/assets/app-store/tidex-3d.json'));
 const captures = path.resolve(process.argv[3] ?? path.join(root, 'ios/ASConnectScreenshots', version, 'raw-dark'));
 const output = path.resolve(process.argv[4] ?? path.join(root, 'ios/ASConnectScreenshots', version, '3d'));

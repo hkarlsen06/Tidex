@@ -46,13 +46,6 @@ def parse_args() -> argparse.Namespace:
         help="Path to the .xcstrings file. Defaults to the app catalog when omitted.",
     )
     parser.add_argument("key", nargs="?", help="String catalog key to add or update.")
-    parser.add_argument(
-        "--catalog",
-        "-c",
-        dest="catalog_option",
-        help="Path to the .xcstrings file. Legacy-compatible alias for the positional catalog.",
-    )
-    parser.add_argument("--key", "-k", dest="key_option", help="String catalog key.")
     parser.add_argument("--comment", help="Translator context for the key.")
     parser.add_argument("--en", "--english", dest="en", help="English value.")
     parser.add_argument("--nb", "--norwegian", dest="nb", help="Norwegian Bokmal value.")
@@ -97,15 +90,15 @@ def fail(message: str) -> None:
 
 
 def resolve_catalog_and_key(args: argparse.Namespace) -> tuple[Path, str]:
-    catalog_value = args.catalog_option or args.catalog
-    key_value = args.key_option or args.key
+    catalog_value = args.catalog
+    key_value = args.key
 
     if key_value is None and catalog_value is not None and not catalog_value.endswith(".xcstrings"):
         key_value = catalog_value
         catalog_value = None
 
     if key_value is None:
-        fail("missing key; pass a positional key or --key")
+        fail("missing key")
 
     catalog_path = Path(catalog_value) if catalog_value else DEFAULT_CATALOG
     if not catalog_path.is_absolute():
@@ -237,8 +230,6 @@ def update_catalog(
 
     if extraction_state is not None:
         entry["extractionState"] = extraction_state
-    elif is_new_entry and "extractionState" not in entry:
-        entry["extractionState"] = "manual"
 
     if comment is not None:
         entry["comment"] = comment

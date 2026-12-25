@@ -40,7 +40,7 @@ xa_stop_xcodebuild() {
   fi
 }
 
-# xa_configure <build|analyze|archive|exportArchive|test> [user xcodebuild args...]
+# xa_configure <build|build-for-testing|archive|exportArchive|test> [user xcodebuild args...]
 # Fills XA_ARGS with the throttling flags for that action.
 xa_configure() {
   local mode="$1"

@@ -3,12 +3,10 @@
 // iPhone screenshots come from render-3d-screenshots.mjs.
 import { readFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { releaseVersion, root } from './lib/app-store-connect.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const version = (await readFile(path.join(root, 'ios/Version.xcconfig'), 'utf8'))
-  .match(/^MARKETING_VERSION = (\S+)/m)[1];
+const version = await releaseVersion();
 const output = path.resolve(process.argv[2] ?? path.join(root, 'ios/ASConnectScreenshots', version));
 const raw = path.join(output, 'raw-dark');
 const font = (await readFile(path.join(root, 'scripts/assets/app-store/Poppins-SemiBold.ttf'))).toString('base64');

@@ -7,13 +7,11 @@
 // Defaults render every locale in ios/ASConnectScreenshots/<version>/raw-dark into .../<version>/creative.
 import { readdir, readFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { releaseVersion, root } from './lib/app-store-connect.mjs';
 import { launch, openPage, renderPhones, threeImports } from './lib/phone3d.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const version = (await readFile(path.join(root, 'ios/Version.xcconfig'), 'utf8'))
-  .match(/^MARKETING_VERSION = (\S+)/m)[1];
+const version = await releaseVersion();
 const [capturesArg, outputArg, ...localeArgs] = process.argv.slice(2);
 const captures = path.resolve(capturesArg ?? path.join(root, 'ios/ASConnectScreenshots', version, 'raw-dark'));
 const output = path.resolve(outputArg ?? path.join(root, 'ios/ASConnectScreenshots', version, 'creative'));

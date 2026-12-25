@@ -4,11 +4,9 @@
 import { readFile, readdir, mkdir, mkdtemp, cp, rename, rm, stat } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { releaseVersion, root } from './lib/app-store-connect.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const version = (await readFile(path.join(root, 'ios/Version.xcconfig'), 'utf8'))
-  .match(/^MARKETING_VERSION = (\S+)/m)[1];
+const version = await releaseVersion();
 const [capturesArg, outputArg, ...localeArgs] = process.argv.slice(2);
 const captures = path.resolve(capturesArg ?? path.join(root, 'ios/ASConnectScreenshots', version, 'duo'));
 const output = path.resolve(outputArg ?? path.join(root, 'ios/ASConnectScreenshots', version, '3d-duo'));
