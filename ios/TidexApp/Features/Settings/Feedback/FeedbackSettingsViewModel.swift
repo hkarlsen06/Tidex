@@ -70,14 +70,14 @@ internal final class FeedbackSettingsViewModel {
 
   // MARK: - Computed Properties
 
-  /// Current character count
+  /// Counted as the server does, where an emoji can take several.
   internal var characterCount: Int {
-    message.count
+    message.unicodeScalars.count
   }
 
   /// Whether the message exceeds the max length
   internal var isOverLimit: Bool {
-    message.count > FeedbackSettingsConstants.maxFeedbackLength
+    characterCount > FeedbackSettingsConstants.maxFeedbackLength
   }
 
   /// Whether the submit button should be enabled
@@ -157,7 +157,7 @@ internal final class FeedbackSettingsViewModel {
     // The submit button is disabled for empty and over-limit text (`canSubmit`), so these
     // guards only cover callers that skip it. The character counter already shows the limit.
     guard !trimmedMessage.isEmpty,
-      trimmedMessage.count <= FeedbackSettingsConstants.maxFeedbackLength
+      trimmedMessage.unicodeScalars.count <= FeedbackSettingsConstants.maxFeedbackLength
     else {
       return
     }
