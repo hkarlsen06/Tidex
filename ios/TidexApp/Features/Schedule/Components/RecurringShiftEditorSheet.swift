@@ -181,12 +181,13 @@ struct RecurringShiftEditorSheet: View {
       .tidexContainerMargins()
       .padding(.vertical, Spacing.md)
       .frame(maxWidth: .infinity)
+      // Inside the scroll view, as its own gestures win over one attached to it.
+      .monthSwipeGesture(
+        onSwipeLeft: goToNextMonth,
+        onSwipeRight: goToPreviousMonth,
+        isEnabled: true
+      )
     }
-    .monthSwipeGesture(
-      onSwipeLeft: goToNextMonth,
-      onSwipeRight: goToPreviousMonth,
-      isEnabled: true
-    )
     .scrollDismissesKeyboard(.interactively)
     .scrollBounceBehavior(.basedOnSize)
   }
@@ -456,11 +457,7 @@ struct RecurringShiftEditResult {
       date_specific_pause_windows: nil,
       date_specific_supplements: nil
     ),
-    onSave: { result in
-      print("Save: \(result)")
-    },
-    onDelete: {
-      print("Delete")
-    }
+    onSave: { _ in },
+    onDelete: {}
   )
 }
