@@ -323,7 +323,7 @@ extension SharedShiftsListView {
       VStack {
         screenshotBubble
           .onTapGesture {
-            dismissScreenshotBubble()
+            screenshotFeedback.dismiss()
           }
           .accessibilityAddTraits(.isButton)
           .transition(
@@ -453,11 +453,6 @@ extension SharedShiftsListView {
         logger.error("Failed to report screenshot: \(error.localizedDescription)")
       }
     #endif
-  }
-
-  /// Dismisses the screenshot bubble
-  private func dismissScreenshotBubble() {
-    screenshotFeedback.dismiss()
   }
 
   /// Screenshot notification bubble (matches SyncStatusIndicator styling)

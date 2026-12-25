@@ -378,7 +378,6 @@ struct FriendsThreadComposerHostedView: View {
         : String(localized: .commonSendMessage),
       textFieldAccessibilityIdentifier: FriendsThreadComposerAccessibilityID.textField,
       actionButtonAccessibilityIdentifier: FriendsThreadComposerAccessibilityID.sendButton,
-      submitLabel: .return,
       focusTrigger: composerFocusTrigger,
       onFocusChanged: {
         isComposerFocused = $0

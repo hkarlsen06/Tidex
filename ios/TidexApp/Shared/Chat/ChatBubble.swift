@@ -1,27 +1,17 @@
 import SwiftUI
 
+/// A row on the counterpart's side of the chat.
 struct ChatMessageRow<Content: View>: View {
-  let isCurrentUser: Bool
-  var minSpacer: CGFloat = Spacing.xxl
-  var spacing: CGFloat = Spacing.xs
-  var horizontalInset: CGFloat = 0
   @ViewBuilder let content: () -> Content
 
   var body: some View {
     HStack {
-      if isCurrentUser {
-        Spacer(minLength: minSpacer)
-      }
-
-      VStack(alignment: isCurrentUser ? .trailing : .leading, spacing: spacing) {
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
         content()
       }
-
-      if !isCurrentUser {
-        Spacer(minLength: minSpacer)
-      }
+      Spacer(minLength: Spacing.xxxl)
     }
-    .padding(.horizontal, horizontalInset)
-    .frame(maxWidth: .infinity, alignment: isCurrentUser ? .trailing : .leading)
+    .padding(.horizontal, Spacing.sm)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }

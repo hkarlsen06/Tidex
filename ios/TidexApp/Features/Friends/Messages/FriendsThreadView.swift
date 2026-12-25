@@ -54,11 +54,9 @@ struct FriendsThreadView: View {
   @State private var highlightedMessageId: String?
   @State private var unreadIncomingCount = 0
   @State private var showsNewMessagesPill = false
-  @State private var showScreenshotBubble = false
+  @State private var screenshotFeedback = ScreenshotNotificationFeedback()
   /// A pushed screen or another tab keeps this view alive while it is off screen.
   @State private var isOnScreen = false
-  @State private var showScreenshotNotifiedIcon = false
-  @State private var screenshotBellShakeTrigger = false
   @State private var showProfile = false
   @State private var isPinnedToBottom = true
   @State private var isComposerFocused = false
@@ -328,11 +326,11 @@ struct FriendsThreadView: View {
             .padding(.top, Spacing.md)
         }
 
-        if showScreenshotBubble {
+        if screenshotFeedback.showsBubble {
           screenshotBubble
             .padding(.top, Spacing.md)
             .onTapGesture {
-              dismissScreenshotBubble()
+              screenshotFeedback.dismiss()
             }
             .accessibilityAddTraits(.isButton)
             .transition(
@@ -883,8 +881,8 @@ struct FriendsThreadView: View {
   private var screenshotBubble: some View {
     ScreenshotNotificationBubble(
       notifiedName: firstName(from: counterpartDisplayName),
-      showNotifiedIcon: showScreenshotNotifiedIcon,
-      bellShakeTrigger: screenshotBellShakeTrigger
+      showNotifiedIcon: screenshotFeedback.showsNotifiedIcon,
+      bellShakeTrigger: screenshotFeedback.bellShakeTrigger
     )
   }
 
@@ -1269,41 +1267,17 @@ struct FriendsThreadView: View {
     #if DEBUG
       return
     #else
-      showScreenshotNotifiedIcon = false
-
-      withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7)) {
-        showScreenshotBubble = true
-      }
+      screenshotFeedback.showBubble()
 
       do {
         try await ScreenshotNotificationService.shared.reportChatScreenshot(
           threadId: viewModel.route.threadId
         )
-        withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.6)) {
-          showScreenshotNotifiedIcon = true
-        }
-        Haptics.play(.success)
-        do { try await Task.sleep(for: .seconds(0.3)) } catch { return }
-        if !reduceMotion {
-          screenshotBellShakeTrigger.toggle()
-        }
+        await screenshotFeedback.markSent()
       } catch {
         // Keep the bubble visible, but don't interrupt chat on notification failure.
       }
     #endif
-  }
-
-  private func dismissScreenshotBubble() {
-    withAnimation(
-      MotionTokens.optionalAnimation(.feedback, reduceMotion: reduceMotion),
-      completionCriteria: .removed
-    ) {
-      showScreenshotBubble = false
-    } completion: {
-      guard !showScreenshotBubble else { return }
-      showScreenshotNotifiedIcon = false
-      screenshotBellShakeTrigger = false
-    }
   }
 
   @MainActor
@@ -1441,12 +1415,7 @@ private struct FriendsChatTypingRow: View {
       isCurrentUser: false
     )
 
-    return ChatMessageRow(
-      isCurrentUser: false,
-      minSpacer: Spacing.xxxl,
-      spacing: Spacing.xxs,
-      horizontalInset: Spacing.sm
-    ) {
+    return ChatMessageRow {
       HStack(alignment: .top, spacing: Spacing.xs) {
         if groupContext.showsAvatar {
           AvatarView(

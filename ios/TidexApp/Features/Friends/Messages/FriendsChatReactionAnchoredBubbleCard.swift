@@ -68,7 +68,7 @@ struct FriendsChatReplySwipeConfiguration {
   let onEnded: (FriendsChatReplyDragValue) -> Void
 }
 
-struct FriendsChatReactionAnchoredBubbleCard<Content: View, Reaction: View, Status: View>: View {
+struct FriendsChatReactionAnchoredBubbleCard<Content: View, Reaction: View>: View {
   let isCurrentUser: Bool
   let groupContext: FriendsChatMessageGroupContext
   var minWidth: CGFloat?
@@ -76,7 +76,6 @@ struct FriendsChatReactionAnchoredBubbleCard<Content: View, Reaction: View, Stat
   var replySwipe: FriendsChatReplySwipeConfiguration?
   @ViewBuilder let content: () -> Content
   @ViewBuilder let reaction: () -> Reaction
-  @ViewBuilder let status: () -> Status
 
   var body: some View {
     Group {
@@ -144,9 +143,6 @@ struct FriendsChatReactionAnchoredBubbleCard<Content: View, Reaction: View, Stat
       )
       .overlay(alignment: isCurrentUser ? .topLeading : .topTrailing) {
         reaction()
-      }
-      .overlay(alignment: isCurrentUser ? .bottomLeading : .bottomTrailing) {
-        status()
       }
   }
 
@@ -218,26 +214,5 @@ enum FriendsChatMessageBubbleShapeResolver {
       return CornerRadius.xxs
     }
     return CornerRadius.bubble
-  }
-}
-
-extension FriendsChatReactionAnchoredBubbleCard where Status == EmptyView {
-  init(
-    isCurrentUser: Bool,
-    groupContext: FriendsChatMessageGroupContext,
-    minWidth: CGFloat? = nil,
-    maxWidth: CGFloat? = nil,
-    replySwipe: FriendsChatReplySwipeConfiguration? = nil,
-    @ViewBuilder content: @escaping () -> Content,
-    @ViewBuilder reaction: @escaping () -> Reaction
-  ) {
-    self.isCurrentUser = isCurrentUser
-    self.groupContext = groupContext
-    self.minWidth = minWidth
-    self.maxWidth = maxWidth
-    self.replySwipe = replySwipe
-    self.content = content
-    self.reaction = reaction
-    self.status = { EmptyView() }
   }
 }

@@ -18,16 +18,14 @@ extension Notification.Name {
 @MainActor
 final class SerializedRefreshRunner {
   private var runningTasks: [String: Task<Void, Never>] = [:]
-  /// The next pass per key. False when any merged caller asked for a full snapshot.
-  private var queuedAllowIncrementalSync: [String: Bool] = [:]
+  /// Keys that need another pass.
+  private var queuedKeys: Set<String> = []
 
   func run(
     key: String,
-    allowIncrementalSync: Bool,
-    _ refresh: @escaping @MainActor (_ allowIncrementalSync: Bool) async -> Void
+    _ refresh: @escaping @MainActor () async -> Void
   ) async {
-    queuedAllowIncrementalSync[key] =
-      (queuedAllowIncrementalSync[key] ?? true) && allowIncrementalSync
+    queuedKeys.insert(key)
 
     if let runningTask = runningTasks[key] {
       await runningTask.value
@@ -35,8 +33,8 @@ final class SerializedRefreshRunner {
     }
 
     let task = Task { @MainActor in
-      while let allowIncrementalSync = queuedAllowIncrementalSync.removeValue(forKey: key) {
-        await refresh(allowIncrementalSync)
+      while queuedKeys.remove(key) != nil {
+        await refresh()
       }
       runningTasks[key] = nil
     }
@@ -344,9 +342,8 @@ final class FriendsMessagingRealtimeCoordinator {
     pendingThreadStates[threadId] = states
     Task { [weak self] in
       await self?.refreshRunner.run(
-        key: "states:\(viewerUserId):\(threadId)",
-        allowIncrementalSync: true
-      ) { [weak self] _ in
+        key: "states:\(viewerUserId):\(threadId)"
+      ) { [weak self] in
         await self?.storePendingThreadStates(threadId: threadId, viewerUserId: viewerUserId)
       }
     }
@@ -388,13 +385,9 @@ final class FriendsMessagingRealtimeCoordinator {
   }
 
   private func refreshThreadList(
-    viewerUserId: String,
-    allowIncrementalSync: Bool = true
+    viewerUserId: String
   ) async {
-    await refreshRunner.run(
-      key: "inbox:\(viewerUserId)",
-      allowIncrementalSync: allowIncrementalSync
-    ) { [weak self] _ in
+    await refreshRunner.run(key: "inbox:\(viewerUserId)") { [weak self] in
       await self?.performThreadListRefresh(viewerUserId: viewerUserId)
     }
   }
@@ -429,39 +422,26 @@ final class FriendsMessagingRealtimeCoordinator {
   /// Internal so tests can run a thread sync without a live subscription.
   func refreshThreadSnapshot(
     threadId: String,
-    viewerUserId: String,
-    shouldNotify: Bool = true,
-    allowIncrementalSync: Bool = true
+    viewerUserId: String
   ) async {
-    await refreshRunner.run(
-      key: "thread:\(viewerUserId):\(threadId)",
-      allowIncrementalSync: allowIncrementalSync
-    ) { [weak self] allowIncrementalSync in
-      await self?.performThreadSnapshotRefresh(
-        threadId: threadId,
-        viewerUserId: viewerUserId,
-        allowIncrementalSync: allowIncrementalSync
-      )
+    await refreshRunner.run(key: "thread:\(viewerUserId):\(threadId)") { [weak self] in
+      await self?.performThreadSnapshotRefresh(threadId: threadId, viewerUserId: viewerUserId)
     }
-    if shouldNotify {
-      notifyThreadUpdated(threadId: threadId)
-    }
+    notifyThreadUpdated(threadId: threadId)
   }
 
   // swiftlint:disable:next function_body_length
   private func performThreadSnapshotRefresh(
     threadId: String,
-    viewerUserId: String,
-    allowIncrementalSync: Bool
+    viewerUserId: String
   ) async {
     guard authenticatedViewerUserId == viewerUserId else { return }
 
     // A cursor from before the move to Convex can't be replayed.
-    if allowIncrementalSync,
-      let syncState = await repository.getMessagingSyncState(
-        viewerUserId: viewerUserId,
-        scope: .thread(threadId: threadId)
-      ),
+    if let syncState = await repository.getMessagingSyncState(
+      viewerUserId: viewerUserId,
+      scope: .thread(threadId: threadId)
+    ),
       syncState.retainedFromVersion == FriendsMessagingService.revisionCursorMarker
     {
       do {

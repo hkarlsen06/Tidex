@@ -20,13 +20,8 @@ struct ChatComposerField<LeadingAccessory: View>: View {
   private let isSending: Bool
   private let canPerformAction: Bool
   private let actionAccessibilityLabel: String
-  private let actionSystemImage: String
-  private let actionForegroundColor: Color
-  private let actionBackgroundColor: Color
-  private let textFieldAccessibilityIdentifier: String?
-  private let actionButtonAccessibilityIdentifier: String?
-  private let submitLabel: SubmitLabel
-  private let triggersSubmit: Bool
+  private let textFieldAccessibilityIdentifier: String
+  private let actionButtonAccessibilityIdentifier: String
   private let focusTrigger: Int
   private let onFocusChanged: ((Bool) -> Void)?
   private let horizontalPadding: CGFloat
@@ -46,13 +41,8 @@ struct ChatComposerField<LeadingAccessory: View>: View {
     isSending: Bool = false,
     canPerformAction: Bool,
     actionAccessibilityLabel: String,
-    actionSystemImage: String = "arrow.up",
-    actionForegroundColor: Color = .tidexTextOnBrand,
-    actionBackgroundColor: Color = .tidexBrandPrimary,
-    textFieldAccessibilityIdentifier: String? = nil,
-    actionButtonAccessibilityIdentifier: String? = nil,
-    submitLabel: SubmitLabel = .send,
-    triggersSubmit: Bool = true,
+    textFieldAccessibilityIdentifier: String,
+    actionButtonAccessibilityIdentifier: String,
     focusTrigger: Int = 0,
     onFocusChanged: ((Bool) -> Void)? = nil,
     horizontalPadding: CGFloat = Spacing.md,
@@ -68,13 +58,8 @@ struct ChatComposerField<LeadingAccessory: View>: View {
     self.isSending = isSending
     self.canPerformAction = canPerformAction
     self.actionAccessibilityLabel = actionAccessibilityLabel
-    self.actionSystemImage = actionSystemImage
-    self.actionForegroundColor = actionForegroundColor
-    self.actionBackgroundColor = actionBackgroundColor
     self.textFieldAccessibilityIdentifier = textFieldAccessibilityIdentifier
     self.actionButtonAccessibilityIdentifier = actionButtonAccessibilityIdentifier
-    self.submitLabel = submitLabel
-    self.triggersSubmit = triggersSubmit
     self.focusTrigger = focusTrigger
     self.onFocusChanged = onFocusChanged
     self.horizontalPadding = horizontalPadding
@@ -125,10 +110,10 @@ struct ChatComposerField<LeadingAccessory: View>: View {
       .lineLimit(1...7)
       .focused($isFocused)
       .disabled(disabled)
-      .chatComposerAccessibilityIdentifier(textFieldAccessibilityIdentifier)
-      .submitLabel(submitLabel)
+      .accessibilityIdentifier(textFieldAccessibilityIdentifier)
+      .submitLabel(.return)
       .onSubmit {
-        guard triggersSubmit, canPerformAction else { return }
+        guard canPerformAction else { return }
         onAction()
       }
       .padding(.vertical, Spacing.xsm)
@@ -156,15 +141,15 @@ struct ChatComposerField<LeadingAccessory: View>: View {
             .progressViewStyle(.circular)
             .tint(.tidexTextSecondary)
         } else {
-          Image(systemName: actionSystemImage)
+          Image(systemName: "arrow.up")
             .font(.system(size: 16, weight: .bold))
-            .foregroundStyle(canPerformAction ? actionForegroundColor : Color.tidexTextMuted)
+            .foregroundStyle(canPerformAction ? Color.tidexTextOnBrand : Color.tidexTextMuted)
         }
       }
       .frame(width: sendButtonDiameter, height: sendButtonDiameter)
       .background(
         Circle()
-          .fill(canPerformAction ? actionBackgroundColor : Color.tidexTextMuted.opacity(0.16))
+          .fill(canPerformAction ? Color.tidexBrandPrimary : Color.tidexTextMuted.opacity(0.16))
       )
       // The visible circle stays 36pt. The tap area is 44pt.
       .frame(width: 44, height: 44)
@@ -172,7 +157,7 @@ struct ChatComposerField<LeadingAccessory: View>: View {
     }
     .disabled(!canPerformAction)
     .accessibilityLabel(Text(actionAccessibilityLabel))
-    .chatComposerAccessibilityIdentifier(actionButtonAccessibilityIdentifier)
+    .accessibilityIdentifier(actionButtonAccessibilityIdentifier)
     .opacity((disabled && !canPerformAction) ? 0.6 : 1)
   }
 
@@ -182,15 +167,4 @@ struct ChatComposerField<LeadingAccessory: View>: View {
       .allowsHitTesting(false)
   }
 
-}
-
-extension View {
-  @ViewBuilder
-  fileprivate func chatComposerAccessibilityIdentifier(_ identifier: String?) -> some View {
-    if let identifier {
-      accessibilityIdentifier(identifier)
-    } else {
-      self
-    }
-  }
 }

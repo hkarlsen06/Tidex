@@ -36,7 +36,11 @@ final class ScreenshotNotificationFeedback {
   }
 
   func dismiss() {
-    withAnimation(.easeOut(duration: 0.2), completionCriteria: .removed) {
+    let reduceMotion = UIAccessibility.isReduceMotionEnabled
+    withAnimation(
+      MotionTokens.optionalAnimation(.feedback, reduceMotion: reduceMotion),
+      completionCriteria: .removed
+    ) {
       showsBubble = false
     } completion: {
       guard !self.showsBubble else { return }
