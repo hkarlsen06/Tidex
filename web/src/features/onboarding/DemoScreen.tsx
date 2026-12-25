@@ -82,7 +82,7 @@ export function DemoScreen({
   const pay = useMemo(() => (shift ? demoPay(shift, currency) : null), [shift, currency]);
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
-  const monthName = new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
+  const monthName = new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric", timeZone: "UTC", calendar: "gregory" }).format(new Date(Date.UTC(year, month - 1, 1)));
   const showsPay = pay !== null;
 
   // On a phone the pay panel is pinned over the bottom of the page, and grows upwards as the pay

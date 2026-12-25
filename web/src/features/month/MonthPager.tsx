@@ -229,7 +229,7 @@ export function MonthYearPicker({
     onOpenChange(false);
   };
   const fullName = (m: number) =>
-    new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric", timeZone: "UTC", calendar: "gregory" }).format(
       new Date(Date.UTC(shownYear, m - 1, 1)),
     );
 
