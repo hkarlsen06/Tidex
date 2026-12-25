@@ -72,6 +72,8 @@ export function useConflictSheet<T extends IdTable>() {
   const sheet = (
     <Sheet
       open={pending !== null}
+      dismissible={!busy}
+      hideClose={busy}
       onOpenChange={(open) => !open && finish({ choice: "saved", row: saved })}
       title={t("web.conflict.title")}
       description={saved ? t("syncConflicts.intro") : t("web.conflict.deleted")}
