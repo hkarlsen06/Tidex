@@ -11,16 +11,16 @@ import { Spinner } from "@/ui/Spinner";
 import { SettingsError, SettingsPage } from "@/features/settings/SettingsPage";
 import { fadeHidden, SwapContent } from "@/features/stats/parts";
 import { shareFile } from "./deliver";
-import { type DateRange, isValidRange, type OpenRange, PERIOD_PRESETS, type PeriodPreset, presetFor, presetLabel, presetRange, todayOf, withEnd } from "./period";
+import { type DateRange, isValidRange, type OpenRange, PERIOD_PRESETS, type PeriodPreset, presetLabel, presetRange, todayOf, withEnd } from "./period";
 import { type ExportFormat, useShiftExport } from "./useShiftExport";
 
 /** DataSettingsView: the period, the two exports, and the file ready to share. */
-export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
+export function DataScreen() {
   const today = todayOf(new Date());
   const locale = currentLocale();
-  const [preset, setPreset] = useState<PeriodPreset>(initialRange ? presetFor(initialRange, today) : "lastMonth");
+  const [preset, setPreset] = useState<PeriodPreset>("lastMonth");
   // iOS starts Custom on today, as both ends.
-  const [custom, setCustom] = useState<OpenRange>(() => initialRange ?? { from: localDate(), to: localDate() });
+  const [custom, setCustom] = useState<OpenRange>(() => ({ from: localDate(), to: localDate() }));
 
   const range: DateRange | null =
     preset === "custom"

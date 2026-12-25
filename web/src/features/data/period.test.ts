@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { exportFilename, fileNamePrefix, periodText, presetFor, presetRange, withEnd } from "./period";
+import { exportFilename, fileNamePrefix, periodText, presetRange, withEnd } from "./period";
 
 describe("export file names", () => {
   const name = (from: string, to: string) => exportFilename({ from, to }, "pdf", "en-US", "Ola Nordmann");
@@ -25,8 +25,6 @@ describe("periods", () => {
     expect(presetRange("lastMonth", { year: 2026, month: 1 })).toEqual({ from: "2025-12-01", to: "2025-12-31" });
     expect(presetRange("currentMonth", { year: 2028, month: 2 })).toEqual({ from: "2028-02-01", to: "2028-02-29" });
     expect(presetRange("lastYear", { year: 2026, month: 5 })).toEqual({ from: "2025-01-01", to: "2025-12-31" });
-    expect(presetFor({ from: "2026-04-01", to: "2026-04-30" }, { year: 2026, month: 5 })).toBe("lastMonth");
-    expect(presetFor({ from: "2026-03-01", to: "2026-04-30" }, { year: 2026, month: 5 })).toBe("custom");
   });
 
   test("the PDF names a whole year or month, else both days", () => {

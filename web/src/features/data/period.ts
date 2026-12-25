@@ -39,14 +39,6 @@ export function presetRange(preset: PeriodPreset, { year, month }: Today): DateR
   }
 }
 
-/** The preset whose range is exactly `range`, else Custom. */
-export function presetFor(range: DateRange, today: Today): PeriodPreset {
-  return PERIOD_PRESETS.find((preset) => {
-    const candidate = presetRange(preset, today);
-    return candidate !== null && candidate.from === range.from && candidate.to === range.to;
-  }) ?? "custom";
-}
-
 /** Both ends are real dates and the range does not run backwards. */
 export const isValidRange = (range: DateRange) =>
   isValidISODate(range.from) && isValidISODate(range.to) && range.from <= range.to;

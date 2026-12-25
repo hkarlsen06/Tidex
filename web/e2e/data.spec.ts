@@ -4,12 +4,10 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Download, type Page } from "@playwright/test";
-import type { ConvexHttpClient } from "convex/browser";
 import { computeShiftsInRange, isNorwegianPublicHolidayDate, partitionConflicts, type PayrollInput } from "../../backend/convex/lib/shared/payroll";
-import { api, shot, type TestUser, test } from "./fixtures";
+import { type Accounts, api, PAYROLL, shot, test, type TestUser } from "./fixtures";
 import { pdfPages } from "./pdf-text";
 
-const PAYROLL = "2026-11";
 const ZONE = "Europe/Oslo";
 const SCREENSHOTS = fileURLToPath(new URL("./screenshots/data", import.meta.url));
 
@@ -44,7 +42,7 @@ const JOB_B = "Kafé Øst";
  * weekday, an overlapping pair, a Friday night shift that ends after midnight, and a Saturday.
  * One shift also sits in the month before, for the period tests.
  */
-async function seedMonth(accounts: { seed: <T>(user: TestUser, run: (convex: ConvexHttpClient, id: string) => Promise<T>) => Promise<T> }, user: TestUser): Promise<Seeded> {
+async function seedMonth(accounts: Accounts, user: TestUser): Promise<Seeded> {
   const month = lastMonth();
   const monday = firstWeekday(month.year, month.month, 1);
   const tuesday = firstWeekday(month.year, month.month, 2);
@@ -253,43 +251,6 @@ test("PDF export of a month is an A4 PDF with the job names, totals and Norwegia
   expect(text).toContain(`Weekdays: ${counts[0]}   ·   Saturdays: ${counts[1]}   ·   Sundays/holidays: ${counts[2]}`);
   // Footer and page number.
   expect(text[text.indexOf("tidex.no") + 1]).toBe("1");
-});
-
-test("a month through the link preselects its period, and only its shifts are exported", async ({ page, accounts }) => {
-  const user = await accounts.create();
-  const { month } = await seedMonth(accounts, user);
-  await accounts.signIn(page, user);
-
-  // Two months back is no preset, so the link opens Custom with both ends filled.
-  const earlier = new Date(month.year, month.month - 2, 1);
-  const from = `${earlier.getFullYear()}-${pad(earlier.getMonth() + 1)}-01`;
-  const to = `${earlier.getFullYear()}-${pad(earlier.getMonth() + 1)}-${pad(new Date(earlier.getFullYear(), earlier.getMonth() + 1, 0).getDate())}`;
-  await page.goto(`/settings/data?from=${from}&to=${to}`);
-  await expect(page.getByRole("radio", { name: "Custom period" })).toBeChecked();
-  // The segments follow the locale's order: month, day, year.
-  const [fy, fm, fd] = from.split("-");
-  const [ty, tm, td] = to.split("-");
-  const segments = (name: string) =>
-    page.getByRole("group", { name }).getByRole("spinbutton").evaluateAll((els) => els.map((el) => el.getAttribute("aria-valuetext") ?? el.getAttribute("aria-valuenow")));
-  await expect.poll(() => segments("From")).toEqual([fm, fd, fy]);
-  await expect.poll(() => segments("To")).toEqual([tm, td, ty]);
-  await shot(page, "data", "preselected-custom");
-
-  const earlierExport = await exportAs(page, /Export to CSV/);
-  const earlierLines = earlierExport.bytes.toString("utf8").trimEnd().split("\n");
-  expect(earlierLines).toHaveLength(3);
-  expect(earlierLines[1]).toContain(";08:00;12:00;");
-  expect(earlierLines[2].startsWith("Total;;;;;")).toBe(true);
-  const [y, m] = from.split("-");
-  expect(earlierExport.download.suggestedFilename()).toBe(`ada-testesen_${monthName(Number(y), Number(m), "en-US", "short").toLowerCase()}-${y}.csv`);
-
-  // The month the screen opens on by default, given as a link, is the Last month preset.
-  await page.goto(`/settings/data?from=${month.from}&to=${month.to}`);
-  await expect(page.getByRole("radio", { name: new Intl.DateTimeFormat("en-US", { month: "long" }).format(new Date(month.year, month.month - 1, 1)), exact: true })).toBeChecked();
-
-  // A link with nonsense dates falls back to the default period.
-  await page.goto("/settings/data?from=2026-13-01&to=nope");
-  await expect(page.getByRole("radio", { name: new Intl.DateTimeFormat("en-US", { month: "long" }).format(new Date(month.year, month.month - 1, 1)), exact: true })).toBeChecked();
 });
 
 test("the Share row uses the share sheet where the browser has one, else downloads", async ({ page, accounts }) => {
