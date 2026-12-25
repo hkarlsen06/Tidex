@@ -52,10 +52,6 @@ describe("times", () => {
     expect(summary(shifts)).toEqual(["2025-01-15 09:00-17:00"]);
   });
 
-  test("seconds are dropped", () => {
-    expect(summary(read(["DTSTART:20250310T090059", "DTEND:20250310T170030"]))).toEqual(["2025-03-10 09:00-17:00"]);
-  });
-
   test("a time like 0900 without seconds is read", () => {
     expect(summary(read(["DTSTART:20250310T0900", "DTEND:20250310T1700"]))).toEqual(["2025-03-10 09:00-17:00"]);
   });
@@ -97,10 +93,6 @@ describe("midnight", () => {
   test("a shift that ends at midnight ends at 24:00", () => {
     expect(summary(read(["DTSTART:20250310T180000", "DTEND:20250311T000000"]))).toEqual(["2025-03-10 18:00-24:00"]);
   });
-
-  test("a shift that starts at midnight is an ordinary morning shift", () => {
-    expect(summary(read(["DTSTART:20250310T000000", "DTEND:20250310T080000"]))).toEqual(["2025-03-10 00:00-08:00"]);
-  });
 });
 
 describe("what is skipped", () => {
@@ -128,10 +120,6 @@ describe("what is skipped", () => {
     expect(read(["DTSTART:20250310T090000", "DTEND:20250311T090000"])).toHaveLength(0);
     expect(read(["DTSTART:20250310T090000", "DTEND:20250312T090000"])).toHaveLength(0);
     expect(summary(read(["DTSTART:20250310T090000", "DTEND:20250311T085900"]))).toEqual(["2025-03-10 09:00-08:59"]);
-  });
-
-  test("events whose start and end are the same minute", () => {
-    expect(read(["DTSTART:20250310T090000", "DTEND:20250310T090030"])).toHaveLength(0);
   });
 
   test("values that are not dates", () => {

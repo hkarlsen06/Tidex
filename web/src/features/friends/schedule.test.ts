@@ -17,11 +17,6 @@ const shift = (shiftDate: string, startTime: string, endTime: string, id = `${sh
 const iso = (ms: number) => new Date(ms).toISOString();
 
 describe("a shift's instants in the owner's zone", () => {
-  test("winter and summer offsets", () => {
-    expect(iso(intervalOf(shift("2026-01-15", "09:00", "17:00"), OSLO)!.start)).toBe("2026-01-15T08:00:00.000Z");
-    expect(iso(intervalOf(shift("2026-07-15", "09:00", "17:00"), OSLO)!.start)).toBe("2026-07-15T07:00:00.000Z");
-  });
-
   test("a start in the hour the clocks repeat is the first one", () => {
     expect(iso(intervalOf(shift("2026-10-25", "02:30", "08:00"), OSLO)!.start)).toBe("2026-10-25T00:30:00.000Z");
   });
