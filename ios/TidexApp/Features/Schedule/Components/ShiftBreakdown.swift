@@ -225,7 +225,7 @@ struct BreakDeductionBreakdown: Equatable {
         let hours = (overlapEnd - overlapStart) / 60.0
         return (
           hours: total.hours + hours,
-          pay: total.pay + payFor(hours: hours, rate: row.rate)
+          pay: total.pay + hours * row.rate
         )
       }
   }
@@ -241,10 +241,6 @@ struct BreakDeductionBreakdown: Equatable {
 
   private static func roundedCurrency(_ amount: Double) -> Double {
     (amount * 100).rounded() / 100
-  }
-
-  private static func payFor(hours: Double, rate: Double) -> Double {
-    hours * rate
   }
 
   private static func isDisplayable(_ amount: Double) -> Bool {

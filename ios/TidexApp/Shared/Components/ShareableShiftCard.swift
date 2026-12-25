@@ -255,7 +255,7 @@ struct ShareableShiftCard: View {
   private func supplementSegmentRow(_ segment: SupplementSegment) -> some View {
     VStack(spacing: Spacing.xxxs) {
       HStack {
-        Text(verbatim: segment.isWageAddition ? "" : segmentTimeRange(segment))
+        Text(verbatim: segment.isWageAddition ? "" : segment.timeRange(in: layoutDirection))
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextPrimary)
           .environment(\.layoutDirection, .leftToRight)
@@ -323,16 +323,6 @@ struct ShareableShiftCard: View {
   private func formatHoursValue(_ hours: Double) -> String {
     ShiftCardFormatter.formattedHours(hours, locale: .appLocale)
   }
-
-  private func segmentTimeRange(_ segment: SupplementSegment) -> String {
-    let range = segment.timeRange
-    guard layoutDirection == .rightToLeft else { return range }
-    let parts = range.components(separatedBy: " – ")
-    if parts.count == 2 {
-      return "\(parts[1]) – \(parts[0])"
-    }
-    return range
-  }
 }
 
 // MARK: - Image Rendering Extension
@@ -344,5 +334,14 @@ extension ShareableShiftCard {
     let renderer = ImageRenderer(content: self)
     renderer.scale = 3.0  // High resolution for sharing
     return renderer.uiImage
+  }
+}
+
+extension SupplementSegment {
+  /// The time range as read in `direction`.
+  func timeRange(in direction: LayoutDirection) -> String {
+    let parts = timeRange.components(separatedBy: " – ")
+    guard direction == .rightToLeft, parts.count == 2 else { return timeRange }
+    return "\(parts[1]) – \(parts[0])"
   }
 }

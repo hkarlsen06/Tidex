@@ -432,7 +432,7 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
   }
 
   /// The sheet is closed by the time these saves finish, so a failure is told in an alert.
-  private func reportingFailure(_ save: () async throws -> Void) async {
+  func reportingFailure(_ save: () async throws -> Void) async {
     do {
       try await save()
     } catch {

@@ -21,7 +21,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   let currency: String
   let showEarnings: Bool
   let jobs: [Job]
-  let showsActionBar: Bool
   /// Puts the action bar at the bottom of the space this view is given, above the month picker.
   let pinsActionBarToBottom: Bool
 
@@ -120,7 +119,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     currency: String,
     showEarnings: Bool,
     jobs: [Job],
-    showsActionBar: Bool = true,
     pinsActionBarToBottom: Bool = false,
     phase: MonthTransitionPhase? = nil,
     onDayTapped: ((String, [ShiftWithComputations]) -> Void)? = nil,
@@ -163,7 +161,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     self.currency = currency
     self.showEarnings = showEarnings
     self.jobs = jobs
-    self.showsActionBar = showsActionBar
     self.pinsActionBarToBottom = pinsActionBarToBottom
     self.phase = phase
     self.onDayTapped = onDayTapped
@@ -286,9 +283,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
 
       calendarGrid
 
-      if showsActionBar {
-        actionBarSlot
-      }
+      actionBarSlot
     }
     .onChange(of: selectedDates) { _, _ in
       showMixedCurrencyBreakdownPopover = false

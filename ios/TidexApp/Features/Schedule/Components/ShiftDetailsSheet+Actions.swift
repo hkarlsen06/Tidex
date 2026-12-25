@@ -244,20 +244,10 @@ extension ShiftDetailsSheet {
             ? .shiftsWageAddition : .shiftsBreakDeductionPartSupplement),
         amount: "−\(formatCurrency(part.amount))",
         detailTitle: segment.isWageAddition
-          ? String(localized: .shiftsBreakDeduction) : segmentTimeRange(segment),
+          ? String(localized: .shiftsBreakDeduction) : segment.timeRange(in: layoutDirection),
         detailValue: "\(formatHoursValue(part.hours)) × \(formatRate(segment.rate))",
         forcesLeftToRight: true
       )
-    } else {
-      TidexValueRow {
-        Text(.shiftsBreakDeductionPartSupplement)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextMuted)
-      } value: {
-        Text("\(formatHoursValue(part.hours)) / −\(formatCurrency(part.amount))")
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextSecondary)
-      }
     }
   }
 
@@ -315,7 +305,7 @@ extension ShiftDetailsSheet {
   private func supplementSegmentRow(_ segment: SupplementSegment) -> some View {
     EarningsSupplementBreakdownDetailCard(
       title: segment.isWageAddition ? String(localized: .shiftsWageAddition) : nil,
-      timeRange: segment.isWageAddition ? nil : segmentTimeRange(segment),
+      timeRange: segment.isWageAddition ? nil : segment.timeRange(in: layoutDirection),
       hoursAndRate: "\(formatHoursValue(segment.actualHours)) × \(formatRate(segment.rate))",
       amount: formatCurrency(segment.amount)
     )
@@ -325,7 +315,7 @@ extension ShiftDetailsSheet {
   private func overtimeSegmentRow(_ segment: SupplementSegment) -> some View {
     EarningsSupplementBreakdownDetailCard(
       title: String(localized: .shiftsOvertimeLabel),
-      timeRange: segmentTimeRange(segment),
+      timeRange: segment.timeRange(in: layoutDirection),
       hoursAndRate: "\(formatHoursValue(segment.actualHours)) × \(formatRate(segment.rate))",
       amount: formatCurrency(segment.amount)
     )
@@ -347,18 +337,6 @@ extension ShiftDetailsSheet {
 
   func formatPauseWindow(_ window: PauseWindow) -> String {
     "\(window.start) – \(ShiftCardFormatter.closingTime(window.end))"
-  }
-
-  private func segmentTimeRange(_ segment: SupplementSegment) -> String {
-    let range = segment.timeRange
-    guard layoutDirection == .rightToLeft else {
-      return range
-    }
-    let parts = range.components(separatedBy: " – ")
-    if parts.count == 2 {
-      return "\(parts[1]) – \(parts[0])"
-    }
-    return range
   }
 
   /// Footer showing when the shift was added and, when applicable, last edited.

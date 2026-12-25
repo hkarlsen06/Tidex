@@ -26,10 +26,6 @@ extension ShiftsViewModel {
 
       kScheduleLogger.info("✅ Updated recurring shift \(editResult.recurringId)")
 
-      // Clear recurring shifts cache so changes are picked up
-      recurringShifts = []
-      scheduleDependenciesLoaded = false
-
       // Reload to show the changes
       await reloadFromLocal()
 
@@ -57,9 +53,6 @@ extension ShiftsViewModel {
         endCondition: .changed(.endDate(date: occurrenceDate))
       )
 
-      recurringShifts = []
-      scheduleDependenciesLoaded = false
-
       await reloadFromLocal()
       notifyShiftsDidChange(context: .fullReload)
     } catch {
@@ -81,10 +74,6 @@ extension ShiftsViewModel {
       try await recurringShiftsRepository.deleteRecurringShift(id: recurringId)
 
       kScheduleLogger.info("✅ Deleted recurring shift \(recurringId)")
-
-      // Clear recurring shifts cache so changes are picked up
-      recurringShifts = []
-      scheduleDependenciesLoaded = false
 
       await reloadFromLocal()
 

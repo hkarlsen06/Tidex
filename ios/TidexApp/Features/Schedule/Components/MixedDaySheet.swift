@@ -15,24 +15,12 @@ struct MixedDaySheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.userCurrency) private var currency
 
-  private var sortedItems: [DayPresentationItem] {
-    items.sorted { lhs, rhs in
-      if lhs.isAllDayEvent != rhs.isAllDayEvent {
-        return lhs.isAllDayEvent
-      }
-      if lhs.startSortKey != rhs.startSortKey {
-        return lhs.startSortKey < rhs.startSortKey
-      }
-      return lhs.id < rhs.id
-    }
-  }
-
   var body: some View {
     NavigationStack {
       ScrollView {
         VStack(spacing: Spacing.md) {
           VStack(spacing: Spacing.sm) {
-            ForEach(sortedItems) { item in
+            ForEach(items.inDayOrder) { item in
               switch item {
               case .shift(let shift):
                 shiftCard(shift)

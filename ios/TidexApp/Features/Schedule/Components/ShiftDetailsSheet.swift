@@ -455,7 +455,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       : String(localized: .shiftsPauseSectionAddExactWindows)
   }
 
-  private func pauseEditTarget() -> ShiftPauseEditTarget? {
+  private func pauseEditTarget() -> ShiftPauseEditTarget {
     if let recurringId = shift.shift.recurring_id {
       return .recurringOccurrence(recurringId: recurringId, date: shift.shiftDate)
     }
@@ -563,11 +563,8 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
             breaksEdit = .changed(customPauseWindows)
             return
           }
-          guard let target = pauseEditTarget() else {
-            return
-          }
           onUpdatePause?(
-            ShiftPauseEditResult(target: target, customPauseWindows: customPauseWindows)
+            ShiftPauseEditResult(target: pauseEditTarget(), customPauseWindows: customPauseWindows)
           )
           dismiss()
         },
@@ -830,10 +827,6 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     noteWasEdited = false
   }
 
-  func formatTimeToString(_ date: Date) -> String {
-    date.toHourMinuteString()
-  }
-
   /// The shift the supplements editor works on. In edit mode that is the pending date, times and
   /// supplements, so the rules it fills in and suggests cover the hours that will be saved.
   private var supplementsEditorShift: ShiftWithComputations {
@@ -943,9 +936,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     // Breaks alone save as they do outside edit mode.
     if case .changed(let breaks) = breaksEdit, keepsTimesAndSupplements, !noteWasEdited {
       isSaving = false
-      if let target = pauseEditTarget() {
-        onUpdatePause?(ShiftPauseEditResult(target: target, customPauseWindows: breaks))
-      }
+      onUpdatePause?(ShiftPauseEditResult(target: pauseEditTarget(), customPauseWindows: breaks))
       dismiss()
       return
     }
@@ -971,8 +962,9 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     Task {
       do {
         try await onUpdate(editResult)
-        if case .changed(let breaks) = breaksToSaveAfter, let target = pauseEditTarget() {
-          onUpdatePause?(ShiftPauseEditResult(target: target, customPauseWindows: breaks))
+        if case .changed(let breaks) = breaksToSaveAfter {
+          onUpdatePause?(
+            ShiftPauseEditResult(target: pauseEditTarget(), customPauseWindows: breaks))
         }
 
         if isNoteOnlySave {

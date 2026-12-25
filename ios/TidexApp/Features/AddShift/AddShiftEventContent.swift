@@ -18,35 +18,10 @@ struct EventContent: View {
   }
 
   private var titleSection: some View {
-    VStack(alignment: .leading, spacing: Spacing.xs) {
-      Text(.addShiftEventNoteTitle)
-        .font(.tidexScreenTitle)
-        .foregroundStyle(Color.tidexTextPrimary)
-
-      TextField(
-        tidexPrompt: String(localized: .addShiftSubmitRequirementsEventNote),
-        text: $viewModel.eventNote,
-        axis: .vertical
-      )
-      .focused($isTitleFieldFocused)
-      .textFieldStyle(.plain)
-      .font(.tidexBodyLarge)
-      .foregroundStyle(Color.tidexTextPrimary)
-      .lineLimit(2...5)
-      .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
-      .padding(.horizontal, Spacing.md)
-      .padding(.vertical, Spacing.md)
-      .background(
-        RoundedRectangle(cornerRadius: CornerRadius.field)
-          .fill(Color.tidexSurfaceSecondary)
-      )
-      .tidexFieldOutline(isFocused: isTitleFieldFocused)
-    }
-    .contentShape(Rectangle())
-    .onTapGesture {
-      focusedTimeField = nil
-      isTitleFieldFocused = true
-    }
+    EventNoteField(
+      text: $viewModel.eventNote, isFocused: $isTitleFieldFocused,
+      focusedTimeField: $focusedTimeField, titleFont: .tidexScreenTitle,
+      titleColor: .tidexTextPrimary)
   }
 
   private var scheduleSection: some View {
@@ -165,5 +140,46 @@ struct EventContent: View {
       RoundedRectangle(cornerRadius: CornerRadius.xxl)
         .fill(Color.tidexSurfacePrimary)
     )
+  }
+}
+
+/// The event text field, with its heading, when adding and editing an event.
+struct EventNoteField: View {
+  @Binding var text: String
+  let isFocused: FocusState<Bool>.Binding
+  @Binding var focusedTimeField: TimeInputField?
+  let titleFont: Font
+  let titleColor: Color
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      Text(.addShiftEventNoteTitle)
+        .font(titleFont)
+        .foregroundStyle(titleColor)
+
+      TextField(
+        tidexPrompt: String(localized: .addShiftSubmitRequirementsEventNote),
+        text: $text,
+        axis: .vertical
+      )
+      .focused(isFocused)
+      .textFieldStyle(.plain)
+      .font(.tidexBodyLarge)
+      .foregroundStyle(Color.tidexTextPrimary)
+      .lineLimit(2...5)
+      .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
+      .padding(.horizontal, Spacing.md)
+      .padding(.vertical, Spacing.md)
+      .background(
+        RoundedRectangle(cornerRadius: CornerRadius.field)
+          .fill(Color.tidexSurfaceSecondary)
+      )
+      .tidexFieldOutline(isFocused: isFocused.wrappedValue)
+    }
+    .contentShape(Rectangle())
+    .onTapGesture {
+      focusedTimeField = nil
+      isFocused.wrappedValue = true
+    }
   }
 }

@@ -270,13 +270,7 @@ extension ShiftsView {
 
   /// Runs a calendar copy, move or delete and shows its failure in the error alert.
   func runScheduleOperation(_ operation: @escaping () async throws -> Void) {
-    Task {
-      do {
-        try await operation()
-      } catch {
-        operationErrorMessage = ErrorTranslations.translate(error)
-      }
-    }
+    Task { await reportingFailure(operation) }
   }
 
   // MARK: - Delete Shift

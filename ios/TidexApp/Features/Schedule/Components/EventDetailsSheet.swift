@@ -81,12 +81,9 @@ struct EventDetailsSheet: View {
   @State private var errorMessage: String?
   @State private var isSaving = false
   @State private var showingCalendarSubscriptionConfirmation = false
-  @State private var isResettingDraft = false
   @State private var lastSavedReminderTimes: [Int] = []
   @State private var lastSavedReminderAnchorTime: Date?
   @FocusState private var isTitleFieldFocused: Bool
-
-  private let inlineReminderSaveDelayNanoseconds: UInt64 = 300_000_000
 
   init(
     event: EventRow,
@@ -115,13 +112,10 @@ struct EventDetailsSheet: View {
   }
 
   private var normalizedEndTimeString: String? {
-    guard let editedEndTime else { return nil }
-
-    let formatted = editedEndTime.toHourMinuteString()
-    if formatted == "00:00", let normalizedStartTimeString, normalizedStartTimeString != "00:00" {
-      return "24:00"
+    editedEndTime.map {
+      ShiftSchedule.storedEndTime(
+        $0.toHourMinuteString(), start: normalizedStartTimeString ?? "00:00")
     }
-    return formatted
   }
 
   private var isTimeRangeValid: Bool {
@@ -277,10 +271,6 @@ struct EventDetailsSheet: View {
     if isAllDay, eventEndDate < newValue {
       eventEndDate = newValue
     }
-    if !isAllDay {
-      eventDate = newValue
-      eventEndDate = newValue
-    }
   }
 
   private func handleEventDateChanged(_ newValue: Date) {
@@ -413,35 +403,9 @@ struct EventDetailsSheet: View {
   }
 
   private var titleEditorSection: some View {
-    VStack(alignment: .leading, spacing: Spacing.xs) {
-      Text(.addShiftEventNoteTitle)
-        .font(.tidexCaptionStrong)
-        .foregroundStyle(Color.tidexTextMuted)
-
-      TextField(
-        tidexPrompt: String(localized: .addShiftSubmitRequirementsEventNote),
-        text: $editedNote,
-        axis: .vertical
-      )
-      .focused($isTitleFieldFocused)
-      .textFieldStyle(.plain)
-      .font(.tidexBodyLarge)
-      .foregroundStyle(Color.tidexTextPrimary)
-      .lineLimit(2...5)
-      .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
-      .padding(.horizontal, Spacing.md)
-      .padding(.vertical, Spacing.md)
-      .background(
-        RoundedRectangle(cornerRadius: CornerRadius.field)
-          .fill(Color.tidexSurfaceSecondary)
-      )
-      .tidexFieldOutline(isFocused: isTitleFieldFocused)
-    }
-    .contentShape(Rectangle())
-    .onTapGesture {
-      focusedTimeField = nil
-      isTitleFieldFocused = true
-    }
+    EventNoteField(
+      text: $editedNote, isFocused: $isTitleFieldFocused, focusedTimeField: $focusedTimeField,
+      titleFont: .tidexCaptionStrong, titleColor: .tidexTextMuted)
   }
 
   private var scheduleEditorSection: some View {
@@ -580,7 +544,6 @@ struct EventDetailsSheet: View {
   private func resetDraft(keepingSavedReminders: Bool = false) {
     let savedReminderTimes = lastSavedReminderTimes
     let savedReminderAnchorTime = lastSavedReminderAnchorTime
-    isResettingDraft = true
     reminderAutosaveTask?.cancel()
     editedNote = event.note
     isAllDay = event.is_all_day
@@ -600,7 +563,6 @@ struct EventDetailsSheet: View {
     lastSavedReminderTimes = reminderTimes
     lastSavedReminderAnchorTime = reminderAnchorTime
     errorMessage = nil
-    isResettingDraft = false
   }
 
   private func triggerSave() {
@@ -664,7 +626,6 @@ struct EventDetailsSheet: View {
 
   private func scheduleInlineReminderSaveIfNeeded() {
     guard !isEditing else { return }
-    guard !isResettingDraft else { return }
     guard canEditReminderSettings else { return }
     guard onInlineReminderUpdate != nil else { return }
 
@@ -678,12 +639,9 @@ struct EventDetailsSheet: View {
 
     reminderAutosaveTask?.cancel()
     reminderAutosaveTask = Task {
-      do {
-        try await Task.sleep(for: .nanoseconds(Int64(inlineReminderSaveDelayNanoseconds)))
-        guard !Task.isCancelled else { return }
-        await saveChanges(dismissOnSuccess: false, usesInlineHandler: true)
-      } catch {
-      }
+      try? await Task.sleep(for: .milliseconds(300))
+      guard !Task.isCancelled else { return }
+      await saveChanges(dismissOnSuccess: false, usesInlineHandler: true)
     }
   }
 }

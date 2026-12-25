@@ -374,8 +374,8 @@ extension ShiftDetailsSheet {
     guard let start = editedStartTime, let end = editedEndTime else {
       return false
     }
-    let startStr = formatTimeToString(start)
-    let endStr = formatTimeToString(end)
+    let startStr = start.toHourMinuteString()
+    let endStr = end.toHourMinuteString()
     return endStr <= startStr && endStr != "00:00"
   }
 

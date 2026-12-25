@@ -408,15 +408,7 @@ final class ShiftsViewModel {
       .map { DayPresentationItem.shift($0) }
     let eventItems = (eventCoverageByDate[dateISO] ?? []).map { DayPresentationItem.event($0) }
 
-    return (shiftItems + eventItems).sorted { lhs, rhs in
-      if lhs.isAllDayEvent != rhs.isAllDayEvent {
-        return lhs.isAllDayEvent
-      }
-      if lhs.startSortKey != rhs.startSortKey {
-        return lhs.startSortKey < rhs.startSortKey
-      }
-      return lhs.id < rhs.id
-    }
+    return (shiftItems + eventItems).inDayOrder
   }
 
   /// Recompute cached selection summary for header UI.

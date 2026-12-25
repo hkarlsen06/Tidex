@@ -49,6 +49,21 @@ internal enum DayPresentationItem: Identifiable, Equatable {
   }
 }
 
+extension [DayPresentationItem] {
+  /// All-day events first, then by start time.
+  internal var inDayOrder: [DayPresentationItem] {
+    sorted { lhs, rhs in
+      if lhs.isAllDayEvent != rhs.isAllDayEvent {
+        return lhs.isAllDayEvent
+      }
+      if lhs.startSortKey != rhs.startSortKey {
+        return lhs.startSortKey < rhs.startSortKey
+      }
+      return lhs.id < rhs.id
+    }
+  }
+}
+
 internal enum ShiftsListPlaceholderPolicy {
   internal static func shouldShowTodayPlaceholder(
     isCurrentMonth: Bool,

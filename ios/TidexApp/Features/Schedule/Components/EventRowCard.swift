@@ -22,10 +22,6 @@ struct EventRowCard: View {
     coveredDateISO != event.start_date
   }
 
-  private var hasTrailingBottomContent: Bool {
-    isContinuingFromPreviousDay
-  }
-
   private var isRTL: Bool {
     layoutDirection == .rightToLeft
   }
@@ -97,22 +93,20 @@ struct EventRowCard: View {
 
   private var content: some View {
     ShiftCardContentLayout(
-      centerTrailing: !hasTrailingBottomContent,
+      centerTrailing: !isContinuingFromPreviousDay,
       leadingLayoutPriority: 1,
       trailingLayoutPriority: 0,
       trailingFixedHorizontal: false
     ) {
       HStack(spacing: Spacing.xxs) {
-        HStack(spacing: Spacing.xxs) {
-          Text(dateParts.weekday)
-            .font(.tidexBodyMedium)
-            .foregroundStyle(Color.tidexTextPrimary)
-          Text("·")
-            .foregroundStyle(Color.tidexTextMuted)
-          Text(dateParts.dayMonth)
-            .font(.tidexBodyMedium)
-            .foregroundStyle(Color.tidexTextMuted)
-        }
+        Text(dateParts.weekday)
+          .font(.tidexBodyMedium)
+          .foregroundStyle(Color.tidexTextPrimary)
+        Text("·")
+          .foregroundStyle(Color.tidexTextMuted)
+        Text(dateParts.dayMonth)
+          .font(.tidexBodyMedium)
+          .foregroundStyle(Color.tidexTextMuted)
       }
     } leadingBottom: {
       subtitleLabel
