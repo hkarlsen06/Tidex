@@ -126,9 +126,12 @@ struct TotalCardWidgetProvider: TimelineProvider {
   }
 
   private func createEntry() -> TotalCardWidgetEntry {
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+
     guard let userDefaults = WidgetAppGroup.sharedUserDefaults(),
       let totalsJson = userDefaults.string(forKey: WidgetAppGroup.monthlyTotalsKey),
-      let data = totalsJson.data(using: .utf8)
+      let totals = try? decoder.decode(StoredMonthlyTotals.self, from: Data(totalsJson.utf8))
     else {
       let currency =
         WidgetAppGroup.sharedUserDefaults()?.string(forKey: WidgetAppGroup.currencyKey)
@@ -136,38 +139,27 @@ struct TotalCardWidgetProvider: TimelineProvider {
       return TotalCardWidgetEntry.empty(currency: currency)
     }
 
-    do {
-      let decoder = JSONDecoder()
-      decoder.dateDecodingStrategy = .iso8601
-      let totals = try decoder.decode(StoredMonthlyTotals.self, from: data)
-
-      // Totals saved last month would show the wrong month's earnings once the month changes.
-      guard Calendar.gregorianCurrent.isDate(totals.updatedAt, equalTo: .now, toGranularity: .month)
-      else {
-        return TotalCardWidgetEntry.empty(currency: totals.currencySymbol)
-      }
-
-      // Show cached data for this month even if slightly stale, rather than a skeleton
-      return TotalCardWidgetEntry(
-        date: Date(),
-        gross: totals.gross,
-        net: totals.net,
-        completedGross: totals.completedGross,
-        completedNet: totals.completedNet,
-        shiftCount: totals.shiftCount,
-        plannedCount: totals.plannedCount,
-        totalHours: totals.totalHours,
-        percentageChange: totals.percentageChange,
-        taxEnabled: totals.taxEnabled,
-        currencySymbol: totals.currencySymbol,
-        hasData: true
-      )
-    } catch {
-      let currency =
-        WidgetAppGroup.sharedUserDefaults()?.string(forKey: WidgetAppGroup.currencyKey)
-        ?? "kr"
-      return TotalCardWidgetEntry.empty(currency: currency)
+    // Totals saved last month would show the wrong month's earnings once the month changes.
+    guard Calendar.gregorianCurrent.isDate(totals.updatedAt, equalTo: .now, toGranularity: .month)
+    else {
+      return TotalCardWidgetEntry.empty(currency: totals.currencySymbol)
     }
+
+    // Show cached data for this month even if slightly stale, rather than a skeleton
+    return TotalCardWidgetEntry(
+      date: Date(),
+      gross: totals.gross,
+      net: totals.net,
+      completedGross: totals.completedGross,
+      completedNet: totals.completedNet,
+      shiftCount: totals.shiftCount,
+      plannedCount: totals.plannedCount,
+      totalHours: totals.totalHours,
+      percentageChange: totals.percentageChange,
+      taxEnabled: totals.taxEnabled,
+      currencySymbol: totals.currencySymbol,
+      hasData: true
+    )
   }
 }
 
@@ -324,13 +316,7 @@ struct TotalCardWidgetView: View {
   }
 
   private var separatorColor: Color {
-    switch renderingMode {
-    case .accented, .vibrant:
-      return .secondary.opacity(0.3)
-
-    default:
-      return renderingMode.mutedText.opacity(0.3)
-    }
+    renderingMode.mutedText.opacity(0.3)
   }
 
   @ViewBuilder

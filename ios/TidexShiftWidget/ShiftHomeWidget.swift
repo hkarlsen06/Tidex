@@ -300,15 +300,19 @@ internal enum WidgetCurrencyFormatter {
     }
   }
 
-  /// Format an amount with currency symbol
-  internal static func format(_ amount: Double, currency: String) -> String {
+  /// A whole number with spaced thousands.
+  internal static func number(_ amount: Double) -> String {
     let formatter = NumberFormatter()
     formatter.numberStyle = .decimal
     formatter.minimumFractionDigits = 0
     formatter.maximumFractionDigits = 0
     formatter.groupingSeparator = " "
+    return formatter.string(from: NSNumber(value: amount)) ?? "\(Int(amount))"
+  }
 
-    let formatted = formatter.string(from: NSNumber(value: amount)) ?? "\(Int(amount))"
+  /// Format an amount with currency symbol
+  internal static func format(_ amount: Double, currency: String) -> String {
+    let formatted = number(amount)
 
     switch display(for: currency) {
     case .prefix:
@@ -504,13 +508,7 @@ internal struct ShiftWidgetProviderHelper {
       formattedEarnings = WidgetCurrencyFormatter.format(netEarnings, currency: currency)
     } else {
       // No currency known - just show the number
-      let formatter = NumberFormatter()
-      formatter.numberStyle = .decimal
-      formatter.minimumFractionDigits = 0
-      formatter.maximumFractionDigits = 0
-      formatter.groupingSeparator = " "
-      formattedEarnings =
-        formatter.string(from: NSNumber(value: netEarnings)) ?? "\(Int(netEarnings))"
+      formattedEarnings = WidgetCurrencyFormatter.number(netEarnings)
     }
 
     // Determine layout state using midnight-crossing logic
@@ -612,14 +610,7 @@ internal struct ShiftWidgetProviderHelper {
       return past.shift
     }
 
-    // Fallback for unparseable rows: preserve previous date-based behavior.
-    let sortedShifts = shifts.sorted { lhs, rhs in
-      guard let dateA = parseShiftDate(lhs.shiftDate),
-        let dateB = parseShiftDate(rhs.shiftDate)
-      else { return false }
-      return dateA < dateB
-    }
-    return sortedShifts.last
+    return nil
   }
 
 }

@@ -34,9 +34,6 @@ struct FriendsWidgetEntry: TimelineEntry {
 
   let friends: [FriendPreview]
 
-  /// Whether there are any friends at all
-  let hasAnyFriends: Bool
-
   /// Deep link URL to open sharing tab
   var deepLinkURL: URL? {
     URL(string: "tidex://sharing")
@@ -75,16 +72,14 @@ struct FriendsWidgetEntry: TimelineEntry {
           status: .upcoming,
           daysRemaining: 3
         ),
-      ],
-      hasAnyFriends: true
+      ]
     )
   }
 
   internal static func empty() -> Self {
     Self(
       date: Date(),
-      friends: [],
-      hasAnyFriends: false
+      friends: []
     )
   }
 }
@@ -242,8 +237,7 @@ struct FriendsWidgetProvider: TimelineProvider {
 
     return FriendsWidgetEntry(
       date: now,
-      friends: friends,
-      hasAnyFriends: true
+      friends: friends
     )
   }
 
@@ -358,7 +352,7 @@ struct FriendsWidgetView: View {
     ZStack {
       renderingMode.background
 
-      if entry.hasAnyFriends, !entry.friends.isEmpty {
+      if !entry.friends.isEmpty {
         contentView
       } else {
         emptyStateView
@@ -740,8 +734,7 @@ struct FriendsWidget: Widget {
           status: .none,
           daysRemaining: nil
         ),
-      ],
-      hasAnyFriends: true
+      ]
     )
 
     // Empty state

@@ -120,7 +120,7 @@ struct ShiftAccessoryRectangularView: View {
               .lineLimit(1)
           }
         }
-        .widgetAccentableIfAvailable()
+        .widgetAccentable()
 
         Text("\(entry.startTime) – \(entry.endTime)")
           .font(.system(size: 16, weight: .bold, design: .rounded))
@@ -251,13 +251,6 @@ struct ShiftLockScreenWidgetEntryView: View {
 }
 
 // MARK: - Previews
-
-extension View {
-  @ViewBuilder
-  fileprivate func widgetAccentableIfAvailable(_ enabled: Bool = true) -> some View {
-    widgetAccentable(enabled)
-  }
-}
 
 #if DEBUG
   extension ShiftWidgetEntry {

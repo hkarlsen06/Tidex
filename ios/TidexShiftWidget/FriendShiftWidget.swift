@@ -202,6 +202,10 @@ struct FriendShiftTimelineProvider: AppIntentTimelineProvider {
   {
     let storedCurrency = getStoredCurrency()
 
+    let emptyEntry = FriendShiftWidgetEntry.empty(
+      friendId: friend.id, friendName: friend.displayName,
+      friendInitials: friend.initials, currency: storedCurrency)
+
     // Use API data if available, otherwise fall back to App Group cache
     let shiftDate: String?
     let startTime: String?
@@ -225,35 +229,15 @@ struct FriendShiftTimelineProvider: AppIntentTimelineProvider {
       gross = cachedShift.gross
       showEarnings = cachedShift.showEarnings
     } else {
-      // No shift data available
-      return FriendShiftWidgetEntry.empty(
-        friendId: friend.id,
-        friendName: friend.displayName,
-        friendInitials: friend.initials,
-        currency: storedCurrency
-      )
+      return emptyEntry
     }
 
-    guard let shiftDate,
-      let startTime,
-      let endTime
-    else {
-      return FriendShiftWidgetEntry.empty(
-        friendId: friend.id,
-        friendName: friend.displayName,
-        friendInitials: friend.initials,
-        currency: storedCurrency
-      )
-    }
-
-    guard
+    guard let shiftDate, let startTime, let endTime,
       let interval = SharedShiftInterval(
         date: shiftDate, startTime: startTime, endTime: endTime, timeZoneIdentifier: ownerTimeZone
       )
     else {
-      return FriendShiftWidgetEntry.empty(
-        friendId: friend.id, friendName: friend.displayName,
-        friendInitials: friend.initials, currency: storedCurrency)
+      return emptyEntry
     }
     let viewerDate = interval.dateString()
     var (layoutState, daysRemaining) = helper.determineLayoutState(
@@ -273,12 +257,7 @@ struct FriendShiftTimelineProvider: AppIntentTimelineProvider {
     if showEarnings, let grossValue = gross, let currency = storedCurrency {
       netEarnings = WidgetCurrencyFormatter.format(grossValue, currency: currency)
     } else if showEarnings, let grossValue = gross {
-      let formatter = NumberFormatter()
-      formatter.numberStyle = .decimal
-      formatter.minimumFractionDigits = 0
-      formatter.maximumFractionDigits = 0
-      formatter.groupingSeparator = " "
-      netEarnings = formatter.string(from: NSNumber(value: grossValue)) ?? "\(Int(grossValue))"
+      netEarnings = WidgetCurrencyFormatter.number(grossValue)
     } else {
       netEarnings = "---"
     }
