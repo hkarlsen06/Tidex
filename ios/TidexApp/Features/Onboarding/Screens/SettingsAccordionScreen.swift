@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Screen for configuring break, tax, and payday with progressive accordion
+/// Screen for configuring break and tax with progressive accordion
 /// Each section expands one at a time for focused input
 struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl file_types_order line_length type_body_length
   @Bindable var data: OnboardingData
@@ -8,11 +8,9 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
   var onBack: (() -> Void)?  // swiftlint:disable:this explicit_acl type_contents_order
   var topTrailingTitle: String?
   var onTopTrailingAction: (() -> Void)?
-  var showsPayday: Bool = true
   var continueTitle: String = String(localized: .commonContinue)
   @ScaledMetric(relativeTo: .subheadline) private var taxPresetMinimumWidth: CGFloat = 64
   @ScaledMetric(relativeTo: .headline) private var taxInputWidth: CGFloat = 60
-  @ScaledMetric(relativeTo: .headline) private var paydayInputWidth: CGFloat = 44
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var currentSection: SettingsSection? = .breakDeduction
@@ -20,17 +18,12 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
   @State private var showingTaxInput = false
   @State private var taxInputText = ""
   @FocusState private var isTaxInputFocused: Bool
-  @State private var showingPaydayInput = false
-  @State private var paydayInputText = ""
-  @FocusState private var isPaydayInputFocused: Bool
 
   private enum SettingsSection: Int, CaseIterable {
     case breakDeduction = 0
     case tax = 1
-    case payday = 2
   }
 
-  private let payrollDayOptions = [1, 10, 15, 20, 25, 31]
   private let taxPresets: [Double] = [22, 25, 30, 40]
 
   var body: some View {
@@ -75,11 +68,6 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
         breakSection
 
         taxSection
-
-        // Payday section
-        if showsPayday {
-          paydaySection
-        }
       }
       .tidexContainerMargins()
       .adaptiveContentWidth()
@@ -108,7 +96,6 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
 
   private var allSectionsComplete: Bool {
     completedSections.contains(.breakDeduction) && completedSections.contains(.tax)
-      && (!showsPayday || completedSections.contains(.payday))
   }
 
   // MARK: - Break Section
@@ -330,151 +317,6 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
     return String(localized: .onboardingSettingsTaxDisabledSummary)
   }
 
-  // MARK: - Payday Section
-
-  @ViewBuilder
-  private var paydaySection: some View {
-    AccordionSectionView(
-      title: String(localized: .onboardingSettingsPaydayTitle),
-      summary: paydaySummary,
-      isExpanded: currentSection == .payday,
-      isComplete: completedSections.contains(.payday),
-      onContinue: {
-        completeSection(.payday)
-      },
-      onHeaderTap: {
-        openSection(.payday)
-      },
-      isLocked: !completedSections.contains(.tax)
-    ) {
-      paydayContent
-    }
-    .opacity(completedSections.contains(.tax) || currentSection == .payday ? 1 : 0.5)
-  }
-
-  private var paydayContent: some View {
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      Text(.onboardingSettingsPaydayHint)
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextMuted)
-
-      // Horizontal scroll with day options + custom input
-      // Overlay with fade gradient to hint there's more content
-      ZStack(alignment: .trailing) {
-        ScrollView(.horizontal, showsIndicators: false) {
-          paydayOptions
-        }
-
-        // Trailing fade gradient to hint more content
-        LinearGradient(
-          colors: [Color.tidexSurfaceSecondary.opacity(0), Color.tidexSurfaceSecondary],
-          startPoint: .leading,
-          endPoint: .trailing
-        )
-        .frame(width: 32)
-        .allowsHitTesting(false)
-      }
-
-      // Show current custom value if not a preset
-      if !payrollDayOptions.contains(data.payrollDay), !showingPaydayInput {
-        Text(String(localized: .onboardingSettingsPaydayCustomValue(data.payrollDay)))
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexBlueText)
-      }
-    }
-  }
-
-  private var paydayOptions: some View {
-    HStack(spacing: Spacing.xs) {
-      ForEach(payrollDayOptions, id: \.self) { day in
-        PaydayButton(
-          day: day,
-          isLast: day == 31,
-          isSelected: data.payrollDay == day && !showingPaydayInput,
-          action: {
-            showingPaydayInput = false
-            MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
-              data.payrollDay = day
-            }
-          }
-        )
-      }
-
-      // Custom day input button/field
-      if showingPaydayInput {
-        paydayInputField
-      } else {
-        paydayOtherButton
-      }
-    }
-    .padding(.trailing, Spacing.lg)  // Extra padding for fade area
-  }
-
-  private var paydayInputField: some View {
-    HStack(spacing: Spacing.xxs) {
-      TextField("", text: $paydayInputText)
-        .font(.tidexButton)
-        .foregroundStyle(Color.tidexBlueText)
-        .keyboardType(.numberPad)
-        .multilineTextAlignment(.center)
-        .focused($isPaydayInputFocused)
-        .onAppear { isPaydayInputFocused = true }
-        .accessibilityLabel(Text(.onboardingSettingsPaydayTitle))
-        .frame(width: paydayInputWidth)
-        .payNumberField(isFocused: isPaydayInputFocused)
-        .onChange(of: isPaydayInputFocused) { _, focused in
-          if !focused {
-            applyPaydayInput()
-          }
-        }
-        .toolbar {
-          ToolbarItemGroup(placement: .keyboard) {
-            Spacer()
-            Button(String(localized: .commonDone)) {
-              applyPaydayInput()
-            }
-            .fontWeight(.semibold)
-          }
-        }
-    }
-  }
-
-  /// "Other" button to enter custom day
-  private var paydayOtherButton: some View {
-    let isCustomDay = !payrollDayOptions.contains(data.payrollDay)
-    return Button(action: {
-      Haptics.play(.light)
-      paydayInputText = isCustomDay ? "\(data.payrollDay)" : ""
-      showingPaydayInput = true
-    }) {
-      HStack(spacing: Spacing.xxs) {
-        Image(systemName: "pencil")
-          .font(.tidexCaptionRegular)
-          .accessibilityHidden(true)
-        Text(.onboardingSettingsPaydayOther)
-      }
-      .font(isCustomDay ? .tidexLabelStrong : .tidexLabel)
-      .foregroundStyle(isCustomDay ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
-      .frame(minWidth: 56, minHeight: 44)
-      .padding(.horizontal, Spacing.xs)
-      .background(isCustomDay ? Color.tidexBrandPrimary : Color.tidexBackground)
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous)
-          .stroke(isCustomDay ? Color.clear : Color.tidexBorder, lineWidth: 1)
-      )
-    }
-    .buttonStyle(TidexPressStyle())
-    .accessibilityAddTraits(isCustomDay ? .isSelected : [])
-  }
-
-  private var paydaySummary: String {
-    if data.payrollDay == 31 {
-      return String(localized: .onboardingPersonalizePaydayLastDay)
-    }
-    return "\(data.payrollDay)."
-  }
-
   // MARK: - Helpers
 
   /// Opens a collapsed section. A section opens once the one before it is complete, or when it is done already.
@@ -487,9 +329,6 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
 
     case .tax:
       isUnlocked = completedSections.contains(.tax) || completedSections.contains(.breakDeduction)
-
-    case .payday:
-      isUnlocked = completedSections.contains(.payday) || completedSections.contains(.tax)
     }
     guard isUnlocked else { return }
     MotionTokens.animate(.pageTransition, reduceMotion: reduceMotion) {
@@ -507,9 +346,6 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
         currentSection = .tax
 
       case .tax:
-        currentSection = showsPayday ? .payday : nil
-
-      case .payday:
         // All done - collapse the final section so its completed state is visible.
         currentSection = nil
       }
@@ -537,15 +373,6 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
     isTaxInputFocused = false
   }
 
-  private func applyPaydayInput() {
-    if let parsed = Int(paydayInputText) {
-      // Clamp to valid range (1-31)
-      let clamped = min(max(parsed, 1), 31)
-      data.payrollDay = clamped
-    }
-    showingPaydayInput = false
-    isPaydayInputFocused = false
-  }
 }
 
 // MARK: - Payday Button
@@ -580,4 +407,4 @@ private struct PaydayButton: View {
 
 #Preview {
   SettingsAccordionScreen(data: OnboardingData(), onContinue: {})
-}  // swiftlint:disable:this file_length
+}

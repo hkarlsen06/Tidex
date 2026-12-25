@@ -85,7 +85,6 @@ struct AddJobSheet: View {
           onBack: { step = onboardingData.wageType == .custom ? .supplements : .wage },
           topTrailingTitle: dismissTitle,
           onTopTrailingAction: { dismiss() },
-          showsPayday: false,
           continueTitle: String(localized: .commonSave)
         )
       }
