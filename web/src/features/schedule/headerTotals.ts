@@ -1,4 +1,4 @@
-import { type JobCurrencyAggregateEntry, type PricedShift, type PayJobRow, resolveJobCurrencyAggregate } from "@payroll";
+import { type JobCurrencyAggregate, type JobCurrencyAggregateEntry, type PricedShift, type PayJobRow, resolveJobCurrencyAggregate } from "@payroll";
 import type { PreviewDay } from "./copyPreview";
 
 export type HeaderStyle = "detail" | "delta" | "selection";
@@ -30,19 +30,25 @@ type Input = {
   copyPreview: ReadonlyMap<string, PreviewDay> | null;
   /** The saved shifts as priced beside the copies, by id. */
   copyRepriced?: ReadonlyMap<string, PricedShift>;
-  copyTaxEnabled: boolean;
   jobs: readonly PayJobRow[];
   fallbackCurrency: string;
   now: Date;
   timeZone: string;
 };
 
+/** What an aggregate holds in one currency. Amounts in different currencies are never added together. */
+function inCurrency({ primary, secondary }: JobCurrencyAggregate, currency: string) {
+  const entries = [primary, ...secondary].filter((entry) => entry.currency === currency);
+  return { amount: entries.reduce((sum, entry) => sum + entry.displayAmount, 0), hasTaxEnabled: entries.some((entry) => entry.hasTaxEnabled) };
+}
+
 const positive = (amount: number) => (amount > 0 ? amount : null);
 
 /**
  * What the calendar header shows. The month total stays leading. Opposite it: the before-tax
  * amount, else the selection total, else (while copying) the amount the copies add, which
- * includes the overtime they cause on saved shifts (DraftShiftPricing). Dates the
+ * includes the overtime they cause on saved shifts and is in their own job's currency
+ * (DraftShiftPricing). Dates the
  * copy would overlap add nothing; iOS keeps the lower-paying of the two there, which the
  * preview doesn't price separately.
  */
@@ -52,15 +58,25 @@ export function headerTotals(input: Input): HeaderTotals {
   const month = aggregate(input.monthShifts);
   const base = { currency: month.primary.currency, secondaryCurrency: month.primary.currency, mixedCurrency: month.hasMixedCurrency, selectionCount: null, breakdown: month.hasMixedCurrency ? month.secondary : [] };
 
-  const added = input.copyPreview ? [...input.copyPreview.values()].reduce((sum, day) => (day.conflict ? sum : sum + day.net), 0) : 0;
   if (input.copyPreview) {
-    const repriced = aggregate(input.monthShifts.map((shift) => input.copyRepriced?.get(shift.shift.id) ?? shift));
+    const copies = [...input.copyPreview.values()].filter((day) => !day.conflict).map((day) => day.shift);
     // A target outside the month can still move the month's shifts into overtime.
-    const change = repriced.primary.displayAmount - month.primary.displayAmount;
+    const after = aggregate([...input.monthShifts.map((shift) => input.copyRepriced?.get(shift.shift.id) ?? shift), ...copies]);
+    const copyCurrency = copies.length > 0 ? aggregate(copies).primary.currency : after.primary.currency;
+    const added = inCurrency(after, copyCurrency);
+    const change = added.amount - inCurrency(month, copyCurrency).amount;
     if (input.copyPreview.size > 0 || change !== 0) {
-      const afterTax = month.primary.hasTaxEnabled || input.copyTaxEnabled;
-      const total = month.primary.displayAmount + change + added;
-      return { ...base, primary: positive(total), secondary: positive(change + added), style: "delta", primaryIsAfterTax: afterTax };
+      return {
+        currency: after.primary.currency,
+        primary: positive(after.primary.displayAmount),
+        secondary: positive(change),
+        secondaryCurrency: copyCurrency,
+        style: "delta",
+        selectionCount: null,
+        primaryIsAfterTax: added.hasTaxEnabled,
+        mixedCurrency: after.hasMixedCurrency,
+        breakdown: after.hasMixedCurrency ? after.secondary : [],
+      };
     }
   }
 

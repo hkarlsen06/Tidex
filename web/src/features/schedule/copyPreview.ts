@@ -4,7 +4,7 @@ import { copyRows } from "@/features/shifts/occurrences";
 import { browserTimeZone, type PricedShift, usePayrollInput } from "@/features/shifts/pricing";
 
 /** What a copy would earn on one target date, and whether it would overlap an existing shift. */
-export type PreviewDay = { net: number; conflict: boolean };
+export type PreviewDay = { net: number; conflict: boolean; shift: PricedShift };
 export type CopyPreview = {
   byDate: ReadonlyMap<string, PreviewDay>;
   conflictCount: number;
@@ -31,7 +31,7 @@ export function useCopyPreview(source: PricedShift | null, targets: readonly str
     const repriced = new Map<string, PricedShift>();
     for (const shift of priced) {
       repriced.set(shift.shift.id, shift);
-      if (shift.shift.id.startsWith("copy-preview-")) byDate.set(shift.shift.shift_date, { net: shiftNetPay(shift), conflict: conflictingIds.has(shift.shift.id) });
+      if (shift.shift.id.startsWith("copy-preview-")) byDate.set(shift.shift.shift_date, { net: shiftNetPay(shift), conflict: conflictingIds.has(shift.shift.id), shift });
     }
     return { byDate, conflictCount: [...byDate.values()].filter((day) => day.conflict).length, repriced };
   }, [input, source, targets, range.start, range.end, timeZone]);

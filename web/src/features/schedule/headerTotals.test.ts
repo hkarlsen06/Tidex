@@ -15,7 +15,6 @@ const base = {
   selectedShifts: [] as PricedShift[],
   selectedCount: 0,
   copyPreview: null,
-  copyTaxEnabled: false,
   jobs: [{ id: "job", name: "Cafe", currency: "NOK", is_default: true, deleted_at: null, archived_at: null }] as never,
   fallbackCurrency: "NOK",
   now: new Date("2026-12-04T10:00:00Z"),
@@ -42,8 +41,8 @@ describe("calendar header totals", () => {
 
   test("copy targets add their pay to the month, except days that would overlap", () => {
     const copyPreview = new Map([
-      ["2026-12-08", { net: 800, conflict: false }],
-      ["2026-12-09", { net: 800, conflict: true }],
+      ["2026-12-08", { net: 800, conflict: false, shift: shift("copy", 800) }],
+      ["2026-12-09", { net: 800, conflict: true, shift: shift("copy", 800) }],
     ]);
     expect(headerTotals({ ...base, monthShifts: [shift("a", 1000)], copyPreview })).toMatchObject({ style: "delta", primary: 1800, secondary: 800 });
   });
@@ -51,7 +50,7 @@ describe("calendar header totals", () => {
   test("copying adds the overtime the copies cause on saved shifts, also from outside the month", () => {
     const monthShifts = [shift("a", 1000)];
     const copyRepriced = new Map([["a", shift("a", 1200)]]);
-    const inside = new Map([["2026-12-08", { net: 800, conflict: false }]]);
+    const inside = new Map([["2026-12-08", { net: 800, conflict: false, shift: shift("copy", 800) }]]);
     expect(headerTotals({ ...base, monthShifts, copyPreview: inside, copyRepriced })).toMatchObject({ style: "delta", primary: 2000, secondary: 1000 });
     expect(headerTotals({ ...base, monthShifts, copyPreview: new Map(), copyRepriced })).toMatchObject({ style: "delta", primary: 1200, secondary: 200 });
   });
@@ -73,5 +72,18 @@ describe("calendar header totals", () => {
     // Only the selected day is considered: a selection in one currency has nothing to list.
     expect(headerTotals({ ...base, jobs, monthShifts: [a, abroad], selectedShifts: [a], selectedCount: 1 }).breakdown).toEqual([]);
     expect(headerTotals({ ...base, monthShifts: [a] }).breakdown).toEqual([]);
+  });
+
+  test("copying a shift paid in another currency leaves the month total alone", () => {
+    const abroad = { ...shift("copy", 20), jobId: "abroad", shift: { ...shift("copy", 20).shift, job_id: "abroad" } } as PricedShift;
+    const jobs = [
+      { id: "job", name: "Cafe", currency: "NOK", is_default: true, deleted_at: null, archived_at: null },
+      { id: "abroad", name: "Bar", currency: "$", is_default: false, deleted_at: null, archived_at: null },
+    ] as never;
+    const copyPreview = new Map([["2026-12-08", { net: 20, conflict: false, shift: abroad }]]);
+    expect(headerTotals({ ...base, jobs, monthShifts: [shift("a", 1000)], copyPreview })).toMatchObject({
+      currency: "NOK", primary: 1000, secondary: 20, secondaryCurrency: "$",
+    });
+    expect(headerTotals({ ...base, jobs, monthShifts: [], copyPreview })).toMatchObject({ currency: "$", primary: 20, secondary: 20, secondaryCurrency: "$" });
   });
 });
