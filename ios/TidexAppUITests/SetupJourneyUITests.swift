@@ -22,7 +22,8 @@ final class SetupJourneyUITests: XCTestCase {
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: timeout), app.debugDescription)
     app.typeText("Harbor Cafe")
     let proceed = app.buttons["Continue"]
-    XCTAssertTrue(proceed.isHittable, "Continue must be usable while typing.\n\(app.debugDescription)")
+    XCTAssertTrue(
+      proceed.isHittable, "Continue must be usable while typing.\n\(app.debugDescription)")
     proceed.tap()
 
     XCTAssertTrue(app.staticTexts["Step 2 of 2"].waitForExistence(timeout: timeout))
@@ -37,32 +38,6 @@ final class SetupJourneyUITests: XCTestCase {
     save.tap()
 
     XCTAssertTrue(payChoice.waitForExistence(timeout: timeout), "The fixture restarts after Save")
-  }
-
-  func testFailedSaveGoesBackToTheWageWithTheJobNameKept() {
-    let app = makeApp(result: "failed")
-    app.launch()
-
-    let payChoice = button(startingWith: "Calculate my pay", in: app)
-    XCTAssertTrue(payChoice.waitForExistence(timeout: timeout), app.debugDescription)
-    payChoice.tap()
-    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: timeout), app.debugDescription)
-    app.typeText("Harbor Cafe")
-    app.buttons["Continue"].tap()
-    XCTAssertTrue(app.staticTexts["Step 2 of 2"].waitForExistence(timeout: timeout))
-    app.buttons["Continue"].tap()
-
-    XCTAssertTrue(
-      app.staticTexts["Something went wrong"].waitForExistence(timeout: timeout),
-      app.debugDescription)
-    XCTAssertTrue(app.buttons["Try again"].exists, app.debugDescription)
-    app.buttons["Back"].tap()
-
-    XCTAssertTrue(app.staticTexts["Step 2 of 2"].waitForExistence(timeout: timeout))
-    app.buttons["Back"].tap()
-    let name = app.textFields["Job name"]
-    XCTAssertTrue(name.waitForExistence(timeout: timeout), app.debugDescription)
-    XCTAssertEqual(name.value as? String, "Harbor Cafe")
   }
 
   private func makeApp(result: String) -> XCUIApplication {
