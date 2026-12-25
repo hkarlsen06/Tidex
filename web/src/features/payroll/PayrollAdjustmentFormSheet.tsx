@@ -5,6 +5,7 @@ import { useWrites } from "@/data/writes";
 import { t } from "@/i18n";
 import { Button, cn, DateField, inputBox, ListSection, Select, TextField, ToggleRow, Sheet, SheetActions } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
+import { parseAmount, sanitizeAmount } from "./amount";
 import {
   type AdjustmentForm,
   adjustmentColumns,
@@ -36,34 +37,6 @@ const CATEGORIES: { value: PayrollAdjustmentCategory; label: () => string }[] = 
   { value: "bonus", label: () => t("dashboard.payrollDetails.adjustmentBonus") },
   { value: "correction", label: () => t("dashboard.payrollDetails.adjustmentCorrection") },
 ];
-
-/** Digits, a leading minus, and the first decimal separator (sanitizedAmountText). */
-export function sanitizeAmount(text: string): string {
-  let out = "";
-  let separator = false;
-  for (const ch of text) {
-    if (/\p{Nd}/u.test(ch)) out += asciiDigit(ch);
-    else if (ch === "-" && out === "") out += ch;
-    else if ((ch === "." || ch === ",") && !separator) {
-      separator = true;
-      out += ch;
-    }
-  }
-  return out;
-}
-
-/** Arabic-Indic and Persian digits (the app ships ar, fa and ur) become 0-9 so the amount parses. */
-function asciiDigit(ch: string): string {
-  const code = ch.codePointAt(0)!;
-  for (const zero of [0x0660, 0x06f0]) if (code >= zero && code <= zero + 9) return String(code - zero);
-  return ch;
-}
-
-function parseAmount(text: string): number | null {
-  if (text === "" || text === "-") return null;
-  const value = Number(text.replace(",", "."));
-  return Number.isFinite(value) ? value : null;
-}
 
 const textArea = cn(inputBox, "items-start py-3");
 
