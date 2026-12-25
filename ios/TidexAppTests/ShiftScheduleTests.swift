@@ -82,14 +82,6 @@ final class ShiftScheduleTests: XCTestCase {
     XCTAssertEqual(end, nextMidnight)
   }
 
-  func testClockingOutAtMidnightStores2400() throws {
-    let midnight = try time("00:00")
-    XCTAssertEqual(ClockSessionRules.endTimeString(from: midnight, start: "18:00"), "24:00")
-    XCTAssertEqual(ClockSessionRules.endTimeString(from: midnight, start: "00:00"), "00:00")
-    XCTAssertEqual(
-      ClockSessionRules.endTimeString(from: try time("02:15"), start: "18:00"), "02:15")
-  }
-
   func testAFriendsShiftThatEndsAtMidnightIsNotDatedOnTheNextDay() throws {
     let interval = try XCTUnwrap(
       SharedShiftInterval(

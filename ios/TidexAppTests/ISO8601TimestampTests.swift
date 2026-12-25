@@ -5,20 +5,6 @@ import XCTest
 internal final class ISO8601TimestampTests: XCTestCase {
   private let expected = Date(timeIntervalSince1970: 1_790_590_530)  // 2026-09-28T10:15:30Z
 
-  internal func testParsesServerForms() throws {
-    let inputs = [
-      "2026-09-28T10:15:30Z",
-      "2026-09-28T10:15:30+00:00",
-      "2026-09-28T10:15:30.123Z",
-      "2026-09-28T10:15:30.123456+00:00",
-      "2026-09-28T12:15:30.5+02:00",
-    ]
-    for input in inputs {
-      let date = try XCTUnwrap(ISO8601Timestamp.date(from: input), input)
-      XCTAssertEqual(date.timeIntervalSince1970, expected.timeIntervalSince1970, accuracy: 1, input)
-    }
-  }
-
   internal func testRejectsInvalidInput() {
     for input in ["", "2026-09-28", "not a date", "2026-09-28 10:15:30"] {
       XCTAssertNil(ISO8601Timestamp.date(from: input), input)

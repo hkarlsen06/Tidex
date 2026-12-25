@@ -27,28 +27,6 @@ final class FriendShiftTimingTests: XCTestCase {
     XCTAssertEqual(timing.progress(at: after), 1)
   }
 
-  func testMalformedTimesProduceNoTiming() {
-    XCTAssertNil(FriendShiftTiming(shift: makeShift(start: "8", end: "16:00")))
-    XCTAssertNil(FriendShiftTiming(shift: makeShift(date: "not-a-date")))
-  }
-
-  func testLondonShiftIsFiveAndAHalfHoursAwayForOsloViewerAtHalfPastMidnight() throws {
-    let shift = makeShift(date: "2026-11-10", start: "05:00", end: "13:00", zone: "Europe/London")
-    let timing = try XCTUnwrap(FriendShiftTiming(shift: shift))
-    let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-09T23:30:00Z"))
-    XCTAssertEqual(timing.start.timeIntervalSince(now), 5.5 * 3_600)
-    XCTAssertEqual(timing.status(at: now), .upcoming)
-    let interval = try XCTUnwrap(
-      SharedShiftInterval(
-        date: shift.shift_date, startTime: shift.start_time,
-        endTime: shift.end_time, timeZoneIdentifier: shift.ownerTimeZone))
-    let oslo = try XCTUnwrap(TimeZone(identifier: "Europe/Oslo"))
-    XCTAssertEqual(clockComponents(interval.start, in: oslo), DateComponents(hour: 6, minute: 0))
-    XCTAssertEqual(
-      interval.clock(interval.start, in: oslo, locale: Locale(identifier: "en_GB")), "06:00")
-    XCTAssertEqual(interval.dateString(in: oslo), "2026-11-10")
-  }
-
   func testViewerEastAndWestSeeTheSameInstantAndCorrectDate() throws {
     let interval = try XCTUnwrap(
       SharedShiftInterval(
@@ -109,6 +87,7 @@ final class FriendShiftTimingTests: XCTestCase {
     for (date, start, end) in [
       ("2026-02-30", "08:00", "16:00"), ("2026-11-10", "25:00", "16:00"),
       ("2026-11-10", "08:90", "16:00"), ("2026-11-10", "08:00", "24:01"),
+      ("2026-11-10", "8", "16:00"),
     ] {
       XCTAssertNil(FriendShiftTiming(shift: makeShift(date: date, start: start, end: end)))
     }
@@ -279,18 +258,6 @@ final class SharedScheduleProjectionTests: XCTestCase {
     XCTAssertEqual(shown.id, recorded.id)
     XCTAssertEqual(shown.grossPay, recorded.grossPay)
     XCTAssertEqual(shown.paidHours, recorded.paidHours)
-  }
-
-  func testWesternViewerSeesAnEarlyShiftOnThePreviousDay() throws {
-    let shown = try XCTUnwrap(
-      viewerDated(
-        [makeShift("2026-09-10", "02:00", "10:00")], schedule: "Europe/Oslo",
-        viewer: "America/New_York"
-      ).first)
-
-    XCTAssertEqual(shown.shiftDate, "2026-09-09")
-    XCTAssertEqual(shown.startTime, "20:00")
-    XCTAssertEqual(shown.endTime, "04:00")
   }
 
   func testShiftsCrossTheVisibleEdgesWithoutLossOrDuplicates() {

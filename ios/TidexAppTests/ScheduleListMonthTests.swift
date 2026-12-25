@@ -20,11 +20,6 @@ final class ScheduleListMonthTests: XCTestCase {
     XCTAssertTrue(month.overlaps(start: "2025-12-31", end: "2026-01-02"))
     XCTAssertTrue(month.overlaps(start: "2025-11-01", end: "2026-01-31"))
     XCTAssertTrue(month.overlaps(start: "2025-12-15", end: "2025-12-15"))
-  }
-
-  func testEventsOnlyOnAdjacentCalendarDaysDoNotFillAnEmptyMonth() {
-    let month = ScheduleListMonth(year: 2_025, month: 12)
-
     XCTAssertFalse(month.overlaps(start: "2025-11-28", end: "2025-11-30"))
     XCTAssertFalse(month.overlaps(start: "2026-01-01", end: "2026-01-04"))
   }

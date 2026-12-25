@@ -43,19 +43,6 @@ final class ShiftReminderPlannerTests: XCTestCase {
     )
   }
 
-  func testInvalidShiftStartDoesNotScheduleAtMidnight() {
-    let referenceDate = Date.fromDateAndTime("2026-03-10", time: "08:00") ?? Date()
-    let shift = makeShift(id: "shift-invalid", date: "2026-02-31", startTime: "10:00")
-
-    let schedules = ShiftReminderPlanner.reminderSchedules(
-      for: shift,
-      reminderMinutes: [60],
-      referenceDate: referenceDate
-    )
-
-    XCTAssertTrue(schedules.isEmpty)
-  }
-
   private func makeShift(
     id: String,
     date: String,

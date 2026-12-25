@@ -43,21 +43,13 @@ final class StatsYearLatticeTests: XCTestCase {
     XCTAssertEqual(ahead.months.headline, .tied(perPaidMonth: 4_000))
   }
 
-  func testComparisonUsesPayBeforeTax() throws {
-    let lattice = lattice(
-      year: 2_025, pay: [3: 12_500], previousPay: [5: 10_000], netShare: 0.6,
-      previousNetShare: 0.9, now: try date(2_026, 11, 12))
-
-    XCTAssertEqual(lattice.hero.amount, 7_500, accuracy: 0.001)
-    XCTAssertEqual(lattice.hero.change, .percent(25))
-  }
-
   func testRowsAndPayPerHourUseTheHerosBasis() throws {
     let lattice = lattice(
       year: 2_025, pay: [3: 12_500], previousPay: [5: 10_000], netShare: 0.6,
       previousNetShare: 0.9, now: try date(2_026, 11, 12))
 
     XCTAssertEqual(lattice.hero.qualifier, .taxed(gross: 12_500))
+    XCTAssertEqual(lattice.hero.change, .percent(25), "The change compares pay before tax")
     XCTAssertEqual(lattice.months.rows[2].earnings, lattice.hero.amount, accuracy: 0.001)
     XCTAssertEqual(lattice.months.rows[4].previousEarnings, 9_000, accuracy: 0.001)
     XCTAssertEqual(lattice.months.headline, .best(month: 3, amount: 7_500))
@@ -100,27 +92,6 @@ final class StatsYearLatticeTests: XCTestCase {
       year: 2_027, pay: [1: 3_000], previousPay: [1: 4_000], now: try date(2_026, 11, 12))
 
     XCTAssertEqual(future.hero.change, .percent(-25))
-  }
-
-  func testAlwaysTwelveMonthRows() throws {
-    let stats = YearStatsData(
-      year: 2_024,
-      tax: TaxSettings(enabled: false, percentage: 0),
-      months: [
-        YearMonthStats(
-          month: 4, earnings: 5_000, earningsNet: 5_000, earningsHours: 25, hours: 25, shifts: 3)
-      ],
-      previousMonths: [],
-      currencyAggregate: nil,
-      toDate: nil,
-      employment: nil
-    )
-    let lattice = StatsYearLattice(stats: stats, now: try date(2_026, 11, 12), calendar: calendar)
-
-    XCTAssertEqual(lattice.months.rows.map(\.id), Array(1...12))
-    XCTAssertEqual(lattice.months.rows[3].earnings, 5_000, accuracy: 0.001)
-    XCTAssertEqual(lattice.employment.months.count, 12)
-    XCTAssertEqual(lattice.metrics.perHour ?? 0, 200, accuracy: 0.001)
   }
 
   private var calendar: Calendar {

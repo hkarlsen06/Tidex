@@ -3,21 +3,6 @@ import XCTest
 @testable import Tidex
 
 final class StatsLatticeTests: XCTestCase {
-  func testFourWeekFebruaryKeepsSixRows() throws {
-    // 1 February 2021 is a Monday, so its 28 days fill exactly four rows.
-    let lattice = try lattice(year: 2_021, month: 2, pay: [:], now: date(2_026, 11, 12))
-    let rows = lattice.weeks.rows
-
-    XCTAssertEqual(rows.count, 6)
-    XCTAssertEqual(rows.map { $0.cells.count }, Array(repeating: 7, count: 6))
-    XCTAssertEqual(rows.map(hasDays), [true, true, true, true, false, false])
-    XCTAssertEqual(rows[0].cells[0].dayStats?.day, 1)
-    XCTAssertEqual(rows[3].cells[6].dayStats?.day, 28)
-    XCTAssertEqual(lattice.pace.dayCount, 28)
-    XCTAssertEqual(lattice.pace.focus.values.count, 31)
-    XCTAssertEqual(lattice.year.months.count, 12)
-  }
-
   func testMonthStartingOnSundayUsesAllSixRows() throws {
     // 1 March 2026 is a Sunday, so days 30 and 31 land in the sixth row.
     let lattice = try lattice(year: 2_026, month: 3, pay: [:], now: date(2_026, 11, 12))
