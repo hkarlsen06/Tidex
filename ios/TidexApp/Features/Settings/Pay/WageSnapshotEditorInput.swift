@@ -142,7 +142,6 @@ struct WageSnapshotEditorInput: Equatable {
 }
 
 extension WageSnapshotEditorInput {
-  /// Create input from an existing snapshot
   init(from snapshot: WageSnapshot) {
     if let fromDateString = snapshot.from_date {
       self.fromDate = Date.fromISODateString(fromDateString)

@@ -120,14 +120,12 @@ extension ShiftsView {
 
     scheduleViewLogger.debug(" Handling deep link for date: \(dateISO), action: \(action.rawValue)")
 
-    // Store the action to use when selecting the shift
     deepLinkAction = action
     highlightedShiftIds = targetShiftIds
     if action == .highlight {
       showDeepLinkHighlights(for: Set(sortedDates), shiftIds: targetShiftIds)
     }
 
-    // Parse the date to extract year and month
     guard let date = Date.fromISODateString(dateISO) else {
       scheduleViewLogger.debug(" Failed to parse date: \(dateISO)")
       highlightedShiftIds = []
@@ -214,7 +212,6 @@ extension ShiftsView {
     scheduleViewLogger.debug(
       " Found \(shiftsOnDate.count) shift(s) on \(dateISO), action: \(deepLinkAction.rawValue)")
 
-    // Capture the action before clearing state
     let action = deepLinkAction
 
     // Clear the highlighted date and reset action since we're handling it now
@@ -302,7 +299,6 @@ extension ShiftsView {
         try await ShiftsRepository.shared.deleteShift(id: shift.id)
       }
 
-      // Post notification for other views
       NotificationCenter.default.postShiftsDidChange(
         context: .affecting(isoDate: shift.shiftDate)
       )

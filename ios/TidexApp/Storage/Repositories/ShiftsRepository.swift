@@ -207,7 +207,8 @@ extension ShiftsRepository {
   /// - Parameters:
   ///   - shiftId: Optional deterministic shift ID for idempotent create flows
   ///   - userId: User ID
-  ///   - jobId: Job ID (optional for compatibility; server assigns default when omitted)
+  ///   - jobId: Job ID. Nil picks the default active job, or else the first active one, and throws if
+  ///     that job has no pay setup
   ///   - shiftDate: Date of the shift
   ///   - startTime: Start time (HH:mm)
   ///   - endTime: End time (HH:mm)

@@ -1,5 +1,5 @@
 /// Detects overlapping shifts and returns IDs to exclude from totals
-/// Port of lib/shifts/conflictExclusion.ts
+/// The TypeScript twin is backend/convex/lib/shared/payroll/conflicts.ts.
 ///
 /// When shifts overlap, only the one with the LOWEST earnings contributes to totals.
 /// All higher-earning overlapping shifts are excluded (their earnings are crossed out).

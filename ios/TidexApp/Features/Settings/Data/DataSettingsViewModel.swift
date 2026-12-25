@@ -11,7 +11,6 @@ private let kLogger: Logger = Logger(
 
 // MARK: - Period Preset
 
-/// Period preset options for export
 internal enum ExportPeriodPreset: String, CaseIterable, Identifiable {
   case currentMonth = "current_month"
   case currentYear = "current_year"
@@ -21,7 +20,6 @@ internal enum ExportPeriodPreset: String, CaseIterable, Identifiable {
 
   internal var id: String { rawValue }
 
-  /// Resolve the date range for this preset
   internal func resolveDateRange() -> (from: String, to: String)? {
     let now: Date = Date()
     let calendar: Calendar = Calendar.gregorianCurrent
@@ -71,20 +69,17 @@ internal enum ExportPeriodPreset: String, CaseIterable, Identifiable {
 
 // MARK: - Export Types
 
-/// Export format options
 internal enum ExportFormat {
   case csv
   case pdf
 }
 
-/// Response from the export API
 internal struct ExportResponse: Codable, Sendable {
   internal let generatedAt: Date
   internal let currencySymbol: String
   internal let shifts: [ExportedShift]
 }
 
-/// A shift in the export response
 internal struct ExportedShift: Codable, Sendable {
   internal struct ShiftCalculation: Codable, Sendable {
     internal let hours: Double
@@ -146,7 +141,6 @@ extension ExportResponse {
 
 // MARK: - View Model
 
-/// ViewModel for data export settings
 @MainActor
 @Observable
 final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl explicit_top_level_acl file_types_order line_length required_deinit type_body_length
@@ -159,26 +153,21 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
   var customFromDate: Date = Date()  // swiftlint:disable:this explicit_acl
   var customToDate: Date = Date()  // swiftlint:disable:this explicit_acl
 
-  /// Loading state for PDF export
   var isExportingPdf = false
 
-  /// Loading state for CSV export
   var isExportingCsv = false
 
-  /// Loading state for calendar export - reads straight through to the store, which is
+  /// Reads straight through to the store, which is
   /// itself observed, so this stays current without a manual mirror/subscription.
   var calendarSubscriptionState: CalendarSubscriptionState { calendarSubscriptionStore.state }
   var isLoadingCalendarSubscription: Bool { calendarSubscriptionStore.isLoading }
   var isUpdatingCalendarSubscription = false
   var calendarSubscriptionFallbackURL: URL? { calendarSubscriptionStore.fallbackHTTPSURL }
 
-  /// Error message
   var errorMessage: String?
 
-  /// URL for share sheet presentation
   var shareURL: URL?
 
-  /// Whether a sync is in progress
   var isSyncing = false
 
   // MARK: - Private Properties
@@ -192,14 +181,12 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
 
   // MARK: - Computed Properties
 
-  /// The resolved date range based on preset or custom dates
   var resolvedDateRange: (from: String, to: String)? {
     guard let preset = selectedPreset else {
       return nil
     }
 
     if preset == .custom {
-      // Validate custom range
       if customFromDate > customToDate {
         return nil
       }
@@ -209,20 +196,17 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     return preset.resolveDateRange()
   }
 
-  /// Whether export is currently possible
   var canExport: Bool {
     resolvedDateRange != nil && !isExportingPdf && !isExportingCsv && !isSyncing
   }
 
   // MARK: - Public Methods
 
-  /// Load initial state
   func loadSettings() async {
     userId = await resolveUserIdForLocalData()
     await calendarSubscriptionStore.refreshIfNeeded()
   }
 
-  /// Export shifts in the specified format
   func exportShifts(format: ExportFormat, locale: Locale) async {
     guard let range = resolvedDateRange else {
       return
@@ -257,7 +241,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     // has time to read the file after ShareLink hands it off.
     removePreviousShareFile()
 
-    // Set loading state
     setExporting(format, true)
     errorMessage = nil
     defer { setExporting(format, false) }
@@ -275,7 +258,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
         // Continue with export anyway - user might want old data
       }
 
-      // Build export data from local storage
       let exportData = try await fetchExportData(from: range.from, to: range.to, jobId: jobId)
 
       let userName = AppCoordinator.shared.userDisplayName.trimmingCharacters(
@@ -306,7 +288,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     }
   }
 
-  /// Generate the export file in the requested format.
   private func makeExportFile(
     format: ExportFormat,
     data exportData: ExportResponse,
@@ -338,7 +319,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     }
   }
 
-  /// Clear error message
   func clearError() {
     errorMessage = nil
   }
@@ -434,7 +414,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     }
   }
 
-  /// Build export data from local storage.
   private func fetchExportData(from: String, to: String, jobId: String?) async throws
     -> ExportResponse
   {
@@ -541,7 +520,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     }
   }
 
-  /// Generate PDF from export data in a detached task.
   private static func generatePDFOffMain(
     from data: ExportResponse,
     range: (from: String, to: String),
@@ -1057,7 +1035,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
       }
     }
 
-    // Save to temp file
     let filename = Self.buildFilename(
       range: range, format: .pdf, locale: locale, userName: userName)
     let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
@@ -1115,7 +1092,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     String(localized: resource).trimmingCharacters(in: CharacterSet(charactersIn: ": \u{00A0}"))
   }
 
-  /// Generate CSV from export data in a detached task.
   private static func generateCSVOffMain(
     from data: ExportResponse,
     range: (from: String, to: String),
@@ -1128,7 +1104,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     }.value
   }
 
-  /// Generate CSV from export data
   nonisolated static func generateCSV(
     from data: ExportResponse,
     range: (from: String, to: String),
@@ -1138,16 +1113,13 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     let locale = Locale(identifier: localeIdentifier)
     var csvContent = ""
 
-    // Headers
     csvContent += csvHeaders.joined(separator: ";") + "\n"
 
-    // Date formats
     let dateFormat = Date.FormatStyle(date: .numeric, time: .omitted).locale(locale).calendar(
       .gregorian)
     let weekdayFormat = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(locale)
       .calendar(.gregorian)
 
-    // Data rows
     for shift in data.shifts {
       let shiftDate = Date.fromISODateString(shift.date)
       let dateStr = shiftDate.map { $0.formatted(dateFormat) } ?? shift.date
@@ -1176,7 +1148,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
         + "\n"
     }
 
-    // Save to temp file
     let filename = Self.buildFilename(
       range: range, format: .csv, locale: locale, userName: userName)
     let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
@@ -1227,7 +1198,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     ]
   }
 
-  /// Build filename for export
   private nonisolated static func buildFilename(
     range: (from: String, to: String),
     format: ExportFormat,
@@ -1237,7 +1207,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     let ext = format == .pdf ? "pdf" : "csv"
     let prefix = fileNamePrefix(userName: userName)
 
-    // Parse dates
     guard let fromDate = Date.fromISODateString(range.from),
       let toDate = Date.fromISODateString(range.to)
     else {
@@ -1293,7 +1262,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     return words.isEmpty ? "tidex" : words.joined(separator: "-")
   }
 
-  /// Escape a value for CSV
   private nonisolated static func escapeCSV(_ value: String) -> String {
     if value.contains(";") || value.contains("\"") || value.contains("\n") {
       return "\"\(value.replacingOccurrences(of: "\"", with: "\"\""))\""
@@ -1301,7 +1269,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     return value
   }
 
-  /// Format a number with locale-appropriate separators
   private nonisolated static func formatNumber(_ value: Double, decimals: Int, locale: Locale)
     -> String
   {

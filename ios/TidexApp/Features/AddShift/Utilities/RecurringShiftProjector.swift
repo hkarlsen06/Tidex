@@ -25,7 +25,6 @@ struct RecurringShiftProjector {
     let calendar = Calendar.gregorianCurrent
     var dates: [String] = []
 
-    // Find the earliest anchor
     let anchors = selectedDays.values.sorted()
     guard let earliestAnchor = anchors.first,
       let earliestDate = Date.fromISODateString(earliestAnchor)
@@ -50,7 +49,6 @@ struct RecurringShiftProjector {
       endDate = Date.fromISODateString(dateString) ?? earliestDate
     }
 
-    // Generate dates for each anchor
     for (_, anchorISO) in selectedDays {
       guard let anchorDate = Date.fromISODateString(anchorISO) else { continue }
 
@@ -60,7 +58,6 @@ struct RecurringShiftProjector {
       while currentDate <= endDate {
         dates.append(currentDate.toISODateString())
 
-        // Move to next occurrence
         guard
           let nextDate = calendar.date(byAdding: .day, value: 7 * intervalWeeks, to: currentDate)
         else {
@@ -70,7 +67,6 @@ struct RecurringShiftProjector {
       }
     }
 
-    // Sort and deduplicate
     var result = Array(Set(dates)).sorted()
 
     // Apply limit if specified
@@ -163,7 +159,6 @@ struct RecurringShiftProjector {
         }
       }
 
-      // Generate dates within the display month
       while currentDate < monthEnd, currentDate <= patternEndDate {
         if currentDate >= monthStart {
           dates.append(currentDate.toISODateString())

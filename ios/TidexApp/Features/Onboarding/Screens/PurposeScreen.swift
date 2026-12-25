@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Entry screen for the initial post-auth onboarding flow.
-/// Uses product-style previews instead of abstract option cards to explain the two paths.
+/// Shows product-style previews of the two paths.
 /// The friends choice saves from here, so this screen shows that save's progress and errors.
 struct PurposeScreen: View {
   let currency: String

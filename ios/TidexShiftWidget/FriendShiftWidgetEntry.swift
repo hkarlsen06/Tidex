@@ -2,7 +2,6 @@ import WidgetKit
 
 /// Timeline entry for the Friend's Shift Widget
 internal struct FriendShiftWidgetEntry: ShiftTimelineEntry {
-  /// The date for this timeline entry (used by WidgetKit for scheduling)
   internal let date: Date
 
   // MARK: - Friend Info
@@ -30,10 +29,8 @@ internal struct FriendShiftWidgetEntry: ShiftTimelineEntry {
   /// Formatted net earnings, e.g., "892 kr" or "---" if hidden
   internal let netEarnings: String
 
-  /// Whether earnings are visible for this friend
   internal let showEarnings: Bool
 
-  /// Whether there's a shift to display
   internal let hasShift: Bool
 
   /// Number of days until the shift (using midnight-crossing logic)
@@ -42,13 +39,10 @@ internal struct FriendShiftWidgetEntry: ShiftTimelineEntry {
   /// The layout state determining which view to render
   internal let layoutState: WidgetLayoutState
 
-  /// Whether the shift has already started
   internal let shiftHasStarted: Bool
 
-  /// Whether the shift has already ended
   internal let shiftHasEnded: Bool
 
-  /// Deep link URL to open the friend in the app
   internal let deepLinkURL: URL?
 
   /// Real start instant of the shift

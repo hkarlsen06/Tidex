@@ -7,7 +7,6 @@
 import SwiftUI
 
 /// Shared badge style for shift countdown/status labels.
-/// Used in Friends and Dashboard featured shift cards.
 struct ShiftCountdownBadge: View {
   let text: String
   let status: ShiftPreviewStatus

@@ -1,11 +1,6 @@
 // MARK: - Factory from SharerShiftPreview
 
 extension StoredFriendShift {
-  /// Create from a SharerShiftPreview
-  /// - Parameters:
-  ///   - preview: The shift preview from the API
-  ///   - currencySymbol: The user's currency symbol
-  /// - Returns: A StoredFriendShift, or nil if the preview has no shift
   static func from(
     preview: SharerShiftPreview,
     currencySymbol: String?

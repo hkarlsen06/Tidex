@@ -204,7 +204,6 @@ extension ManageSharingViewModel {
       logger.info("Toggled earnings for \(friend.id) to \(newValue)")
       Haptics.play(.selection)
     } catch {
-      // Revert on failure
       applyOptimisticEarningsUpdate(friendId: friend.id, showEarnings: !newValue)
       logger.error("Failed to toggle earnings: \(error.localizedDescription)")
       errorMessage = userFacingActionError(
@@ -329,7 +328,6 @@ extension ManageSharingViewModel {
       logger.info("Toggled muted for \(friend.id) to \(newValue)")
       Haptics.play(.selection)
     } catch {
-      // Revert on failure
       applyOptimisticMutedUpdate(friendId: friend.id, muted: !newValue)
       logger.error("Failed to toggle muted: \(error.localizedDescription)")
       errorMessage = userFacingActionError(
@@ -371,7 +369,6 @@ extension ManageSharingViewModel {
       logger.info("Toggled owner_muted for \(friend.id) to \(newValue)")
       Haptics.play(.selection)
     } catch {
-      // Revert on failure
       applyOptimisticOwnerMutedUpdate(friendId: friend.id, ownerMuted: !newValue)
       logger.error("Failed to toggle owner_muted: \(error.localizedDescription)")
       errorMessage = userFacingActionError(
@@ -422,7 +419,6 @@ extension ManageSharingViewModel {
       Haptics.play(.success)
       succeeded = true
     } catch {
-      // Revert on failure
       revertOptimisticRemove(originalFriend: originalFriend)
       logger.error("Failed to remove share: \(error.localizedDescription)")
       errorMessage = userFacingActionError(
@@ -473,7 +469,6 @@ extension ManageSharingViewModel {
       Haptics.play(.success)
       succeeded = true
     } catch {
-      // Revert on failure
       revertOptimisticRemove(originalFriend: originalFriend)
       logger.error("Failed to remove sharer: \(error.localizedDescription)")
       errorMessage = userFacingActionError(
@@ -502,13 +497,10 @@ extension ManageSharingViewModel {
   }
 
   private func revertOptimisticRemove(originalFriend: Friend) {
-    // Check if friend still exists
     if let index = friends.firstIndex(where: { $0.id == originalFriend.id }) {
       friends[index] = originalFriend
     } else {
-      // Re-add the friend
       friends.append(originalFriend)
-      // Re-sort alphabetically
       friends.sort { a, b in
         let aName = (a.firstName ?? a.email ?? a.phone ?? "").lowercased()
         let bName = (b.firstName ?? b.email ?? b.phone ?? "").lowercased()
@@ -536,7 +528,6 @@ extension ManageSharingViewModel {
       await reconcileAfterSuccessfulAction()
       logger.info("Shared back with \(friend.id)")
     } catch {
-      // Revert on failure
       revertOptimisticShareBack(originalFriend: originalFriend)
       logger.error("Failed to share back: \(error.localizedDescription)")
       errorMessage = userFacingActionError(

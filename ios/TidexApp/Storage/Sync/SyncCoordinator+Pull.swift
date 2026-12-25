@@ -330,7 +330,6 @@ extension SyncCoordinator {
       }
     }
 
-    // Final save for any remaining rows
     try await savePulledPage(storeActor: storeActor, table: .userShifts)
 
     let duration = Date().timeIntervalSince(pageStartTime)
@@ -356,7 +355,6 @@ extension SyncCoordinator {
       serverRow.updated_at, table: .userShifts, id: serverRow.id)
     let serverDeletedAt = serverRow.deleted_at.flatMap { parseISO8601($0) }
 
-    // Check if exists locally
     if let existing = try await storeActor.userShiftCopy(id: serverRow.id) {
       return await applyShiftToExisting(
         existing: existing,
@@ -366,7 +364,6 @@ extension SyncCoordinator {
         storeActor: storeActor
       )
     }
-    // Insert as new clean row
     try await insertNewShift(
       serverRow: serverRow,
       serverUpdatedAt: serverUpdatedAt,
@@ -398,7 +395,6 @@ extension SyncCoordinator {
 
     switch existing.syncStatus {
     case .clean:
-      // Overwrite with server data
       if await storeActor.updateShiftFromServer(
         id: serverRow.id,
         serverRow: serverRow,
@@ -441,7 +437,6 @@ extension SyncCoordinator {
       return .autoMerged
 
     case .conflict:
-      // Already in conflict, update conflict snapshot
       await storeActor.updateShiftConflictSnapshot(id: serverRow.id, serverSnapshot: serverSnapshot)
       return .noChange
     }
@@ -743,7 +738,6 @@ extension SyncCoordinator {
       }
     }
 
-    // Final save for any remaining rows
     try await savePulledPage(storeActor: storeActor, table: .recurringShifts)
 
     let duration = Date().timeIntervalSince(pageStartTime)
@@ -930,7 +924,6 @@ extension SyncCoordinator {
       }
     }
 
-    // Final save for any remaining rows
     try await savePulledPage(storeActor: storeActor, table: .wageSnapshots)
 
     let duration = Date().timeIntervalSince(pageStartTime)
@@ -1121,7 +1114,6 @@ extension SyncCoordinator {
       }
     }
 
-    // Final save for any remaining rows
     try await savePulledPage(storeActor: storeActor, table: .userSettings)
 
     let duration = Date().timeIntervalSince(pageStartTime)

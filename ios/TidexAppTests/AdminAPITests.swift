@@ -19,8 +19,6 @@ internal final class AdminAPITests: XCTestCase {
     AdminBroadcastDraft(title: "Hi", body: "News", titleNo: "Hei", bodyNo: "Nytt")
   }
 
-  // MARK: Users query
-
   // MARK: Broadcast draft
 
   internal func testSpecificTargetNeedsRecipients() {
@@ -82,11 +80,6 @@ internal final class AdminAPITests: XCTestCase {
     XCTAssertEqual(day.format(firstShift), "2025-04-09")
   }
 
-  // MARK: App activity codes
-
-  // MARK: Errors
-
-  // MARK: Display helpers
 }
 
 // MARK: - Wage setup

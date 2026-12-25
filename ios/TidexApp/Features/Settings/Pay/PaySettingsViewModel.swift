@@ -43,13 +43,10 @@ final class PaySettingsViewModel {
 
   var reviewDate: Date
 
-  /// Global user settings
   private(set) var globalSettings: UserSettings?
 
-  /// Loading state
   var isLoading = true
 
-  /// Error message to display
   var errorMessage: String?
 
   /// Whether a job-level action is currently being applied.
@@ -67,7 +64,6 @@ final class PaySettingsViewModel {
 
   // MARK: - Currency
 
-  /// User's current currency
   var userCurrency: String {
     selectedJob?.currency ?? globalSettings?.currency ?? "kr"
   }
@@ -81,13 +77,10 @@ final class PaySettingsViewModel {
 
   // MARK: - Delete Confirmation State
 
-  /// Whether delete confirmation dialog is showing
   var showingDeleteConfirmation = false
 
-  /// Snapshot pending deletion
   private(set) var snapshotToDelete: WageSnapshot?
 
-  /// Number of shifts affected by deletion
   private(set) var affectedShiftCount = 0
 
   // MARK: - Dependencies
@@ -109,7 +102,6 @@ final class PaySettingsViewModel {
 
   // MARK: - Load Data
 
-  /// Load all data for the pay settings screen
   func loadData() async {
     isLoading = true
     clearError()
@@ -121,7 +113,6 @@ final class PaySettingsViewModel {
       activeJobs = jobs
       applySelection(from: jobs)
 
-      // Load snapshots and settings
       if let selectedJobId {
         snapshots = snapshotsRepository.getSnapshots(for: userId, jobId: selectedJobId)
       } else {
@@ -130,7 +121,6 @@ final class PaySettingsViewModel {
       updateSelectedJobConfiguration()
       globalSettings = settingsRepository.getSettings(for: userId)
 
-      // Process timeline entries
       processTimelineEntries()
 
       logger.info("Loaded \(self.snapshots.count) snapshots for pay settings")
@@ -142,7 +132,6 @@ final class PaySettingsViewModel {
     isLoading = false
   }
 
-  /// Refresh data after changes
   func refreshData() {
     guard let userId = currentLocalUserId() else { return }
 
@@ -619,7 +608,6 @@ extension PaySettingsViewModel {
     showingDeleteConfirmation = true
   }
 
-  /// Confirm and execute deletion
   func confirmDelete() async {
     guard let snapshot = snapshotToDelete, currentLocalUserId() != nil else {
       showingDeleteConfirmation = false
@@ -644,7 +632,6 @@ extension PaySettingsViewModel {
     affectedShiftCount = 0
   }
 
-  /// Cancel deletion
   func cancelDelete() {
     showingDeleteConfirmation = false
     snapshotToDelete = nil
@@ -656,7 +643,6 @@ extension PaySettingsViewModel {
   func shiftCount(for snapshot: WageSnapshot) -> Int {
     guard let userId = currentLocalUserId() else { return 0 }
 
-    // Get all shifts
     let effectiveJobId = snapshot.job_id ?? selectedJobId
     let shifts = shiftsRepository.getAllShifts(for: userId, jobId: effectiveJobId)
 

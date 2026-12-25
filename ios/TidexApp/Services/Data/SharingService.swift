@@ -36,9 +36,6 @@ struct SharerShiftPreview: Equatable {
   }
 }
 
-// Note: ShiftPreviewStatus is now defined in Shared/ShiftPreviewStatus.swift
-// for use by the app and extensions
-
 // MARK: - Errors
 
 /// Why the server refused to start a share, from `code` in `sharing:createShare` and
@@ -246,7 +243,6 @@ final class SharingService {
   ) async throws -> SharedShiftsResponse {
     return try await withTaskCancellationHandler {
       do {
-        // Check for cancellation before making network request
         try Task.checkCancellation()
 
         let params: [String: AnyJSON] = [
@@ -263,7 +259,6 @@ final class SharingService {
           "sharing:sharedMonth", params)
         guard let payloadRow = result else { throw SharingServiceError.noShareAccess }
 
-        // Check for cancellation after the query
         try Task.checkCancellation()
 
         let response = await Self.computeSharedShiftsResponseOffMain(
@@ -296,7 +291,6 @@ final class SharingService {
   {
     guard !sharerIds.isEmpty else { return [] }
 
-    // Check cache first (unless force refresh)
     var cachedPreviews: [SharerShiftPreview] = []
     var uncachedIds: [String] = []
 
@@ -309,7 +303,6 @@ final class SharingService {
         }
       }
 
-      // If all are cached, return immediately
       if uncachedIds.isEmpty {
         logger.info("Returning \(cachedPreviews.count) cached shift previews")
         return cachedPreviews
@@ -328,7 +321,6 @@ final class SharingService {
         uncachedIdSet.contains($0.sharerId)
       }
 
-      // Merge cached + fresh and return
       let allPreviews = cachedPreviews + freshPreviews
       logger.info(
         "Loaded \(freshPreviews.count) fresh + \(cachedPreviews.count) cached shift previews")
@@ -579,7 +571,6 @@ final class SharingService {
   // MARK: - Friends Management
 
   // Fetch all friends (bidirectional relationships) and blocked friends.
-  // Used by the sharing management modal.
   internal func fetchAllFriends() async throws -> (
     friends: [Friend],
     blockedFriends: [Friend]

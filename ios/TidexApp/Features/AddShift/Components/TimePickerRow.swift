@@ -437,7 +437,6 @@ struct TimeRangePicker: View {
       return
     }
 
-    // Parse start time
     if let start = parseTimeFromHHmm(timeRange.startTime) {
       startTime = start
     }

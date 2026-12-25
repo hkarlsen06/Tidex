@@ -318,8 +318,6 @@ final class FriendsMessageOutboxTests: XCTestCase {
         FriendsMessagingServiceError.httpError(statusCode: 500, message: nil)))
   }
 
-  // MARK: - Inbox refresh
-
   func testSendWhoseReplyWasLostIsRetriedOnceUnderTheSameClientId() async throws {
     var clientIds: [String] = []
 
@@ -362,6 +360,8 @@ final class FriendsMessageOutboxTests: XCTestCase {
       XCTAssertEqual(attempts, 2)
     }
   }
+
+  // MARK: - Inbox refresh
 
   func testInboxRefreshKeepsThreadWithQueuedMessage() async throws {
     let repository = try makeRepository()

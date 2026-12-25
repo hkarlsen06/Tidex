@@ -52,7 +52,6 @@ extension SyncCoordinator {
 
     let pageStartTime = Date()
 
-    // Apply each row to local storage using the repository
     for row in rows {
       let serverUpdatedAt = parseUpdatedAt(
         row.updated_at, table: .notificationPreferences, id: row.user_id)
@@ -86,7 +85,6 @@ extension SyncCoordinator {
       let localUpdatedAt: Date
     }
 
-    // Get dirty preferences (if any)
     let preferences = await MainActor.run(resultType: NotificationPreferencesPayload?.self) {
       guard let dirty = NotificationPreferencesRepository.shared.getDirtyPreferences(for: userId)
       else {

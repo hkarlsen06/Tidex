@@ -240,10 +240,8 @@ struct AddShiftView: View {
   /// Handle keyboard button tap - advance to next field or dismiss
   private func handleKeyboardButtonTap() {
     if focusedTimeField == .start {
-      // Move to end time field
       focusedTimeField = .end
     } else {
-      // Dismiss keyboard
       focusedTimeField = nil
       hideKeyboard()
     }

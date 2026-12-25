@@ -19,7 +19,6 @@ internal struct SyncShiftRow: Codable, Sendable {
   internal let revision: Int64
   internal let deleted_at: String?
 
-  /// Convert to regular ShiftRow (for compatibility)
   internal func toShiftRow() -> ShiftRow {
     ShiftRow(
       id: id,
@@ -83,7 +82,6 @@ internal struct SyncRecurringShiftRow: Codable, Sendable {
     WagePeriodBuilder.cleanTime(end_time) ?? end_time
   }
 
-  /// Convert to regular RecurringShiftRow
   internal func toRecurringShiftRow() -> RecurringShiftRow {
     RecurringShiftRow(
       id: id,
@@ -126,7 +124,6 @@ internal struct SyncWageSnapshotRow: Codable, Sendable {
   internal let revision: Int64
   internal let deleted_at: String?
 
-  /// Convert to regular WageSnapshot
   internal func toWageSnapshot() -> WageSnapshot {
     WageSnapshot(
       id: id,
@@ -270,7 +267,6 @@ internal struct SyncUserSettingsRow: Codable, Sendable {
   internal let default_startup_tab: String?
   internal let revision: Int64
 
-  /// Convert to regular UserSettings
   internal func toUserSettings() -> UserSettings {
     UserSettings(
       user_id: user_id,
@@ -301,7 +297,6 @@ internal struct SyncNotificationPreferencesRow: Codable, Sendable {
   internal let shared_shifts_enabled: Bool
   internal let updated_at: String
 
-  /// Convert to NotificationPreferencesRow
   internal func toNotificationPreferencesRow() -> NotificationPreferencesRow {
     NotificationPreferencesRow(
       user_id: user_id,

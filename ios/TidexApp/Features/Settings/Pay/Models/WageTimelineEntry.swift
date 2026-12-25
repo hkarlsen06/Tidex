@@ -75,10 +75,8 @@ enum WageTimelineProcessor {
 
       let entryType = entryType(for: snapshot, today: today, foundCurrent: &foundCurrent)
 
-      // Calculate end date (previous snapshot's from_date - 1 day)
       let endDate = calculateEndDate(for: snapshot, previousSnapshot: previousSnapshot)
 
-      // Format date range
       let dateRange = formatDateRange(
         fromDate: snapshot.from_date,
         endDate: endDate,
@@ -206,7 +204,6 @@ enum WageTimelineProcessor {
   ) -> String? {
     guard let previousFromDate = previousSnapshot?.from_date else { return nil }
 
-    // Parse the date and subtract one day
     guard let date = Date.fromISODateString(previousFromDate),
       let oneDayBefore = Calendar.gregorianCurrent.date(byAdding: .day, value: -1, to: date)
     else {
@@ -269,7 +266,6 @@ enum WageTimelineProcessor {
 
     var changes: [WageChange] = []
 
-    // Wage change
     if current.hourly_wage != previous.hourly_wage {
       let oldWage = CurrencyConfig.formatPlain(previous.hourly_wage, includeDecimals: true)
       let newWage = CurrencyConfig.formatPlain(current.hourly_wage, includeDecimals: true)
@@ -282,7 +278,6 @@ enum WageTimelineProcessor {
         ))
     }
 
-    // Tariff level change
     if current.wage_level != previous.wage_level {
       if current.wage_level == nil, previous.wage_level != nil {
         changes.append(
@@ -306,7 +301,6 @@ enum WageTimelineProcessor {
       }
     }
 
-    // Tax change
     if current.effectiveTaxEnabled != previous.effectiveTaxEnabled {
       changes.append(
         WageChange(
@@ -328,7 +322,6 @@ enum WageTimelineProcessor {
         ))
     }
 
-    // Break change
     if current.effectiveBreakEnabled != previous.effectiveBreakEnabled {
       changes.append(
         WageChange(
@@ -351,7 +344,6 @@ enum WageTimelineProcessor {
         ))
     }
 
-    // Supplements change
     let diff =
       SupplementRate.rows(current.supplements.rules).count
       - SupplementRate.rows(previous.supplements.rules).count

@@ -20,7 +20,6 @@ struct AccordionSectionView<Content: View>: View {
     VStack(spacing: 0) {
       headerContainer
 
-      // Content (when expanded)
       if isExpanded {
         expandedContent
       }
@@ -76,7 +75,6 @@ struct AccordionSectionView<Content: View>: View {
 
       Spacer()
 
-      // Status indicator
       if isComplete {
         Image(systemName: "checkmark.circle.fill")
           .font(.title3)

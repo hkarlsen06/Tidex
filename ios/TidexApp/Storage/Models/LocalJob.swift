@@ -11,11 +11,9 @@ import SwiftData
 final class LocalJob {
   // MARK: - Primary Key & Foreign Key
 
-  /// Unique identifier (UUID string from server)
   @Attribute(.unique)
   var id: String
 
-  /// User who owns this job
   var userId: String
 
   // MARK: - Job Data
@@ -41,7 +39,6 @@ final class LocalJob {
 
   // MARK: - Server Metadata
 
-  /// Server's updated_at timestamp
   var serverUpdatedAt: Date
 
   /// Server's revision number for optimistic concurrency
@@ -49,7 +46,6 @@ final class LocalJob {
 
   // MARK: - Sync Metadata
 
-  /// Current sync status
   var syncStatusRaw: String
 
   /// Fields modified locally since last sync (JSON array of field keys)
@@ -71,7 +67,6 @@ final class LocalJob {
     set { syncStatusRaw = newValue.rawValue }
   }
 
-  /// Decoded dirty fields
   var dirtyFieldKeys: Set<JobField> {
     get { decodeDirtyFields(dirtyFields, of: "job \(id)") }
     set { dirtyFields = encodeDirtyFields(newValue) }
@@ -133,7 +128,6 @@ final class LocalJob {
 
 // MARK: - Server Snapshot
 
-/// Snapshot of server data for a job
 struct JobServerSnapshot: Codable, Equatable {
   let name: String
   let color: String?

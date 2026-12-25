@@ -42,12 +42,10 @@ struct TermsAgreementView: View {
 
     var result = AttributedString()
 
-    // Prefix text
     var prefixPart = AttributedString(prefix + " ")
     prefixPart.foregroundColor = .tidexTextSecondary
     result.append(prefixPart)
 
-    // Terms link
     var termsPart = AttributedString(termsLinkText)
     termsPart.foregroundColor = .tidexBlueText
     termsPart.underlineStyle = .single
@@ -60,7 +58,6 @@ struct TermsAgreementView: View {
     andPart.foregroundColor = .tidexTextSecondary
     result.append(andPart)
 
-    // Privacy link
     var privacyPart = AttributedString(privacyLinkText)
     privacyPart.foregroundColor = .tidexBlueText
     privacyPart.underlineStyle = .single

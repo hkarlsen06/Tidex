@@ -64,12 +64,8 @@ extension View {
 
 // MARK: - Month Swipe Gesture Modifier
 
-/// A gesture modifier that uses UISwipeGestureRecognizer for reliable horizontal
-/// swipe detection that doesn't conflict with ScrollView.
-///
-/// Uses a clever technique: places gesture recognizers on a background view
-/// and uses `delaysTouchesBegan = false` so touches are immediately passed
-/// to the ScrollView while still allowing swipe recognition.
+/// Swipes between months. The pan recognizer moves to the enclosing scroll view, so swiping and
+/// scrolling work together.
 private struct MonthSwipeGestureModifier: ViewModifier {
   let onSwipeLeft: () -> Void
   let onSwipeRight: () -> Void
@@ -95,10 +91,6 @@ private struct MonthSwipeGestureModifier: ViewModifier {
 
 // MARK: - UIKit Swipe Gesture View
 
-/// A UIViewRepresentable that adds a horizontal UIPanGestureRecognizer for month swipes.
-/// The view is placed in background and uses userInteractionEnabled = false so it
-/// doesn't intercept touches, but gesture recognizers still work because they're
-/// added to a parent view that IS in the responder chain.
 private struct SwipeGestureView: UIViewRepresentable {
   let onSwipeLeft: () -> Void
   let onSwipeRight: () -> Void
@@ -240,9 +232,6 @@ private struct SwipeGestureView: UIViewRepresentable {
 
 // MARK: - Swipe Container View
 
-/// A UIView that adds its gesture recognizers to the parent view's window
-/// once it's added to the view hierarchy. This allows swipe gestures to be
-/// recognized without blocking the ScrollView's pan gesture.
 private class SwipeContainerView: UIView {
   weak var coordinator: SwipeGestureView.Coordinator?
   private var addedToWindow = false

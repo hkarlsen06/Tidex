@@ -13,7 +13,6 @@ internal struct ResetPasswordView: View {
         VStack(spacing: 0) {
           Spacer(minLength: 60)
 
-          // Header section
           headerSection
             .padding(.bottom, Spacing.xxl)
 
@@ -21,7 +20,6 @@ internal struct ResetPasswordView: View {
 
           Spacer(minLength: 60)
 
-          // Footer - back to login link
           if viewModel.currentStep == .input {
             footerView
               .padding(.bottom, Spacing.xxl)
@@ -42,7 +40,6 @@ internal struct ResetPasswordView: View {
 
   private var stepContent: some View {
     VStack(spacing: Spacing.lg) {
-      // Error/Success banners
       if let error = viewModel.errorMessage {
         ErrorBanner(
           message: error,
@@ -57,7 +54,6 @@ internal struct ResetPasswordView: View {
         )
       }
 
-      // Step content
       switch viewModel.currentStep {
       case .input:
         inputStepContent
@@ -76,7 +72,6 @@ internal struct ResetPasswordView: View {
 
   private var headerSection: some View {
     VStack(spacing: Spacing.md) {
-      // Key icon for reset password
       ZStack {
         Circle()
           .fill(Color.tidexBlue.opacity(0.1))
@@ -88,7 +83,6 @@ internal struct ResetPasswordView: View {
           .accessibilityHidden(true)
       }
 
-      // Title
       Text("Tidex")
         .font(.tidexScreenTitle)
         .foregroundStyle(Color.tidexTextPrimary)
@@ -127,14 +121,12 @@ internal struct ResetPasswordView: View {
           error: viewModel.fieldErrors.email
         )
 
-        // Hint text
         Text(.resetPasswordCodeHint)
           .font(.tidexFootnote)
           .fixedSize(horizontal: false, vertical: true)
           .foregroundStyle(Color.tidexTextMuted)
           .frame(maxWidth: .infinity, alignment: .leading)
 
-        // Submit button
         PrimaryButton(
           title: String(localized: .resetPasswordSubmitButton),
           action: {
@@ -152,7 +144,6 @@ internal struct ResetPasswordView: View {
     VStack(spacing: Spacing.lg) {
       instructions(.otpTitle, subtitle: .otpSubtitle(viewModel.email))
 
-      // OTP Input
       OTPInputField(
         code: $viewModel.otpCode,
         error: viewModel.fieldErrors.otp,
@@ -161,7 +152,6 @@ internal struct ResetPasswordView: View {
         }
       )
 
-      // Verify button
       PrimaryButton(
         title: String(localized: .otpSubmitButton),
         action: {
@@ -203,13 +193,11 @@ internal struct ResetPasswordView: View {
       VStack(spacing: Spacing.md) {
         newPasswordFields
 
-        // Password hint
         Text(.resetPasswordPasswordHint)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextMuted)
           .frame(maxWidth: .infinity, alignment: .leading)
 
-        // Submit button
         PrimaryButton(
           title: String(localized: .resetPasswordUpdatePasswordButton),
           action: {

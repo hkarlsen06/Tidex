@@ -19,10 +19,8 @@
 
     // MARK: - Observed State
 
-    /// Test log entries for inspection
     private(set) var testLogs: [TestLogEntry] = []
 
-    /// Maximum number of log entries to keep
     private let maxLogEntries = 100
 
     private init() {}
@@ -52,7 +50,6 @@
 
     // MARK: - Logging
 
-    /// Add a test log entry
     func log(_ category: TestLogEntry.LogCategory, _ message: String, details: String? = nil) {
       let entry = TestLogEntry(
         timestamp: Date(),
@@ -62,19 +59,16 @@
       )
       testLogs.append(entry)
 
-      // Trim old entries
       if testLogs.count > maxLogEntries {
         testLogs.removeFirst(testLogs.count - maxLogEntries)
       }
 
-      // Also log to console
       logger.info("[\(category.rawValue)] \(message)")
       if let details {
         logger.debug("  Details: \(details)")
       }
     }
 
-    /// Clear all test logs
     func clearLogs() {
       testLogs.removeAll()
       log(.validation, "Logs cleared")
@@ -82,41 +76,34 @@
 
     // MARK: - State Inspection
 
-    /// Get sync state summary for a user
     func getSyncStateSummary(userId: String) -> SyncStateSummary {
       let context = localStore.mainContext
 
-      // Fetch sync state
       let stateDescriptor = FetchDescriptor<LocalSyncState>(
         predicate: #Predicate { $0.userId == userId }
       )
       let syncState = try? context.fetch(stateDescriptor).first
 
-      // Count shifts by status
       let shiftsDescriptor = FetchDescriptor<LocalUserShift>(
         predicate: #Predicate { $0.userId == userId }
       )
       let shifts = (try? context.fetch(shiftsDescriptor)) ?? []
 
-      // Count recurring shifts by status
       let recurringDescriptor = FetchDescriptor<LocalRecurringShift>(
         predicate: #Predicate { $0.userId == userId }
       )
       let recurringShifts = (try? context.fetch(recurringDescriptor)) ?? []
 
-      // Count wage snapshots by status
       let snapshotsDescriptor = FetchDescriptor<LocalWageSnapshot>(
         predicate: #Predicate { $0.userId == userId }
       )
       let wageSnapshots = (try? context.fetch(snapshotsDescriptor)) ?? []
 
-      // Get user settings
       let settingsDescriptor = FetchDescriptor<LocalUserSettings>(
         predicate: #Predicate { $0.userId == userId }
       )
       let userSettings = try? context.fetch(settingsDescriptor).first
 
-      // Categorize by sync status
       let shiftsByStatus = categorizeByStatus(shifts.map(\.syncStatus))
       let recurringByStatus = categorizeByStatus(recurringShifts.map(\.syncStatus))
       let snapshotsByStatus = categorizeByStatus(wageSnapshots.map(\.syncStatus))
@@ -333,7 +320,6 @@
       return result
     }
 
-    /// Run all validation tests
     func runAllValidations(userId: String) async -> [ValidationResult] {
       log(.validation, "=== Starting Full Validation Suite ===")
 
@@ -352,13 +338,11 @@
       return results
     }
 
-    /// Log a sync operation start
     func logSyncStart(reason: SyncReason, userId: String) {
       log(
         .sync, "Sync started", details: "Reason: \(reason.rawValue), User: \(userId.prefix(8))...")
     }
 
-    /// Log a sync operation complete
     func logSyncComplete(result: SyncResult) {
       if result.outcome == .completed {
         log(
@@ -390,7 +374,6 @@
 
   // MARK: - Supporting Types
 
-  /// Summary of sync state for a user
   struct SyncStateSummary {
     let syncState: LocalSyncState?
     let userSettings: LocalUserSettings?
@@ -400,7 +383,6 @@
     let settingsStatus: SyncStatus
   }
 
-  /// Count breakdown by sync status
   struct ShiftCounts {
     let total: Int
     let clean: Int
@@ -410,7 +392,6 @@
     let deleted: Int
   }
 
-  /// Result of a validation test
   struct ValidationResult: Identifiable {
     let id = UUID()
     let testName: String

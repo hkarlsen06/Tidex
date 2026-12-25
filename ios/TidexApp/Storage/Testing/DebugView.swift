@@ -32,26 +32,20 @@
     var body: some View {
       List {
         Group {
-          // Quick Actions (most used)
           quickActionsSection
 
-          // Notifications Section
           notificationsSection
 
-          // Sync Status Section
           syncStatusSection
 
-          // Advanced controls
           advancedSection
 
-          // Advanced Sync (collapsible)
           if showAdvancedSync {
             stateSummarySection
             validationSection
             logsSection
           }
 
-          // Destructive actions
           dangerZoneSection
         }
         .listRowBackground(Color.tidexSurfacePrimary)
@@ -80,7 +74,6 @@
       Section("Notifications") {
         workPatternRow
 
-        // Pending notification counts
         HStack {
           Text("Smart Notifications")
           Spacer()
@@ -358,7 +351,6 @@
     private var stateSummarySection: some View {
       Section {
         if let summary = syncStateSummary {
-          // Sync State
           Group {
             summaryRow(
               "User Shifts",

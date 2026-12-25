@@ -13,7 +13,6 @@ struct TotalCardWidgetEntry: TimelineEntry {
 
   let date: Date
 
-  // Display values
   let gross: Double
   let net: Double?
   let completedGross: Double
@@ -24,10 +23,8 @@ struct TotalCardWidgetEntry: TimelineEntry {
   let percentageChange: Double?
   let taxEnabled: Bool
 
-  // Formatting
   let currencySymbol: String
 
-  // State
   let hasData: Bool
 
   /// Deep link URL to open dashboard
@@ -47,7 +44,6 @@ struct TotalCardWidgetEntry: TimelineEntry {
     taxEnabled ? (completedNet ?? completedGross) : completedGross
   }
 
-  /// Whether there are future shifts
   var hasFutureShifts: Bool {
     plannedCount > 0 && mainDisplayValue != earnedToDateValue
   }
@@ -61,7 +57,6 @@ struct TotalCardWidgetEntry: TimelineEntry {
     (percentageChange ?? 0).rounded() != 0
   }
 
-  /// Whether the change is positive
   var isPositive: Bool {
     (percentageChange ?? 0) >= 0
   }
@@ -251,13 +246,11 @@ struct TotalCardWidgetView: View {
     guard entry.hasData else { return nil }
     guard entry.hasAmount else { return String(localized: .widgetShiftsCount(entry.shiftCount)) }
 
-    // Has future shifts AND real earned amount
     let hasRealEarned = entry.hasFutureShifts && entry.earnedToDateValue > 0
     if hasRealEarned {
       return "\(formatCurrency(entry.earnedToDateValue)) \(earnedToDateLabel)"
     }
 
-    // Show gross before tax when tax is enabled
     let hasGross =
       !entry.hasFutureShifts && entry.taxEnabled
       && entry.gross > 0 && entry.gross != entry.mainDisplayValue

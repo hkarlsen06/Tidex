@@ -123,13 +123,11 @@ let currentMultibar = null;
 let isShuttingDown = false;
 const shutdownController = new AbortController();
 
-// Graceful shutdown handler
 async function saveAndExit(signal) {
   if (isShuttingDown) return;
   isShuttingDown = true;
   shutdownController.abort();
 
-  // Stop progress bars first to clean up terminal
   if (currentMultibar) {
     currentMultibar.stop();
   }
@@ -219,7 +217,6 @@ function describeNumbers(numbers) {
   return numbers.slice(0, 8).join(", ") + (numbers.length > 8 ? ", …" : "");
 }
 
-// Retry with exponential backoff
 async function withRetry(fn, maxRetries = 3) {
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     shutdownController.signal.throwIfAborted();
@@ -835,7 +832,6 @@ async function syncXcodeProjectLanguages() {
   try {
     const content = await fs.readFile(XCODE_PROJECT_PATH, "utf-8");
 
-    // Find the knownRegions section
     const knownRegionsRegex = /knownRegions\s*=\s*\(\s*([\s\S]*?)\s*\);/;
     const match = content.match(knownRegionsRegex);
 
@@ -844,7 +840,6 @@ async function syncXcodeProjectLanguages() {
       return false;
     }
 
-    // Parse existing regions
     const existingRegions = match[1]
       .split(",")
       .map((r) => r.trim().replace(/"/g, ""))
@@ -856,7 +851,6 @@ async function syncXcodeProjectLanguages() {
       desiredRegions.add(lang.code);
     }
 
-    // Check what's missing
     const missingRegions = [...desiredRegions].filter(
       (r) => !existingRegions.includes(r)
     );
@@ -878,7 +872,6 @@ async function syncXcodeProjectLanguages() {
     // Create new knownRegions block with proper indentation
     const newKnownRegions = `knownRegions = (\n\t\t\t\t${newRegions.join(",\n\t\t\t\t")},\n\t\t\t);`;
 
-    // Replace in content
     const newContent = content.replace(knownRegionsRegex, newKnownRegions);
 
     await fs.writeFile(XCODE_PROJECT_PATH, newContent);
@@ -891,7 +884,6 @@ async function syncXcodeProjectLanguages() {
   }
 }
 
-// Parse InfoPlist.strings file format
 function parseInfoPlistStrings(content) {
   const result = {};
   // Match "key" = "value"; patterns, handling escaped quotes
@@ -908,7 +900,6 @@ const INFO_PLIST_COMMENTS = {
   NSPhotoLibraryAddUsageDescription: "Photo library save description",
 };
 
-// Generate InfoPlist.strings file content
 function generateInfoPlistStrings(langName, strings) {
   const lines = [`/* ${langName} localization for Info.plist strings */`, ""];
 
@@ -932,12 +923,10 @@ function generateInfoPlistStrings(langName, strings) {
   return lines.join("\n");
 }
 
-// Translate InfoPlist.strings for all languages
 async function translateInfoPlistStrings() {
   console.log("\nTranslating InfoPlist.strings...");
 
   try {
-    // Read English source
     const enPath = path.join(TIDEX_APP_PATH, "en.lproj", "InfoPlist.strings");
     const enStrings = parseInfoPlistStrings(await fs.readFile(enPath, "utf-8"));
     const translatableKeys = INFO_PLIST_TRANSLATABLE_KEYS.filter((key) => enStrings[key]);
@@ -1042,7 +1031,6 @@ async function main(args = process.argv.slice(2)) {
     await syncXcodeProjectLanguages();
   }
 
-  // Print summary
   console.log("\n" + "=".repeat(40));
   console.log("SUMMARY");
   console.log("=".repeat(40));
@@ -1064,7 +1052,6 @@ async function main(args = process.argv.slice(2)) {
     stats.errors.forEach((e) => console.log(`  - ${e}`));
   }
 
-  // Exit with error code if any failures
   if (stats.errors.length > 0 || stats.skippedFormatMismatch > 0 || stats.skippedNoTranslation > 0) {
     return 1;
   }

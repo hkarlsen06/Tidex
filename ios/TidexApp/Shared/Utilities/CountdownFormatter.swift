@@ -11,7 +11,6 @@
 import Foundation
 
 /// Utility for formatting countdown text for shifts and payroll
-/// Matches the behavior of useCountdown and usePayrollCountdown hooks in Next.js
 struct CountdownFormatter {
 
   // MARK: - Shift Countdown
@@ -35,16 +34,13 @@ struct CountdownFormatter {
       return ("---", false, 0)
     }
 
-    // Check if shift is active
     if now >= shiftStart, now < shiftEnd {
-      // Calculate progress through the shift (0-100)
       let totalDuration = shiftEnd.timeIntervalSince(shiftStart)
       let elapsed = now.timeIntervalSince(shiftStart)
       let progress = totalDuration > 0 ? min(100, max(0, (elapsed / totalDuration) * 100)) : 0
       return (String(localized: .commonInProgress), true, progress)
     }
 
-    // Check if shift is in the past
     if now >= shiftEnd {
       return (
         formatRelativeCountdown(
@@ -57,7 +53,6 @@ struct CountdownFormatter {
       )
     }
 
-    // Shift is in the future
     return (
       formatRelativeCountdown(
         referenceDate: shiftStart,
@@ -197,7 +192,7 @@ struct CountdownFormatter {
     return result
   }
 
-  /// Count midnight boundaries crossed between two dates (matching Next.js behavior)
+  /// Count midnight boundaries crossed between two dates
   /// Users perceive "1 day" as "tomorrow", not "24 hours from now"
   private static func countMidnightCrossings(from: Date, to: Date) -> Int {
     let calendar = Calendar.gregorianCurrent

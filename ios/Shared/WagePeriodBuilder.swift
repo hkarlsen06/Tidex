@@ -1,7 +1,7 @@
 import Foundation
 
 /// Builds wage periods by splitting shift time according to supplement rule boundaries
-/// Port of lib/payroll/periods.ts
+/// The TypeScript twin is backend/convex/lib/shared/payroll/periods.ts.
 struct WagePeriodBuilder {
   struct RuleWindow {
     let from: Int

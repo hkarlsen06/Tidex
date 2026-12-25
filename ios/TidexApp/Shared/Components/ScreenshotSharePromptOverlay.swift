@@ -23,7 +23,6 @@ struct ScreenshotSharePromptOverlay: View {
   var body: some View {
     GeometryReader { geometry in
       ZStack(alignment: .bottom) {
-        // Dimmed background
         Color.black
           .opacity(showContent ? 0.35 : 0)
           .ignoresSafeArea()
@@ -68,7 +67,6 @@ struct ScreenshotSharePromptOverlay: View {
 
   private var cardInformation: some View {
     VStack(spacing: 0) {
-      // Drag indicator
       Capsule()
         .fill(Color.tidexTextMuted.opacity(0.4))
         .frame(width: 36, height: 5)
@@ -84,7 +82,6 @@ struct ScreenshotSharePromptOverlay: View {
         .padding(.bottom, Spacing.md)
         .accessibilityHidden(true)
 
-      // Title
       Text(.screenshotShareTitle)
         .font(.tidexTitle2)
         .foregroundStyle(Color.tidexTextPrimary)
@@ -92,7 +89,6 @@ struct ScreenshotSharePromptOverlay: View {
         .padding(.horizontal, Spacing.mlg)
         .padding(.bottom, Spacing.xs)
 
-      // Description
       Text(.screenshotShareDescription)
         .font(.tidexBody)
         .foregroundStyle(Color.tidexTextSecondary)
@@ -105,9 +101,7 @@ struct ScreenshotSharePromptOverlay: View {
   }
 
   private var cardActions: some View {
-    // Side-by-side buttons
     buttonLayout {
-      // Dismiss button - secondary action
       Button {
         dismiss()
       } label: {
@@ -120,7 +114,6 @@ struct ScreenshotSharePromptOverlay: View {
       }
       .buttonStyle(TidexPressStyle())
 
-      // Use share button - primary action
       Button {
         Haptics.play(.medium)
         dismiss(then: onUseShareButton)
@@ -177,13 +170,11 @@ struct ScreenshotSharePromptOverlay: View {
             .glassEffectID("screenshotPrompt.shareButton", in: glassNamespace)
             .tidexGlass(shape: .circle, interactive: true)
 
-          // Pointer arrow
           Image(systemName: "arrowtriangle.up.fill")
             .font(.system(size: 10))
             .foregroundStyle(Color.tidexBlueText)
         }
 
-        // Selection button - dimmed with liquid glass
         Image(systemName: "checkmark.circle")
           .font(.tidexHeadline)
           .foregroundStyle(Color.tidexTextMuted)

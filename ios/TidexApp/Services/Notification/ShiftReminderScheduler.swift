@@ -118,7 +118,6 @@ enum ShiftReminderPlanner {
 final class ShiftReminderScheduler {
   static let shared = ShiftReminderScheduler()
 
-  /// Notification identifier prefix
   private static let identifierPrefix = "shift-reminder-"
 
   private init() {}
@@ -127,13 +126,9 @@ final class ShiftReminderScheduler {
 
   /// Schedule reminders for all upcoming shifts
   /// Call after sync completes or when preferences change
-  /// - Parameters:
-  ///   - userId: User ID
-  ///   - shifts: Optional pre-loaded shifts. If nil, reads from widget storage.
   func scheduleAllReminders(for userId: String, shifts: [StoredShift]? = nil) async {
     logger.info("Scheduling shift reminders for user \(userId.prefix(8))...")
 
-    // Check system notification permission first
     let center = UNUserNotificationCenter.current()
     let settings = await center.notificationSettings()
 
@@ -149,11 +144,9 @@ final class ShiftReminderScheduler {
       return
     }
 
-    // Get notification preferences
     let prefsRepository = NotificationPreferencesRepository.shared
     let preferences = prefsRepository.getOrCreatePreferences(for: userId)
 
-    // Check if reminders are enabled
     guard preferences.shiftRemindersEnabled else {
       logger.info("Shift reminders disabled, cancelling all existing reminders")
       return
@@ -165,7 +158,6 @@ final class ShiftReminderScheduler {
       return
     }
 
-    // Use provided shifts or read from widget storage
     let storedShifts: [StoredShift]
     if let providedShifts = shifts {
       storedShifts = providedShifts
@@ -203,7 +195,6 @@ final class ShiftReminderScheduler {
     logger.info("Scheduled \(scheduledCount) shift reminder notifications")
   }
 
-  /// Cancel all scheduled shift reminders
   func cancelAllReminders() async {
     let center = UNUserNotificationCenter.current()
     let pendingRequests = await center.pendingNotificationRequests()
@@ -221,7 +212,6 @@ final class ShiftReminderScheduler {
 
   // MARK: - Private Methods
 
-  /// Schedule a single notification
   private func scheduleNotification(
     for shift: StoredShift,
     fireDate: Date,
@@ -229,7 +219,6 @@ final class ShiftReminderScheduler {
   ) async -> Bool {
     let center = UNUserNotificationCenter.current()
 
-    // Build notification content
     let content = buildNotificationContent(
       shift: shift,
       referenceDate: fireDate,
@@ -263,7 +252,6 @@ final class ShiftReminderScheduler {
     }
   }
 
-  /// Build notification content
   private func buildNotificationContent(
     shift: StoredShift,
     referenceDate: Date,
@@ -271,7 +259,6 @@ final class ShiftReminderScheduler {
   ) -> UNMutableNotificationContent {
     let content = UNMutableNotificationContent()
 
-    // Format the time remaining for the title
     let timeText = formatTimeRemaining(minutes: minutesBefore)
 
     // Title: "{time} until next shift"
@@ -284,10 +271,8 @@ final class ShiftReminderScheduler {
     content.body =
       "\(dayText) \(atTime) \(shift.startTime)-\(ShiftCardFormatter.closingTime(shift.endTime))"
 
-    // Sound
     content.sound = UNNotificationSound(named: UNNotificationSoundName("tidex_notification.caf"))
 
-    // Data for deep linking
     content.userInfo = [
       "type": "shift_reminder",
       "shift_id": shift.shiftId,
@@ -320,22 +305,18 @@ final class ShiftReminderScheduler {
       return String(localized: .notificationReminderTwoDays)
     }
 
-    // Minutes only (less than 1 hour)
     if hours == 0 {
       return String(localized: .notificationReminderMinutes(Int(Int32(mins))))
     }
 
-    // Hours only (no remaining minutes)
     if mins == 0 {
       return String(localized: .notificationReminderHours(Int(Int32(hours))))
     }
 
-    // Mixed hours and minutes
     return
       "\(hours) \(String(localized: .commonHoursShort)) \(mins) \(String(localized: .commonMinShort))"
   }
 
-  /// Get stored shifts from App Group UserDefaults
   private func getStoredShifts() -> [StoredShift]? {
     let appGroupId = "group.no.tidex.app"
     guard let userDefaults = UserDefaults(suiteName: appGroupId),

@@ -171,7 +171,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       let recurringShifts = readContext.recurringShifts  // swiftlint:disable:this explicit_type_interface
       let jobs = readContext.jobs  // swiftlint:disable:this explicit_type_interface
 
-      // Calculate date ranges
       let currentYM = (year: targetYear, month: targetMonth)  // swiftlint:disable:this explicit_type_interface
       let previousYM = Date.previousYearMonth(from: currentYM)  // swiftlint:disable:this explicit_type_interface
 
@@ -276,7 +275,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
           fallbackCurrency: fallbackCurrency
         )
 
-        // Get totals using PayrollEngine with centralized exclusion IDs
         let halfTaxMonth = settings.half_tax_month  // swiftlint:disable:this explicit_type_interface
         let currentTotals = PayrollEngine.summarizeShiftTotals(  // swiftlint:disable:this explicit_type_interface
           shifts: primaryCurrentMonthShifts,
@@ -291,7 +289,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
           now: now
         )
 
-        // Calculate total hours (using filtered shifts that exclude conflicts)
         let currentHours = currentMonthIncluded.reduce(0) { $0 + $1.paidHours }  // swiftlint:disable:this explicit_type_interface line_length
         let previousHours = previousMonthIncluded.reduce(0) { $0 + $1.paidHours }  // swiftlint:disable:this explicit_type_interface line_length
 
@@ -814,12 +811,10 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     let currentMonth = calendar.component(.month, from: now)  // swiftlint:disable:this explicit_type_interface
     let isCurrentSelection = targetYear == currentYear && targetMonth == currentMonth  // swiftlint:disable:this explicit_type_interface line_length
 
-    // Build earnings per day maps
     var currentMonthEarningsPerDay: [Int: Double] = [:]
     var previousMonthEarningsPerDay: [Int: Double] = [:]
 
     for shift in currentMonthShifts {
-      // Parse day from shift_date string (YYYY-MM-DD)
       let components = shift.shiftDate.split(separator: "-")  // swiftlint:disable:this explicit_type_interface
       if components.count >= 3, let day = Int(components[2]) {  // swiftlint:disable:this no_magic_numbers
         currentMonthEarningsPerDay[day, default: 0] += pay(shift)
@@ -827,23 +822,19 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     }
 
     for shift in previousMonthShifts {
-      // Parse day from shift_date string (YYYY-MM-DD)
       let components = shift.shiftDate.split(separator: "-")  // swiftlint:disable:this explicit_type_interface
       if components.count >= 3, let day = Int(components[2]) {  // swiftlint:disable:this no_magic_numbers
         previousMonthEarningsPerDay[day, default: 0] += pay(shift)
       }
     }
 
-    // Build cumulative data
     var cumulativeData: [DailyCumulativeData] = []
     var currentCumulative: Double = 0
     var previousCumulative: Double = 0
 
     for day in 1...daysInCurrentMonth {
-      // Add current month's earnings for this day
       currentCumulative += currentMonthEarningsPerDay[day] ?? 0
 
-      // Add previous month's earnings for this day (if it exists in previous month)
       if day <= daysInPreviousMonth {
         previousCumulative += previousMonthEarningsPerDay[day] ?? 0
       }
@@ -966,7 +957,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       fullTimeHoursPerMonth[month] = Double(weekdayCount) * fullTimeHoursPerWeek / 5
     }
 
-    // Build monthly data
     var monthlyData: [EmploymentMonthlyData] = []
 
     for month in 1...12 {  // swiftlint:disable:this no_magic_numbers
@@ -974,7 +964,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       let averagePercentage =
         fullTimeHours > 0 ? (hoursPerMonth[month] ?? 0) / fullTimeHours * 100 : 0  // swiftlint:disable:this explicit_type_interface line_length
 
-      // Round to 1 decimal place
       let roundedPercentage = (averagePercentage * 10).rounded() / 10  // swiftlint:disable:this explicit_type_interface line_length no_magic_numbers
 
       monthlyData.append(

@@ -72,18 +72,14 @@ struct ShareableShiftCard: View {
 
   var body: some View {
     VStack(spacing: Spacing.lg) {
-      // Header with date
       headerSection
 
-      // Time section
       timeSection
 
-      // Earnings section (only if included)
       if includeEarnings {
         earningsSection
       }
 
-      // Tidex branding centered
       HStack(spacing: Spacing.xxs) {
         LogoWatermark(opacity: 1.0)
           .frame(width: 14, height: 14)
@@ -115,7 +111,6 @@ struct ShareableShiftCard: View {
 
   private var timeSection: some View {
     VStack(spacing: Spacing.md) {
-      // Section header
       HStack {
         Image(systemName: "clock")
           .foregroundStyle(Color.tidexBlueText)
@@ -125,7 +120,6 @@ struct ShareableShiftCard: View {
         Spacer()
       }
 
-      // Time details card
       HStack {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
           Text(.shiftsTimeRange)
@@ -160,7 +154,6 @@ struct ShareableShiftCard: View {
 
   private var earningsSection: some View {
     VStack(spacing: Spacing.md) {
-      // Section header
       HStack {
         Image(systemName: "creditcard")
           .foregroundStyle(Color.tidexBlueText)
@@ -170,7 +163,6 @@ struct ShareableShiftCard: View {
         Spacer()
       }
 
-      // Earnings card
       VStack(spacing: Spacing.sm) {
         // Base Pay (only show when there are supplements)
         if hasSupplementBreakdown {
@@ -182,12 +174,10 @@ struct ShareableShiftCard: View {
           Divider()
         }
 
-        // Supplement breakdown section
         if hasSupplementBreakdown {
           supplementBreakdownSection
         }
 
-        // Gross
         earningsRow(
           label: String(localized: .shiftsGrossPay),
           value: formatCurrency(shift.grossPay),
@@ -197,7 +187,6 @@ struct ShareableShiftCard: View {
         if showTaxBreakdown {
           Divider()
 
-          // Tax deduction
           earningsRow(
             label: String(localized: .shiftsTaxDeduction),
             value: "−\(formatCurrency(shift.taxAmount))",
@@ -206,7 +195,6 @@ struct ShareableShiftCard: View {
 
           Divider()
 
-          // Net (highlighted)
           earningsRow(
             label: String(localized: .shiftsNetPay),
             value: formatCurrency(shift.netPay),
@@ -227,7 +215,6 @@ struct ShareableShiftCard: View {
   @ViewBuilder
   private var supplementBreakdownSection: some View {
     VStack(spacing: Spacing.sm) {
-      // Total supplement header with optional "Customized" badge
       HStack {
         HStack(spacing: Spacing.xs) {
           Text(
@@ -256,7 +243,6 @@ struct ShareableShiftCard: View {
           .foregroundStyle(Color.tidexTextPrimary)
       }
 
-      // Individual supplement segments
       ForEach(supplementSegments) { segment in
         supplementSegmentRow(segment)
       }
@@ -268,7 +254,6 @@ struct ShareableShiftCard: View {
   @ViewBuilder
   private func supplementSegmentRow(_ segment: SupplementSegment) -> some View {
     VStack(spacing: Spacing.xxxs) {
-      // Time range and hours × rate
       HStack {
         Text(verbatim: segment.isWageAddition ? "" : segmentTimeRange(segment))
           .font(.tidexSubheadline)
@@ -284,7 +269,6 @@ struct ShareableShiftCard: View {
         .foregroundStyle(Color.tidexTextSecondary)
       }
 
-      // Supplement label and amount
       HStack {
         Text(
           segment.isOvertime

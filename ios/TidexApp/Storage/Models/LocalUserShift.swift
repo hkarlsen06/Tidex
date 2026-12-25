@@ -15,7 +15,6 @@ final class LocalUserShift {
   @Attribute(.unique)
   var id: String
 
-  /// User who owns this shift
   var userId: String
 
   // MARK: - Shift Data
@@ -45,7 +44,6 @@ final class LocalUserShift {
 
   // MARK: - Server Metadata
 
-  /// Server's updated_at timestamp
   var serverUpdatedAt: Date
 
   /// Server's revision number for optimistic concurrency
@@ -56,7 +54,6 @@ final class LocalUserShift {
 
   // MARK: - Sync Metadata
 
-  /// Current sync status
   var syncStatusRaw: String
 
   /// Fields modified locally since last sync (JSON array of field keys)
@@ -66,7 +63,6 @@ final class LocalUserShift {
   /// Contains JSON-encoded UserShiftServerSnapshot
   var lastSyncedSnapshot: Data
 
-  /// When the user last modified this record locally
   var localUpdatedAt: Date
 
   /// Server version on conflict (for resolution UI)
@@ -105,7 +101,6 @@ final class LocalUserShift {
     StoredDay.string(for: shiftDate)
   }
 
-  /// Whether this shift is soft-deleted
   var isDeleted: Bool {
     serverDeletedAt != nil
   }

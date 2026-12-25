@@ -24,7 +24,6 @@ struct StoredMonthlyTotals: Codable {
 
   // MARK: - Shift Counts
 
-  /// Total number of shifts in the month
   let shiftCount: Int
 
   /// Number of future/planned shifts remaining
@@ -44,7 +43,6 @@ struct StoredMonthlyTotals: Codable {
   /// Month identifier in "YYYY-MM" format (e.g., "2026-02")
   let yearMonth: String
 
-  /// Whether tax calculation is enabled
   let taxEnabled: Bool
 
   // MARK: - Formatting
@@ -54,6 +52,5 @@ struct StoredMonthlyTotals: Codable {
 
   // MARK: - Metadata
 
-  /// When this data was last updated
   let updatedAt: Date
 }

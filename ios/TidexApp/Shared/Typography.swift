@@ -66,7 +66,7 @@ extension Font {
   /// 17pt semibold - Tertiary titles
   static let tidexTitle2 = Font.system(.headline, design: .default).weight(.semibold)
 
-  /// 18pt semibold - Section headers, emphasis
+  /// 17pt semibold - Section headers, emphasis
   static let tidexHeadline = Font.system(.headline, design: .default)
 
   // MARK: - Body
@@ -74,10 +74,10 @@ extension Font {
   /// 20pt medium - Calendar headers, large body text
   static let tidexBodyLarge = Font.system(.title3, design: .default).weight(.medium)
 
-  /// 16pt regular - Default body text
+  /// 17pt regular - Default body text
   static let tidexBody = Font.system(.body, design: .default)
 
-  /// 16pt medium - Emphasized body text
+  /// 17pt medium - Emphasized body text
   static let tidexBodyMedium = Font.system(.body, design: .default).weight(.medium)
 
   /// 16pt semibold - Button text, strong emphasis
@@ -85,13 +85,13 @@ extension Font {
 
   // MARK: - Labels
 
-  /// 14pt medium - Form labels, secondary emphasis
+  /// 15pt medium - Form labels, secondary emphasis
   static let tidexLabel = Font.system(.subheadline, design: .default).weight(.medium)
 
-  /// 14pt regular - Secondary body text, descriptions
+  /// 15pt regular - Secondary body text, descriptions
   static let tidexSubheadline = Font.system(.subheadline, design: .default)
 
-  /// 14pt semibold - Emphasized labels, action links
+  /// 15pt semibold - Emphasized labels, action links
   static let tidexLabelStrong = Font.system(.subheadline, design: .default).weight(.semibold)
 
   // MARK: - Footnote

@@ -29,7 +29,6 @@ final class LocalUserSettings {
   /// Default view for shifts (calendar, list, etc.)
   var defaultShiftsView: String?
 
-  /// Profile picture URL
   var profilePictureUrl: String?
 
   /// Day of month for payroll (1-31)
@@ -49,7 +48,6 @@ final class LocalUserSettings {
   /// Month number (11=November, 12=December) for half tax deduction
   var halfTaxMonth: Int?
 
-  /// Currency code
   var currency: String?
 
   /// Default tab to open when launching the app
@@ -58,12 +56,10 @@ final class LocalUserSettings {
   /// When the user was last active
   var lastActive: Date?
 
-  /// When the settings were created
   var createdAt: Date?
 
   // MARK: - Server Metadata
 
-  /// Server's updated_at timestamp
   var serverUpdatedAt: Date
 
   /// Server's revision number for optimistic concurrency
@@ -71,7 +67,6 @@ final class LocalUserSettings {
 
   // MARK: - Sync Metadata
 
-  /// Current sync status
   var syncStatusRaw: String
 
   /// Fields modified locally since last sync (JSON array of field keys)
@@ -80,7 +75,6 @@ final class LocalUserSettings {
   /// Snapshot of server data at last sync (for conflict detection)
   var lastSyncedSnapshot: Data
 
-  /// When the user last modified this record locally
   var localUpdatedAt: Date
 
   /// Server version on conflict (for resolution UI)

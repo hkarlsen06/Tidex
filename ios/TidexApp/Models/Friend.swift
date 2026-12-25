@@ -292,7 +292,7 @@ struct Friend: Codable, Identifiable, Equatable {
 
 // MARK: - API Response Types
 
-/// Response from POST /api/sharing/manage
+/// Reply of the Convex sharing functions
 struct ManageActionResponse: Codable {
   let success: Bool
   let error: String?

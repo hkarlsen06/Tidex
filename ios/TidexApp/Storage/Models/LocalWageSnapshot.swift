@@ -15,7 +15,6 @@ final class LocalWageSnapshot {
   @Attribute(.unique)
   var id: String
 
-  /// User who owns this snapshot
   var userId: String
 
   // MARK: - Wage Snapshot Data
@@ -41,13 +40,10 @@ final class LocalWageSnapshot {
   /// Overtime config (JSON)
   var overtime: Data = (try? kCanonicalJSONEncoder.encode(OvertimeConfig.disabled)) ?? Data()
 
-  /// Whether tax is enabled
   var taxEnabled: Bool?
 
-  /// Tax percentage
   var taxPercentage: Double?
 
-  /// Whether break deduction is enabled
   var breakEnabled: Bool?
 
   /// Break deduction method
@@ -70,7 +66,6 @@ final class LocalWageSnapshot {
 
   // MARK: - Server Metadata
 
-  /// Server's updated_at timestamp
   var serverUpdatedAt: Date
 
   /// Server's revision number for optimistic concurrency
@@ -81,7 +76,6 @@ final class LocalWageSnapshot {
 
   // MARK: - Sync Metadata
 
-  /// Current sync status
   var syncStatusRaw: String
 
   /// Fields modified locally since last sync (JSON array of field keys)
@@ -90,7 +84,6 @@ final class LocalWageSnapshot {
   /// Snapshot of server data at last sync (for conflict detection)
   var lastSyncedSnapshot: Data
 
-  /// When the user last modified this record locally
   var localUpdatedAt: Date
 
   /// Server version on conflict (for resolution UI)

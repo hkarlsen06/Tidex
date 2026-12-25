@@ -19,7 +19,6 @@ struct SupplementsScreen: View {
 
   var body: some View {
     ZStack {
-      // Background
       Color.tidexBackground
         .ignoresSafeArea()
 
@@ -31,7 +30,6 @@ struct SupplementsScreen: View {
           scrollContent
         }
 
-        // Bottom action
         OnboardingButton(
           title: String(localized: primaryButtonTitle),
           action: onContinue
@@ -68,7 +66,6 @@ struct SupplementsScreen: View {
       Spacer()
         .frame(height: 32)
 
-      // Supplement rules list
       if !data.supplementRules.isEmpty {
         rulesList
 
@@ -78,7 +75,6 @@ struct SupplementsScreen: View {
 
       addRuleButton
 
-      // Info text when no rules
       if data.supplementRules.isEmpty {
         Spacer()
           .frame(height: 24)

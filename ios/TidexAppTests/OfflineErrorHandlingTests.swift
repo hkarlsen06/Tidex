@@ -18,12 +18,11 @@ final class OfflineErrorHandlingTests: XCTestCase {
   func testNonNetworkFailuresAreNotOffline() {
     XCTAssertFalse(
       ErrorTranslations.isOffline(SharingServiceError.networkError(underlying: URLError(.badURL))))
-    XCTAssertFalse(ErrorTranslations.isOffline(SharingServiceError.httpError(statusCode: 400, message: "x")))
+    XCTAssertFalse(
+      ErrorTranslations.isOffline(SharingServiceError.httpError(statusCode: 400, message: "x")))
     XCTAssertFalse(ErrorTranslations.isOffline(SharingServiceError.notAuthenticated))
     XCTAssertFalse(ErrorTranslations.isOffline(FriendsAPIError.unauthorized))
   }
-
-  // MARK: - Share extension errors
 
   // MARK: - Send to chat
 

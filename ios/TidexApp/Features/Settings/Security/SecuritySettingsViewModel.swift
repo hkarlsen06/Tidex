@@ -13,7 +13,6 @@ final class SecuritySettingsViewModel {
 
   // MARK: - Published State
 
-  /// Authentication provider info
   private(set) var hasPassword = false
   private(set) var hasGoogleConnected = false
   private(set) var hasAppleConnected = false
@@ -25,7 +24,6 @@ final class SecuritySettingsViewModel {
   private(set) var isSettingPassword = false
   private(set) var isConnectingProvider = false
 
-  /// Error message to display
   var errorMessage: String?
   /// Whether security settings were opened while account security data is unavailable offline
   private(set) var isOfflineLimited = false
@@ -36,7 +34,6 @@ final class SecuritySettingsViewModel {
     isOfflineLimited || ImpersonationManager.shared.isImpersonating
   }
 
-  /// Password form state
   var showPasswordForm = false
   var currentPassword = ""
   var newPassword = ""
@@ -44,7 +41,6 @@ final class SecuritySettingsViewModel {
 
   // MARK: - Load Security Info
 
-  /// Load the user's security information
   func loadSecurityInfo() async {
     errorMessage = nil
     isOfflineLimited = false
@@ -87,10 +83,8 @@ final class SecuritySettingsViewModel {
 
   // MARK: - Password Management
 
-  /// Set or change password
   func setPassword() async {
     guard !isLocked else { return }
-    // Validate password
     guard !newPassword.isEmpty else {
       errorMessage = String(localized: .securityPasswordErrorsRequired)
       return
@@ -118,10 +112,8 @@ final class SecuritySettingsViewModel {
 
       Haptics.play(.success)
 
-      // Reset form
       resetPasswordForm()
 
-      // Reload to update state
       await loadSecurityInfo()
 
     } catch {
@@ -132,7 +124,6 @@ final class SecuritySettingsViewModel {
     isSettingPassword = false
   }
 
-  /// Reset password form state
   func resetPasswordForm() {
     showPasswordForm = false
     currentPassword = ""
@@ -201,7 +192,6 @@ final class SecuritySettingsViewModel {
 
       Haptics.play(.success)
 
-      // Reload to update state
       await loadSecurityInfo()
 
     } catch {
@@ -213,7 +203,6 @@ final class SecuritySettingsViewModel {
     isConnectingProvider = false
   }
 
-  /// Clear messages
   func clearMessages() {
     errorMessage = nil
   }

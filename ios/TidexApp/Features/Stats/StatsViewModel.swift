@@ -81,13 +81,11 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
     self.monthContext = monthContext ?? SharedMonthContext.shared
     self.syncCoordinator = syncCoordinator ?? SyncCoordinator.shared
 
-    // Initialize from shared context
     self.displayYear = self.monthContext.displayYear
     self.displayMonth = self.monthContext.displayMonth
 
     preloadInitialStateFromLocalCache()
 
-    // Subscribe to month changes
     setupMonthSubscription()
   }
 
@@ -107,11 +105,9 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
       .sink { [weak self] year, month in
         guard let self else { return }  // swiftlint:disable:this conditional_returns_on_newline
 
-        // Update local state
         displayYear = year
         displayMonth = month
 
-        // Reload stats for new month
         reloadWhenOnScreen()
       }
       .store(in: &cancellables)
@@ -191,17 +187,14 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
 
   // MARK: - Navigation Methods
 
-  /// Navigate to the previous month
   func goToPreviousMonth() {  // swiftlint:disable:this explicit_acl type_contents_order
     monthContext.goToPreviousMonth()
   }
 
-  /// Navigate to the next month
   func goToNextMonth() {  // swiftlint:disable:this explicit_acl type_contents_order
     monthContext.goToNextMonth()
   }
 
-  /// Reset to current month
   func goToCurrentMonth() {  // swiftlint:disable:this explicit_acl type_contents_order
     monthContext.goToCurrentMonth()
   }
@@ -285,7 +278,6 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
     error = nil
 
     do {
-      // Load user's currency from settings
       let userId = try await resolveUserIdForLocalStats()  // swiftlint:disable:this explicit_type_interface
 
       let jobs = jobsRepository.getNonDeletedJobs(for: userId)  // swiftlint:disable:this explicit_type_interface

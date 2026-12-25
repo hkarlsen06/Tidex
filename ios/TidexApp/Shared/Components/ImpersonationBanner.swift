@@ -27,13 +27,11 @@ struct ImpersonationBanner: View {
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
       : AnyLayout(HStackLayout(spacing: Spacing.sm))
     layout {
-      // Warning icon
       Image(systemName: "person.crop.circle.badge.exclamationmark")
         .font(.system(size: iconSize))
         .foregroundStyle(Color.tidexWarning)
         .accessibilityHidden(true)
 
-      // Info text
       VStack(alignment: .leading, spacing: Spacing.micro) {
         Text(.impersonationBannerImpersonatingUser(targetName))
           .font(.tidexLabelStrong)
@@ -49,7 +47,6 @@ struct ImpersonationBanner: View {
         Spacer()
       }
 
-      // Stop button
       Button {
         isLoading = true
         Task {

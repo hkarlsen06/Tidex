@@ -7,7 +7,6 @@ import Foundation
 /// - Allows URLSession to optimize connection reuse
 enum URLSessionFactory {
   /// Long-running session for heavy operations (60s request, 120s resource timeout)
-  /// Use for: DataSettingsViewModel (export/import), large data transfers
   static let longRunning: URLSession = {
     let config = URLSessionConfiguration.default
     config.timeoutIntervalForRequest = 60

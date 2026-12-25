@@ -410,7 +410,6 @@ extension ShiftDetailsSheet {
       stopRecurringButton
     }
 
-    // Added/edited timestamps (only for non-virtual shifts)
     if !isVirtualShift {
       shiftTimestampFooter(createdAt: shift.createdAt, updatedAt: shift.updatedAt)
     }

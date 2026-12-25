@@ -20,7 +20,6 @@ internal struct WeekHeaderView: View {
 
   internal var body: some View {
     layout {
-      // Week label with number
       HStack(spacing: Spacing.xxs) {
         Text(weekLabel)
           .font(.tidexLabel)
@@ -35,7 +34,6 @@ internal struct WeekHeaderView: View {
         Spacer()
       }
 
-      // Total earnings for the week
       Text(totalText)
         .font(.tidexLabelStrong)
         .foregroundStyle(Color.tidexTextPrimary)

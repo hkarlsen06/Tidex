@@ -57,7 +57,7 @@ struct SharedShiftsListView: View {
   @AppStorage(SharedScheduleTimeDisplay.storageKey)
   private var timeDisplay = SharedScheduleTimeDisplay.viewer
 
-  // Sheet state for shift details (using item-based presentation to fix first-tap bug)
+  // Sheet state for shift details
   @State private var selectedShift: ShiftWithComputations?
   @State private var pendingSendToChatResult: SendShiftToChatResult?
   @State private var dayShifts: SharedDayShifts?
@@ -180,7 +180,6 @@ struct SharedShiftsListView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .animation(.none, value: showListView)
-    // Using .sheet(item:) guarantees data availability when sheet presents
     .sheet(
       item: $selectedShift,
       onDismiss: {

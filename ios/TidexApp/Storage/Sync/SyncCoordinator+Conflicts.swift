@@ -73,12 +73,12 @@ extension SyncCoordinator {
 
       do {
         try await push()
-      } catch where Self.isRowRejection(error) {
+      } catch  where Self.isRowRejection(error) {
         syncCoordinatorLogger.error(
           "Server rejected \(table.displayName) \(id.prefix(8)) again: \(error.localizedDescription)"
         )
         await markConflict()
-      } catch where Self.isCancellation(error) {
+      } catch  where Self.isCancellation(error) {
         throw error
       } catch {
         // The row stays queued and the next sync retries it.
@@ -96,7 +96,6 @@ extension SyncCoordinator {
     NativeWidgetStorage.updateWidgetStorage(for: userId)
   }
 
-  /// Resolve a conflict for a job
   func resolveJobConflict(jobId: String, resolution: ConflictResolution, userId: String)
     async throws
   {
@@ -137,7 +136,6 @@ extension SyncCoordinator {
     )
   }
 
-  /// Resolve a conflict for a user shift
   func resolveShiftConflict(shiftId: String, resolution: ConflictResolution, userId: String)
     async throws
   {
@@ -180,7 +178,6 @@ extension SyncCoordinator {
     )
   }
 
-  /// Resolve a conflict for an event
   func resolveEventConflict(eventId: String, resolution: ConflictResolution, userId: String)
     async throws
   {
@@ -223,7 +220,6 @@ extension SyncCoordinator {
     )
   }
 
-  /// Resolve a conflict for a recurring shift
   func resolveRecurringShiftConflict(
     shiftId: String, resolution: ConflictResolution, userId: String
   ) async throws {
@@ -258,7 +254,9 @@ extension SyncCoordinator {
       requeue: {
         await storeActor.resolveRecurringShiftConflictKeepLocal(id: shiftId, serverRevision: $0)
       },
-      markConflict: { await storeActor.markRecurringShiftConflict(id: shiftId, serverSnapshot: nil) },
+      markConflict: {
+        await storeActor.markRecurringShiftConflict(id: shiftId, serverSnapshot: nil)
+      },
       push: {
         if let updated = try await storeActor.recurringShiftCopy(id: shiftId) {
           _ = try await self.pushRecurringShift(
@@ -268,7 +266,6 @@ extension SyncCoordinator {
     )
   }
 
-  /// Resolve a conflict for a wage snapshot
   func resolveWageSnapshotConflict(
     snapshotId: String, resolution: ConflictResolution, userId: String
   ) async throws {
@@ -316,7 +313,6 @@ extension SyncCoordinator {
     )
   }
 
-  /// Resolve a conflict for a payroll adjustment
   func resolvePayrollAdjustmentConflict(
     adjustmentId: String, resolution: ConflictResolution, userId: String
   ) async throws {
@@ -366,7 +362,6 @@ extension SyncCoordinator {
     )
   }
 
-  /// Resolve a conflict for user settings
   func resolveUserSettingsConflict(resolution: ConflictResolution, userId: String) async throws {
     let storeActor = await MainActor.run { LocalStore.shared.storeActor }
     guard let settings = try await storeActor.userSettingsCopy(userId: userId) else {
@@ -395,7 +390,9 @@ extension SyncCoordinator {
       requeue: {
         await storeActor.resolveUserSettingsConflictKeepLocal(userId: userId, serverRevision: $0)
       },
-      markConflict: { await storeActor.markUserSettingsConflict(userId: userId, serverSnapshot: nil) },
+      markConflict: {
+        await storeActor.markUserSettingsConflict(userId: userId, serverSnapshot: nil)
+      },
       push: {
         if let updated = try await storeActor.userSettingsCopy(userId: userId) {
           _ = try await self.pushUserSettingsRow(

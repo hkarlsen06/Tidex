@@ -48,24 +48,18 @@ internal final class FeedbackSettingsViewModel {
   /// The feedback message being composed
   internal var message: String = ""
 
-  /// Loading state for initial data fetch
   internal var isLoading: Bool = false
 
-  /// Loading state for submitting feedback
   internal var isSubmitting: Bool = false
 
-  /// Error message to display
   internal var errorMessage: String?
 
-  /// Whether feedback was successfully submitted
   internal var showSuccess: Bool = false
   /// Whether feedback actions are unavailable because the session was resolved offline
   internal private(set) var isOfflineUnavailable: Bool = false
 
-  /// History of user's feedback
   internal var feedbackHistory: [FeedbackItem] = []
 
-  /// Currently expanded feedback item ID
   internal var expandedItemId: String?
 
   // MARK: - Computed Properties
@@ -75,19 +69,16 @@ internal final class FeedbackSettingsViewModel {
     message.unicodeScalars.count
   }
 
-  /// Whether the message exceeds the max length
   internal var isOverLimit: Bool {
     characterCount > FeedbackSettingsConstants.maxFeedbackLength
   }
 
-  /// Whether the submit button should be enabled
   internal var canSubmit: Bool {
     !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       && !isOverLimit
       && !isSubmitting && !isOfflineUnavailable
   }
 
-  /// Formatted character count string
   internal var characterCountText: String {
     "\(characterCount) / \(FeedbackSettingsConstants.maxFeedbackLength)"
   }
@@ -95,16 +86,6 @@ internal final class FeedbackSettingsViewModel {
   // MARK: - Private Properties
 
   private var userId: String?
-
-  // MARK: - Initialization
-
-  internal init() {
-    // Default initializer required for SwiftLint's explicit initialization policy.
-  }
-
-  deinit {
-    // Required by SwiftLint.
-  }
 
   // MARK: - Public Methods
 
@@ -115,11 +96,9 @@ internal final class FeedbackSettingsViewModel {
     isOfflineUnavailable = false
 
     do {
-      // Get current user session
       let session: AuthSession = try await AuthSessionManager.shared.getSession()
       userId = session.normalizedUserId
 
-      // Fetch feedback history
       await fetchFeedbackHistory()
 
     } catch {
@@ -140,7 +119,6 @@ internal final class FeedbackSettingsViewModel {
     isLoading = false
   }
 
-  /// Submit new feedback
   internal func submitFeedback() async {
     guard !isOfflineUnavailable else {
       errorMessage = String(localized: .feedbackOfflineSubmitUnavailable)
@@ -181,17 +159,14 @@ internal final class FeedbackSettingsViewModel {
     isSubmitting = false
   }
 
-  /// Clear error message
   internal func clearError() {
     errorMessage = nil
   }
 
-  /// Reset success state to show form again
   internal func resetSuccess() {
     showSuccess = false
   }
 
-  /// Toggle expanded state for a feedback item
   internal func toggleExpanded(_ itemId: String) {
     if expandedItemId == itemId {
       expandedItemId = nil

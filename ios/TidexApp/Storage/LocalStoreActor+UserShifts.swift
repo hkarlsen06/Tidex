@@ -3,7 +3,6 @@ import SwiftData
 
 extension LocalStoreActor {
 
-  /// Upsert a user shift from server data
   internal func upsertUserShift(_ shift: LocalUserShift) throws {
     let shiftId = shift.id
     let descriptor = FetchDescriptor<LocalUserShift>(
@@ -11,7 +10,6 @@ extension LocalStoreActor {
     )
 
     if let existing = try modelContext.fetch(descriptor).first {
-      // Update existing - copy all fields
       existing.jobId = shift.jobId
       existing.shiftDate = shift.shiftDate
       existing.startTime = shift.startTime
@@ -27,12 +25,10 @@ extension LocalStoreActor {
       existing.localUpdatedAt = shift.localUpdatedAt
       existing.conflictServerSnapshot = shift.conflictServerSnapshot
     } else {
-      // Insert new
       modelContext.insert(shift)
     }
   }
 
-  /// Get user shift by ID
   internal func getUserShift(id: String) throws -> LocalUserShift? {
     let descriptor = FetchDescriptor<LocalUserShift>(
       predicate: #Predicate { $0.id == id }
@@ -48,7 +44,6 @@ extension LocalStoreActor {
     return try modelContext.fetch(descriptor)
   }
 
-  /// Get dirty user shifts that need to be pushed
   internal func getDirtyUserShifts(userId: String) throws -> [LocalUserShift] {
     let descriptor = FetchDescriptor<LocalUserShift>(
       predicate: #Predicate { shift in

@@ -21,26 +21,16 @@ struct ProfileSettingsView: View {
     self.onOpenSecurity = onOpenSecurity
   }
 
-  /// Photo picker selection
   @State private var selectedPhotoItem: PhotosPickerItem?
   @State private var avatarFlow = AvatarFlow.idle
-  /// Whether sign out is in progress
   @State private var isSigningOut = false
-  /// Whether global sign out is in progress
   @State private var isSigningOutGlobal = false
-  /// Whether to show the global sign out confirmation alert
   @State private var showSignOutEverywhereAlert = false
-  /// Whether to warn that signing out deletes unsynced changes
   @State private var showUnsyncedSignOutAlert = false
-  /// Whether the unsynced-changes warning belongs to a global sign out
   @State private var unsyncedSignOutIsGlobal = false
-  /// Whether to show the display name edit alert
   @State private var showNameEditAlert = false
-  /// Whether to show the username edit alert
   @State private var showUsernameEditAlert = false
-  /// Draft display name while the edit alert is open
   @State private var draftDisplayName = ""
-  /// Draft username while the edit alert is open
   @State private var draftUsername = ""
 
   private var isAvatarActionInProgress: Bool {
@@ -57,7 +47,6 @@ struct ProfileSettingsView: View {
   var body: some View {
     Form {
       Group {
-        // Error banner (for avatar upload, name save, etc.)
         if let error = viewModel.errorMessage, viewModel.usernameErrorMessage == nil,
           !viewModel.showEmailChangeSheet
         {
@@ -436,7 +425,6 @@ extension ProfileSettingsView {
     guard let item else { return }  // swiftlint:disable:this conditional_returns_on_newline
 
     do {
-      // Load the image data
       guard let data = try await item.loadTransferable(type: Data.self) else {
         return
       }
@@ -447,7 +435,6 @@ extension ProfileSettingsView {
 
       avatarFlow = .cropping(uiImage)
 
-      // Clear selection
       selectedPhotoItem = nil
 
     } catch {
@@ -468,7 +455,6 @@ extension ProfileSettingsView {
       return
     }
 
-    // Upload the image
     await viewModel.uploadProfilePicture(compressedData)
   }
 }

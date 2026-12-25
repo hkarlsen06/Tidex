@@ -114,7 +114,6 @@ struct RecurringShiftContent: View {
           isEnabled: true
         )
 
-      // Chip bar showing selected anchor days
       WeekdayChipBar(
         selectedDays: viewModel.selectedDays,
         onRemove: { weekday in
@@ -194,7 +193,6 @@ struct AddShiftScreenContent: View {
 
   var body: some View {
     ZStack(alignment: .bottom) {
-      // Background that fills entire screen including safe areas
       TidexAppBackground()
 
       if showsWorkSetupPlaceholder {

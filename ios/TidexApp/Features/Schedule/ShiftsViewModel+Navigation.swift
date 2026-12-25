@@ -4,7 +4,6 @@ extension ShiftsViewModel {
 
   // MARK: - Memory Management
 
-  /// Handle memory warning by clearing the cache
   func handleMemoryWarning() {
     kScheduleLogger.warning(
       "⚠️ Memory warning received - clearing month cache (\(self.monthCache.count) entries)"
@@ -21,7 +20,6 @@ extension ShiftsViewModel {
       return
     }
 
-    // Sort by last accessed time (oldest first)
     let sortedKeys = monthCache.keys.sorted { key1, key2 in
       guard let entry1 = monthCache[key1], let entry2 = monthCache[key2] else {
         return false
@@ -40,14 +38,10 @@ extension ShiftsViewModel {
 
   // MARK: - Month Navigation
 
-  /// Navigate to the previous month (non-blocking)
-  /// Delegates to SharedMonthContext - data reload happens via subscription
   func goToPreviousMonth() {
     monthContext.goToPreviousMonth()
   }
 
-  /// Navigate to the next month (non-blocking)
-  /// Delegates to SharedMonthContext - data reload happens via subscription
   func goToNextMonth() {
     monthContext.goToNextMonth()
   }

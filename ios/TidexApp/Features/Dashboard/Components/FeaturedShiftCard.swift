@@ -3,7 +3,6 @@ import SwiftUI
 /// Card displaying a featured shift
 /// - For current month: shows next upcoming shift with countdown
 /// - For other months: shows best shift (highest earnings)
-/// Design matches ShiftCard from the Next.js app
 struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl file_types_order line_length
   enum SurfaceStyle {  // swiftlint:disable:this explicit_acl
     case standard
@@ -342,11 +341,3 @@ private struct LiveTypingDots: View {
     }
   }
 }
-
-// Preview disabled - requires full app context
-// #Preview {
-//     VStack(spacing: Spacing.md) {
-//         FeaturedShiftCard(shift: mockShift, isToday: true, isBestShift: false)
-//         FeaturedShiftCard(shift: mockShift, isToday: false, isBestShift: true)
-//     }
-// }

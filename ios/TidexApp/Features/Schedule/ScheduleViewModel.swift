@@ -192,10 +192,7 @@ final class ShiftsViewModel: MonthNavigable {
   var eventCoverageByDate: [String: [EventPresentation]] = [:]
   /// Precomputed calendar maps and totals for the displayed month.
   var calendarPresentation = ShiftsCalendarPresentation.empty()
-  /// Shifts grouped by ISO week
-  /// Whether data is currently loading
   var isLoading = false
-  /// Error if data loading failed
   var error: Error?
   /// Set of shift IDs that have conflicts (overlapping with other shifts)
   var conflictingShiftIds: Set<String> = []
@@ -278,41 +275,30 @@ final class ShiftsViewModel: MonthNavigable {
     !selectedDates.isEmpty
   }
 
-  /// Whether we're currently deleting shifts
   var isDeleting: Bool = false
 
   // MARK: - Copy/Move State
 
-  /// Whether copy mode is active (waiting for target date selection)
   var isCopyMode: Bool = false
 
-  /// Whether move mode is active (waiting for target date selection)
   var isMoveMode: Bool = false
 
-  /// Whether a copy operation is in progress
   var isCopying: Bool = false
 
-  /// Whether a move operation is in progress
   var isMoving: Bool = false
 
-  /// Target dates selected while choosing where to copy a shift.
   var copyTargetDates: Set<String> = [] {
     didSet { refreshCopyPreview() }
   }
 
-  /// Whether a recurring shift update is in progress
   var isUpdatingRecurring: Bool = false
 
-  /// Whether a recurring shift deletion is in progress
   var isDeletingRecurring: Bool = false
 
-  /// Whether a shift update is in progress
   var isUpdatingShift: Bool = false
 
-  /// Whether an event update is in progress
   var isUpdatingEvent = false
 
-  /// Whether an event deletion is in progress
   var isDeletingEvent = false
 
   /// The shift being copied or moved (stored when entering copy/move mode)
@@ -558,7 +544,6 @@ final class ShiftsViewModel: MonthNavigable {
     authSessionManager: AuthSessionManager? = nil,
     monthContext: SharedMonthContext? = nil
   ) {
-    // Use provided repositories or default to shared instances
     self.shiftsRepository = shiftsRepository ?? ShiftsRepository.shared
     self.eventsRepository = eventsRepository ?? EventsRepository.shared
     self.jobsRepository = jobsRepository ?? JobsRepository.shared
@@ -584,14 +569,11 @@ final class ShiftsViewModel: MonthNavigable {
     self.committedYear = self.monthContext.displayYear
     self.committedMonth = self.monthContext.displayMonth
 
-    // Initialize tracking to current month context values
     self.lastObservedYear = self.monthContext.displayYear
     self.lastObservedMonth = self.monthContext.displayMonth
 
-    // Subscribe to month context changes
     setupMonthContextSubscription()
 
-    // Listen for memory warnings to clear cache
     memoryWarningObserver = NotificationCenter.default.addObserver(
       forName: UIApplication.didReceiveMemoryWarningNotification,
       object: nil,
@@ -635,7 +617,6 @@ final class ShiftsViewModel: MonthNavigable {
           return
         }
 
-        // Update tracking
         lastObservedYear = newMonth.year
         lastObservedMonth = newMonth.month
 

@@ -12,10 +12,8 @@ struct ShimmerModifier: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
 
-  /// Duration of one complete shimmer cycle
   let duration: Double
 
-  /// Whether shimmer is active
   let isActive: Bool
 
   init(duration: Double = 1.5, isActive: Bool = true) {

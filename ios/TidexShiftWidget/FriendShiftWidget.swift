@@ -38,13 +38,11 @@ struct FriendEntityQuery: EntityQuery {
 
   /// Load friends from App Group, falling back to API if empty
   private func loadFriendsWithAPIFallback() async -> [FriendEntity] {
-    // First try App Group (fast, cached)
     let cachedFriends = loadFriendsFromAppGroup()
     if !cachedFriends.isEmpty {
       return cachedFriends
     }
 
-    // No cached data - try to fetch from API directly
     do {
       let friends = try await FriendsAPIClient.fetchFriendsWithShifts()
       let entities = friends.map { friend in
@@ -120,13 +118,11 @@ struct FriendShiftTimelineProvider: AppIntentTimelineProvider {
       let friends = try await FriendsAPIClient.fetchFriendsWithShifts()
       apiFriend = friends.first { $0.id == friend.id }
 
-      // Update App Group cache with fresh data
       updateAppGroupCache(friends: friends)
     } catch {
       // API failed - will use cached data
     }
 
-    // Create entry (will use API data if available, otherwise cached)
     let now = Date()
     let calendar = Calendar.gregorianCurrent
     let entry = createEntry(for: friend, fromAPI: apiFriend, at: now)
@@ -199,11 +195,6 @@ struct FriendShiftTimelineProvider: AppIntentTimelineProvider {
     FriendWidgetCache.loadShifts().first { $0.sharerId == friendId }
   }
 
-  /// Create a widget entry for a friend
-  /// - Parameters:
-  ///   - friend: The friend entity from widget config
-  ///   - fromAPI: Optional fresh data from API (if available)
-  ///   - at: The date for this timeline entry
   private func createEntry(
     for friend: FriendEntity, fromAPI: FriendWithShift?, at now: Date = Date()
   )
@@ -243,7 +234,6 @@ struct FriendShiftTimelineProvider: AppIntentTimelineProvider {
       )
     }
 
-    // Unwrap required fields
     guard let shiftDate,
       let startTime,
       let endTime
@@ -357,7 +347,6 @@ struct FriendShiftWidgetView: View {
     String(localized: .widgetLeft)
   }
 
-  /// Extract just the first name from the full display name
   private var firstName: String {
     entry.friendName.split(separator: " ").first.map(String.init) ?? entry.friendName
   }

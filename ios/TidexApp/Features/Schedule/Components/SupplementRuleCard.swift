@@ -17,7 +17,6 @@ struct CustomSupplementRuleWithId: Identifiable, Equatable {
   var isLocal = false
   var sourceRule: SupplementRule?
 
-  /// Initialize from a CustomSupplementRule
   init(from rule: CustomSupplementRule, id: String = UUID().uuidString) {
     self.id = id
     self.from = rule.from
@@ -33,7 +32,6 @@ struct CustomSupplementRuleWithId: Identifiable, Equatable {
       minimumRate: rule.minimumRate, percentageBaseRate: rule.percentageBaseRate)
   }
 
-  /// Initialize with explicit values
   init(
     id: String = UUID().uuidString,
     from: String,
@@ -54,7 +52,6 @@ struct CustomSupplementRuleWithId: Identifiable, Equatable {
     self.sourceRule = sourceRule
   }
 
-  /// Convert back to CustomSupplementRule for storage
   func toCustomSupplementRule() -> CustomSupplementRule {
     CustomSupplementRule(
       from: from,
@@ -94,12 +91,10 @@ struct CustomSupplementRuleWithId: Identifiable, Equatable {
     return .fixed
   }
 
-  /// Current value (either rate or percent)
   var value: Double {
     percent ?? rate ?? 0
   }
 
-  /// Formatted value string for display
   func formattedValue(currency: String) -> String {
     let currencyConfig = CurrencyConfig.get(currency)
     if let pct = percent {
@@ -136,7 +131,6 @@ struct ShiftSupplementRuleCard: View {
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-  /// Currency configuration for display
   private var currencyConfig: CurrencyOption {
     CurrencyConfig.get(currency)
   }
@@ -269,12 +263,10 @@ struct SupplementRuleEditorSheet: View {
     !forcesAddOn && !(seed?.combination.isAgreement ?? false)
   }
 
-  /// Currency configuration for display
   private var currencyConfig: CurrencyOption {
     CurrencyConfig.get(currency)
   }
 
-  /// Hour suffix for rate display
   private var hourRateSuffix: String {
     let hourPart = String(localized: .commonPerHourShort)
     return "\(currencyConfig.value)\(hourPart)"

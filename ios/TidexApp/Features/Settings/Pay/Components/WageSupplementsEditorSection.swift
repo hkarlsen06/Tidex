@@ -27,7 +27,6 @@ struct SupplementsEditorSection: View {
       }
 
       if usePreset {
-        // Read-only preset supplements (from tariff version or fallback)
         Text(.settingsPayEditorSupplementsTariff)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
@@ -41,7 +40,6 @@ struct SupplementsEditorSection: View {
 
         localSupplements
       } else {
-        // Editable custom supplements
         customSupplements
       }
     }

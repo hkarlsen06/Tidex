@@ -35,7 +35,6 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
 
   var body: some View {
     ZStack {
-      // Background
       Color.tidexBackground
         .ignoresSafeArea()
 
@@ -72,12 +71,9 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
       Spacer()
         .frame(height: Spacing.xl)
 
-      // Accordion sections
       VStack(spacing: Spacing.sm) {
-        // Break deduction section
         breakSection
 
-        // Tax section
         taxSection
 
         // Payday section

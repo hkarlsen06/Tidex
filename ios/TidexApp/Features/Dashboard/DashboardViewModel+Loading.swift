@@ -246,7 +246,6 @@ extension DashboardViewModel {
     let previousDashboardData = dashboardData  // swiftlint:disable:this explicit_type_interface
 
     do {
-      // Get user ID
       if cachedUserId == nil {
         guard let userId = try await getCurrentUserId() else {
           throw DashboardError.notAuthenticated
@@ -258,7 +257,6 @@ extension DashboardViewModel {
         throw DashboardError.notAuthenticated
       }
 
-      // Trigger sync to pull/push changes
       let syncResult = await syncCoordinator.sync(reason: .manualRefresh, userId: userId)  // swiftlint:disable:this explicit_type_interface line_length
 
       if case .failed(let errorMessage) = syncResult.outcome {
@@ -271,7 +269,6 @@ extension DashboardViewModel {
       invalidateSharedPayrollReadCache(for: userId)
       resetDashboardDependencies(preservingDisplayJobs: dashboardData != nil)
 
-      // Reload from local repositories
       await loadDashboardFromLocal()
 
       // Prefetch neighboring months in the background
@@ -649,7 +646,6 @@ extension DashboardViewModel {
     }
 
     do {
-      // Get or cache user ID
       if cachedUserId == nil {
         guard let userId = try await getCurrentUserId() else {
           throw DashboardError.notAuthenticated
@@ -661,7 +657,6 @@ extension DashboardViewModel {
         throw DashboardError.notAuthenticated
       }
 
-      // Load settings from repositories
       await loadDashboardDependencies(for: userId)
       dashboardViewModelLogger.info("📋 Loaded settings: \(self.settings != nil ? "found" : "nil")")
 
@@ -839,7 +834,6 @@ extension DashboardViewModel {
       self.previousPayrollAdjustments = fetchedPayrollAdjustments
       self.payrollAdjustmentsByPayoutMonth = fetchedPayrollAdjustmentsByMonth
 
-      // Cache the computed results
       let displayKey = "\(displayYM.year)-\(displayYM.month)"  // swiftlint:disable:this explicit_type_interface
       let previousKey = "\(previousYM.year)-\(previousYM.month)"  // swiftlint:disable:this explicit_type_interface
       monthCache[displayKey] = MonthCacheEntry(
@@ -859,7 +853,6 @@ extension DashboardViewModel {
           shifts: result.later[index], events: fetchedRawWindows.later[index].events)
       }
 
-      // Evict old cache entries if over limit
       evictCacheIfNeeded()
 
       // Build dashboard data and clear loading state
@@ -976,14 +969,12 @@ extension DashboardViewModel {
         return
       }
 
-      // Store in cache
       let entry = MonthCacheEntry(  // swiftlint:disable:this explicit_type_interface
         shifts: computedShifts,
         events: monthEvents
       )
       self.monthCache[key] = entry
 
-      // Evict old cache entries if over limit
       self.evictCacheIfNeeded()
 
       dashboardViewModelLogger.info(

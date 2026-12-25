@@ -16,13 +16,10 @@ final class LocalSharedShift {
 
   // MARK: - Shift Identity
 
-  /// Original shift ID from the owner
   var shiftId: String
 
-  /// User who owns/shared the shift
   var ownerId: String
 
-  /// User viewing the shared shift (current user)
   var viewerId: String
 
   /// Job ID for multi-job context (optional for legacy cached rows)
@@ -30,7 +27,6 @@ final class LocalSharedShift {
 
   // MARK: - Shift Data
 
-  /// Date of the shift
   var shiftDate: Date
 
   /// Start time in HH:mm format
@@ -85,10 +81,8 @@ final class LocalSharedShift {
 
   // MARK: - Tax Settings
 
-  /// Whether tax is enabled for this shift
   var taxEnabled: Bool
 
-  /// Tax percentage
   var taxPercentage: Double
 
   // MARK: - Sharing Settings
@@ -106,7 +100,6 @@ final class LocalSharedShift {
 
   // MARK: - Cache Metadata
 
-  /// When this record was cached
   var cachedAt: Date
 
   /// Year of the shift (for efficient querying)
@@ -188,7 +181,6 @@ final class LocalSharedShift {
     self.month = calendar.component(.month, from: shiftDate)
   }
 
-  /// Create from API response data
   static func from(
     apiShift: SharedShiftData,
     ownerId: String,
@@ -331,7 +323,6 @@ final class LocalSharer {
 
   // MARK: - Share Settings
 
-  /// When the share was created
   var sharedAt: String
 
   /// Whether the viewer can see earnings
@@ -397,7 +388,6 @@ final class LocalSharer {
     self.cachedAt = cachedAt
   }
 
-  /// Create from API response
   static func from(
     sharedUser: SharedUser,
     viewerId: String,

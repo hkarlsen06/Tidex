@@ -41,7 +41,6 @@ struct WageSourceSelector: View {
     return []
   }
 
-  /// Get wage rate for a specific level
   private func wageRate(for level: Int) -> Double {
     if level == wageLevel, let savedTariffRate {
       return savedTariffRate
@@ -54,13 +53,11 @@ struct WageSourceSelector: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.md) {
-      // Section header
       Text(.settingsPayEditorWageSource)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
         .accessibilityAddTraits(.isHeader)
 
-      // Toggle buttons: Tariff vs Custom (only show if tariff is available)
       if showTariffOption {
         WageSourceButtons(usesTariff: usePreset, tariffFirst: true) { usePreset = $0 }
       }
@@ -69,7 +66,6 @@ struct WageSourceSelector: View {
         selectorFooterContent
       }
 
-      // Content based on selection
       if usePreset, showTariffOption {
         tariffLevelPicker
           .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))

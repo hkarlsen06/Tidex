@@ -66,9 +66,7 @@ struct AvatarView: View {
       )
   }
 
-  /// Calculate appropriate font size based on avatar size
   private var fontSize: CGFloat {
-    // Scale font relative to avatar size (roughly 35% of avatar size)
     max(10, size * 0.35)
   }
 }

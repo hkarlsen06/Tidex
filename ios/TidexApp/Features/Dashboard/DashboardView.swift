@@ -19,11 +19,9 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
   private let pushManager = PushNotificationManager.shared  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
   private let syncStatusManager = SyncStatusManager.shared  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
 
-  /// State for showing push notification failure alert
   @State private var showPushFailureAlert = false  // swiftlint:disable:this explicit_type_interface type_contents_order
   @State var operationErrorMessage: String?  // swiftlint:disable:this type_contents_order
 
-  /// Selected shift for showing details sheet
   @State var selectedShift: ShiftWithComputations?  // swiftlint:disable:this type_contents_order
   @State var selectedEvent: EventSheetSelection?  // swiftlint:disable:this type_contents_order
 
@@ -31,13 +29,11 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
   @State var featuredShiftActionTarget: ShiftWithComputations?  // swiftlint:disable:this type_contents_order
   @State var showFeaturedShiftActions = false  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
 
-  /// State for delete confirmation
   @State private var showDeleteConfirmation = false  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
   @State var shiftToDelete: ShiftWithComputations?  // swiftlint:disable:this type_contents_order
   @State private var showEventDeleteConfirmation = false  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
   @State var eventToDelete: EventRow?  // swiftlint:disable:this type_contents_order
 
-  /// State for recurring shift editing
   @State private var recurringShiftToEdit: RecurringShiftRow?  // swiftlint:disable:this type_contents_order
   @State var temporaryClockReviewSession: TemporaryClockSession?  // swiftlint:disable:this type_contents_order
   @State var clockInJobOptions: [Job] = []  // swiftlint:disable:this type_contents_order
@@ -375,7 +371,6 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
       ZStack {
         TidexAppBackground()
 
-        // Main content - month picker is now in shared overlay.
         // ZStack, not Group: Group would apply .animation to each branch, so the swap wouldn't animate.
         ZStack {
           if shouldShowWorkSetupRequiredPlaceholder {
@@ -501,7 +496,6 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
           }
         }
         .onChange(of: pushManager.shouldShowAlert) { _, shouldShow in
-          // Show alert when push registration fails
           if shouldShow {
             showPushFailureAlert = true
           }
@@ -661,7 +655,6 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
       .sheet(isPresented: $showCalendarSubscriptionSettings) {
         SettingsView(initialDestination: .calendarSync)
       }
-      // Delete confirmation alert
       .alert(
         shiftToDelete?.isVirtual == true
           ? String(localized: .shiftsExcludeConfirmTitle)
@@ -704,7 +697,6 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
       } message: { _ in
         Text(.eventsDeleteConfirmMessage)
       }
-      // Recurring shift editor sheet
       .sheet(item: $recurringShiftToEdit) { recurring in
         RecurringShiftEditorSheet(
           recurringShift: recurring,
@@ -729,7 +721,7 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
 
   /// An action queued to run once the sheet that triggered it has finished dismissing.
   /// Presenting a new sheet while another is still animating out is a no-op in SwiftUI,
-  /// so this replaces `DispatchQueue.main.asyncAfter` guesswork with a real `onDismiss` hook.
+  /// so this waits for `onDismiss`.
   private enum PendingDashboardSheetAction {
     case shiftDelete(ShiftWithComputations)
     case eventDelete(EventRow)

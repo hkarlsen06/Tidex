@@ -294,10 +294,8 @@ extension DashboardViewModel {
 
     self.isLoading = true
 
-    // Cancel any previous navigation task
     activeNavigationTask?.cancel()
 
-    // Start background fetch
     activeNavigationTask = Task { [weak self] in
       guard let self else { return }  // swiftlint:disable:this conditional_returns_on_newline
 

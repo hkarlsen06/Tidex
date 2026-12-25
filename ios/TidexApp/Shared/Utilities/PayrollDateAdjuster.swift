@@ -13,8 +13,6 @@ import Foundation
 ///
 /// This ensures employees receive payment on or before the expected date,
 /// accounting for bank processing restrictions on weekends, Mondays, and holidays.
-///
-/// Matches the Next.js implementation in `lib/payroll/adjust-payroll-date.ts`.
 enum PayrollDateAdjuster {
 
   /// Gregorian calendar for all payroll date math. `year`/`month`/`day` here are always
@@ -34,8 +32,8 @@ enum PayrollDateAdjuster {
   ///
   /// - Example:
   ///   ```swift
-  ///   // Payroll day 15 falls on Saturday, Jan 15, 2025
-  ///   adjustPayrollDate(payrollDay: 15, month: 1, year: 2025) // Returns Friday, Jan 14, 2025
+  ///   // Payroll day 15 falls on Saturday, Mar 15, 2025
+  ///   adjustPayrollDate(payrollDay: 15, month: 3, year: 2025) // Returns Friday, Mar 14, 2025
   ///
   ///   // Payroll day 17 falls on Monday, Feb 17, 2025
   ///   adjustPayrollDate(payrollDay: 17, month: 2, year: 2025) // Returns Friday, Feb 14, 2025

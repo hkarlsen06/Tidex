@@ -130,7 +130,6 @@ struct ShiftRowCard: View {
   @ViewBuilder
   private var cardContent: some View {
     ShiftCardContentLayout(centerTrailing: !hasTrailingBottomContent) {
-      // Row 1: Day name and date
       HStack(spacing: Spacing.xs) {
         HStack(spacing: Spacing.xxs) {
           Text(dateParts.weekday)
@@ -154,10 +153,8 @@ struct ShiftRowCard: View {
         }
       }
     } leadingBottom: {
-      // Row 2: Time range
       timeRangeLabel
     } trailingTop: {
-      // Net/gross amount
       let displayAmount = shift.taxEnabled ? shift.netPay : shift.grossPay
       Text(amountTextOverride ?? formatCurrency(displayAmount))
         .font(.tidexTitle)
@@ -274,8 +271,3 @@ struct ShiftRowCard: View {
   }
 
 }
-
-// Preview disabled - requires full app context
-// #Preview {
-//     ShiftRowCard(shift: mockShift, isToday: true, onTap: nil)
-// }

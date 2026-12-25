@@ -61,18 +61,14 @@ final class AppearanceManager {
 
   // MARK: - Observed State
 
-  /// The current theme preference
   private(set) var theme: AppTheme = .system
 
-  /// The current calendar content color style
   private(set) var calendarContentColorStyle: CalendarContentColorStyle = .workplace
 
   // MARK: - Private Properties
 
-  /// UserDefaults key for caching theme locally
   private let themeKey = "cachedTheme"
 
-  /// UserDefaults key for calendar content color style
   private let calendarContentColorStyleKey = "calendarContentColorStyle"
 
   // MARK: - Initialization
@@ -96,8 +92,6 @@ final class AppearanceManager {
 
   // MARK: - Public Methods
 
-  /// Update the theme
-  /// - Parameter theme: The new theme to apply
   func setTheme(_ theme: AppTheme) {
     guard self.theme != theme else { return }
 
@@ -112,8 +106,6 @@ final class AppearanceManager {
     logger.info("Theme updated to: \(theme.rawValue)")
   }
 
-  /// Update the calendar content color style
-  /// - Parameter style: The new color style to apply
   func setCalendarContentColorStyle(_ style: CalendarContentColorStyle) {
     guard self.calendarContentColorStyle != style else { return }
 

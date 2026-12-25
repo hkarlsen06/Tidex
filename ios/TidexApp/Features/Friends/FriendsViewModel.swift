@@ -81,7 +81,6 @@ final class SharingViewModel: MonthNavigable {
   /// Users the viewer shares with, but who do not share back.
   private(set) var chatOnlyUserIds: Set<String> = []
 
-  /// Currently selected sharer (nil shows sharer list)
   var sharedOwnerTimeZone: String?
   var selectedSharer: SharedUser?
 
@@ -98,7 +97,6 @@ final class SharingViewModel: MonthNavigable {
   /// Currency for currently selected sharer (from shared settings payload)
   private(set) var sharedCurrency: String?
 
-  /// Whether sharers are being loaded
   private(set) var isLoadingSharers = false
 
   /// Whether the initial sharers state has been resolved (cache or first fetch attempt).
@@ -109,7 +107,6 @@ final class SharingViewModel: MonthNavigable {
   /// and the cancelled one must not clear the loading state of the request that replaced it.
   private var loadingShiftsRequestKey: String?
 
-  /// Whether shifts are being loaded
   var isLoadingShifts: Bool { loadingShiftsRequestKey != nil }
 
   /// Whether the selected sharer's shift content has resolved from cache or network.
@@ -145,7 +142,6 @@ final class SharingViewModel: MonthNavigable {
   /// Why the last Share back from the list failed.
   var shareBackErrorMessage: String?
 
-  /// Whether shift previews are being loaded
   private(set) var isLoadingPreviews = false
 
   /// Whether a pull-to-refresh is in progress (for shimmer on cards)
@@ -244,11 +240,9 @@ final class SharingViewModel: MonthNavigable {
     self.committedYear = self.monthContext.displayYear
     self.committedMonth = self.monthContext.displayMonth
 
-    // Initialize tracking
     self.lastObservedYear = self.monthContext.displayYear
     self.lastObservedMonth = self.monthContext.displayMonth
 
-    // Subscribe to month context changes
     setupMonthContextSubscription()
   }
 
@@ -272,7 +266,6 @@ final class SharingViewModel: MonthNavigable {
         lastObservedYear = newMonth.year
         lastObservedMonth = newMonth.month
 
-        // Reload shifts for new month if a sharer is selected
         if selectedSharer != nil {
           startSelectedSharerLoadTask()
         }
@@ -607,14 +600,12 @@ final class SharingViewModel: MonthNavigable {
     // Don't start another refresh if one is already in progress
     guard !isRefreshing else { return }
 
-    // Set refreshing state immediately
     isRefreshing = true
 
     // Minimum 800ms ensures shimmer is visible even on fast connections
     let minimumDurationMs: UInt64 = 800
     let startTime = DispatchTime.now()
 
-    // Capture state needed for the task
     let hasSelectedSharer = selectedSharer != nil
 
     // Create an unstructured task that will complete even if the parent is cancelled
@@ -641,7 +632,6 @@ final class SharingViewModel: MonthNavigable {
     isRefreshing = false
   }
 
-  /// Select a sharer to view their shifts
   func selectSharer(_ sharer: SharedUser) {
     selectedSharer = sharer
     hasResolvedSelectedSharerShifts = false
@@ -806,7 +796,6 @@ final class SharingViewModel: MonthNavigable {
     committedYear = year
     committedMonth = month
 
-    // Save each month payload to cache.
     for key in request.monthWindow {
       guard let response = responsesByMonth[key] else { continue }
       await sharedShiftsRepository.saveSharedShifts(
@@ -902,7 +891,6 @@ final class SharingViewModel: MonthNavigable {
       endDate: visibleRange.end
     )
 
-    // Fetch user's real shifts from local repositories
     let shifts = ShiftsRepository.shared.getShifts(
       for: userId,
       startDate: visibleRange.start,

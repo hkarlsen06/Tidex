@@ -1,6 +1,3 @@
-// Release Configuration
-// Includes shared version settings
-
 #include "Version.xcconfig"
 
 #include "production-backend.xcconfig"

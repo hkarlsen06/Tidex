@@ -206,11 +206,9 @@ struct PayrollEngine {
       ? shifts
       : shifts.filter { !excludedIds.contains($0.id) }
 
-    // Calculate gross totals
     let gross = includedShifts.reduce(0) { $0 + $1.grossPay }
     let supplement = includedShifts.reduce(0) { $0 + $1.computed.supplementPay }
 
-    // Calculate completed shifts
     let completedShifts = includedShifts.filter { shift in
       Date.hasShiftEnded(
         shiftDate: shift.shiftDate,
@@ -221,7 +219,6 @@ struct PayrollEngine {
     }
     let completedGross = completedShifts.reduce(0) { $0 + $1.grossPay }
 
-    // Calculate net with half-tax support
     let net = calculateNetTotal(
       shifts: includedShifts,
       payoutMonth: payoutMonth,
@@ -242,7 +239,6 @@ struct PayrollEngine {
     )
   }
 
-  /// Calculate net total with half-tax support
   private static func calculateNetTotal(
     shifts: [ShiftWithComputations],
     payoutMonth: Int,
@@ -258,12 +254,6 @@ struct PayrollEngine {
     }
   }
 
-  /// Calculate net for a single shift with half-tax support
-  /// - Parameters:
-  ///   - shift: The shift to calculate net for
-  ///   - payoutMonth: The payout month (1-12)
-  ///   - halfTaxMonth: User's half-tax month setting
-  /// - Returns: Net pay after tax
   private static func calculateShiftNet(
     shift: ShiftWithComputations,
     payoutMonth: Int,

@@ -7,14 +7,12 @@ extension AddShiftViewModel {
   /// Schedule a debounced preview update after time input changes
   /// Uses adaptive delays: instant feedback when form is complete, debounced during typing
   func schedulePreviewUpdate() {
-    // Cancel any pending update
     previewUpdateTask?.cancel()
 
     // Use shorter delay when both times are set (user editing complete form = instant feedback)
     // Use longer delay when partially filled (user actively typing = debounce to reduce thrashing)
     let delay = hasValidTimes ? Self.completedFormDelay : Self.activeTypingDelay
 
-    // Schedule new update with adaptive delay
     previewUpdateTask = Task { [weak self] in
       do {
         try await Task.sleep(for: .nanoseconds(Int64(delay)))
@@ -104,7 +102,6 @@ extension AddShiftViewModel {
       existingRecurringShifts: cachedRecurringShifts
     )
 
-    // Add any conflicts found
     cachedConflictDatesForCalendar.formUnion(conflicts)
   }
 

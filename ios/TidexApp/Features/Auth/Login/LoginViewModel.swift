@@ -71,7 +71,6 @@ final class LoginViewModel {
 
   // MARK: - Actions
 
-  /// Main sign in action
   func signIn() async {
     clearMessages()
     fieldErrors.clear()
@@ -126,7 +125,6 @@ final class LoginViewModel {
     }
   }
 
-  /// Sign in with Google
   func signInWithGoogle() async {
     clearMessages()
     isLoading = true
@@ -142,7 +140,6 @@ final class LoginViewModel {
     }
   }
 
-  /// Sign in with Apple
   func signInWithApple() async {
     clearMessages()
     isLoading = true

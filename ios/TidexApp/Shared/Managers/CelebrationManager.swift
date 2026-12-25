@@ -29,7 +29,6 @@ final class CelebrationManager {
 
   // MARK: - Private State
 
-  /// Timer for auto-clearing the celebration state
   @ObservationIgnored private var clearTimer: Timer?
 
   /// Duration to show highlights before clearing (matches web: 3 seconds)
@@ -46,13 +45,10 @@ final class CelebrationManager {
   func celebrate(dates: Set<String>) {
     guard !dates.isEmpty else { return }
 
-    // Cancel any existing timer
     clearTimer?.invalidate()
 
-    // Set the new celebration state
     newlyAddedDates = dates
 
-    // Start timer to clear celebration after duration
     clearTimer = Timer.scheduledTimer(withTimeInterval: Self.highlightDuration, repeats: false) {
       [weak self] _ in
       Task { @MainActor in
@@ -93,7 +89,6 @@ final class CelebrationManager {
     isFirstShiftCelebrationPending = false
   }
 
-  /// Manually clear the celebration state
   func clearCelebration() {
     clearTimer?.invalidate()
     clearTimer = nil

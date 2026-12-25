@@ -25,12 +25,10 @@ internal struct ShiftHomeWidgetView: View {
   internal let entry: ShiftWidgetEntry
   @Environment(\.widgetRenderingMode) internal var renderingMode: WidgetRenderingMode
 
-  /// Localized "days" label
   private var daysLabel: String {
     String(localized: .widgetDays)
   }
 
-  /// Localized "left" label
   private var leftLabel: String {
     String(localized: .widgetLeft)
   }
@@ -147,11 +145,9 @@ internal struct ShiftHomeWidgetView: View {
   /// Minimal empty state with just logo and simple message
   private var emptyStateLayout: some View {
     VStack(spacing: 12) {
-      // Logo watermark - larger and centered
       LogoWatermark(useTint: useTintedLogo)
         .frame(width: 48, height: 48)
 
-      // Simple "No shifts" message
       Text(.widgetNoShifts)
         .font(.system(size: 15, weight: .medium))
         .foregroundStyle(mutedTextColor)
@@ -162,19 +158,15 @@ internal struct ShiftHomeWidgetView: View {
 
   /// Layout for today, tomorrow, or past shifts with time block and salute
   private var todayTomorrowLayout: some View {
-    // All content in one width-matched centered group
     VStack(spacing: 0) {
-      // TOP: Header row
       topHeaderRow
 
       Spacer()
 
-      // MIDDLE: Times
       timeBlockView
 
       Spacer()
 
-      // BOTTOM: Salute or time range
       bottomTextView
     }
     .padding(.horizontal, 16)
@@ -305,19 +297,15 @@ internal struct ShiftHomeWidgetView: View {
 
   /// Layout for shifts more than 1 day away
   private var countdownLayout: some View {
-    // All content in one width-matched centered group
     VStack(spacing: 0) {
-      // TOP: Header row
       topHeaderRow
 
       Spacer()
 
-      // MIDDLE: Countdown hero
       countdownHeroView
 
       Spacer()
 
-      // BOTTOM: Time range
       Text("\(entry.startTime) – \(entry.endTime)")
         .font(.system(size: 14, weight: .medium, design: .default))
         .foregroundStyle(secondaryTextColor)
@@ -332,7 +320,6 @@ internal struct ShiftHomeWidgetView: View {
   /// The number and labels are horizontally centered as a group
   private var countdownHeroView: some View {
     HStack(alignment: .center, spacing: 4) {
-      // Large countdown number
       Text("\(entry.daysRemaining)")
         .font(.system(size: 72, weight: .bold, design: .default))
         .monospacedDigit()
@@ -361,20 +348,16 @@ internal struct ShiftHomeWidgetView: View {
 /// Currency formatting for widgets - mirrors CurrencyConfig from the main app
 /// Handles prefix vs suffix display based on currency symbol
 internal enum WidgetCurrencyFormatter {
-  /// Currency display position
   internal enum Display {
     case prefix  // Symbol before amount (e.g., "$100")
     case suffix  // Symbol after amount (e.g., "100 kr")
   }
 
-  /// Get display position for a currency symbol
   internal static func display(for currency: String) -> Display {
     switch currency {
-    // Suffix currencies
     case "kr", "zł", "Kč", "₽", "₴", "₪", "ر.س", "lei", "Ft", "₫":
       return .suffix
 
-    // Prefix currencies (default)
     default:
       return .prefix
     }
@@ -617,25 +600,20 @@ internal struct ShiftWidgetProviderHelper {
   }
 
   internal func createEntry(at now: Date) -> ShiftWidgetEntry {
-    // Get stored currency (may be nil if never set)
     let storedCurrency = getStoredCurrency()
 
     let shifts = loadShifts()
     guard !shifts.isEmpty else {
-      // No shifts - use stored currency if available
       return ShiftWidgetEntry.empty(currency: storedCurrency)
     }
 
-    // Find the best shift to display
     guard let shift = findBestShift(from: shifts, at: now) else {
       return ShiftWidgetEntry.empty(currency: storedCurrency)
     }
 
-    // Prefer shift's currency, then stored currency, then nil (no currency shown)
     let currencySymbol = shift.currencySymbol ?? storedCurrency
     let taxRate = shift.taxRate ?? 0.0
 
-    // Calculate net earnings
     let netEarnings = shift.totalGrossEstimate * (1 - taxRate)
     // Format with currency if available, otherwise show just the number
     let formattedEarnings: String
@@ -685,13 +663,11 @@ internal struct ShiftWidgetProviderHelper {
       layoutState = .todayOrTomorrow
     }
 
-    // Format date (pass daysRemaining for past shift formatting)
     let formattedDate: String = formatShiftDate(
       shift.shiftDate,
       daysRemaining: daysRemaining
     )
 
-    // Get random salute
     let salute = MotivationalSalutes.random()
 
     // Build deep link URL to navigate to /shifts and highlight the shift date in calendar
@@ -861,9 +837,7 @@ internal struct ShiftHomeWidget: Widget {
       ShiftHomeWidgetView(entry: entry)
         .widgetURL(entry.deepLinkURL)
         .containerBackground(for: .widget) {
-          // Background adapts to system appearance
-          // Uses Color.primary with dynamic scheme to get system-appropriate background
-          Color.clear  // Let the view handle its own background based on colorScheme
+          Color.clear
         }
     }
     .configurationDisplayName(String(localized: .widgetNameNextShift))

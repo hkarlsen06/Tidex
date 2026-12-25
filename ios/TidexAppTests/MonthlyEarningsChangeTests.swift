@@ -3,7 +3,7 @@ import XCTest
 @testable import Tidex
 
 /// Home and Stats both show `MonthlyEarningsChange`. These tests pin the number and the text,
-/// so the two screens can't drift apart again (Home used to show +17% and Stats +16% for the same month).
+/// so the two screens can't drift apart.
 final class MonthlyEarningsChangeTests: XCTestCase {
   private let english = Locale(identifier: "en_US")
 
@@ -11,12 +11,10 @@ final class MonthlyEarningsChangeTests: XCTestCase {
     let change = try XCTUnwrap(percent(current: [14_000], previous: [6_000, 6_000]))
 
     XCTAssertEqual(change, 16.667, accuracy: 0.001)
-    // Stats used to truncate this to +16% while Home rounded it to +17%.
     XCTAssertEqual(MonthlyEarningsChange.percentText(change, locale: english), "+17%")
   }
 
   func testNoComparisonWhenPreviousMonthHasNoPay() {
-    // Home used to show "∞" here while Stats showed nothing.
     XCTAssertNil(percent(current: [1_000], previous: []))
     XCTAssertNil(percent(current: [], previous: []))
   }

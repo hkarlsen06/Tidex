@@ -1,7 +1,6 @@
 import SwiftUI
 
 /// Card displaying previous month's earnings and payroll information
-/// Design matches NextPayrollCard from the Next.js app
 struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
   let payrollDate: Date  // swiftlint:disable:this explicit_acl
   let label: String  // swiftlint:disable:this explicit_acl

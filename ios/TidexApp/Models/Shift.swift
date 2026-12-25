@@ -236,22 +236,18 @@ struct ShiftWithComputations: Identifiable, Equatable {
   var updatedAt: Date? { shift.updated_at }
   var note: String? { shift.note }
 
-  /// Net pay after tax
   var netPay: Double {
     computed.netPay(taxEnabled: taxEnabled, taxPercentage: effectiveTaxPercentage)
   }
 
-  /// Tax amount
   var taxAmount: Double {
     computed.taxAmount(taxEnabled: taxEnabled, taxPercentage: effectiveTaxPercentage)
   }
 
-  /// Gross pay
   var grossPay: Double {
     computed.gross
   }
 
-  /// Paid hours
   var paidHours: Double {
     computed.paidHours
   }
@@ -297,7 +293,6 @@ struct ShiftTotals: Equatable {
   /// Net pay for completed shifts only
   let completedNet: Double
 
-  /// Zero totals for empty state
   internal static var zero: Self {
     Self(gross: 0, net: 0, supplement: 0, completedGross: 0, completedNet: 0)
   }

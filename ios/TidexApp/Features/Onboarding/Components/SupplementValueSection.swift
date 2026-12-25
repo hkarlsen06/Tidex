@@ -32,7 +32,6 @@ struct SupplementValueSection: View {
       // Quick value buttons. They wrap into a grid when large text makes the row too wide.
       quickValueButtons
 
-      // Slider for fine-tuning
       valueEditor
     }
   }
@@ -133,7 +132,6 @@ struct SupplementValueSection: View {
       }
   }
 
-  /// Tappable display
   private var valueDisplayButton: some View {
     Button(action: {
       Haptics.play(.light)

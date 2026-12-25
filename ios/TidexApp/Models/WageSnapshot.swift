@@ -382,43 +382,35 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
     try container.encodeIfPresent(created_at, forKey: .createdAt)
   }
 
-  /// Effective tax enabled (defaults to false if nil)
   var effectiveTaxEnabled: Bool {
     tax_enabled ?? false
   }
 
-  /// Effective tax percentage (defaults to 0 if nil)
   var effectiveTaxPercentage: Double {
     tax_percentage ?? 0
   }
 
-  /// Effective supplements (the rules array from supplements object)
   var effectiveSupplements: [SupplementRule] {
     supplements.rules
   }
 
-  /// Parsed break method enum
   var breakMethod: BreakMethod {
     guard let method = break_method else { return .proportional }
     return BreakMethod(rawValue: method) ?? .proportional
   }
 
-  /// Effective break enabled (defaults to true if nil)
   var effectiveBreakEnabled: Bool {
     break_enabled ?? true
   }
 
-  /// Effective break threshold hours (defaults to 5.5 if nil)
   var effectiveBreakThresholdHours: Double {
     break_threshold_hours ?? 5.5
   }
 
-  /// Effective break deduction minutes (defaults to 30 if nil)
   var effectiveBreakDeductionMinutes: Int {
     break_deduction_minutes ?? 30
   }
 
-  /// Whether this is a baseline (undated) snapshot
   var isBaseline: Bool {
     from_date == nil
   }

@@ -6,7 +6,6 @@ extension AddShiftViewModel {
 
   /// Toggle selection of a date (single tap behavior)
   func toggleDate(_ dateISO: String) {
-    // Toggle single date
     if selectedDates.contains(dateISO) {
       selectedDates.remove(dateISO)
       // Incremental update: remove from preview earnings
@@ -30,7 +29,6 @@ extension AddShiftViewModel {
     generator.impactOccurred()
   }
 
-  /// Clear all selected dates
   func clearSelectedDates() {
     selectedDates.removeAll()
     cachedPreviewEarnings.removeAll()
@@ -277,12 +275,10 @@ extension AddShiftViewModel {
     // Saving leaves the screen, so the form keeps its values while it slides away.
     clearDraft()
 
-    // Success haptic
     Haptics.playShiftCreationSuccess()
     AccessibilityNotification.Announcement(String(localized: .shiftsAccessibilityShiftsAdded))
       .post()
 
-    // Notify completion
     onShiftsCreated?()
     requestShiftReminderPermission(for: userId, afterFirstShift: isFirstShift)
   }

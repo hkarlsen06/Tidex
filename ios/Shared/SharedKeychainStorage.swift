@@ -14,13 +14,10 @@ import Security
 enum SharedKeychainStorage {
   // MARK: - Configuration
 
-  /// Keychain service identifier
   private static let service = "no.tidex.shared.auth"
 
-  /// Key for storing the access token
   private static let accessTokenKey = "access_token"
 
-  /// Key for storing the token expiry timestamp
   private static let tokenExpiryKey = "token_expiry"
 
   /// Key for the Clerk session ID that `SharedAuthToken` renews tokens for
@@ -60,10 +57,8 @@ enum SharedKeychainStorage {
   ///   - token: The JWT access token
   ///   - expiresAt: Unix timestamp when the token expires
   static func storeAccessToken(_ token: String, expiresAt: Int) throws {
-    // Store the token
     try storeString(token, forKey: accessTokenKey)
 
-    // Store the expiry timestamp
     try storeString(String(expiresAt), forKey: tokenExpiryKey)
   }
 
@@ -149,7 +144,6 @@ enum SharedKeychainStorage {
 
     let query = baseQuery(forKey: key)
 
-    // Delete existing item first
     SecItemDelete(query as CFDictionary)
 
     // Add new item with shared access

@@ -28,15 +28,11 @@ final class ProfileSettingsViewModel {
 
   // MARK: - Published State
 
-  /// User's display name (editable)
   var displayName: String = ""
-  /// User's email address (read-only display)
   var email: String = ""
   /// User's username (editable, used for friend lookup)
   var username: String = ""
-  /// User's profile picture URL
   var profilePictureUrl: String?
-  /// User ID
   private(set) var userId: String?
 
   /// Whether user has password authentication (can change email)
@@ -44,7 +40,6 @@ final class ProfileSettingsViewModel {
   /// Whether user is OAuth-only (cannot change email)
   private(set) var isOAuthOnly = false
 
-  /// Loading states
   private(set) var isLoading = false
   private(set) var scheduleTimeZoneLoadState = ScheduleTimeZoneLoadState.loading
   private(set) var isSavingScheduleTimeZone = false
@@ -88,21 +83,18 @@ final class ProfileSettingsViewModel {
   private(set) var isDeletingAccount = false
   private(set) var isChangingEmail = false
 
-  /// Error message to display
   var errorMessage: String?
   /// Username-specific validation or save error shown near the username field
   var usernameErrorMessage: String?
   /// Whether profile data was loaded from partial offline fallback state
   private(set) var isOfflineProfileFallback = false
 
-  /// Email change state
   var showEmailChangeSheet = false
   var newEmail: String = ""
   /// Clerk emailed a code to `newEmail`, and the sheet asks for it.
   var awaitingEmailCode = false
   var emailCode: String = ""
 
-  /// Delete account confirmation state
   var showDeleteConfirmation = false
   var deleteConfirmText = ""
 
@@ -256,10 +248,8 @@ final class ProfileSettingsViewModel {
       displayName = normalizedDisplayName
       originalDisplayName = normalizedDisplayName
 
-      // Update AppCoordinator's display name
       AppCoordinator.shared.updateDisplayName(normalizedDisplayName)
 
-      // Trigger sync to push changes
       Task {
         _ = await syncCoordinator.sync(reason: .foreground, userId: currentUserId)
       }
@@ -452,7 +442,6 @@ extension ProfileSettingsViewModel {
     resetEmailChangeState()
   }
 
-  /// Reset email change state
   func resetEmailChangeState() {
     newEmail = ""
     emailCode = ""
@@ -510,7 +499,6 @@ extension ProfileSettingsViewModel {
       }
       profilePictureUrl = publicUrl
 
-      // Update AppCoordinator's avatar URL
       AppCoordinator.shared.updateAvatarUrl(publicUrl)
 
       Haptics.play(.success)
@@ -520,7 +508,6 @@ extension ProfileSettingsViewModel {
     }
   }
 
-  /// Remove the profile picture
   func removeProfilePicture() async {
     guard !isUploadingAvatar else { return }
     guard let currentUserId = userId else { return }
@@ -553,12 +540,10 @@ extension ProfileSettingsViewModel {
 extension ProfileSettingsViewModel {
   // MARK: - Account Deletion
 
-  /// Expected confirmation text for account deletion
   var expectedDeleteConfirmText: String {
     String(localized: .profileDangerZoneDeleteAccountConfirmText)
   }
 
-  /// Whether the delete confirmation text matches
   var canConfirmDelete: Bool {
     deleteConfirmText == expectedDeleteConfirmText
   }

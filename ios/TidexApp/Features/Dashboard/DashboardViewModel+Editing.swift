@@ -6,9 +6,6 @@ import os.log  // swiftlint:disable:this sorted_imports
 
 extension DashboardViewModel {
 
-  /// Get a recurring shift by ID
-  /// - Parameter id: The recurring shift ID
-  /// - Returns: The recurring shift if found
   func getRecurringShift(id: String) -> RecurringShiftRow? {  // swiftlint:disable:this explicit_acl type_contents_order
     recurringShiftsRepository.getRecurringShift(id: id)
   }
@@ -156,7 +153,6 @@ extension DashboardViewModel {
     dashboardViewModelLogger.info("📝 Updating shift \(editResult.shiftId)")
 
     do {
-      // Parse the new date
       guard let newDate = Date.fromISODateString(editResult.shiftDate) else {
         dashboardViewModelLogger.error("Invalid date format: \(editResult.shiftDate)")
         throw ShiftSaveError.invalidDate
@@ -175,7 +171,6 @@ extension DashboardViewModel {
         // 2. Add exclusion to the recurring shift for the original date
         dashboardViewModelLogger.info("🔄 Converting virtual shift to regular shift")
 
-        // Get user ID
         guard let recurringId = editResult.recurringId,
           let userId = cachedUserId
         else {
@@ -252,10 +247,8 @@ extension DashboardViewModel {
         dashboardViewModelLogger.info("✅ Updated shift \(editResult.shiftId)")
       }
 
-      // Reload to show the changes
       await reloadFromLocal()
 
-      // Post notification for other views
       notifyShiftsDidChange(
         context: shiftChangeContext(
           for: editResult,

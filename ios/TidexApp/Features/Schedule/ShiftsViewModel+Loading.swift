@@ -54,7 +54,6 @@ extension ShiftsViewModel {
     let previousShifts = shifts
 
     do {
-      // Get user ID
       if cachedUserId == nil {
         guard let userId = try await getCurrentUserId() else {
           throw ShiftsError.notAuthenticated
@@ -66,7 +65,6 @@ extension ShiftsViewModel {
         throw ShiftsError.notAuthenticated
       }
 
-      // Trigger sync to pull/push changes
       let syncResult = await syncCoordinator.sync(reason: .manualRefresh, userId: userId)
 
       if case .failed(let errorMessage) = syncResult.outcome {
@@ -80,12 +78,10 @@ extension ShiftsViewModel {
       invalidateSharedPayrollReadCache(for: userId)
       resetScheduleDependencies()
 
-      // Reload from local repositories
       if await loadShiftsFromLocal() {
         localDataNeedsReload = false
       }
 
-      // Prefetch neighboring months
       prefetchNeighboringMonths()
 
       kScheduleLogger.info(
@@ -137,14 +133,12 @@ extension ShiftsViewModel {
     cachedUserId = nil  // Force re-fetch user ID from session (critical for impersonation)
     resetScheduleDependencies()
 
-    // Reload from local repositories
     let didReload = await loadShiftsFromLocal()
     localDataNeedsReload = !didReload
     if didReload {
       displayedMonthLoadPending = false
     }
 
-    // Prefetch neighboring months
     if didReload {
       prefetchNeighboringMonths()
     }
@@ -329,7 +323,6 @@ extension ShiftsViewModel {
   }
 
   private func resolveCachedUserId() async throws -> String {
-    // Get or cache user ID
     if cachedUserId == nil {
       guard let userId = try await getCurrentUserId() else {
         throw ShiftsError.notAuthenticated
@@ -385,7 +378,6 @@ extension ShiftsViewModel {
     )
     try Task.checkCancellation()
 
-    // Cache the computed results
     let displayKey = "\(year)-\(month)"
     monthCache[displayKey] = MonthCacheEntry(
       year: year,
@@ -396,7 +388,6 @@ extension ShiftsViewModel {
       timestamp: Date()
     )
 
-    // Evict old cache entries if over limit
     evictCacheIfNeeded()
 
     // The user can move to another month while this one is computed. It stays cached for their
@@ -485,7 +476,6 @@ extension ShiftsViewModel {
     let loadMonth = targetMonth ?? displayMonth
 
     do {
-      // Get or cache user ID
       if cachedUserId == nil {
         guard let userId = try await getCurrentUserId() else {
           throw ShiftsError.notAuthenticated
@@ -503,7 +493,6 @@ extension ShiftsViewModel {
       let displayYM = (year: loadYear, month: loadMonth)
       let visibleRange = Date.visibleCalendarRange(year: displayYM.year, month: displayYM.month)
 
-      // Load raw data for the full visible calendar range (so out-of-month days show data)
       let displayWindowData = await monthlyPayrollReadService.loadRawWindow(
         for: userId,
         window: .visibleCalendarMonth(year: displayYM.year, month: displayYM.month)
@@ -535,7 +524,6 @@ extension ShiftsViewModel {
       )
       try Task.checkCancellation()
 
-      // Cache the computed results
       let displayKey = "\(displayYM.year)-\(displayYM.month)"
       monthCache[displayKey] = MonthCacheEntry(
         year: displayYM.year,
@@ -546,7 +534,6 @@ extension ShiftsViewModel {
         timestamp: Date()
       )
 
-      // Evict old cache entries if over limit
       evictCacheIfNeeded()
 
       // Reaching a cached month does not cancel this load. When the user has moved on, this
@@ -634,11 +621,9 @@ extension ShiftsViewModel {
 
     let displayYM = (year: displayYear, month: displayMonth)
 
-    // Calculate previous and next months
     let previousYM = Date.previousYearMonth(from: displayYM)
     let nextYM = nextYearMonth(from: displayYM)
 
-    // Prefetch both neighbors
     prefetchMonthInBackground(year: previousYM.year, month: previousYM.month)
     prefetchMonthInBackground(year: nextYM.year, month: nextYM.month)
   }
@@ -671,10 +656,8 @@ extension ShiftsViewModel {
         return
       }
 
-      // Get visible calendar range (includes out-of-month padding days)
       let visibleRange = Date.visibleCalendarRange(year: year, month: month)
 
-      // Read raw data for the full visible calendar range
       let fetchedWindow = await monthlyPayrollReadService.loadRawWindow(
         for: userId,
         window: .visibleCalendarMonth(year: year, month: month)
@@ -704,7 +687,6 @@ extension ShiftsViewModel {
           return
         }
 
-        // Store in full computed cache
         monthCache[key] = MonthCacheEntry(
           year: year,
           month: month,
@@ -714,7 +696,6 @@ extension ShiftsViewModel {
           timestamp: Date()
         )
 
-        // Evict old entries if needed
         evictCacheIfNeeded()
 
         kScheduleLogger.info("📦 Prefetched \(key): \(computedShifts.count) shifts (with payroll)")

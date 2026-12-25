@@ -5,7 +5,6 @@ extension LocalStoreActor {
 
   // MARK: - Recurring Shift Operations
 
-  /// Upsert a recurring shift from server data
   internal func upsertRecurringShift(_ shift: LocalRecurringShift) throws {
     let shiftId = shift.id
     let descriptor = FetchDescriptor<LocalRecurringShift>(
@@ -13,7 +12,6 @@ extension LocalStoreActor {
     )
 
     if let existing = try modelContext.fetch(descriptor).first {
-      // Update existing
       existing.jobId = shift.jobId
       existing.startTime = shift.startTime
       existing.endTime = shift.endTime
@@ -32,12 +30,10 @@ extension LocalStoreActor {
       existing.localUpdatedAt = shift.localUpdatedAt
       existing.conflictServerSnapshot = shift.conflictServerSnapshot
     } else {
-      // Insert new
       modelContext.insert(shift)
     }
   }
 
-  /// Get recurring shift by ID
   internal func getRecurringShift(id: String) throws -> LocalRecurringShift? {
     let descriptor = FetchDescriptor<LocalRecurringShift>(
       predicate: #Predicate { $0.id == id }
@@ -45,7 +41,6 @@ extension LocalStoreActor {
     return try modelContext.fetch(descriptor).first
   }
 
-  /// Get all recurring shifts for a user
   internal func getAllRecurringShifts(userId: String) throws -> [LocalRecurringShift] {
     let descriptor = FetchDescriptor<LocalRecurringShift>(
       predicate: #Predicate { $0.userId == userId }
@@ -53,7 +48,6 @@ extension LocalStoreActor {
     return try modelContext.fetch(descriptor)
   }
 
-  /// Get dirty recurring shifts that need to be pushed
   internal func getDirtyRecurringShifts(userId: String) throws -> [LocalRecurringShift] {
     let descriptor = FetchDescriptor<LocalRecurringShift>(
       predicate: #Predicate { shift in

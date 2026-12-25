@@ -13,16 +13,13 @@ private enum FriendsRoute: AddShiftPathElement {
 }
 
 /// Sharing tab view - displays shifts from users who share with the current user
-/// Fetches shared shifts from the Next.js API for proper payroll computation
 struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl file_types_order type_body_length line_length
   @Environment(AppCoordinator.self) private var coordinator
   @Environment(\.userCurrency) private var currency
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// Binding to the selected tab for navigation
   @Binding var selectedTab: MainTabView.Tab
 
-  /// Binding to communicate sharer selection state to parent
   @Binding var hasSelectedSharer: Bool
 
   @State private var viewModel = SharingViewModel()
@@ -58,7 +55,6 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
   @State private var isChatTabBarHidden = false
   @State private var listViewportHeight: CGFloat = 0
 
-  /// Duration to show highlight before auto-clearing (3 seconds)
   private static let highlightDuration: TimeInterval = 3.0
   private static let typingIndicatorTimeout: Duration = .seconds(5)
   private static let typingStopGraceDelay: Duration = .seconds(2)
@@ -104,10 +100,8 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
   var body: some View {
     NavigationStack(path: $navigationPath) {
       ZStack {
-        // Background that fills entire screen including safe areas
         TidexAppBackground()
 
-        // Always show sharer list as root content
         sharerListView
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -168,7 +162,6 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
       handlePendingDeepLink(deepLink)
     }
     .onAppear {
-      // Handle any pending deep link on initial appearance
       friendsRealtimeCoordinator.setFriendsFeedVisible(isFeedOnScreen)
       handlePendingDeepLink(coordinator.pendingDeepLink)
       hasSelectedSharer = viewModel.selectedSharer != nil
@@ -355,14 +348,11 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
     dates: [String]?,
     changes: [AppCoordinator.ShiftChange]?
   ) {
-    // Wait for sharers to load, then select the sharer
     deepLinkNavigationTask?.cancel()
     deepLinkNavigationTask = Task { @MainActor in
-      // Wait for sharers to be loaded if still loading
       await viewModel.waitForSharersLoaded()
       guard !Task.isCancelled else { return }
 
-      // Find and select the sharer
       guard
         let sharer = (viewModel.sharers + viewModel.hiddenSharers).first(where: {
           $0.id == sharerId
@@ -402,7 +392,6 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
     let calendar = Calendar.gregorianCurrent
     let components = calendar.dateComponents([.year, .month], from: date)
     if let year = components.year, let month = components.month {
-      // Navigate to the month containing the highlighted shifts
       SharedMonthContext.shared.navigateTo(year: year, month: month)
     }
 
@@ -451,7 +440,6 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
   private var sharerListView: some View {
     ScrollView {  // swiftlint:disable:this closure_body_length
       VStack(spacing: Spacing.md) {  // swiftlint:disable:this closure_body_length
-        // Sharer list
         SharerListView(
           sharers: viewModel.sharers,
           hiddenSharers: viewModel.hiddenSharers,
@@ -1216,7 +1204,6 @@ private struct SharedShiftsDetailView: View {
     }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      // Friend display using UserMenuButton - tapping opens profile
       ToolbarItem(placement: .topBarTrailing) {
         UserMenuButton(
           displayName: sharer.displayName,

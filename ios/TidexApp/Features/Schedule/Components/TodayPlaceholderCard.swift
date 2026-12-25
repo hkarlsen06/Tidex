@@ -3,7 +3,6 @@ import SwiftUI
 /// Shows today's date when no shifts exist for today
 /// Tapping navigates to add shift with today's date pre-selected
 struct TodayPlaceholderCard: View {
-  /// Callback when the card is tapped
   let onTap: () -> Void
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -37,7 +36,6 @@ struct TodayPlaceholderCard: View {
   @ViewBuilder
   private var cardContent: some View {
     ShiftCardContentLayout(centerTrailing: true) {
-      // Date (left side)
       HStack(spacing: Spacing.xxs) {
         Text(dateParts.weekday)
           .font(.tidexBodyMedium)

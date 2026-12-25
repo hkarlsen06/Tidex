@@ -88,13 +88,11 @@ struct ReminderTimePickerSheet: View {
 
   private var pickerSection: some View {
     VStack(spacing: Spacing.sm) {
-      // Description label
       Text(descriptionText)
         .font(.tidexSubheadline)
         .foregroundStyle(Color.tidexTextSecondary)
         .multilineTextAlignment(.center)
 
-      // Dual wheel picker
       HStack(spacing: 0) {
         // Hours picker (0-48)
         Picker(String(localized: .settingsAccessibilityHours), selection: $hours) {

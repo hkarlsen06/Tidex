@@ -32,14 +32,12 @@ enum FriendShiftStatus: String, Codable, Sendable {
 // MARK: - Combined Friends Data
 
 /// Combined data for a friend with their shift preview
-/// Shift data for the friends widget.
 struct FriendWithShift: Sendable {
   let id: String
   let displayName: String
   let initials: String
   let showEarnings: Bool
 
-  // Shift data (if available)
   let shiftId: String?
   let shiftDate: String?
   let startTime: String?
@@ -48,7 +46,6 @@ struct FriendWithShift: Sendable {
   let status: FriendShiftStatus?
   var ownerTimeZone: String?
 
-  /// Whether this friend has a shift to display
   var hasShift: Bool {
     shiftId != nil
   }
@@ -127,7 +124,6 @@ enum FriendsAPIError: Error, LocalizedError, Sendable {
 ///
 /// Preview selection and payroll computation are handled client-side via SharingComputeCore.
 enum FriendsAPIClient {
-  /// Shared URLSession with reasonable timeouts
   fileprivate static let urlSession: URLSession = {
     let config = URLSessionConfiguration.default
     config.timeoutIntervalForRequest = 15

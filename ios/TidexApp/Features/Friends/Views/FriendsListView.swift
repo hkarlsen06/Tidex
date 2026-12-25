@@ -133,7 +133,7 @@ struct FriendsListOrdering {
     }
   }
 
-  /// Falls back to the original shift-based ordering for users without message activity.
+  /// Falls back to shift-based ordering for users without message activity.
   private func compareShiftFallback(_ lhs: FriendSortDescriptor, _ rhs: FriendSortDescriptor)
     -> Bool
   {
@@ -210,7 +210,7 @@ enum FriendCalendarAvailability {
 }
 
 /// List of users who share their shifts with the current user.
-/// Uses message activity first, then falls back to the legacy shift proximity ordering.
+/// Uses message activity first, then falls back to shift proximity ordering.
 struct SharerListView: View {
   let sharers: [SharedUser]
   let hiddenSharers: [SharedUser]

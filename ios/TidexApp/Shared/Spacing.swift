@@ -5,7 +5,6 @@
 import SwiftUI
 
 /// Design system spacing constants based on 8pt grid system.
-/// All spacing values are multiples of 4pt (half-unit) for flexibility.
 ///
 /// Usage:
 /// ```swift

@@ -257,7 +257,6 @@ extension PaySettingsView {
 
         jobActionsPanel
 
-        // Bottom padding
         Spacer()
           .frame(height: Spacing.xxl)
       }

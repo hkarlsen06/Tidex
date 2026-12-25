@@ -14,7 +14,7 @@ enum WageRangeTier: Equatable {
   case high
   /// Medium-value currencies (USD, EUR, GBP, CAD, AUD, etc.) - typical hourly wages 15-75
   case medium
-  /// Low-value currencies (INR, PHP, etc.) - typical hourly wages 100-1000
+  /// Low-value currencies (INR, etc.) - typical hourly wages 100-1000
   case low
   /// Very low-value currencies (JPY, KRW, etc.) - typical hourly wages 1000-5000
   case veryLow
@@ -83,7 +83,6 @@ enum WageRangeTier: Equatable {
 }
 
 /// Currency option for the currency selector
-/// Mirrors the structure from lib/currency/currencies.ts in the Next.js app
 struct CurrencyOption: Identifiable, Equatable {
   /// The symbol/text stored in DB and displayed (e.g., "$", "€", "kr")
   let value: String
@@ -127,15 +126,8 @@ extension CurrencyGroup {
   }
 }
 
-/// Currency configuration matching the Next.js app
 enum CurrencyConfig {
   /// All currency groups (Krone first, then Popular, then Other)
-  /// Wage range tiers:
-  /// - high: NOK, SEK, DKK, CZK, Ruble - hourly wages typically 150-550
-  /// - medium: USD, EUR, GBP, CAD, AUD, SGD, CHF - hourly wages typically 15-75
-  /// - low: INR, BRL, ZAR, THB, PLN - hourly wages typically 100-1000
-  /// - veryLow: JPY, KRW, HUF - hourly wages typically 1000-5000
-  /// - ultraLow: IDR, VND - hourly wages typically 10000-100000
   static let groups: [CurrencyGroup] = [
     CurrencyGroup(
       label: "Krone",

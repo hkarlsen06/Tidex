@@ -86,7 +86,6 @@ extension SyncCoordinator {
     }
 
     let baseline = SyncPushBaseline(shift)
-    // Build partial update
     var updateData: [String: AnyJSON] = [:]
     if dirtyFields.contains(.jobId) {
       if let jobId = shift.jobId {
@@ -309,7 +308,6 @@ extension SyncCoordinator {
     let shiftId = shift.id
     let baseline = SyncPushBaseline(shift)
 
-    // Build full insert data
     var insertData: [String: AnyJSON] = [
       "id": .string(shiftId),
       "user_id": .string(userId),
@@ -321,7 +319,6 @@ extension SyncCoordinator {
       insertData["job_id"] = .string(jobId)
     }
 
-    // selected_days is required
     let selectedDaysDecoded = try requireAnyJSON(
       shift.selectedDays,
       table: .recurringShifts,

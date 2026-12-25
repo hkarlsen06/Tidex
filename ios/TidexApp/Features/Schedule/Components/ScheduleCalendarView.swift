@@ -25,7 +25,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   /// Puts the action bar at the bottom of the space this view is given, above the month picker.
   let pinsActionBarToBottom: Bool
 
-  /// Transition phase for header text animations
   var phase: MonthTransitionPhase?
 
   // Day tap callback: opens the day, or toggles it in selection mode
@@ -33,10 +32,8 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   var onSwipeLeft: (() -> Void)?
   var onSwipeRight: (() -> Void)?
 
-  // Selection state bindings from ViewModel
   @Binding var selectedDates: Set<String>
 
-  /// Whether deletion is in progress
   let isDeleting: Bool
 
   /// The shifts on every selected day, also outside the month shown. Nil counts this month's.
@@ -45,7 +42,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   /// Earnings on the selected days, across all months.
   let selectedCurrencyAggregate: JobCurrencyAggregateResolution?
 
-  // Action callbacks
   var onConfirmDelete: (() -> Void)?
   var onCopy: (() -> Void)?
   var onDetails: (() -> Void)?
@@ -59,7 +55,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   // Empty day tap callback (for navigating to add shift with date)
   var onEmptyDayTapped: ((_ dateISO: String?) -> Void)?
 
-  // Copy/Move mode state
   let isCopyMode: Bool
   let isMoveMode: Bool
   let isCopying: Bool
@@ -68,7 +63,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   let copyPreview: DraftShiftPricing?
   let copyPreviewConflictDates: Set<String>
 
-  // Copy/Move callbacks
   var onCopyToDate: ((String) -> Void)?
   var onFinishCopy: (() -> Void)?
   var onMoveToDate: ((String) -> Void)?

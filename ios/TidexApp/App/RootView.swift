@@ -101,7 +101,6 @@ private struct RootContent: View {
     ZStack {
       TidexAppBackground()
 
-      // Content based on app state
       Group {
         if let block = appGate.block {
           AppGateView(block: block) {
@@ -133,7 +132,6 @@ private struct RootContent: View {
               )
               .transition(.opacity)
             } else {
-              // Show auth navigation with the selected destination
               AuthNavigationView(
                 initialScreen: authDestination == .signup ? .signup : .login,
                 demoShift: demoShift

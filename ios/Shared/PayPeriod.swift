@@ -354,7 +354,7 @@ struct PayoutSchedule: Equatable, Sendable {
     }
   }
 
-  /// Nominal payout date for a worked day. Replaces "shift month + 1".
+  /// Nominal payout date for a worked day.
   func payoutDate(for dateISO: String) -> String {
     window(containing: dateISO)?.payoutDate ?? dateISO
   }

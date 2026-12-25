@@ -3,8 +3,6 @@ import SwiftData
 
 extension LocalStoreActor {
 
-  // MARK: - Push Operations for User Shifts
-
   // MARK: - Push Operations for Jobs
 
   // swiftlint:disable:next function_parameter_count
@@ -150,7 +148,8 @@ extension LocalStoreActor {
     existing.conflictServerSnapshot = nil
   }
 
-  /// Mark a shift as successfully pushed (clean)
+  // MARK: - Push Operations for User Shifts
+
   internal func markShiftPushed(  // swiftlint:disable:this function_parameter_count
     id: String,
     serverRow: SyncShiftRow,
@@ -181,7 +180,6 @@ extension LocalStoreActor {
 
     let dateFormatter = isoDateFormatter
 
-    // Update with canonical server values
     existing.jobId = serverRow.job_id
     existing.shiftDate = dateFormatter.date(from: serverRow.shift_date) ?? existing.shiftDate
     existing.startTime = serverRow.start_time
@@ -203,7 +201,6 @@ extension LocalStoreActor {
     existing.localUpdatedAt = Date()
   }
 
-  /// Mark a shift as clean (no dirty fields)
   internal func markShiftClean(id: String) {
     let descriptor = FetchDescriptor<LocalUserShift>(
       predicate: #Predicate { $0.id == id }
@@ -220,7 +217,6 @@ extension LocalStoreActor {
     existing.conflictServerSnapshot = nil
   }
 
-  /// Mark a shift as successfully deleted
   internal func markShiftDeleted(
     id: String,
     serverUpdatedAt: Date,
@@ -245,7 +241,6 @@ extension LocalStoreActor {
     existing.conflictServerSnapshot = nil
   }
 
-  /// Resolve shift conflict by keeping server version
   internal func resolveShiftConflictKeepServer(id: String, serverSnapshot: UserShiftServerSnapshot)
   {
     let descriptor = FetchDescriptor<LocalUserShift>(
@@ -260,7 +255,6 @@ extension LocalStoreActor {
 
     let dateFormatter = isoDateFormatter
 
-    // Overwrite local with server snapshot
     existing.jobId = serverSnapshot.jobId
     existing.shiftDate = dateFormatter.date(from: serverSnapshot.shiftDate) ?? existing.shiftDate
     existing.startTime = serverSnapshot.startTime
@@ -278,7 +272,6 @@ extension LocalStoreActor {
     existing.localUpdatedAt = Date()
   }
 
-  /// Resolve shift conflict by keeping local version (prepare for push)
   internal func resolveShiftConflictKeepLocal(id: String, serverRevision: Int64) {
     let descriptor = FetchDescriptor<LocalUserShift>(
       predicate: #Predicate { $0.id == id }

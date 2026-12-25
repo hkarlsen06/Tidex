@@ -55,9 +55,6 @@ final class RecurringShiftsRepository {
 
   // MARK: - Read Operations (Local Only)
 
-  /// Get all non-deleted recurring shifts for a user
-  /// - Parameter userId: User ID
-  /// - Returns: Array of RecurringShiftRow objects
   func getRecurringShifts(for userId: String, jobId: String? = nil) -> [RecurringShiftRow] {
     let context = localStore.mainContext
 
@@ -107,9 +104,6 @@ final class RecurringShiftsRepository {
     }
   }
 
-  /// Get a single recurring shift by ID
-  /// - Parameter id: Recurring shift ID
-  /// - Returns: RecurringShiftRow if found
   func getRecurringShift(id: String) -> RecurringShiftRow? {
     let context = localStore.mainContext
 
@@ -316,8 +310,6 @@ extension RecurringShiftsRepository {
     }
   }
 
-  /// Mark a recurring shift for deletion
-  /// - Parameter id: Recurring shift ID
   func deleteRecurringShift(id: String) async throws {
     // Get userId before mutation for sync
     let userId = getLocalRecurringShift(id: id)?.userId

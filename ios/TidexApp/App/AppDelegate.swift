@@ -173,7 +173,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     _ = AppCoordinator.shared
     ConnectivityMonitor.shared.start()
 
-    // Trivial async system call
     application.registerForRemoteNotifications()
 
     // --- Deferred (fire-and-forget, never blocks launch or first frame) ---
@@ -194,12 +193,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
   /// Check if there's an ongoing shift and start a Live Activity if needed.
   /// Also ends any Live Activities for shifts that are no longer ongoing.
-  /// This is called from:
-  /// - App foreground (when user opens the app)
-  /// - App launch (in didFinishLaunchingWithOptions)
-  /// - After widget storage update (when shifts are synced/edited)
-  ///
-  /// This ensures the Live Activity starts whenever the app is active and data is refreshed.
   func checkAndStartLiveActivityIfNeeded() async {
     if let task = liveActivityMaintenanceTask {
       liveActivityMaintenancePending = true
@@ -222,7 +215,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   @MainActor
   private func performLiveActivityMaintenance() async {
     guard !Task.isCancelled else { return }
-    // Check if Live Activities are enabled
     let authInfo = ActivityAuthorizationInfo()
     guard authInfo.areActivitiesEnabled else {
       return
@@ -231,7 +223,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // First, end any Live Activities for shifts that are no longer ongoing
     _ = await endStaleActivities()
 
-    // Check if there's already an active activity
     let remainingActivities = Activity<ShiftActivityAttributes>.activities.filter {
       !isTerminalLiveActivityState($0.activityState)
     }
@@ -239,16 +230,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       return
     }
 
-    // Read upcoming shifts from shared storage
     let shifts = await loadStoredShiftsFromSharedDefaults()
     guard !Task.isCancelled, !shifts.isEmpty else {
       return
     }
 
-    // Parse shifts and find ongoing one
     let now = Date()
 
-    // Find the ongoing shift without verbose per-shift logging
     if let ongoingShift = shifts.first(where: { isShiftOngoing($0, at: now) }) {
       await startLiveActivityForShift(ongoingShift)
     }
@@ -267,7 +255,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     guard !activities.isEmpty else { return false }
 
-    // Read current shifts from storage
     let currentShifts = await loadStoredShiftsFromSharedDefaults()
 
     let now = Date()
@@ -276,7 +263,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     for activity in activities {
       let shiftId = activity.attributes.shiftId
 
-      // Find the shift in current storage
       let matchingShift = currentShifts.first { $0.shiftId == shiftId }
 
       var shouldEnd = false
@@ -529,7 +515,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   }
 
   func applicationWillTerminate(_: UIApplication) {
-    // Called when the application is about to terminate. Save data if appropriate.
     endBackgroundTaskIfNeeded()
   }
 
@@ -570,7 +555,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   func application(
     _: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
   ) {
-    // Convert token to hex string for storage
     let tokenString = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
 
     cacheAPNsToken(tokenString)

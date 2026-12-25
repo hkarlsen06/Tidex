@@ -39,13 +39,10 @@ internal struct AcceptTermsView: View {
         VStack(spacing: 0) {
           Spacer(minLength: verticalSpacerLength)
 
-          // Header section
           headerSection
             .padding(.bottom, Spacing.xxl)
 
-          // Main content
           VStack(spacing: Spacing.lg) {
-            // Error banner
             if let error {
               ErrorBanner(
                 message: error,
@@ -53,13 +50,10 @@ internal struct AcceptTermsView: View {
               )
             }
 
-            // Instructions
             instructionsSection
 
-            // Legal links
             legalLinksSection
 
-            // Action buttons
             actionButtonsSection
           }
           .padding(.horizontal, Spacing.lg)
@@ -78,7 +72,6 @@ internal struct AcceptTermsView: View {
 
   private var headerSection: some View {
     VStack(spacing: Spacing.md) {
-      // Document icon for terms
       ZStack {
         Circle()
           .fill(Color.tidexBlue.opacity(iconBackgroundOpacity))
@@ -90,7 +83,6 @@ internal struct AcceptTermsView: View {
           .accessibilityHidden(true)
       }
 
-      // Title
       Text("Tidex")
         .font(.tidexScreenTitle)
         .foregroundStyle(Color.tidexTextPrimary)
@@ -159,14 +151,12 @@ internal struct AcceptTermsView: View {
 
   private var actionButtonsSection: some View {
     VStack(spacing: Spacing.md) {
-      // Accept button
       PrimaryButton(
         title: String(localized: .acceptTermsAcceptButton),
         action: { acceptTerms() },
         isLoading: isProcessing
       )
 
-      // Decline button
       Button {
         declineTerms()
       } label: {
@@ -224,7 +214,6 @@ internal struct AcceptTermsView: View {
         // Saves the timestamp on the user row and reloads the user for the coordinator.
         try await AuthService.shared.recordTermsAcceptance()
 
-        // Notify coordinator that terms were accepted
         await MainActor.run {
           coordinator.handleTermsAccepted()
         }

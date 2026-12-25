@@ -3,7 +3,6 @@ import Foundation
 /// Persisted draft of an in-progress shift form
 /// Used to restore form state when the Add Shift view is revisited
 struct ShiftDraft: Codable {
-  /// Current form mode (single or recurring)
   var mode: AddShiftMode
 
   /// Start time as ISO string (HH:mm)

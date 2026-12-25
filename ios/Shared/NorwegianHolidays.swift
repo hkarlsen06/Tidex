@@ -10,8 +10,7 @@ import Foundation
 
 /// Norwegian Public Holidays
 ///
-/// Provides a lightweight implementation of Norwegian public holidays
-/// matching the Next.js implementation in `lib/holidays/norwegian-holidays.ts`.
+/// Provides a lightweight implementation of Norwegian public holidays.
 ///
 /// Holiday Types:
 /// - Fixed: Same date every year (New Year, Labor Day, Constitution Day, Christmas)
@@ -107,7 +106,6 @@ enum NorwegianHolidays {
     return cal
   }()
 
-  /// Generate all Norwegian public holidays for a given year
   private static func generateHolidays(for year: Int) -> [Holiday] {
     let easter = calculateEaster(year: year)
     var holidays: [Holiday] = []
@@ -149,7 +147,6 @@ enum NorwegianHolidays {
       ))
 
     // Moveable holidays (Easter-based)
-    // Maundy Thursday (Skjærtorsdag) - 3 days before Easter
     holidays.append(
       Holiday(
         date: formatDateISO(addDays(to: easter, days: -3)),
@@ -157,7 +154,6 @@ enum NorwegianHolidays {
         nameEN: "Maundy Thursday"
       ))
 
-    // Good Friday (Langfredag) - 2 days before Easter
     holidays.append(
       Holiday(
         date: formatDateISO(addDays(to: easter, days: -2)),
@@ -165,7 +161,6 @@ enum NorwegianHolidays {
         nameEN: "Good Friday"
       ))
 
-    // Easter Sunday (Første påskedag)
     holidays.append(
       Holiday(
         date: formatDateISO(easter),
@@ -173,7 +168,6 @@ enum NorwegianHolidays {
         nameEN: "Easter Sunday"
       ))
 
-    // Easter Monday (Andre påskedag) - 1 day after Easter
     holidays.append(
       Holiday(
         date: formatDateISO(addDays(to: easter, days: 1)),
@@ -181,7 +175,6 @@ enum NorwegianHolidays {
         nameEN: "Easter Monday"
       ))
 
-    // Ascension Day (Kristi himmelfartsdag) - 39 days after Easter
     holidays.append(
       Holiday(
         date: formatDateISO(addDays(to: easter, days: 39)),
@@ -189,7 +182,6 @@ enum NorwegianHolidays {
         nameEN: "Ascension Day"
       ))
 
-    // Whit Sunday (Første pinsedag) - 49 days after Easter
     holidays.append(
       Holiday(
         date: formatDateISO(addDays(to: easter, days: 49)),
@@ -197,7 +189,6 @@ enum NorwegianHolidays {
         nameEN: "Whit Sunday"
       ))
 
-    // Whit Monday (Andre pinsedag) - 50 days after Easter
     holidays.append(
       Holiday(
         date: formatDateISO(addDays(to: easter, days: 50)),
@@ -244,12 +235,10 @@ enum NorwegianHolidays {
     return calendar.date(from: components) ?? .distantPast
   }
 
-  /// Add days to a date
   private static func addDays(to date: Date, days: Int) -> Date {
     calendar.date(byAdding: .day, value: days, to: date) ?? date
   }
 
-  /// Format date as YYYY-MM-DD
   private static func formatDateISO(_ date: Date) -> String {
     let year = calendar.component(.year, from: date)
     let month = calendar.component(.month, from: date)

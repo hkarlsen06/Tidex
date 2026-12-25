@@ -51,7 +51,6 @@ struct ShiftConflictDetector {
     let endMinutes = toMinutes(endTime)
     let isCrossMidnight = endMinutes <= startMinutes
 
-    // Check each date for conflicts
     for dateISO in dates {
       let intervals = intervalMap[dateISO] ?? []
       let nextDayIntervals =
@@ -81,7 +80,6 @@ struct ShiftConflictDetector {
   ) -> [String: [(Int, Int)]] {
     var map: [String: [(Int, Int)]] = [:]
 
-    // Add regular shifts
     for shift in existingShifts {
       addShiftToMap(
         &map,
@@ -108,7 +106,6 @@ struct ShiftConflictDetector {
     return map
   }
 
-  /// Add a shift's time interval to the map
   private static func addShiftToMap(
     _ map: inout [String: [(Int, Int)]],
     date: String,
@@ -133,7 +130,6 @@ struct ShiftConflictDetector {
     }
   }
 
-  /// Check if the new time slot conflicts with existing intervals
   private static func hasConflict(
     startMinutes: Int,
     endMinutes: Int,
@@ -162,25 +158,21 @@ struct ShiftConflictDetector {
     return firstDayConflict || nextDayConflict
   }
 
-  /// Check if two intervals overlap
   private static func overlaps(_ aStart: Int, _ aEnd: Int, _ bStart: Int, _ bEnd: Int) -> Bool {
     return aStart < bEnd && bStart < aEnd
   }
 
-  /// Convert HH:mm to minutes since midnight
   private static func toMinutes(_ hhmm: String) -> Int {
     let parts = hhmm.split(separator: ":").compactMap { Int($0) }
     guard parts.count >= 2 else { return 0 }
     return parts[0] * 60 + parts[1]
   }
 
-  /// Validate HH:mm format
   private static func isValidTime(_ time: String) -> Bool {
     let pattern = #"^\d{2}:\d{2}$"#
     return time.range(of: pattern, options: .regularExpression) != nil
   }
 
-  /// Add days to an ISO date string
   private static func addDays(to dateISO: String, days: Int) -> String? {
     guard let date = Date.fromISODateString(dateISO) else { return nil }
     let calendar = Calendar.gregorianCurrent
@@ -229,7 +221,6 @@ struct ShiftConflictDetector {
 
       dates.append(contentsOf: virtualShifts.map(\.date))
 
-      // Move to next month
       guard let nextMonth = calendar.date(byAdding: .month, value: 1, to: current) else {
         break
       }

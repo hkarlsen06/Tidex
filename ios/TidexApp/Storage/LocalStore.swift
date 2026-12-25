@@ -22,10 +22,8 @@ internal enum LocalStoreWriteError: Error {
 internal final class LocalStore {
   private static let appGroupId = "group.no.tidex.app"
 
-  /// Shared instance for the app
   internal static let shared = LocalStore()
 
-  /// The SwiftData model container
   internal let container: ModelContainer
 
   /// Actor for serialized writes (sync operations)
@@ -203,12 +201,10 @@ internal actor LocalStoreActor {
     }
   }
 
-  /// Save changes to the context
   internal func save() throws {
     try modelContext.save()
   }
 
-  /// Save changes and return an error description instead of throwing.
   internal func saveErrorDescription() -> String? {
     do {
       try modelContext.save()

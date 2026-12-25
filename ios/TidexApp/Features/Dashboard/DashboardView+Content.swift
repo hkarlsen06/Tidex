@@ -139,7 +139,7 @@ extension DashboardView {
         return now < payoutDayEnd ? payrollProgress(payoutDayStart) : nil
       }()
 
-      // Cards stay in place - only numbers animate on month change (like Next.js)
+      // Cards stay in place - only numbers animate on month change
       VStack(spacing: Spacing.lg) {  // swiftlint:disable:this closure_body_length
         // Total Card (Displayed Month) - THE ANCHOR
         // Numbers animate smoothly when values change
@@ -519,7 +519,7 @@ extension DashboardView {
       } else if let featuredItem = data.featuredItem {
         switch featuredItem {
         case .shift(let featuredShift):
-          // Only show progress bar for active shifts (matching Next.js behavior)
+          // Only show progress bar for active shifts
           let state = countdownState(for: data, now: now)  // swiftlint:disable:this explicit_type_interface
           let isActive = state?.isActive ?? false
           let shiftProgress: Double? = isActive ? state?.progress : nil

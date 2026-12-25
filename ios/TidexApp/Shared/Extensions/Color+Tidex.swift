@@ -27,8 +27,6 @@ extension Color {
     Color("LaunchBackground")
   }
 
-  // tidexPurple comes from the TidexPurple color asset (light #6239BF, dark #A58CDD).
-
   /// Employment analytics accent - a muted violet, apart from the pay blue and from the green
   /// and red that read as good and bad. Text AA on the background in both modes.
   /// Light: #5B3FA0. Dark: #B9A6EC.
@@ -54,7 +52,7 @@ extension Color {
 
 // MARK: - Programmatic Adaptive Colors
 //
-// These are used as fallbacks and for the widget (which can't access main app assets)
+// Fixed light and dark values for previews.
 
 extension Color {
   /// Light mode background - soft off-white

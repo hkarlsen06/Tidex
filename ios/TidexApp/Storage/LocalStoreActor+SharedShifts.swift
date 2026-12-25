@@ -11,7 +11,6 @@ extension LocalStoreActor {
     chatOnlyUserIds: Set<String> = [],
     for viewerId: String
   ) throws {
-    // Delete existing sharers for this viewer
     let descriptor = FetchDescriptor<LocalSharer>(
       predicate: #Predicate { $0.viewerId == viewerId }
     )
@@ -19,7 +18,6 @@ extension LocalStoreActor {
       modelContext.delete(existing)
     }
 
-    // Insert new sharers
     for sharer in sharers {
       let localSharer = LocalSharer.from(
         sharedUser: sharer,
@@ -33,13 +31,6 @@ extension LocalStoreActor {
   }
 
   /// Save shared shifts to cache, replacing existing entries for this owner/month
-  /// - Parameters:
-  ///   - shifts: Array of SharedShiftData from API
-  ///   - ownerId: The owner's user ID
-  ///   - viewerId: The current user's ID
-  ///   - showEarnings: Whether earnings are visible for this share
-  ///   - year: Year
-  ///   - month: Month (1-12)
   internal func saveSharedShifts(
     _ shifts: [SharedShiftData],
     ownerId: String,
@@ -58,7 +49,6 @@ extension LocalStoreActor {
         predicate: #Predicate { $0.viewerId == viewerId })
       for row in try modelContext.fetch(staleRecords) { modelContext.delete(row) }
     }
-    // Fetch existing shifts for this owner/viewer/month
     let descriptor = FetchDescriptor<LocalSharedShift>(
       predicate: #Predicate { shift in
         shift.ownerId == ownerId && shift.viewerId == viewerId && shift.year == year
@@ -73,7 +63,6 @@ extension LocalStoreActor {
       modelContext.delete(item)
     }
 
-    // Insert new shifts
     for shift in shifts {
       let localShift = LocalSharedShift.from(
         apiShift: shift,
@@ -109,7 +98,6 @@ extension LocalStoreActor {
 
   /// Clear all shared data for a viewer
   internal func clearSharedData(for viewerId: String) throws {
-    // Clear sharers
     let sharerDescriptor = FetchDescriptor<LocalSharer>(
       predicate: #Predicate { $0.viewerId == viewerId }
     )
@@ -117,7 +105,6 @@ extension LocalStoreActor {
       modelContext.delete(sharer)
     }
 
-    // Clear shared shifts
     let shiftDescriptor = FetchDescriptor<LocalSharedShift>(
       predicate: #Predicate { $0.viewerId == viewerId }
     )
@@ -125,7 +112,6 @@ extension LocalStoreActor {
       modelContext.delete(shift)
     }
 
-    // Clear shift previews
     let previewDescriptor = FetchDescriptor<LocalShiftPreview>(
       predicate: #Predicate { $0.viewerId == viewerId }
     )
@@ -133,7 +119,6 @@ extension LocalStoreActor {
       modelContext.delete(preview)
     }
 
-    // Clear fetch records
     let fetchRecordDescriptor = FetchDescriptor<LocalSharedShiftFetchRecord>(
       predicate: #Predicate { $0.viewerId == viewerId }
     )
@@ -160,7 +145,6 @@ extension LocalStoreActor {
       }
     }
 
-    // Insert new previews
     for preview in previews {
       let localPreview = LocalShiftPreview.from(preview: preview, viewerId: viewerId)
       modelContext.insert(localPreview)

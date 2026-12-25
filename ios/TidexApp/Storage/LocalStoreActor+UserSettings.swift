@@ -5,7 +5,6 @@ extension LocalStoreActor {
 
   // MARK: - User Settings Operations
 
-  /// Upsert user settings from server data
   internal func upsertUserSettings(_ settings: LocalUserSettings) throws {
     let settingsUserId = settings.userId
     let descriptor = FetchDescriptor<LocalUserSettings>(
@@ -13,7 +12,6 @@ extension LocalStoreActor {
     )
 
     if let existing = try modelContext.fetch(descriptor).first {
-      // Update existing
       existing.monthlyGoal = settings.monthlyGoal
       existing.monthlyGoalsByMonthData = settings.monthlyGoalsByMonthData
       existing.defaultShiftsView = settings.defaultShiftsView
@@ -35,12 +33,10 @@ extension LocalStoreActor {
       existing.localUpdatedAt = settings.localUpdatedAt
       existing.conflictServerSnapshot = settings.conflictServerSnapshot
     } else {
-      // Insert new
       modelContext.insert(settings)
     }
   }
 
-  /// Get user settings by user ID
   internal func getUserSettings(userId: String) throws -> LocalUserSettings? {
     let descriptor = FetchDescriptor<LocalUserSettings>(
       predicate: #Predicate { $0.userId == userId }
@@ -48,7 +44,6 @@ extension LocalStoreActor {
     return try modelContext.fetch(descriptor).first
   }
 
-  /// Get dirty user settings that need to be pushed
   internal func getDirtyUserSettings(userId: String) throws -> LocalUserSettings? {
     let descriptor = FetchDescriptor<LocalUserSettings>(
       predicate: #Predicate { settings in
@@ -93,7 +88,6 @@ extension LocalStoreActor {
   ) throws -> UserSettings {
     let now = Date()
 
-    // Build the server snapshot for sync tracking
     let serverSnapshot = UserSettingsServerSnapshot(
       monthlyGoal: monthlyGoal,
       monthlyGoalsByMonth: monthlyGoalsByMonth,
@@ -156,8 +150,6 @@ extension LocalStoreActor {
     return localSettings.toUserSettings()
   }
 
-  /// Get or create user settings for a user
-  /// Returns existing settings if found, otherwise creates new settings
   internal func getOrCreateUserSettings(
     userId: String,
     payrollDay: Int? = nil,
@@ -171,7 +163,6 @@ extension LocalStoreActor {
       return existing.toUserSettings()
     }
 
-    // Create new settings
     return try createUserSettings(
       userId: userId,
       payrollDay: payrollDay,
@@ -270,7 +261,6 @@ extension LocalStoreActor {
     localSettings.dirtyFieldKeys = newDirtyFields
     localSettings.localUpdatedAt = now
 
-    // Mark as dirty if we have dirty fields and status allows it
     if !newDirtyFields.isEmpty, localSettings.syncStatus == .clean {
       localSettings.syncStatus = .dirty
     }

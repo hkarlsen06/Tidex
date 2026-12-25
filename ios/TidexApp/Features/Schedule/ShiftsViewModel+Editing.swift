@@ -4,8 +4,6 @@ extension ShiftsViewModel {
 
   // MARK: - Recurring Shift Editing
 
-  /// Update a recurring shift pattern
-  /// - Parameter editResult: The result from the recurring shift edit form
   func updateRecurringShift(_ editResult: RecurringShiftEditResult) async throws {
     // Prevent duplicate taps
     guard !isUpdatingRecurring else {
@@ -35,7 +33,6 @@ extension ShiftsViewModel {
       // Reload to show the changes
       await reloadFromLocal()
 
-      // Post notification for other views
       notifyShiftsDidChange(context: .fullReload)
 
     } catch {
@@ -71,8 +68,6 @@ extension ShiftsViewModel {
     }
   }
 
-  /// Delete a recurring shift pattern
-  /// - Parameter recurringId: The ID of the recurring shift to delete
   func deleteRecurringShift(_ recurringId: String) async throws {
     // Prevent duplicate taps
     guard !isDeletingRecurring else {
@@ -91,10 +86,8 @@ extension ShiftsViewModel {
       recurringShifts = []
       scheduleDependenciesLoaded = false
 
-      // Reload to show the changes
       await reloadFromLocal()
 
-      // Post notification for other views
       notifyShiftsDidChange(context: .fullReload)
 
     } catch {
@@ -106,9 +99,6 @@ extension ShiftsViewModel {
     isDeletingRecurring = false
   }
 
-  /// Get a recurring shift by ID
-  /// - Parameter id: The recurring shift ID
-  /// - Returns: The recurring shift if found
   func getRecurringShift(id: String) -> RecurringShiftRow? {
     recurringShiftsRepository.getRecurringShift(id: id)
   }
@@ -201,7 +191,6 @@ extension ShiftsViewModel {
     kScheduleLogger.info("📝 Updating shift \(editResult.shiftId)")
 
     do {
-      // Parse the new date
       guard let newDate = Date.fromISODateString(editResult.shiftDate) else {
         kScheduleLogger.error("Invalid date format: \(editResult.shiftDate)")
         throw ShiftSaveError.invalidDate
@@ -226,10 +215,8 @@ extension ShiftsViewModel {
         try await updateRegularShift(editResult, newDate: newDate)
       }
 
-      // Reload to show the changes
       await reloadFromLocal()
 
-      // Post notification for other views
       notifyShiftsDidChange(
         context: shiftChangeContext(
           for: editResult,
@@ -263,9 +250,6 @@ extension ShiftsViewModel {
     hasTimeOrDateChanges: Bool,
     resolvedNote: String?
   ) async throws {
-    // Virtual shift conversion:
-    // 1. Create a new regular shift with the edited values
-    // 2. Add exclusion to the recurring shift for the original date
     kScheduleLogger.info("🔄 Converting virtual shift to regular shift")
 
     // Get user ID - use cached value or fall back to AppCoordinator
@@ -416,9 +400,7 @@ extension ShiftsViewModel {
     }
   }
 
-  /// Non-blocking month data loader
-  /// Uses cache for instant display, fetches in background if needed
-  /// IMPORTANT: Commits display state (year/month) atomically with shift data
+  /// Commits the month, its shifts and its events in one step, so the screen never mixes months.
   func applyCommittedMonthSnapshot(
     shifts computedShifts: [ShiftWithComputations],
     events displayEvents: [EventRow],

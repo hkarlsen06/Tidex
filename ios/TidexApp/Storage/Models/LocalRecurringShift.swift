@@ -15,7 +15,6 @@ final class LocalRecurringShift {
   @Attribute(.unique)
   var id: String
 
-  /// User who owns this recurring shift
   var userId: String
 
   // MARK: - Recurring Shift Data
@@ -53,7 +52,6 @@ final class LocalRecurringShift {
 
   // MARK: - Server Metadata
 
-  /// Server's updated_at timestamp
   var serverUpdatedAt: Date
 
   /// Server's revision number for optimistic concurrency
@@ -64,7 +62,6 @@ final class LocalRecurringShift {
 
   // MARK: - Sync Metadata
 
-  /// Current sync status
   var syncStatusRaw: String
 
   /// Fields modified locally since last sync (JSON array of field keys)
@@ -129,7 +126,6 @@ final class LocalRecurringShift {
 
 // MARK: - Server Snapshot
 
-/// Snapshot of server data for a recurring shift
 struct RecurringShiftServerSnapshot: Codable, Equatable {
   let jobId: String?
   let startTime: String

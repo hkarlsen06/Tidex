@@ -21,7 +21,6 @@ extension ProfileSettingsViewModel {
     return username.range(of: "[a-z]", options: .regularExpression) != nil
   }
 
-  /// Get initials from display name or email
   var initials: String {
     let name = displayName.isEmpty ? email : displayName
     return

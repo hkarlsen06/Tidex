@@ -13,7 +13,6 @@ struct ShiftCardDateParts: Equatable {
   let dayMonth: String
 }
 
-/// Shared formatting helpers for shift cards to avoid duplicated logic.
 enum ShiftCardFormatter {
   private static let formatterCache = ShiftCardFormatterCache()
 

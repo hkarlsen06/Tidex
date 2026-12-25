@@ -107,7 +107,6 @@ struct TariffVersion: Codable, Identifiable, Equatable {
     rates[String(level)]
   }
 
-  /// Get all available wage levels sorted
   var availableLevels: [Int] {
     rates.keys.compactMap { Int($0) }.sorted()
   }

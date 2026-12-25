@@ -181,14 +181,11 @@ extension SyncCoordinator {
     let shiftId = shift.id
 
     if shift.syncStatus == .pendingDelete {
-      // Soft delete: UPDATE deleted_at = now()
       return try await pushUserShiftDelete(shift, userId: userId, storeActor: storeActor)
     }
 
-    // Build update patch using only dirty fields
     let dirtyFields = shift.dirtyFieldKeys
     if dirtyFields.isEmpty {
-      // No fields dirty, mark as clean
       await storeActor.markShiftClean(id: shiftId)
       return .noChange
     }
@@ -200,7 +197,6 @@ extension SyncCoordinator {
     }
 
     let baseline = SyncPushBaseline(shift)
-    // Build partial update
     var updateData: [String: AnyJSON] = [:]
     if dirtyFields.contains(.jobId) {
       if let jobId = shift.jobId {
@@ -260,7 +256,6 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      // Success - update local with canonical server values
       let serverUpdatedAt = parseUpdatedAt(
         returnedRow.updated_at, table: .userShifts, id: shiftId)
       let serverSnapshot = UserShiftServerSnapshot.from(
@@ -314,7 +309,6 @@ extension SyncCoordinator {
     let serverRow: SyncShiftRow?
     switch outcome {
     case .ok(let returnedRow):
-      // Success - mark as deleted locally
       let serverUpdatedAt = parseUpdatedAt(returnedRow.updated_at, table: .userShifts, id: shiftId)
       let serverDeletedAt = returnedRow.deleted_at.flatMap { parseISO8601($0) }
 
@@ -337,7 +331,6 @@ extension SyncCoordinator {
       let serverDeletedAt = serverRow.deleted_at.flatMap { parseISO8601($0) }
 
       if serverDeletedAt != nil {
-        // Already deleted on server, just clean up local
         await storeActor.markShiftDeleted(
           id: shiftId,
           serverUpdatedAt: serverUpdatedAt,
@@ -355,7 +348,6 @@ extension SyncCoordinator {
           shift, userId: userId, storeActor: storeActor, retryRevision: serverRow.revision)
       }
 
-      // Mark conflict
       let serverSnapshot = UserShiftServerSnapshot.from(
         jobId: serverRow.job_id,
         shiftDate: serverRow.shift_date,
@@ -509,7 +501,6 @@ extension SyncCoordinator {
           "Shift \(shiftId.prefix(8)) is new (serverRevision=0), attempting INSERT")
         return try await insertUserShift(shift, userId: userId, storeActor: storeActor)
       }
-      // Row was deleted on server
       syncCoordinatorLogger.debug("Shift \(shiftId.prefix(8)) was deleted on server")
       await storeActor.markShiftConflict(id: shiftId, serverSnapshot: nil)
       return .conflict
@@ -519,7 +510,6 @@ extension SyncCoordinator {
     let serverDeletedAt = serverRow.deleted_at.flatMap { parseISO8601($0) }
 
     if serverDeletedAt != nil {
-      // Server soft-deleted this row
       let serverSnapshot = UserShiftServerSnapshot.from(
         jobId: serverRow.job_id,
         shiftDate: serverRow.shift_date,
@@ -566,7 +556,6 @@ extension SyncCoordinator {
       newSnapshot: newServerSnapshot
     )
 
-    // Reload and retry
     if let rebasedShift = try await storeActor.userShiftCopy(id: shiftId) {
       let retryResult = try await pushUserShift(
         rebasedShift, userId: userId, storeActor: storeActor, isRetry: true)

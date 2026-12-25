@@ -101,9 +101,6 @@ final class CachedImageWrapper {
     self.cachedAt = Date()
   }
 
-  /// Check if the cached image has expired
-  /// - Parameter ttl: Time-to-live in seconds
-  /// - Returns: True if the image has expired
   func isExpired(ttl: TimeInterval) -> Bool {
     Date().timeIntervalSince(cachedAt) > ttl
   }
@@ -168,7 +165,6 @@ final class ImageCache: @unchecked Sendable {
     queue: DispatchQueue = DispatchQueue(label: "com.tidex.imagecache.disk", qos: .utility)
   ) {
     diskCacheQueue = queue
-    // Configure memory cache limits
     memoryCache.countLimit = 100  // Max 100 images
     memoryCache.totalCostLimit = 50 * 1_024 * 1_024  // 50MB max
 
@@ -182,7 +178,6 @@ final class ImageCache: @unchecked Sendable {
     diskCacheDirectory =
       directory ?? cacheDir.appendingPathComponent("ImageCache", isDirectory: true)
 
-    // Create directory if it doesn't exist
     try? fileManager.createDirectory(at: diskCacheDirectory, withIntermediateDirectories: true)
   }
 
@@ -197,7 +192,6 @@ final class ImageCache: @unchecked Sendable {
       return nil
     }
 
-    // Check if cached image has expired
     if wrapper.isExpired(ttl: policy.ttl) {
       logger.debug("🕐 Memory cache EXPIRED for: \(url.lastPathComponent)")
       memoryCache.removeObject(forKey: key as NSString)
@@ -230,7 +224,6 @@ final class ImageCache: @unchecked Sendable {
           return
         }
 
-        // Check file modification date for expiration
         do {
           let attributes = try fileManager.attributesOfItem(atPath: filePath.path)
           if let modificationDate = attributes[.modificationDate] as? Date {
@@ -251,7 +244,6 @@ final class ImageCache: @unchecked Sendable {
           let image = Self.decodedImage(from: data, maxPixelSize: maxPixelSize)
         {
           logger.debug("💾 Disk cache HIT for: \(url.lastPathComponent)")
-          // Also populate memory cache
           DispatchQueue.main.async {
             self.memoryCacheLock.lock()
             defer { self.memoryCacheLock.unlock() }
@@ -305,16 +297,13 @@ final class ImageCache: @unchecked Sendable {
     maxPixelSize: CGFloat? = nil,
     policy: ImageCachePolicy = .defaultImage
   ) {
-    // Save to memory cache immediately
     setMemoryCache(image, for: url, maxPixelSize: maxPixelSize, policy: policy)
 
-    // Save to disk cache asynchronously
     diskCacheQueue.async { [weak self] in
       guard let self else { return }
 
       let filePath = diskCachePath(for: url, maxPixelSize: maxPixelSize, policy: policy)
 
-      // Use JPEG for photos, PNG for images with transparency
       if let data = image.jpegData(compressionQuality: 0.8) {
         do {
           try data.write(to: filePath)
@@ -575,7 +564,6 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     guard let url else { return }
     guard !isLoading else { return }
 
-    // Check memory cache first (synchronous, fast)
     if let cached = ImageCache.shared.get(for: url, maxPixelSize: maxPixelSize) {
       if syncToNotificationServiceCache {
         NotificationAvatarSharedCache.shared.store(cached, for: url)
@@ -587,7 +575,6 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     isLoading = true
 
     loadingTask = Task {
-      // Check disk cache second (async but no network)
       if let diskCached = await ImageCache.shared.getFromDisk(
         for: url,
         maxPixelSize: maxPixelSize
@@ -605,7 +592,6 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
         return
       }
 
-      // Fetch from network as last resort
       do {
         let (data, _) = try await URLSession.shared.data(from: url)
         guard !Task.isCancelled else { return }
@@ -621,7 +607,6 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
         }
         guard !Task.isCancelled else { return }
         if let image {
-          // Cache the image (memory + disk)
           ImageCache.shared.set(image, for: url, maxPixelSize: maxPixelSize)
           if syncToNotificationServiceCache {
             NotificationAvatarSharedCache.shared.store(image, for: url)

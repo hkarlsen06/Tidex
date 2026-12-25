@@ -133,7 +133,6 @@ extension LocalStoreActor {
 
   // MARK: - Sync Update Operations for User Shifts
 
-  /// Update a shift from server data (for clean rows)
   @discardableResult
   internal func updateShiftFromServer(
     id: String,
@@ -180,7 +179,6 @@ extension LocalStoreActor {
     return true
   }
 
-  /// Mark a shift as having a conflict
   internal func markShiftConflict(id: String, serverSnapshot: UserShiftServerSnapshot?) {
     let descriptor = FetchDescriptor<LocalUserShift>(
       predicate: #Predicate { $0.id == id }
@@ -195,7 +193,6 @@ extension LocalStoreActor {
     markConflict(existing, serverSnapshot: serverSnapshot)
   }
 
-  /// Update conflict snapshot for a shift already in conflict
   internal func updateShiftConflictSnapshot(id: String, serverSnapshot: UserShiftServerSnapshot) {
     let descriptor = FetchDescriptor<LocalUserShift>(
       predicate: #Predicate { $0.id == id }
@@ -210,7 +207,6 @@ extension LocalStoreActor {
     existing.conflictServerSnapshot = serverSnapshot.encoded()
   }
 
-  /// Auto-merge a shift (apply server changes for non-dirty fields)
   internal func autoMergeShift(  // swiftlint:disable:this function_parameter_count
     id: String,
     serverRow: SyncShiftRow,
@@ -235,7 +231,6 @@ extension LocalStoreActor {
 
     let dateFormatter = isoDateFormatter
 
-    // Apply server changes only for non-dirty fields
     if !localDirtyFields.contains(.jobId) {
       existing.jobId = serverRow.job_id
     }
@@ -261,7 +256,6 @@ extension LocalStoreActor {
       }
     }
 
-    // Update server metadata
     existing.serverUpdatedAt = serverUpdatedAt
     existing.serverRevision = serverRevision
     existing.serverDeletedAt = serverDeletedAt

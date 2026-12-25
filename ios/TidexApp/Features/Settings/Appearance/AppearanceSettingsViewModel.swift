@@ -25,7 +25,6 @@ internal final class AppearanceSettingsViewModel {
 
   // MARK: - Published State
 
-  /// The currently selected theme
   internal var selectedTheme: AppTheme = .system {
     didSet {
       if oldValue != selectedTheme, !isInitialLoad {
@@ -34,7 +33,6 @@ internal final class AppearanceSettingsViewModel {
     }
   }
 
-  /// The currently selected calendar content color style
   internal var selectedCalendarContentColorStyle: CalendarContentColorStyle = .workplace
   {
     didSet {
@@ -44,7 +42,6 @@ internal final class AppearanceSettingsViewModel {
     }
   }
 
-  /// Whether dashboard clock buttons are visible
   internal var showDashboardClockButtons: Bool = true {
     didSet {
       if oldValue != showDashboardClockButtons, !isInitialLoad {
@@ -53,7 +50,6 @@ internal final class AppearanceSettingsViewModel {
     }
   }
 
-  /// The default tab to open when launching the app
   internal var selectedStartupTab: StartupTabOption = .home {
     didSet {
       if oldValue != selectedStartupTab, !isInitialLoad {
@@ -62,7 +58,6 @@ internal final class AppearanceSettingsViewModel {
     }
   }
 
-  /// Error message
   internal var errorMessage: String?
 
   // MARK: - Private Properties
@@ -74,7 +69,6 @@ internal final class AppearanceSettingsViewModel {
 
   // MARK: - Public Methods
 
-  /// Load appearance settings
   internal func loadSettings() async {
     errorMessage = nil
 
@@ -84,7 +78,6 @@ internal final class AppearanceSettingsViewModel {
       return
     }
 
-    // Load settings from repository
     let settings: UserSettings? = settingsRepository.getSettings(for: userId)
 
     // Update state without triggering saves
@@ -122,7 +115,6 @@ internal final class AppearanceSettingsViewModel {
     AppearanceSettingsConstants.logger.info("Loaded appearance settings")
   }
 
-  /// Clear error message
   internal func clearError() {
     errorMessage = nil
   }
@@ -140,13 +132,11 @@ internal final class AppearanceSettingsViewModel {
     }
   }
 
-  /// Update theme in repository and apply to app
   private func updateTheme() {
     guard !isInitialLoad, let userId else {
       return
     }
 
-    // Apply immediately to AppearanceManager
     appearanceManager.setTheme(selectedTheme)
 
     // Save to repository (automatically triggers sync)
@@ -167,7 +157,6 @@ internal final class AppearanceSettingsViewModel {
     }
   }
 
-  /// Update calendar content color style in repository and apply to app
   private func updateCalendarContentColorStyle() {
     guard !isInitialLoad, let userId else {
       return
@@ -195,7 +184,6 @@ internal final class AppearanceSettingsViewModel {
     }
   }
 
-  /// Update dashboard clock button visibility in repository
   private func updateShowDashboardClockButtons() {
     guard !isInitialLoad, let userId else {
       return
@@ -226,7 +214,6 @@ internal final class AppearanceSettingsViewModel {
     }
   }
 
-  /// Update default startup tab in repository
   private func updateDefaultStartupTab() {
     guard !isInitialLoad, let userId else {
       return

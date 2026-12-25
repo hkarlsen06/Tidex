@@ -39,7 +39,6 @@ enum CalendarGridHelper {
   ) -> [CalendarDayInfo] {
     var days: [CalendarDayInfo] = []
 
-    // Get first day of month
     var components = DateComponents()
     components.year = year
     components.month = month
@@ -52,7 +51,6 @@ enum CalendarGridHelper {
     // Convert to Monday-start (0 = Monday, 6 = Sunday)
     let startOffset = (firstWeekday + 5) % 7
 
-    // Get number of days in month
     guard let range = calendar.range(of: .day, in: .month, for: firstOfMonth) else { return days }
 
     // Get last day of previous month for "outside days"
@@ -78,7 +76,6 @@ enum CalendarGridHelper {
         ))
     }
 
-    // Add cells for each day in current month
     for day in range {
       guard let date = calendar.date(byAdding: .day, value: day - 1, to: firstOfMonth) else {
         continue
@@ -120,7 +117,6 @@ enum CalendarGridHelper {
     return days
   }
 
-  /// Generate day info array for a given Date (extracts year/month automatically)
   static func daysInMonth(for date: Date) -> [CalendarDayInfo] {
     let components = calendar.dateComponents([.year, .month], from: date)
     guard let year = components.year, let month = components.month else { return [] }
@@ -129,7 +125,6 @@ enum CalendarGridHelper {
 
   // MARK: - ISO Week Number
 
-  /// Get ISO week number from a date
   static func getIsoWeek(from date: Date) -> Int {
     var isoCalendar = Calendar(identifier: .iso8601)
     isoCalendar.firstWeekday = 2  // Monday
@@ -154,7 +149,6 @@ enum CalendarGridHelper {
 
   // MARK: - Grid Columns
 
-  /// Standard 7-column grid for calendar
   static let columns = Array(
     repeating: GridItem(.flexible(), spacing: cellSpacing),
     count: columnCount
@@ -219,14 +213,12 @@ enum CalendarGridHelper {
 
   // MARK: - Month Name
 
-  /// Get localized month name from Date
   static func monthName(from date: Date, locale: Locale) -> String {
     FormatterCache.monthNameFormatter(locale: locale)
       .string(from: date)
       .sentenceCased()
   }
 
-  /// Get localized month name from year/month components
   static func monthName(year: Int, month: Int, locale: Locale) -> String {
     var components = DateComponents()
     components.year = year

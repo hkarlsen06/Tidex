@@ -6,7 +6,6 @@ extension LocalStoreActor {
 
   // MARK: - Wage Snapshot Operations
 
-  /// Upsert a wage snapshot from server data
   internal func upsertWageSnapshot(_ snapshot: LocalWageSnapshot) throws {
     let snapshotId = snapshot.id
     let descriptor = FetchDescriptor<LocalWageSnapshot>(
@@ -14,7 +13,6 @@ extension LocalStoreActor {
     )
 
     if let existing = try modelContext.fetch(descriptor).first {
-      // Update existing
       existing.userId = snapshot.userId
       existing.jobId = snapshot.jobId
       existing.fromDate = snapshot.fromDate
@@ -40,12 +38,10 @@ extension LocalStoreActor {
       existing.localUpdatedAt = snapshot.localUpdatedAt
       existing.conflictServerSnapshot = snapshot.conflictServerSnapshot
     } else {
-      // Insert new
       modelContext.insert(snapshot)
     }
   }
 
-  /// Get wage snapshot by ID
   internal func getWageSnapshot(id: String) throws -> LocalWageSnapshot? {
     let descriptor = FetchDescriptor<LocalWageSnapshot>(
       predicate: #Predicate { $0.id == id }
@@ -53,7 +49,6 @@ extension LocalStoreActor {
     return try modelContext.fetch(descriptor).first
   }
 
-  /// Get all wage snapshots for a user
   internal func getAllWageSnapshots(userId: String) throws -> [LocalWageSnapshot] {
     let descriptor = FetchDescriptor<LocalWageSnapshot>(
       predicate: #Predicate { $0.userId == userId },

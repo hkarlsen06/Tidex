@@ -31,9 +31,6 @@ final class SettingsRepository {
 
   // MARK: - Read Operations (Local Only)
 
-  /// Get user settings for a user
-  /// - Parameter userId: User ID
-  /// - Returns: UserSettings if found, nil otherwise
   func getSettings(for userId: String) -> UserSettings? {
     let context = localStore.mainContext
 
@@ -138,9 +135,6 @@ final class SettingsRepository {
     }
   }
 
-  /// Clear the profile picture URL (set to nil)
-  /// - Parameter userId: User ID
-  /// - Returns: Updated UserSettings if successful
   func clearProfilePictureUrl(for userId: String) async throws -> UserSettings? {
     do {
       let updatedSettings = try await localStore.storeActor.clearProfilePictureUrl(userId: userId)

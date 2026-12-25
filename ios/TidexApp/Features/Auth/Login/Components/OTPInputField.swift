@@ -54,7 +54,6 @@ internal struct OTPInputField: View {
       digitBoxes
         .overlay { hiddenTextField }
 
-      // Error message
       if let error, !error.isEmpty {
         Text(error)
           .font(.tidexFootnote)
@@ -129,7 +128,6 @@ internal struct OTPInputField: View {
   }
 
   private func handleCodeChange(_ newValue: String) {
-    // Filter non-digits and limit to 6 characters
     let filtered = String(newValue.filter(\.isNumber).prefix(digitCount))
     guard filtered == newValue else {
       // The change this makes comes back here and calls completion.
@@ -137,7 +135,6 @@ internal struct OTPInputField: View {
       return
     }
 
-    // Call completion when all digits entered
     if filtered.count == digitCount {
       onComplete?()
     }

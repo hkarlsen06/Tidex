@@ -133,7 +133,6 @@ private func parseArgs() throws -> Config {
     throw DeleteStringError.missingArguments
   }
 
-  // Default catalog path (same as add-strings)
   let scriptURL = URL(fileURLWithPath: #filePath)
   let scriptsDir = scriptURL.deletingLastPathComponent()
   let defaultCatalog =

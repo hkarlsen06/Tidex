@@ -75,7 +75,6 @@ final class SharedMonthContext {
 
   /// Use `shared` for the tabs. A separate instance keeps a picker's month apart from them.
   init() {
-    // Initialize to current month
     let current = Date.currentYearMonth()
     self.displayYear = current.year
     self.displayMonth = current.month
@@ -83,7 +82,6 @@ final class SharedMonthContext {
 
   // MARK: - Navigation Methods
 
-  /// Navigate to the previous month
   func goToPreviousMonth() {
     navigationDirection = .previous
 
@@ -97,7 +95,6 @@ final class SharedMonthContext {
     monthChangedSubject.send((year: displayYear, month: displayMonth))
   }
 
-  /// Navigate to the next month
   func goToNextMonth() {
     navigationDirection = .next
 
@@ -111,7 +108,6 @@ final class SharedMonthContext {
     monthChangedSubject.send((year: displayYear, month: displayMonth))
   }
 
-  /// Reset to current month
   func goToCurrentMonth() {
     let current = Date.currentYearMonth()
 

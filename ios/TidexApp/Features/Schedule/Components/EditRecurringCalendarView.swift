@@ -42,7 +42,6 @@ struct EditRecurringCalendarView: View {
 
   // MARK: - Helpers
 
-  /// Toggle anchor date for a weekday
   private func toggleAnchorDate(_ dateISO: String) {
     selectedDays = RecurringAnchorSelection.toggledSelectedDays(
       selectedDays,
@@ -50,7 +49,6 @@ struct EditRecurringCalendarView: View {
       requiresAtLeastOneAnchor: true
     )
 
-    // Haptic feedback
     let generator = UIImpactFeedbackGenerator(style: .light)
     generator.impactOccurred()
   }

@@ -13,7 +13,6 @@ struct UserMenuButton: View {
   let avatarUrl: String?
   /// Whether the button responds to taps (false renders a plain label)
   var interactive: Bool = true
-  /// Tap action
   var onTap: (() -> Void)?
 
   /// Width cap for the first name, so a long name can't push the toolbar around. It grows with text size.
@@ -33,7 +32,6 @@ struct UserMenuButton: View {
 
   // MARK: - Computed Properties
 
-  /// Extract first name only from display name
   private var firstName: String {
     displayName.components(separatedBy: " ").first ?? displayName
   }
@@ -46,7 +44,6 @@ struct UserMenuButton: View {
 
   private var menuButton: some View {
     HStack(spacing: Spacing.xs) {
-      // First name only, truncates if too long
       Text(firstName)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextPrimary)
@@ -54,7 +51,6 @@ struct UserMenuButton: View {
         .truncationMode(.tail)
         .frame(maxWidth: maxNameWidth)
 
-      // Profile picture or initial
       AvatarView(
         url: avatarUrl,
         initials: avatarInitial,

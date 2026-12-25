@@ -2,7 +2,6 @@ import Foundation
 
 // MARK: - Sync Result Types
 
-/// Result of pulling a single table
 internal struct TablePullResult {
   internal let table: SyncTable
   internal let rowsProcessed: Int
@@ -32,7 +31,6 @@ internal enum SyncOutcome: Equatable {
   case failed(message: String)
 }
 
-/// Overall sync result
 internal struct SyncResult {
   internal let outcome: SyncOutcome
   internal var tableResults: [TablePullResult] = []
@@ -46,7 +44,6 @@ internal struct SyncResult {
 
 // MARK: - Push Result Types
 
-/// Result of pushing a single table
 internal struct TablePushResult {
   internal let table: SyncTable
   internal let rowsPushed: Int, newConflicts: Int, rebased: Int
@@ -114,7 +111,6 @@ internal struct SyncCompletionSummary: Equatable {
   }
 }
 
-/// Result of pushing a single record
 internal enum PushResult {
   case conflict
   case deleted
@@ -125,7 +121,6 @@ internal enum PushResult {
 
 // MARK: - Conflict Resolution
 
-/// Resolution choice for a conflict
 internal enum ConflictResolution {
   /// Keep the local (iPhone) version and push to server
   case keepLocal

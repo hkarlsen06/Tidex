@@ -121,7 +121,7 @@ final class DashboardViewModel: MonthNavigable {  // swiftlint:disable:this expl
   /// Whether viewing the current (real) month
   var isCurrentMonth: Bool { monthContext.isCurrentMonth }  // swiftlint:disable:this explicit_acl type_contents_order
 
-  /// Computed month name for immediate display (doesn't wait for API)
+  /// Computed month name for display before `dashboardData` loads
   var displayMonthName: String { monthContext.displayMonthName }  // swiftlint:disable:this explicit_acl line_length type_contents_order
 
   /// All non-deleted jobs used for dashboard workplace metadata.
@@ -196,7 +196,6 @@ final class DashboardViewModel: MonthNavigable {  // swiftlint:disable:this expl
   @ObservationIgnored var hasObservedInitialSyncCompletion = false
   // swiftlint:disable:previous explicit_type_interface
 
-  /// Memory warning observer
   @ObservationIgnored private var memoryWarningObserver: NSObjectProtocol?
   /// App lifecycle observer for foreground transitions
   @ObservationIgnored private var foregroundObserver: NSObjectProtocol?
@@ -244,17 +243,14 @@ final class DashboardViewModel: MonthNavigable {  // swiftlint:disable:this expl
     self.monthContext = monthContext ?? SharedMonthContext.shared
     self.clockSessionStore = clockSessionStore ?? TemporaryClockSessionStore.shared
 
-    // Initialize tracking to current month context values
     self.lastObservedYear = self.monthContext.displayYear
     self.lastObservedMonth = self.monthContext.displayMonth
     self.hasObservedInitialSyncCompletion = AppCoordinator.shared.initialSyncComplete
 
     seedLayoutPreferencesFromLocalSettings()
 
-    // Subscribe to month context changes
     setupMonthContextSubscription()
 
-    // Listen for memory warnings to clear cache
     memoryWarningObserver = NotificationCenter.default.addObserver(
       forName: UIApplication.didReceiveMemoryWarningNotification,
       object: nil,
@@ -310,13 +306,11 @@ final class DashboardViewModel: MonthNavigable {  // swiftlint:disable:this expl
       .sink { [weak self] newMonth in
         guard let self else { return }  // swiftlint:disable:this conditional_returns_on_newline
 
-        // Only reload if month actually changed
         guard newMonth.year != lastObservedYear || newMonth.month != lastObservedMonth
         else {
           return
         }
 
-        // Update tracking
         lastObservedYear = newMonth.year
         lastObservedMonth = newMonth.month
 
@@ -326,13 +320,11 @@ final class DashboardViewModel: MonthNavigable {  // swiftlint:disable:this expl
           return
         }
 
-        // Trigger data reload for new month
         loadDashboardForDisplayedMonthNonBlocking()
       }
   }
 
   isolated deinit {  // swiftlint:disable:this type_contents_order
-    // Cancel Combine subscriptions to prevent memory leaks
     monthContextCancellable?.cancel()
 
     // Cancel any active navigation task to prevent orphaned operations

@@ -23,17 +23,12 @@ struct SettingsView: View {
   /// Whether the current user can access admin settings
   /// Requires the admin role.
   @State private var canAccessAdminSettings = false
-  /// Whether to show the pay job chooser before opening pay settings.
   @State private var showPayJobChooser = false
-  /// Whether to show the calendar-link shift import sheet.
   @State private var showCalendarImport = false
-  /// Whether to show quick add-job sheet from the pay chooser.
   @State private var showPayAddJobSheet = false
-  /// Current presentation size for the pay job chooser sheet.
   @State private var payChooserPresentationDetent: PresentationDetent = .medium
   /// Job detail currently presented from the pay job chooser.
   @State private var payChooserDetailRoute: PayChooserDetailRoute?
-  /// Active jobs used in pay chooser.
   @State private var payChooserJobs: [Job] = []
   /// Archived jobs for optional display in the job picker.
   @State private var payArchivedJobs: [Job] = []
@@ -43,15 +38,12 @@ struct SettingsView: View {
   @State private var payChooserCurrency: String = "kr"
   /// Payroll day inherited by newly created basic jobs.
   @State private var payChooserPayrollDay = 15
-  /// User ID for the current pay chooser session.
   @State private var payChooserUserId: String?
-  /// Toggles archived jobs visibility in the management sheet.
   @State private var showArchivedPayJobs = false
   /// Error shown when preparing pay chooser/add fails.
   @State private var payChooserError: String?
   /// Alert shown for pay chooser errors that require immediate attention.
   @State private var payChooserErrorAlert: PayChooserErrorAlert?
-  /// Job currently processing a row action.
   @State private var payJobManagementLoadingJobId: String?
   /// Job awaiting destructive delete confirmation from the pay chooser.
   @State private var pendingPayChooserDeleteJob: JobDeletionPreview?
@@ -65,7 +57,6 @@ struct SettingsView: View {
   @State private var pendingPaySetupDismissAction: PendingPaySetupDismissAction?
   /// Guards against duplicate pay-entry taps while loading job state.
   @State private var isOpeningPaySettings = false
-  /// Navigation path for settings subviews
   @State private var navigationPath = NavigationPath()
   @State private var didApplyInitialDestination = false
   @State private var pendingPayChooser = false

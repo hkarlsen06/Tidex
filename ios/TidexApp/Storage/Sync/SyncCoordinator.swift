@@ -61,19 +61,17 @@ final class SyncCoordinator: Sendable {
 
   // MARK: - Configuration
 
-  /// Page size for incremental sync queries
   let pageSize = 500
 
   /// Minimum interval between automatic syncs (in seconds)
   let minimumSyncInterval: TimeInterval = 60
 
-  /// Maximum time a sync operation can run before being cancelled (in nanoseconds).
+  /// Maximum time a sync operation can run before being cancelled.
   /// Prevents zombie syncs from holding the syncing lock indefinitely.
   private static let syncTimeout: Duration = .seconds(30)
 
   // MARK: - Private State
 
-  /// Sync state for atomic check-and-set operations
   private let stateStore = SyncStateStore()
 
   private let isSendingLocale = Mutex(false)
@@ -192,11 +190,6 @@ final class SyncCoordinator: Sendable {
     return ready && !Task.isCancelled
   }
 
-  /// Trigger a sync operation
-  /// - Parameters:
-  ///   - reason: Why the sync was triggered (for logging)
-  ///   - userId: User ID to sync for
-  /// - Returns: Sync result
   @discardableResult
   @concurrent
   func sync(reason: SyncReason, userId: String) async -> SyncResult {
@@ -566,7 +559,6 @@ final class SyncCoordinator: Sendable {
     // Keep the server's copy of the app locale current. The sync does not depend on it.
     Task { await self.updateAppLocaleIfNeeded(userId: userId) }
 
-    // Get or create sync state
     let storeActor = await MainActor.run { LocalStore.shared.storeActor }
     do {
       try Task.checkCancellation()
@@ -644,7 +636,6 @@ final class SyncCoordinator: Sendable {
         try? await storeActor.save()
       }
 
-      // Calculate totals
       let totalRows = tableResults.reduce(0) { $0 + $1.rowsProcessed }
       let totalPushed = pushResults.reduce(0) { $0 + $1.rowsPushed }
       let pullConflicts = tableResults.reduce(0) { $0 + $1.newConflicts }
@@ -670,7 +661,6 @@ final class SyncCoordinator: Sendable {
         )
       }
 
-      // Update widget storage with latest shift data
       if updateWidgetStorage {
         NativeWidgetStorage.updateWidgetStorage(for: userId)
       }
@@ -691,7 +681,6 @@ final class SyncCoordinator: Sendable {
         )
       }
 
-      // Update sync state
       await storeActor.updateSyncState(userId: userId) { state in
         state.markSyncSucceeded()
       }
@@ -741,7 +730,6 @@ final class SyncCoordinator: Sendable {
     let technicalMessage = error.localizedDescription
     let isOffline = await Self.isNetworkError(error)
 
-    // Log technical details for debugging
     syncCoordinatorLogger.error("Sync failed: \(technicalMessage)")
 
     await storeActor.updateSyncState(userId: userId) { state in
@@ -749,7 +737,6 @@ final class SyncCoordinator: Sendable {
     }
     let conflicts = try? await storeActor.countConflicts(userId: userId)
 
-    // Surface the failure to the UI
     await MainActor.run {
       lastError = technicalMessage
       if let conflicts { conflictCount = conflicts }

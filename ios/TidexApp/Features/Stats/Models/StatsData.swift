@@ -40,8 +40,6 @@ struct MonthStats: Codable, Equatable {  // swiftlint:disable:this explicit_acl 
   let shiftCount: Int  // swiftlint:disable:this explicit_acl
 }
 
-/// Daily cumulative earnings data for progress chart
-/// Shows cumulative earnings per day for current month vs last month
 struct DailyCumulativeData: Codable, Equatable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl line_length
   let day: Int  // Day of month (1-31) // swiftlint:disable:this explicit_acl
   let currentMonth: Double  // Cumulative earnings up to this day // swiftlint:disable:this explicit_acl
@@ -60,8 +58,6 @@ struct DayStats: Codable, Equatable, Identifiable {  // swiftlint:disable:this e
   var id: Int { day }  // swiftlint:disable:this explicit_acl
 }
 
-/// Monthly employment percentage data
-/// Shows average employment percentage for each month of the year
 struct EmploymentMonthlyData: Codable, Equatable, Identifiable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl line_length
   let month: String  // Short month name (e.g., "jan.", "feb.") // swiftlint:disable:this explicit_acl
   let year: Int  // Year (e.g., 2025) // swiftlint:disable:this explicit_acl

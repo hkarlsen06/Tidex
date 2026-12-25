@@ -15,7 +15,6 @@ final class NotificationSettingsViewModel {
   /// System notification permission status, nil until the first check finishes
   var notificationStatus: UNAuthorizationStatus?
 
-  /// Whether shift reminders are enabled
   var shiftRemindersEnabled: Bool = false {
     didSet {
       if oldValue != shiftRemindersEnabled {
@@ -35,7 +34,6 @@ final class NotificationSettingsViewModel {
 
   // MARK: - Time Picker State
 
-  /// Whether the time picker sheet is shown
   var showTimePickerSheet: Bool = false
 
   /// Index of time being edited (nil = adding new)
@@ -50,7 +48,6 @@ final class NotificationSettingsViewModel {
   /// Tracks if add was triggered by toggling ON with empty list
   private var addingFromEmptyToggle: Bool = false
 
-  /// Whether shared shift notifications are enabled
   var sharedShiftsEnabled: Bool = true {
     didSet {
       if oldValue != sharedShiftsEnabled {
@@ -59,7 +56,6 @@ final class NotificationSettingsViewModel {
     }
   }
 
-  /// Whether smart notifications are enabled
   var smartNotificationsEnabled: Bool = true {
     didSet {
       if oldValue != smartNotificationsEnabled {
@@ -68,7 +64,6 @@ final class NotificationSettingsViewModel {
     }
   }
 
-  /// Current status of smart notifications
   var smartStatus: SmartNotificationScheduler.Status?
 
   // MARK: - Private Properties
@@ -83,9 +78,7 @@ final class NotificationSettingsViewModel {
 
   // MARK: - Public Methods
 
-  /// Load notification settings
   func loadSettings() async {
-    // Get current user
     do {
       // The preferences are stored on the device, so they load and save without a connection.
       userId = try await AuthSessionManager.shared.localDataUserId()
@@ -98,10 +91,8 @@ final class NotificationSettingsViewModel {
       return
     }
 
-    // Check system notification status
     await checkNotificationStatus()
 
-    // Load preferences from repository
     let preferences = preferencesRepository.getOrCreatePreferences(for: userId)
 
     // Update state without triggering saves
@@ -119,20 +110,17 @@ final class NotificationSettingsViewModel {
     logger.info("Loaded notification preferences")
   }
 
-  /// Check system notification permission status
   func checkNotificationStatus() async {
     let center = UNUserNotificationCenter.current()
     let settings = await center.notificationSettings()
     notificationStatus = settings.authorizationStatus
   }
 
-  /// Request notification permission
   func requestNotificationPermission() async {
     await NotificationService.shared.requestPermissionAndRegister(for: userId)
     await checkNotificationStatus()
   }
 
-  /// Open system settings
   func openSystemSettings() {
     guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
     UIApplication.shared.open(url)
@@ -145,7 +133,6 @@ final class NotificationSettingsViewModel {
     reminderTimes.count < 4
   }
 
-  /// Prepare picker for adding new time
   func prepareForAddingTime() {
     editingTimeIndex = nil
     pickerHours = 1
@@ -153,7 +140,6 @@ final class NotificationSettingsViewModel {
     showTimePickerSheet = true
   }
 
-  /// Prepare picker for editing existing time
   func prepareForEditingTime(at index: Int) {
     guard index < reminderTimes.count else { return }
     let minutes = reminderTimes[index]
@@ -163,7 +149,6 @@ final class NotificationSettingsViewModel {
     showTimePickerSheet = true
   }
 
-  /// Save time from picker
   func savePickerTime() {
     let totalMinutes = (pickerHours * 60) + pickerMinutes
 
@@ -197,7 +182,6 @@ final class NotificationSettingsViewModel {
     showTimePickerSheet = false
   }
 
-  /// Delete time at index
   func deleteReminderTime(at index: Int) {
     guard index < reminderTimes.count else { return }
     reminderTimes.remove(at: index)
@@ -225,7 +209,6 @@ final class NotificationSettingsViewModel {
           remindersEnabled: false
         )
 
-        // Reschedule notifications
         Task {
           await ShiftReminderScheduler.shared.scheduleAllReminders(for: userId)
         }
@@ -243,7 +226,6 @@ final class NotificationSettingsViewModel {
 
   // MARK: - Private Methods
 
-  /// Handle toggle change for reminders
   private func handleRemindersToggleChange() {
     guard !isInitialLoad else { return }
 
@@ -262,7 +244,6 @@ final class NotificationSettingsViewModel {
       remindersEnabled: shiftRemindersEnabled
     )
 
-    // Reschedule notifications
     Task {
       await ShiftReminderScheduler.shared.scheduleAllReminders(for: userId)
     }
@@ -270,7 +251,6 @@ final class NotificationSettingsViewModel {
     logger.info("Updated shift reminders: \(self.shiftRemindersEnabled)")
   }
 
-  /// Update reminder times preference
   private func updateReminderTimes() {
     guard !isInitialLoad, let userId else { return }  // swiftlint:disable:this conditional_returns_on_newline
 
@@ -282,7 +262,6 @@ final class NotificationSettingsViewModel {
       reminderMinutes: minutesArray
     )
 
-    // Reschedule notifications
     Task {
       await ShiftReminderScheduler.shared.scheduleAllReminders(for: userId)
     }
@@ -290,7 +269,6 @@ final class NotificationSettingsViewModel {
     logger.info("Updated reminder times: \(minutesArray)")
   }
 
-  /// Update shared shifts preference
   private func updateSharedShifts() {
     guard !isInitialLoad, let userId else { return }  // swiftlint:disable:this conditional_returns_on_newline
 
@@ -302,7 +280,6 @@ final class NotificationSettingsViewModel {
     logger.info("Updated shared shifts: \(self.sharedShiftsEnabled)")
   }
 
-  /// Update smart notifications preference
   private func updateSmartNotifications() {
     guard !isInitialLoad, let userId else { return }  // swiftlint:disable:this conditional_returns_on_newline
 

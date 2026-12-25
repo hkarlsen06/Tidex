@@ -1,6 +1,6 @@
 # App Store Connect
 
-Tidex uses the Rork App Store Connect CLI, `asc`, for metadata, screenshots and creative assets. Ruby and Fastlane are no longer required.
+Tidex uses the Rork App Store Connect CLI, `asc`, for metadata, screenshots and creative assets.
 
 ## Setup
 

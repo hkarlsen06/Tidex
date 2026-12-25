@@ -23,7 +23,6 @@ extension AddShiftViewModel {
     // Load any saved draft first (before other data to set mode correctly)
     loadDraft()
 
-    // Load settings
     cachedSettings = settingsRepository.getSettings(for: userId)
     currency = cachedSettings?.currency ?? "kr"
 
@@ -32,10 +31,8 @@ extension AddShiftViewModel {
     configuredJobIds = jobPaySetupStatusService.configuredJobIds(for: userId)
     reconcileSelectedJob()
 
-    // Load snapshots
     cachedSnapshots = snapshotsRepository.getSnapshots(for: userId)
 
-    // Load recurring shifts
     cachedRecurringShifts = recurringRepository.getRecurringShifts(for: userId)
 
     // Load the displayed month's shifts, its calendar and the previews

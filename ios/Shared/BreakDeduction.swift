@@ -7,11 +7,10 @@ struct BreakDeductionResult {
 }
 
 /// Break deduction logic
-/// Port of lib/payroll/breaks.ts
+/// The TypeScript twin is backend/convex/lib/shared/payroll/breaks.ts.
 struct BreakDeduction {
 
   /// Apply automatic break deduction to wage periods
-  /// Port of lib/payroll/breaks.ts - matches Next.js behavior exactly
   /// - Parameters:
   ///   - periods: Original wage periods
   ///   - method: Break deduction method
@@ -86,7 +85,7 @@ struct BreakDeduction {
     _ periods: [WagePeriod], method: BreakMethod, totalMinutes: Double, toDeduct: Double,
     offsetMinutes: Double?
   ) -> Deduction? {
-    // For end_of_shift, base_only and fixed_offset, use rounded minutes like Next.js
+    // For end_of_shift, base_only and fixed_offset, use rounded minutes
     let remaining = (toDeduct * 60).rounded()
     switch method {
     case .endOfShift:
@@ -163,7 +162,6 @@ struct BreakDeduction {
   }
 
   /// Deduct exact proportional fractions (NOT rounded to minutes)
-  /// This matches Next.js lib/payroll/breaks.ts exactly
   private static func deductProportionally(
     _ periods: [WagePeriod],
     totalMinutes: Double,

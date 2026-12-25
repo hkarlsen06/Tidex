@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Supplement Rule
 
 /// Supplement rule for time-based wage additions
-/// Matches the TypeScript SupplementRule type from lib/payroll/types.ts
+/// Matches the TypeScript SupplementRule type from backend/convex/lib/shared/payroll/types.ts
 struct SupplementRule: Codable, Equatable, Sendable {
   /// Weekdays this rule applies to (1-7 where 1=Monday, 7=Sunday)
   let days: [Int]
@@ -245,7 +245,7 @@ struct SupplementPart: Codable, Equatable, Hashable, Sendable {
 
 /// A time period with associated wage rates after splitting by supplement rules
 /// Note: fromMin/toMin are Double (not Int) to support exact proportional break deductions
-/// as specified in lib/payroll/breaks.ts (TypeScript uses number which allows fractions)
+/// as in backend/convex/lib/shared/payroll/breaks.ts (TypeScript uses number which allows fractions)
 struct WagePeriod: Codable, Equatable, Sendable {
   /// Start time in minutes from midnight (Double for precision in break deductions)
   let fromMin: Double
@@ -270,13 +270,10 @@ struct WagePeriod: Codable, Equatable, Sendable {
     ]
   }
 
-  /// Total rate (base + supplement)
   var totalRate: Double { baseRate + supplementRate }
 
-  /// Duration in minutes
   var durationMinutes: Double { toMin - fromMin }
 
-  /// Duration in hours
   var durationHours: Double { durationMinutes / 60.0 }
 
   /// The same rates over other minutes.

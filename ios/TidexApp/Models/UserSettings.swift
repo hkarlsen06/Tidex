@@ -7,19 +7,15 @@ import Foundation
 struct UserSettings: Codable, Equatable {
   /// User ID (primary key)
   let user_id: String
-  /// When the settings were created
   let created_at: String?
   /// When the settings were last updated (NOT NULL in DB)
   let updated_at: String?
-  /// When the user was last active
   let last_active: String?
-  /// Monthly earnings goal
   let monthly_goal: Int?
   /// Sparse month-specific goal overrides keyed by YYYY-MM
   let monthly_goals_by_month: [String: Int]?
   /// Default view for shifts (calendar, list, etc.)
   let default_shifts_view: String?
-  /// Profile picture URL
   let profile_picture_url: String?
   /// Day of month for payroll (1-31)
   let payroll_day: Int?
@@ -31,7 +27,6 @@ struct UserSettings: Codable, Equatable {
   let show_dashboard_clock_buttons: Bool?
   /// Month number (11=November, 12=December) for half tax deduction
   let half_tax_month: Int?
-  /// Currency code
   let currency: String?
   /// Default tab to open when launching the app
   let default_startup_tab: String?
@@ -70,7 +65,6 @@ struct UserSettings: Codable, Equatable {
     self.default_startup_tab = default_startup_tab
   }
 
-  /// Effective payroll day (defaults to 1 if not set)
   var effectivePayrollDay: Int {
     payroll_day ?? 1
   }
@@ -87,7 +81,6 @@ struct UserSettings: Codable, Equatable {
     }
   }
 
-  /// Effective dashboard clock button visibility
   var effectiveShowDashboardClockButtons: Bool {
     show_dashboard_clock_buttons ?? true
   }

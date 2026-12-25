@@ -5,7 +5,6 @@ extension LocalStoreActor {
 
   // MARK: - Sync State Operations
 
-  /// Get or create sync state for a user
   internal func getOrCreateSyncState(userId: String) throws -> LocalSyncState {
     let descriptor = FetchDescriptor<LocalSyncState>(
       predicate: #Predicate { $0.userId == userId }
@@ -21,7 +20,6 @@ extension LocalStoreActor {
     return newState
   }
 
-  /// Get sync state for a user (returns nil if not found)
   internal func getSyncState(userId: String) throws -> LocalSyncState? {
     let descriptor = FetchDescriptor<LocalSyncState>(
       predicate: #Predicate { $0.userId == userId }
@@ -31,7 +29,6 @@ extension LocalStoreActor {
 
   // MARK: - Conflict Helpers
 
-  // Get all records with conflicts for a user
   // swiftlint:disable:next function_body_length
   internal func getConflicts(userId: String) throws -> (
     jobs: [LocalJob],
@@ -94,7 +91,6 @@ extension LocalStoreActor {
     return (jobs, shifts, events, recurringShifts, wageSnapshots, payrollAdjustments, settings)
   }
 
-  /// Check if user has any conflicts
   internal func hasConflicts(userId: String) throws -> Bool {
     let conflicts = try getConflicts(userId: userId)
     return !conflicts.jobs.isEmpty || !conflicts.shifts.isEmpty
@@ -145,7 +141,6 @@ extension LocalStoreActor {
       || hasUnsentMessages(userId: userId)
   }
 
-  /// Count total conflicts for a user
   internal func countConflicts(userId: String) throws -> Int {
     let conflicts = try getConflicts(userId: userId)
     return conflicts.jobs.count + conflicts.shifts.count + conflicts.events.count
@@ -155,7 +150,6 @@ extension LocalStoreActor {
       + (conflicts.settings != nil ? 1 : 0)
   }
 
-  /// Update sync state with a closure
   internal func updateSyncState(userId: String, update: (LocalSyncState) -> Void) {
     let descriptor = FetchDescriptor<LocalSyncState>(
       predicate: #Predicate { $0.userId == userId }

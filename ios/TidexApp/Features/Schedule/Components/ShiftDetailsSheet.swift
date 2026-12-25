@@ -1,9 +1,6 @@
 import AppIntents
 import SwiftUI
 
-/// Sheet view displaying detailed information about a shift
-/// Shows date, time, hours, earnings breakdown, and actions
-/// Supports edit mode for modifying date and times
 /// Result of a shift edit operation
 struct ShiftEditResult {
   let shiftId: String
@@ -105,6 +102,9 @@ struct ShiftDetailsPresentationPolicy: Equatable {
   }
 }
 
+/// Sheet view displaying detailed information about a shift
+/// Shows date, time, hours, earnings breakdown, and actions
+/// Supports edit mode for modifying date and times
 struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl file_types_order line_length type_body_length
   private let initialShift: ShiftWithComputations
   @State private var recalculatedShift: ShiftWithComputations?
@@ -138,25 +138,20 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
 
   // MARK: - Edit Mode State
 
-  /// Whether the sheet is in edit mode
   @State var isEditing = false
 
   /// Whether to start in edit mode (passed from parent)
   var startInEditMode: Bool = false
 
-  /// Edited date (ISO format YYYY-MM-DD)
   @State var editedDate = Date()  // swiftlint:disable:this explicit_type_interface
 
-  /// Edited start time
   @State var editedStartTime: Date?
 
-  /// Edited end time
   @State var editedEndTime: Date?
 
   /// Which time input field is focused (for TimeRangePicker)
   @State var focusedTimeField: TimeInputField?
 
-  /// Whether the note editor is focused
   @FocusState var isNoteFieldFocused: Bool
 
   /// Supplements chosen in edit mode, saved when the user taps Save. Nil goes back to the job's
@@ -165,7 +160,6 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
   /// Breaks changed in edit mode, saved with the other edits when the user taps Save.
   @State private var breaksEdit = OptionalEdit<CustomPauseWindows>.unchanged
 
-  /// Edited note text
   @State private var editedNote = ""
 
   /// Whether note was edited (to support explicit clear)
@@ -177,40 +171,29 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
   /// Whether the optimistic note override should be used
   @State private var hasOptimisticNoteOverride = false
 
-  /// Whether currently saving
   @State var isSaving = false
 
-  /// Error message to display
   @State private var errorMessage: String?
 
-  /// Whether showing the supplements editor sheet
   @State var showingSupplementsEditor = false
 
-  /// Whether showing the pause editor sheet
   @State var showingPauseEditor = false
 
-  /// Whether the break deduction breakdown is expanded
   @State var isBreakDeductionExpanded = false
 
-  /// Whether the supplement breakdown is expanded
   @State var isSupplementBreakdownExpanded = false
 
-  /// Whether the overtime breakdown is expanded
   @State var isOvertimeBreakdownExpanded = false
 
-  /// Whether showing the share destination picker
   @State private var showingShareDestinationPicker = false
 
-  /// Whether showing the image share options dialog
   @State private var showingImageShareOptions = false
 
-  /// Whether showing the send-to-chat recipient picker
   @State private var showingSendToChatSheet = false
   @State var showingCalendarSubscriptionConfirmation = false
   @State var showingStopRecurringConfirmation = false
   @State var isStoppingRecurringAfterDate = false
 
-  /// Haptic feedback generator
   let impactHaptic = UIImpactFeedbackGenerator(style: .medium)
 
   // MARK: - Computed Properties
@@ -219,7 +202,6 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     shift.isVirtual
   }
 
-  /// Initialize the edit mode from the passed parameter
   init(
     shift: ShiftWithComputations,
     jobName: String? = nil,
@@ -828,22 +810,18 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     }
   }
 
-  /// Initialize edit state from the shift data
   private func initializeEditState() {
     supplementsEdit = .unchanged
     breaksEdit = .unchanged
 
-    // Parse shift date
     if let date = Date.fromISODateString(shift.shiftDate) {
       editedDate = date
     }
 
-    // Parse start time
     if let startTime = ShiftTimeFieldFormat.pickerDate(from: shift.startTime) {
       editedStartTime = startTime
     }
 
-    // Parse end time
     if let endTime = ShiftTimeFieldFormat.pickerDate(from: shift.endTime) {
       editedEndTime = endTime
     }
@@ -852,7 +830,6 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     noteWasEdited = false
   }
 
-  /// Format Date to HH:mm string
   func formatTimeToString(_ date: Date) -> String {
     date.toHourMinuteString()
   }
@@ -880,7 +857,6 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       taxPercentage: shift.taxPercentage, calculationContext: shift.calculationContext)
   }
 
-  /// Check if any changes have been made
   private var hasChanges: Bool {
     guard let start = editedStartTime, let end = editedEndTime else {
       return false
@@ -899,7 +875,6 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     ShiftNoteSupport.normalize(editedNote)
   }
 
-  /// Cancel editing and reset state
   private func cancelEditing() {
     initializeEditState()
     errorMessage = nil
@@ -935,7 +910,6 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     .renderAsImage()
   }
 
-  /// Save changes
   private func saveChanges() {
     guard !isSaving else {
       return
@@ -943,16 +917,13 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     guard let startTime = editedStartTime, let endTime = editedEndTime else {
       return
     }
-    // Validate times (basic validation)
     let newDate = editedDate.toISODateString()
     let newStartTime = startTime.toHourMinuteString()
     let newEndTime = ShiftTimeFieldFormat.storedEndTime(from: endTime, start: startTime)
     let saved = ShiftSchedule(shift.shift)
 
-    // Clear any previous error
     errorMessage = nil
 
-    // Call the update callback
     isSaving = true
     impactHaptic.impactOccurred()
 
@@ -983,7 +954,6 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     let breaksToSaveAfter: OptionalEdit<CustomPauseWindows> =
       isVirtualShift && !(keepsTimesAndSupplements && noteWasEdited) ? .unchanged : breaksEdit
 
-    // Create the edit result with all necessary information
     let editResult = ShiftEditResult(
       shiftId: shift.id,
       shiftDate: newDate,

@@ -1,6 +1,6 @@
 // MARK: - API Response Types for Sharing
 
-/// Response from /api/sharing endpoint
+/// Shared shifts with their pay, computed on the device
 struct SharedShiftsResponse: Codable {
   let shifts: [SharedShiftData]
   let settings: SharedUserSettings
@@ -9,7 +9,7 @@ struct SharedShiftsResponse: Codable {
   var ownerTimeZone: String?
 }
 
-/// A shift with computed payroll data from the API
+/// A shift with computed payroll data
 struct SharedShiftData: Codable, Identifiable, Equatable {
   let id: String
   let user_id: String
@@ -33,7 +33,6 @@ struct SharedShiftData: Codable, Identifiable, Equatable {
   var ownerTimeZone: String?
 }
 
-/// Computed payroll data from the API
 struct SharedShiftComputed: Codable, Equatable {
   let id: String
   let durationHours: Double
@@ -94,7 +93,6 @@ struct SharedShiftComputed: Codable, Equatable {
   }
 }
 
-/// User settings from the API response
 struct SharedUserSettings: Codable, Equatable {
   let payroll_day: Int?
   let half_tax_month: Int?
@@ -103,7 +101,6 @@ struct SharedUserSettings: Codable, Equatable {
   let currency: String?
 }
 
-/// Payout tax settings from the API
 struct SharedPayoutTaxSettings: Codable, Equatable {
   let enabled: Bool
   let percentage: Double

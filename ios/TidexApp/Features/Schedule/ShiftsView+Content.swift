@@ -32,7 +32,6 @@ extension ShiftsView {
   // MARK: - Unified Shifts Content
 
   /// Single unified view that handles both populated and empty states
-  /// This ensures StaggeredCardsContainer persists across month changes for consistent animation
   @ViewBuilder
   var shiftsContent: some View {
     if usesWideCalendarLayout && !showListView {
@@ -272,7 +271,6 @@ extension ShiftsView {
         await refreshShiftsContent()
       }
     } else {
-      // Shift list
       ScrollViewReader { proxy in
         List {
           if shouldShowListJobFilter {
@@ -519,7 +517,6 @@ extension ShiftsView {
     recomputeListDerivedData()
   }
 
-  /// Recompute list-derived collections when upstream inputs change.
   private func recomputeListDerivedData() {
     let validJobIds = Set(viewModel.activeJobs.map(\.id))
     if let selectedListJobId, !validJobIds.contains(selectedListJobId) {
@@ -631,7 +628,6 @@ extension ShiftsView {
       }
     }
 
-    // Convert to array and sort
     return weekMap.map { entry in
       ListWeekGroup(
         weekKey: entry.key, weekNumber: entry.value.weekNumber, total: entry.value.total,
@@ -643,8 +639,6 @@ extension ShiftsView {
 
   @ViewBuilder
   private var shiftListContent: some View {
-    // Styled with .listRowBackground() and .listRowSeparator(.hidden) for custom look.
-    // Row swipe actions use .swipeActions on each List row.
     ScrollViewReader { proxy in
       List {
         shiftListSections

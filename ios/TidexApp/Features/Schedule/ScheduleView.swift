@@ -214,7 +214,6 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
       errorView(message: message)
     } else {
       // Unified content view - handles both empty and populated states
-      // This ensures StaggeredCardsContainer persists across month changes
       shiftsContent
     }
   }
@@ -262,8 +261,6 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
           } action: {
             availableSize = $0
           }
-
-        // Month picker is now in shared overlay in MainTabView
 
         if !shouldShowWorkSetupRequiredPlaceholder {
           syncStatusOverlay
@@ -809,7 +806,7 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
 
   /// An action queued to run once the sheet that triggered it has finished dismissing.
   /// Presenting a new sheet while another is still animating out is a no-op in SwiftUI,
-  /// so this replaces `DispatchQueue.main.asyncAfter` guesswork with a real `onDismiss` hook.
+  /// so this waits for `onDismiss`.
   private enum PendingScheduleSheetAction {
     case shiftDetails(ShiftWithComputations)
     case eventDetails(EventSheetSelection)

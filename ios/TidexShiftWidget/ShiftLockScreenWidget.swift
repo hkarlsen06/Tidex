@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-// MARK: - Lock Screen Widget Views (iOS 16+)
+// MARK: - Lock Screen Widget Views
 
 /// Circular lock screen widget - shows time until shift or current shift indicator
 struct ShiftAccessoryCircularView: View {
@@ -14,7 +14,6 @@ struct ShiftAccessoryCircularView: View {
       if entry.hasShift {
         shiftContent
       } else {
-        // No shift: show briefcase icon
         Image(systemName: "briefcase")
           .font(.system(size: 20))
       }
@@ -24,7 +23,6 @@ struct ShiftAccessoryCircularView: View {
   @ViewBuilder
   private var shiftContent: some View {
     if entry.layoutState == .countdown {
-      // Countdown: show days remaining
       VStack(spacing: 0) {
         Text("\(entry.daysRemaining)")
           .font(.system(size: 24, weight: .bold, design: .rounded))
@@ -47,7 +45,6 @@ struct ShiftAccessoryCircularView: View {
           .textCase(.uppercase)
       }
     } else if entry.shiftHasEnded {
-      // Shift ended today: show "Done" indicator with checkmark
       VStack(spacing: 0) {
         Image(systemName: "checkmark.circle.fill")
           .font(.system(size: 20))
@@ -58,7 +55,6 @@ struct ShiftAccessoryCircularView: View {
           .textCase(.uppercase)
       }
     } else if let countdownTarget = entry.upcomingStartToday {
-      // Today's upcoming shift: show live countdown to shift start
       VStack(spacing: 0) {
         Text(countdownTarget, style: .timer)
           .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -70,7 +66,6 @@ struct ShiftAccessoryCircularView: View {
           .textCase(.uppercase)
       }
     } else if let shiftEnd = entry.activeShiftEnd {
-      // Shift in progress: show live countdown to end
       VStack(spacing: 0) {
         Text(shiftEnd, style: .timer)
           .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -103,7 +98,6 @@ struct ShiftAccessoryRectangularView: View {
   var body: some View {
     if entry.hasShift {
       VStack(alignment: .leading, spacing: 2) {
-        // Top row: Date label with icon
         HStack(spacing: 4) {
           Image(systemName: "calendar")
             .font(.system(size: 11, weight: .medium))
@@ -128,13 +122,11 @@ struct ShiftAccessoryRectangularView: View {
         }
         .widgetAccentableIfAvailable()
 
-        // Middle row: Time range (large)
         Text("\(entry.startTime) – \(entry.endTime)")
           .font(.system(size: 16, weight: .bold, design: .rounded))
           .monospacedDigit()
           .lineLimit(1)
 
-        // Bottom row: Earnings
         HStack(spacing: 4) {
           Image(systemName: "banknote")
             .font(.system(size: 10, weight: .medium))
@@ -147,7 +139,6 @@ struct ShiftAccessoryRectangularView: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     } else {
-      // Simplified empty state
       HStack(spacing: 6) {
         Image(systemName: "briefcase")
           .font(.system(size: 14, weight: .medium))
@@ -180,10 +171,8 @@ struct ShiftAccessoryInlineView: View {
           String(localized: .widgetInlineDaysAgo(abs(entry.daysRemaining))),
           systemImage: "clock.arrow.circlepath")
       } else if entry.shiftHasEnded {
-        // Shift ended today: "Done"
         Label(String(localized: .widgetDoneCapitalized), systemImage: "checkmark.circle")
       } else if let countdownTarget = entry.upcomingStartToday {
-        // Today's upcoming shift: live countdown to shift start
         Label {
           Text(countdownTarget, style: .timer)
             .monospacedDigit()
@@ -191,7 +180,6 @@ struct ShiftAccessoryInlineView: View {
           Image(systemName: "hourglass")
         }
       } else if let shiftEnd = entry.activeShiftEnd {
-        // In progress: live countdown to end
         Label {
           Text(shiftEnd, style: .timer)
             .monospacedDigit()
@@ -210,7 +198,7 @@ struct ShiftAccessoryInlineView: View {
 
 // MARK: - Lock Screen Widget Configuration
 
-/// Dedicated lock screen widget for iOS 16+
+/// Lock screen widget
 /// Shows shift information in lock screen accessory sizes
 struct ShiftLockScreenWidget: Widget {
   let kind: String = "ShiftLockScreenWidget"

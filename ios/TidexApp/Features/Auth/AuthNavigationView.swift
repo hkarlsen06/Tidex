@@ -28,11 +28,9 @@ struct AuthNavigationView: View {
 
   var body: some View {
     ZStack {
-      // Background - adapts to system appearance
       Color.tidexBackground
         .ignoresSafeArea()
 
-      // Current screen with transition
       Group {
         switch currentScreen {
         case .login:

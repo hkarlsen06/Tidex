@@ -176,10 +176,8 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
     let metrics = calendarMetrics
 
     VStack(spacing: 0) {
-      // Header: Month name + Year and Total
       headerRow(metrics: metrics)
 
-      // Weekday headers
       CalendarWeekdayHeader()
         .padding(.bottom, Spacing.xs)
 
@@ -737,7 +735,6 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
     return days.first { $0.dateISO != nil && $0.dateISO == dateISO }
   }
 
-  /// Handle tap on a calendar day
   private func handleDayTap(dayInfo: CalendarDayInfo, metrics: CalendarMetrics) {
     guard !dayInfo.isOutsideMonth, let dateISO = dayInfo.dateISO else { return }
     let shiftsForDay = metrics.shiftsByDate[dateISO] ?? []
@@ -834,7 +831,6 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
       return .empty
     }
 
-    // Otherwise show friend's shifts (normal behavior)
     if effectiveViewMode == .money, let earnings = metrics.earningsByDate[dateISO] {
       if shouldColorJobMetrics, let dayJobTimeColors {
         return .earningsBreakdown(

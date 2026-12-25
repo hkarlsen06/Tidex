@@ -11,13 +11,11 @@ struct CurrencySelector: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
-      // Label
       Text(.onboardingCurrencyLabel)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
         .accessibilityHidden(true)
 
-      // Selector button
       Button(action: {
         Haptics.play(.light)
         showingPicker = true

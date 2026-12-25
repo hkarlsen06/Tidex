@@ -7,10 +7,8 @@ extension AddShiftViewModel {
 
   /// Schedule a debounced draft save
   func scheduleDraftSave() {
-    // Cancel any pending save
     draftSaveTask?.cancel()
 
-    // Schedule new save with debounce delay
     draftSaveTask = Task { [weak self] in
       do {
         try await Task.sleep(for: .nanoseconds(Int64(Self.draftSaveDebounceDelay)))
@@ -50,7 +48,6 @@ extension AddShiftViewModel {
       lastModified: Date()
     )
 
-    // Only save if there's meaningful content
     guard draft.hasContent else {
       clearDraft()
       return
@@ -77,7 +74,6 @@ extension AddShiftViewModel {
     mode = draft.mode
     selectedJobId = draft.jobId
 
-    // Restore times
     if let startTimeString = draft.startTime {
       startTime = parseTimeFromHHmm(startTimeString)
     }
@@ -182,7 +178,6 @@ extension AddShiftViewModel {
     eventRangeAnchorDate = defaultEventDate
     error = nil
 
-    // Haptic feedback
     let generator = UIImpactFeedbackGenerator(style: .medium)
     generator.impactOccurred()
   }

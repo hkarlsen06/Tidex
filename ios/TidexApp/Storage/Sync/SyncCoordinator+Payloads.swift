@@ -59,7 +59,7 @@ extension SyncCoordinator {
   ) async throws -> ApplyResult? {
     do {
       return try await apply()
-    } catch where Self.isUnreadableRowError(error) {
+    } catch  where Self.isUnreadableRowError(error) {
       syncCoordinatorLogger.error(
         "Skipping unreadable \(table.displayName) row \(id.prefix(8)): \(error.localizedDescription)"
       )
@@ -72,8 +72,7 @@ extension SyncCoordinator {
     ISO8601Timestamp.date(from: string)
   }
 
-  /// Parse ISO8601 updated_at with warning log on failure
-  /// For sync cursor timestamps where fallback to Date() is acceptable but should be visible
+  /// Falls back to the current date, with a warning in the log.
   func parseUpdatedAt(_ string: String, table: SyncTable, id: String) -> Date {
     if let date = parseISO8601(string) {
       return date
@@ -90,19 +89,13 @@ extension SyncCoordinator {
     }
   }
 
-  /// Parse ISO8601 date string to Date, throwing on failure
-  /// Use this for cursor-affecting code paths to prevent data loss
-  /// - Parameters:
-  ///   - string: The ISO8601 date string to parse
-  ///   - table: The table being synced (for error context)
-  ///   - id: The row ID (for error context)
-  /// - Returns: Parsed Date
-  /// - Throws: SyncError.dateParsingFailed if parsing fails
+  /// Throws instead of falling back to the current date, which would corrupt the row.
   func requireISO8601(_ string: String, table: SyncTable, id: String) throws -> Date {
     if let date = parseISO8601(string) {
       return date
     }
-    syncCoordinatorLogger.error("Failed to parse updated_at for \(table.displayName) id=\(id): '\(string)'")
+    syncCoordinatorLogger.error(
+      "Failed to parse updated_at for \(table.displayName) id=\(id): '\(string)'")
     throw SyncError.dateParsingFailed(table: table, id: id, rawValue: string)
   }
 

@@ -143,7 +143,6 @@ struct SupplementRuleEditor: View {
     }
   }
 
-  /// Save button at bottom
   private var saveButton: some View {
     OnboardingButton(
       title: String(localized: primaryButtonTitle),
@@ -305,7 +304,6 @@ extension SupplementRuleEditor {
 
       WeekdayButtons(selection: editedRule.days, toggle: toggleDay)
 
-      // Quick select buttons
       quickSelectLayout {
         QuickSelectButton(title: String(localized: .onboardingSupplementsWeekdays)) {
           editedRule.days = Set([1, 2, 3, 4, 5])

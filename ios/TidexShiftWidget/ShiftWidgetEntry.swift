@@ -113,8 +113,6 @@ internal struct ShiftWidgetEntry: ShiftTimelineEntry {
   /// - Parameters:
   ///   - currency: User's currency symbol (e.g., "kr", "$"). If nil, shows "---" without currency
   internal static func empty(currency: String? = nil) -> Self {
-    // Format empty earnings based on currency
-    // If no currency is known, just show "---"
     let emptyEarnings: String
     if let currency {
       emptyEarnings = WidgetCurrencyFormatter.formatEmpty(currency: currency)

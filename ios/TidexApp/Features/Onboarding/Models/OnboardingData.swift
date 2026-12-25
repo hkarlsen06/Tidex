@@ -27,10 +27,8 @@ final class OnboardingData {
   /// certificate supplement. Kept across levels, and reset when the agreement changes.
   var tariffWageAddition: Double = 0
 
-  /// Custom hourly wage when using custom wage type
   var customHourlyWage: Double = 200.0
 
-  /// Whether wage has been initialized based on locale
   var hasInitializedWageForLocale: Bool = false
 
   // MARK: - Tariff Type Settings
@@ -42,7 +40,6 @@ final class OnboardingData {
   var availableTariffTypes: [TariffType] = []
   var tariffSelectionDraft: TariffSelection?
 
-  /// Current tariff version for the selected tariff type
   var currentTariffVersion: TariffVersion?
 
   // MARK: - Supplement Settings
@@ -52,7 +49,6 @@ final class OnboardingData {
 
   // MARK: - Break Settings
 
-  /// Whether break deduction is enabled
   var breakEnabled: Bool = true
 
   // MARK: - Tax Settings
@@ -60,12 +56,11 @@ final class OnboardingData {
   /// Whether to show tax deductions
   var taxEnabled: Bool = false
 
-  /// Tax percentage (when tax is enabled)
   var taxPercentage: Double = 22
 
   // MARK: - Payroll Settings
 
-  /// Day of month when pay is received (1-28)
+  /// Day of month when pay is received (1-31, where 31 is the last day)
   var payrollDay: Int = 15
 
   // MARK: - Display Settings
@@ -159,7 +154,6 @@ final class OnboardingData {
 
   /// Resolved supplement rules
   /// Returns preset rules for tariff users, custom rules for custom users
-  /// Uses tariff version supplements when available, falls back to hardcoded rules
   var resolvedSupplements: SupplementRulesSnapshot {
     switch wageType {
     case .tariff:
@@ -260,7 +254,6 @@ final class OnboardingData {
 
 // MARK: - Persisted Data Models (Codable)
 
-/// Codable wrapper for OnboardingData persistence
 private struct PersistedOnboardingData: Codable {
   let jobName: String?
   let jobColor: String?
@@ -278,7 +271,6 @@ private struct PersistedOnboardingData: Codable {
   let currency: String?
 }
 
-/// Codable wrapper for OnboardingSupplementRule persistence
 private struct PersistedSupplementRule: Codable {
   let id: UUID
   let days: [Int]
@@ -362,7 +354,6 @@ struct OnboardingSupplementRule: Identifiable, Equatable {
     }
   }
 
-  /// Convert to SupplementRule for saving
   func toSupplementRule() -> SupplementRule {
     SupplementRule(
       days: Array(days).sorted(),
@@ -394,7 +385,6 @@ struct OnboardingSupplementRule: Identifiable, Equatable {
     return copy
   }
 
-  /// Human-readable summary of days
   var daysDescription: String {
     describeDays { OnboardingWeekday.initial(for: $0) }
   }
@@ -423,7 +413,6 @@ struct OnboardingSupplementRule: Identifiable, Equatable {
     return sortedDays.map(dayLabel).joined(separator: ", ")
   }
 
-  /// Human-readable time range
   var timeDescription: String {
     "\(fromTime) - \(ShiftCardFormatter.closingTime(toTime))"
   }
@@ -472,9 +461,6 @@ struct TariffLevel: Identifiable {
     String(localized: .onboardingWageLevel(level))
   }
 
-  /// Build tariff levels dynamically from a TariffVersion
-  /// - Parameter tariffVersion: The tariff version containing rates
-  /// - Returns: Array of TariffLevel built from version rates
   static func from(tariffVersion: TariffVersion) -> [Self] {  // swiftlint:disable:this explicit_acl
     let categories = tariffVersion.categories ?? []
     let order = categories.map(\.level)

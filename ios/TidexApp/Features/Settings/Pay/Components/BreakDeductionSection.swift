@@ -2,7 +2,6 @@ import SwiftUI
 
 // MARK: - Break Deduction Section
 
-/// Section for configuring break deduction settings
 struct BreakDeductionSection: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -16,7 +15,6 @@ struct BreakDeductionSection: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.md) {
-      // Section header with toggle
       Toggle(isOn: $enabled) {
         Text(.settingsPayEditorBreakTitle)
           .font(.tidexButton)
@@ -29,7 +27,6 @@ struct BreakDeductionSection: View {
         .foregroundStyle(Color.tidexTextSecondary)
         .fixedSize(horizontal: false, vertical: true)
 
-      // Settings (only shown when enabled)
       if enabled {
         VStack(spacing: Spacing.md) {
           Text(
@@ -327,7 +324,6 @@ private struct BreakMethodRow: View {
 
         Spacer()
 
-        // Selection indicator
         ZStack {
           Circle()
             .stroke(isSelected ? Color.tidexBlueText : Color.tidexBorder, lineWidth: 1)

@@ -32,7 +32,6 @@ struct FriendPreview: Equatable, Identifiable {
 struct FriendsWidgetEntry: TimelineEntry {
   let date: Date
 
-  /// Up to 5 friends to display
   let friends: [FriendPreview]
 
   /// Whether there are any friends at all
@@ -151,11 +150,9 @@ struct FriendsWidgetProvider: TimelineProvider {
   ) -> FriendsWidgetEntry {
     guard !sharers.isEmpty else { return FriendsWidgetEntry.empty() }
 
-    // Build friend previews
     var previews: [FriendPreview] = []
 
     for sharer in sharers {
-      // Find shift for this sharer
       let shift = shifts.first { $0.sharerId == sharer.id }
 
       if let shift,
@@ -164,7 +161,6 @@ struct FriendsWidgetProvider: TimelineProvider {
           timeZoneIdentifier: shift.ownerTimeZone
         )
       {
-        // Calculate layout state
         let (status, daysRemaining) = determineStatus(
           interval: interval,
           now: now
@@ -205,7 +201,6 @@ struct FriendsWidgetProvider: TimelineProvider {
     // 3. Past shifts (most recent first)
     // 4. No shifts (alphabetical)
     previews.sort { lhs, rhs in
-      // Active first
       if lhs.status == .active, rhs.status != .active {
         return true
       }
@@ -218,7 +213,6 @@ struct FriendsWidgetProvider: TimelineProvider {
         return (lhs.interval?.start ?? .distantFuture) < (rhs.interval?.start ?? .distantFuture)
       }
 
-      // Upcoming before past/none
       if lhs.status == .upcoming, rhs.status != .upcoming {
         return true
       }
@@ -226,12 +220,10 @@ struct FriendsWidgetProvider: TimelineProvider {
         return false
       }
 
-      // Past by recency (closest to today first)
       if lhs.status == .past, rhs.status == .past {
         return abs(lhs.daysRemaining ?? 0) < abs(rhs.daysRemaining ?? 0)
       }
 
-      // Past before none
       if lhs.status == .past, rhs.status == .none {
         return true
       }
@@ -239,7 +231,6 @@ struct FriendsWidgetProvider: TimelineProvider {
         return false
       }
 
-      // Alphabetical for none
       return lhs.displayName < rhs.displayName
     }
 

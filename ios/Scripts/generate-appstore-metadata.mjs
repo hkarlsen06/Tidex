@@ -32,7 +32,6 @@ const OPENAI_RESPONSES_API_URL = "https://api.openai.com/v1/responses";
 const OPENAI_MODEL = process.env.OPENAI_MODEL?.trim() || "gpt-5.4";
 const OPENAI_REASONING_EFFORT = "low";
 
-// Paths
 const XCODE_PROJECT_PATH = path.join(__dirname, "../Tidex.xcodeproj/project.pbxproj");
 const METADATA_SOURCE_PATH = path.join(__dirname, "appstore-metadata-source.json");
 const METADATA_OUTPUT_PATH = path.join(__dirname, "../app-store/metadata");
@@ -45,7 +44,6 @@ const VERSION_FIELDS = {
   release_notes: "whatsNew",
 };
 
-// Parse command line args
 const args = process.argv.slice(2);
 const validateOnly = args.includes("--validate-only");
 const sourceOnly = args.includes("--source-only");
@@ -145,7 +143,6 @@ const LANGUAGE_NAMES = {
   ar: "Arabic",
 };
 
-// App Store metadata field constraints
 const FIELD_LIMITS = {
   name: 30,
   subtitle: 30,
@@ -157,21 +154,17 @@ const FIELD_LIMITS = {
 
 const FIELDS = ["name", "subtitle", "promotional_text", "description", "keywords", "release_notes"];
 
-// Concurrency settings
 const CONCURRENCY = 10;
 
-// Stats tracking
 const stats = {
   translated: 0,
   skipped: 0,
   errors: [],
 };
 
-// Track state for graceful shutdown
 let isShuttingDown = false;
 let currentMultibar = null;
 
-// Graceful shutdown handler
 async function handleShutdown() {
   if (isShuttingDown) return;
   isShuttingDown = true;
@@ -207,9 +200,6 @@ async function readProjectLocales() {
   return regions;
 }
 
-/**
- * Validate metadata field lengths
- */
 function validateMetadata(metadata, locale, fields = FIELDS) {
   const errors = [];
 
@@ -271,9 +261,6 @@ async function writeMetadataFiles(folderName, metadata) {
   }
 }
 
-/**
- * Retry with exponential backoff
- */
 async function withRetry(fn, maxRetries = 3) {
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
@@ -457,9 +444,6 @@ function enforceCharacterLimits(metadata, locale) {
   return metadata;
 }
 
-/**
- * Process a single locale translation
- */
 async function processLocale(locale, folderName, sourceMetadata, norwegianMetadata) {
   if (isShuttingDown) return { status: "skipped", locale };
 
@@ -589,7 +573,6 @@ async function main() {
     console.log(`Preserved translations and URLs from ${seededFrom} for ${VERSION}\n`);
   }
 
-  // Write source locale metadata
   console.log("Writing source locale metadata...");
   for (const locale of SOURCE_LOCALES) {
     const folderName = ASC_FOLDER_MAP[locale];
@@ -604,7 +587,6 @@ async function main() {
     return;
   }
 
-  // Check for OpenAI API key
   if (!process.env.OPENAI_API_KEY?.trim()) {
     console.log("\n⚠ OPENAI_API_KEY not set - skipping translations");
     console.log("  Set OPENAI_API_KEY in .env.local at the repository root to enable translations");
@@ -636,7 +618,6 @@ async function main() {
 
   console.log(`\nTranslating to ${localesToTranslate.length} locales...`);
 
-  // Create progress bar
   const multibar = (currentMultibar = new cliProgress.MultiBar(
     {
       clearOnComplete: false,
@@ -653,7 +634,6 @@ async function main() {
     status: "starting...",
   });
 
-  // Process in parallel with concurrency limit
   const limit = pLimit(CONCURRENCY);
   let completed = 0;
 
@@ -687,11 +667,9 @@ async function main() {
 
   const results = await Promise.all(promises);
 
-  // Cleanup
   multibar.stop();
   currentMultibar = null;
 
-  // Summary
   console.log("\n" + "=".repeat(40));
   console.log("SUMMARY");
   console.log("=".repeat(40));

@@ -2407,8 +2407,7 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     throw TestError.failed
   }
 
-  // V2 sync calls are built from the V1 mock data so existing tests keep exercising them.
-  // A full page reports more history, like the V1 view model's `count == pageSize` check.
+  // A full page reports more history.
   func listThreadMessagesV2(threadId: String, limit: Int, before cursor: FriendMessageCursor?)
     async throws -> FriendThreadMessagesPage
   {

@@ -151,7 +151,6 @@ extension SyncCoordinator {
     storeActor: LocalStoreActor
   ) async throws -> PushResult {
     let baseline = SyncPushBaseline(settings)
-    // Build full insert data
     var insertData: [String: AnyJSON] = [
       "user_id": .string(userId),
       "theme": .string(settings.theme),
@@ -171,7 +170,6 @@ extension SyncCoordinator {
     )
     insertData["monthly_goals_by_month"] = monthlyGoalsByMonthDecoded
 
-    // Optional fields
     if let goal = settings.monthlyGoal {
       insertData["monthly_goal"] = .integer(goal)
     }

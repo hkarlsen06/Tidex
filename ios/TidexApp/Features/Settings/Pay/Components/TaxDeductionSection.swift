@@ -2,7 +2,6 @@ import SwiftUI
 
 // MARK: - Tax Deduction Section
 
-/// Section for configuring tax deduction settings
 struct TaxDeductionSection: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -16,7 +15,6 @@ struct TaxDeductionSection: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.md) {
-      // Section header with toggle
       Toggle(isOn: $enabled) {
         Text(.settingsPayEditorTaxTitle)
           .font(.tidexButton)
@@ -30,7 +28,6 @@ struct TaxDeductionSection: View {
         .foregroundStyle(Color.tidexTextSecondary)
         .fixedSize(horizontal: false, vertical: true)
 
-      // Percentage input (only shown when enabled)
       if enabled {
         percentageInput
           .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -94,7 +91,6 @@ struct TaxDeductionSection: View {
     }
   }
 
-  /// Slider with value display
   private var percentageSliderRow: some View {
     sliderRowLayout {
       Group {

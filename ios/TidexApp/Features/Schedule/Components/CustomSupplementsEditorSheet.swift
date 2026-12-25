@@ -142,9 +142,7 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   let currency: String
   /// The wage snapshot the payroll engine picked for this shift
   let wageSnapshot: WageSnapshot?
-  /// Callback when supplements are saved
   let onSave: (CustomSupplementsData?) -> Void
-  /// Callback when editing is cancelled
   let onCancel: () -> Void
 
   @Environment(\.dismiss) private var dismiss
@@ -168,10 +166,8 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   /// Going back to the job's supplements is a change to save, also when none of them cover the shift.
   @State private var hasResetToStandard: Bool = false
 
-  /// Whether delete confirmation is showing
   @State private var ruleToDelete: CustomSupplementRuleWithId?
 
-  /// Haptic feedback
   private let impactHaptic = UIImpactFeedbackGenerator(style: .medium)
 
   /// The job's supplement rules from the snapshot, before any weekday filtering
@@ -249,21 +245,18 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   private var scrollContent: some View {
     ScrollView {
       VStack(spacing: Spacing.mlg) {
-        // Info header
         infoHeader
 
         if let holidaySuggestion {
           holidayCard(holidaySuggestion)
         }
 
-        // Rules list
         if rules.isEmpty {
           emptyState
         } else {
           rulesList
         }
 
-        // Add rule button
         addRuleButton
 
         // Reset to standard button (only if originally had custom supplements)
@@ -312,12 +305,10 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
       // Load existing custom supplements
       hadCustomSupplements = true
 
-      // Convert to rules with IDs
       let allCustomRules = customSupplements.rules.map { rule in
         CustomSupplementRuleWithId(from: rule)
       }
 
-      // Filter to applicable and non-applicable
       rules = ApplicableSupplements.filterToApplicable(
         rules: allCustomRules,
         startTime: shift.startTime,
@@ -482,10 +473,8 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
 
   private func handleRuleSaved(_ rule: CustomSupplementRuleWithId) {
     if let index = rules.firstIndex(where: { $0.id == rule.id }) {
-      // Update existing rule
       rules[index] = rule
     } else {
-      // Add new rule
       rules.append(rule)
     }
     userHasModifiedRules = true

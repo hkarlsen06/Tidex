@@ -102,7 +102,6 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
 
   // MARK: - Currency-Aware Configuration
 
-  /// Get the effective currency config (from parameter or locale default)
   private var currencyConfig: CurrencyOption {
     if let currency {
       return CurrencyConfig.get(currency)
@@ -110,18 +109,14 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
     return Locale.current.isNorwegian ? CurrencyConfig.defaultCurrency : CurrencyConfig.get("$")
   }
 
-  /// Whether currency symbol should appear before the amount
   private var isCurrencyPrefix: Bool {
     currencyConfig.display == .prefix
   }
 
-  /// Get the wage range tier for the current currency
   private var wageRangeTier: WageRangeTier {
     currencyConfig.wageRangeTier
   }
 
-  /// Wage ranges based on currency tier (not locale)
-  /// This ensures appropriate slider ranges for each currency's typical hourly wages
   private var minValue: Double {
     wageRangeTier.minValue
   }
@@ -139,7 +134,6 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
   @ViewBuilder
   private var fullLayout: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      // Label
       Text(.onboardingPersonalizeWageLabel)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
@@ -149,7 +143,6 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
         .background(Color.tidexSurfaceSecondary)
         .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
 
-      // Helper text
       Text(.onboardingPersonalizeWageHelper)
         .font(.tidexFootnote)
         .foregroundStyle(Color.tidexTextMuted)
@@ -259,13 +252,10 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
     .fixedSize(horizontal: false, vertical: true)
   }
 
-  /// Format just the number (for inline display where currency symbol is separate)
   private func formatValue(_ amount: Double) -> String {
     amount.formatted(.number.precision(.fractionLength(0)).locale(.appLocale))
   }
 
-  /// Format with currency for min/max labels
-  /// Uses prefix/suffix based on currency config
   private func formatCurrencyLabel(_ amount: Double) -> String {
     let number = formatValue(amount)
     if isCurrencyPrefix {

@@ -109,13 +109,6 @@ final class SharedShiftsRepository {
 
   // MARK: - Shared Shift Operations
 
-  /// Get cached shared shifts for a specific owner and month
-  /// - Parameters:
-  ///   - ownerId: The owner's user ID
-  ///   - viewerId: The current user's ID
-  ///   - year: Year
-  ///   - month: Month (1-12)
-  /// - Returns: Array of ShiftWithComputations
   func getSharedShifts(
     ownerId: String,
     viewerId: String,
@@ -144,13 +137,6 @@ final class SharedShiftsRepository {
   }
 
   /// Save shared shifts from API response, replacing existing entries for the month
-  /// - Parameters:
-  ///   - shifts: Array of SharedShiftData from API
-  ///   - ownerId: The owner's user ID
-  ///   - viewerId: The current user's ID
-  ///   - showEarnings: Whether earnings are visible for this share
-  ///   - year: Year
-  ///   - month: Month (1-12)
   func saveSharedShifts(
     _ shifts: [SharedShiftData],
     ownerId: String,
@@ -174,8 +160,6 @@ final class SharedShiftsRepository {
     }
   }
 
-  /// Clear all cached shared shifts for a viewer
-  /// - Parameter viewerId: The current user's ID
   func clearAllCachedData(for viewerId: String) async {
     do {
       try await localStore.storeActor.clearSharedData(for: viewerId)
@@ -217,7 +201,6 @@ final class SharedShiftsRepository {
   // MARK: - Shift Preview Operations
 
   /// Get cached shift previews for a viewer
-  /// - Parameter viewerId: The current user's ID
   /// - Returns: Dictionary of sharer ID to SharerShiftPreview
   func getShiftPreviews(for viewerId: String) -> [String: SharerShiftPreview] {
     let context = localStore.mainContext
@@ -253,10 +236,6 @@ final class SharedShiftsRepository {
     }
   }
 
-  /// Save shift previews to local cache
-  /// - Parameters:
-  ///   - previews: Array of SharerShiftPreview from API
-  ///   - viewerId: The current user's ID
   func saveShiftPreviews(_ previews: [SharerShiftPreview], for viewerId: String) async {
     for preview in previews {
       FriendsScheduleTimeZoneStore.shared.set(

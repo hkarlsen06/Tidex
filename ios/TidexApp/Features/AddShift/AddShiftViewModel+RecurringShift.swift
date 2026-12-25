@@ -26,7 +26,6 @@ extension AddShiftViewModel {
   func removeAnchor(weekday: String) {
     selectedDays.removeValue(forKey: weekday)
 
-    // Update projected dates
     updateProjectedRecurringDates()
 
     // Haptic feedback
@@ -34,7 +33,6 @@ extension AddShiftViewModel {
     generator.impactOccurred()
   }
 
-  /// Clear all anchors
   func clearAnchors() {
     selectedDays.removeAll()
     cachedPreviewEarnings.removeAll()
@@ -151,17 +149,14 @@ extension AddShiftViewModel {
     // The preview sheet keeps its values while it slides away.
     clearDraft()
 
-    // Dismiss preview sheet
     showPreviewSheet = false
 
-    // Success haptic
     Haptics.playShiftCreationSuccess()
     AccessibilityNotification.Announcement(String(localized: .shiftsAccessibilitySaved)).post()
 
     // Notify that shifts changed (for dashboard refresh)
     NotificationCenter.default.postShiftsDidChange(context: .fullReload)
 
-    // Notify completion
     onShiftsCreated?()
     requestShiftReminderPermission(for: userId, afterFirstShift: isFirstShift)
   }

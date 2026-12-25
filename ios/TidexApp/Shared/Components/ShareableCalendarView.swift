@@ -74,16 +74,12 @@ struct ShareableCalendarView: View {
 
   var body: some View {
     VStack(spacing: Spacing.md) {
-      // Header with month name and totals
       headerRow
 
-      // Weekday header
       CalendarWeekdayHeader()
 
-      // Calendar grid
       calendarGrid
 
-      // Tidex branding
       HStack(spacing: Spacing.xxs) {
         LogoWatermark(opacity: 1.0)
           .frame(width: 14, height: 14)
@@ -104,7 +100,6 @@ struct ShareableCalendarView: View {
   @ViewBuilder
   private var headerRow: some View {
     HStack {
-      // Month name + Year
       HStack(spacing: Spacing.xxxs) {
         Text(monthName)
           .font(.tidexTitle2)
@@ -117,7 +112,6 @@ struct ShareableCalendarView: View {
 
       Spacer()
 
-      // Monthly total (or skeleton if earnings hidden)
       if includeEarnings {
         earningsDisplay
       } else {
@@ -127,7 +121,6 @@ struct ShareableCalendarView: View {
     .padding(.horizontal, Spacing.xxs)
   }
 
-  /// Earnings display - shows monthly totals
   @ViewBuilder
   private var earningsDisplay: some View {
     let displayAmount = hasTaxEnabled ? monthlyTotals.net : monthlyTotals.gross
@@ -153,7 +146,6 @@ struct ShareableCalendarView: View {
     .frame(minHeight: 36, alignment: .trailing)
   }
 
-  /// Skeleton bars to replace earnings when hidden
   @ViewBuilder
   private var earningsSkeleton: some View {
     VStack(alignment: .trailing, spacing: Spacing.xxs) {

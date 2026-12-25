@@ -10,8 +10,6 @@ extension ShiftsViewModel {
   /// selection alone. In selection mode it toggles the day and returns `false`.
   @discardableResult
   func handleDayTapped(dateISO: String, shiftsOnDay: [ShiftWithComputations]) -> Bool {
-    // Reset delete confirmation on any tap
-
     guard isSelectionModeEnabled else {
       return true
     }
@@ -34,7 +32,6 @@ extension ShiftsViewModel {
     selectedDates = dates
   }
 
-  /// Clear all selection state
   func clearSelection() {
     selectedDates.removeAll()
     // Also clear copy/move state
@@ -181,7 +178,6 @@ extension ShiftsViewModel {
       shiftForOperation = nil
       clearSelection()
 
-      // Reload to show the new shift
       await reloadFromLocal()
       notifyShiftsDidChange(context: .affecting(isoDates: sortedTargetDates))
       UIAccessibility.post(
@@ -205,7 +201,6 @@ extension ShiftsViewModel {
         continue
       }
 
-      // Create a new shift with the same times at the target date
       _ = try await shiftsRepository.createShift(
         userId: userId,
         jobId: sourceShift.shift.job_id,
@@ -272,7 +267,6 @@ extension ShiftsViewModel {
     isMoving = true
 
     do {
-      // Parse the target date
       guard let targetDate = Date.fromISODateString(targetDateISO) else {
         kScheduleLogger.error("Invalid target date: \(targetDateISO)")
         isMoving = false
@@ -280,7 +274,6 @@ extension ShiftsViewModel {
         return
       }
 
-      // Update the shift's date
       _ = try await shiftsRepository.updateShift(
         id: sourceShift.id,
         shiftDate: targetDate
@@ -293,7 +286,6 @@ extension ShiftsViewModel {
       shiftForOperation = nil
       clearSelection()
 
-      // Reload to show the moved shift
       await reloadFromLocal()
       notifyShiftsDidChange(
         context: .affecting(

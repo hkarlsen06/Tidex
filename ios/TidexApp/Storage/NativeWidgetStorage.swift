@@ -96,14 +96,7 @@ private actor NativeWidgetStorageRefreshCoordinator {
 }
 
 /// Writes shift data from SwiftData local storage to App Group UserDefaults
-/// for widget consumption. This is the native-side equivalent of the WebView's
-/// widget-storage.ts that writes via Capacitor.
-///
-/// Triggered after:
-/// - Successful sync (SyncCoordinator)
-/// - Local shift changes (ShiftsRepository)
-///
-/// It also refreshes the shifts and jobs that Spotlight and Siri find.
+/// for the widgets. It also refreshes the shifts and jobs that Spotlight and Siri find.
 enum NativeWidgetStorage {
   /// Default currency symbol if settings don't specify one
   private static let defaultCurrencySymbol = "kr"
@@ -136,8 +129,6 @@ enum NativeWidgetStorage {
 
   // MARK: - Public API
 
-  /// Update widget storage with current local shift data
-  /// - Parameter userId: User ID to fetch shifts for
   static func updateWidgetStorage(for userId: String) {
     Task(priority: .utility) {
       await NativeWidgetStorageRefreshCoordinator.shared.schedule(userId: userId)
@@ -220,11 +211,9 @@ enum NativeWidgetStorage {
       storedShift(shift, jobs: source.jobs, fallbackCurrency: currencySymbol)
     }
 
-    // Write to App Group UserDefaults
     guard await canApplyResults(for: userId, generation: generation) else { return }
     writeShiftsToAppGroup(storedShifts)
 
-    // Trigger widget reload
     reloadWidgetTimelines()
     await AssistantSpotlight.reindex(userId: userId, shifts: allShifts, jobs: source.jobs, now: now)
 
@@ -371,9 +360,6 @@ enum NativeWidgetStorage {
     logger.debug("Widget timelines reloaded")
   }
 
-  /// Calculate weighted average supplement rate from wage periods
-  /// - Parameter periods: Array of wage periods
-  /// - Returns: Weighted average supplement rate
   private static func calculateAverageSupplementRate(periods: [WagePeriod]) -> Double {
     guard !periods.isEmpty else { return 0 }
 
@@ -395,7 +381,6 @@ extension NativeWidgetStorage {
   // MARK: - Monthly Totals Storage (TotalCard Widget)
 
   // Update widget storage with current month totals for the TotalCard widget.
-  // Called automatically from updateWidgetStorage.
   private static func updateMonthlyTotalsStorage(
     source: RefreshSource,
     currencySymbol: String,
@@ -405,14 +390,11 @@ extension NativeWidgetStorage {
   ) {
     let calendar = Calendar.gregorianCurrent
 
-    // Get current month
     let currentYear = calendar.component(.year, from: now)
     let currentMonth = calendar.component(.month, from: now)
 
-    // Calculate previous month date range
     let previousYM = Date.previousYearMonth(from: (year: currentYear, month: currentMonth))
 
-    // Compute shifts with payroll using PayrollEngine
     let computedCurrentShifts = PayrollEngine.computeShiftsForMonth(
       .init(
         year: currentYear,
@@ -437,7 +419,6 @@ extension NativeWidgetStorage {
       )
     )
 
-    // Get half-tax month from settings
     let halfTaxMonth = source.settings?.half_tax_month
 
     // Calculate totals using PayrollEngine (handles half-tax and conflict exclusion)
@@ -469,16 +450,13 @@ extension NativeWidgetStorage {
       )
     }.count
 
-    // Calculate total hours worked this month
     let totalHours = computedCurrentShifts.map(\.paidHours).reduce(0.0, +)
 
-    // Calculate percentage change vs previous month
     let percentageChange: Double? =
       previousTotals.gross > 0
       ? ((currentTotals.gross - previousTotals.gross) / previousTotals.gross) * 100
       : nil
 
-    // Build StoredMonthlyTotals
     let monthlyTotals = StoredMonthlyTotals(
       gross: currentTotals.gross,
       net: taxEnabled ? currentTotals.net : nil,
@@ -494,7 +472,6 @@ extension NativeWidgetStorage {
       updatedAt: now
     )
 
-    // Write to App Group
     writeMonthlyTotalsToAppGroup(monthlyTotals)
 
     logger.info(
@@ -539,14 +516,11 @@ extension NativeWidgetStorage {
       return
     }
 
-    // Get currency
     let currencySymbol =
       userDefaults.string(forKey: WidgetAppGroup.currencyKey) ?? defaultCurrencySymbol
 
-    // Convert sharers to WidgetSharer format
     let widgetSharers = sharers.map { $0.toWidgetSharer() }
 
-    // Convert previews to StoredFriendShift format
     let storedShifts = previews.compactMap { preview in
       StoredFriendShift.from(
         preview: preview,
@@ -554,11 +528,9 @@ extension NativeWidgetStorage {
       )
     }
 
-    // Write to App Group UserDefaults
     writeFriendSharersToAppGroup(widgetSharers, userDefaults: userDefaults)
     writeFriendShiftsToAppGroup(storedShifts, userDefaults: userDefaults)
 
-    // Reload widget timelines
     reloadWidgetTimelines()
 
     let avatarURLs = Dictionary(

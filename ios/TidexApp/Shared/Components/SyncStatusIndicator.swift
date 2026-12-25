@@ -99,7 +99,6 @@ struct SyncStatusIndicator: View {
 
   // MARK: - Helpers
 
-  /// Format a date as relative time (e.g., "5m ago", "1h ago")
   private func formatRelativeTime(_ date: Date) -> String {
     let interval = Date().timeIntervalSince(date)
     let minutes = Int(interval / 60)

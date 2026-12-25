@@ -820,7 +820,6 @@ final class AppCoordinator {
 
   // MARK: - Sync Triggers
 
-  /// Trigger initial sync after authentication
   private func triggerInitialSync(userId: String) {
     SyncStatusManager.shared.resetInitialSync()
     initialSyncNeedsLocalReload = true
@@ -1069,8 +1068,6 @@ final class AppCoordinator {
     }
   }
 
-  /// Called when login is successful
-  /// The auth state listener will handle the transition
   func handleLoginSuccess() async {
     await checkSignInAndUpdateState()
   }
@@ -1198,7 +1195,6 @@ final class AppCoordinator {
     // Same for APNs, so the next user of this device doesn't get this user's pushes.
     await AppDelegate.shared?.unregisterCachedAPNsToken()
 
-    // Clear all cached data
     await clearAllCachedData(retainingLocalDataFor: retainedUserId)
 
     do {
@@ -1242,12 +1238,10 @@ final class AppCoordinator {
     // next user's initial sync isn't blocked.
     await syncCoordinator.resetForUserChange()
 
-    // Clear all local data (shifts, settings, sync state, etc.)
     if retainedUserId == nil {
       await LocalStore.shared.resetAllData()
     }
 
-    // Clear image cache
     ImageCache.shared.clearAll()
     NotificationService.shared.setApplicationBadgeCount(0)
 
@@ -1344,7 +1338,6 @@ final class AppCoordinator {
     NotificationService.shared.clearDeliveredNotifications()
   }
 
-  /// Force a session check (useful for debugging or manual refresh)
   func checkSession() async {
     guard authStateUpdateToken == nil else { return }
     let token = UUID()

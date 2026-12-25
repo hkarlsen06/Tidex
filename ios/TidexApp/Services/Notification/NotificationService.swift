@@ -85,7 +85,6 @@ final class NotificationService {
     }
   }
 
-  /// Request notification permission from the user
   private func requestPermission(for userId: String?) async {
     do {
       let granted = try await requestAuthorization()

@@ -10,9 +10,6 @@
 // swiftlint:disable type_body_length type_contents_order
 import SwiftUI
 
-// MonthNavigationDirection is defined in MonthSwipeGesture.swift
-// This file provides animation utilities for month transitions
-
 // MARK: - Layout Constants
 
 /// Layout constants for the floating MonthPicker above the tab bar
@@ -94,7 +91,6 @@ struct MonthTransitionPhase: Equatable {
 // MARK: - Card Transition Modifier
 
 /// A view modifier that applies slide transition to cards
-/// Similar to the Next.js calendar grid animation
 /// Uses horizontal left/right animation.
 struct CardTransitionModifier: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -735,6 +731,3 @@ extension View {
     modifier(CardTransitionModifier(phase: phase, index: index, config: config))
   }
 }
-
-// Preview disabled - requires full app context with MonthNavigationDirection
-// See MainTabView.swift for usage examples

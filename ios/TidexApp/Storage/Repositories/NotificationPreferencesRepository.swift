@@ -33,7 +33,6 @@ final class NotificationPreferencesRepository {
 
   /// Get notification preferences for a user
   /// - Parameter userId: User ID (will be normalized to uppercase)
-  /// - Returns: LocalNotificationPreferences if found, nil otherwise
   func getPreferences(for userId: String) -> LocalNotificationPreferences? {
     let context = localStore.mainContext
     let normalizedUserId = userId.uppercased()
@@ -94,14 +93,6 @@ final class NotificationPreferencesRepository {
 
   // MARK: - Write Operations (Local with Dirty Tracking)
 
-  /// Update notification preferences
-  /// - Parameters:
-  ///   - userId: User ID
-  ///   - remindersEnabled: Whether shift reminders are enabled (optional)
-  ///   - reminderMinutes: Array of reminder times in minutes (optional)
-  ///   - sharedShiftsEnabled: Whether shared shift notifications are enabled (optional)
-  ///   - smartNotificationsEnabled: Whether smart notifications are enabled (optional)
-  /// - Returns: Updated preferences if successful
   @discardableResult
   func updatePreferences(
     for userId: String,
@@ -188,9 +179,6 @@ final class NotificationPreferencesRepository {
     try context.save()
   }
 
-  /// Get dirty preferences for a user (needs to be pushed)
-  /// - Parameter userId: User ID
-  /// - Returns: Dirty preferences if exists, nil otherwise
   func getDirtyPreferences(for userId: String) -> LocalNotificationPreferences? {
     guard let preferences = getPreferences(for: userId),
       preferences.isDirty

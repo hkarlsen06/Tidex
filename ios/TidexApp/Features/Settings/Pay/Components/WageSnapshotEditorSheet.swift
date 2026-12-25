@@ -399,7 +399,6 @@ struct PayEditorErrorBanner: View {
 // MARK: - OnboardingSupplementRule Extension
 
 extension OnboardingSupplementRule {
-  /// Create from a SupplementRule
   init(from rule: SupplementRule) {
     let convertedDays = Set(rule.days.map { $0 == 0 ? 7 : $0 })
 

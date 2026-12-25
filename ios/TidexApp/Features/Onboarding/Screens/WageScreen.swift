@@ -49,7 +49,6 @@ struct WageScreen: View {
         data.hasInitializedWageForLocale = true
       }
 
-      // Load tariff data if not already loaded
       if data.availableTariffTypes.isEmpty {
         Task {
           await loadTariffData()
@@ -68,8 +67,6 @@ struct WageScreen: View {
       }
     }
     .onChange(of: data.currency) { oldCurrency, newCurrency in
-      // When currency changes, check if wage range tier changed
-      // If so, reset to the new tier's default value
       let oldTier = CurrencyConfig.get(oldCurrency).wageRangeTier
       let newTier = CurrencyConfig.get(newCurrency).wageRangeTier
       if oldTier != newTier {
@@ -162,7 +159,6 @@ struct WageScreen: View {
         .frame(height: 24)
     }
 
-    // Content based on wage type
     Group {
       switch data.wageType {
       case .tariff:
@@ -248,7 +244,6 @@ struct WageScreen: View {
         CurrencySelector(selectedCurrency: $data.currency)
       }
 
-      // Wage slider
       OnboardingRateSlider(
         value: $data.customHourlyWage,
         currency: data.currency,
@@ -266,14 +261,12 @@ extension WageScreen {
     defer { isLoadingTariffData = false }
 
     do {
-      // Load available tariff types
       let types = try await TariffVersionService.shared.getTariffTypes()
       await MainActor.run {
         data.availableTariffTypes = types
         tariffLoadFailed = false
       }
 
-      // Load latest version for the selected tariff type
       await loadTariffVersion(for: data.selectedTariffTypeId)
     } catch {
       tariffLoadFailed = true

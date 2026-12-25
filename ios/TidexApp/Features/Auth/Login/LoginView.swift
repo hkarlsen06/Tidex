@@ -153,17 +153,14 @@ struct LoginView: View {
   @ViewBuilder
   private func inputStepContent(scrollProxy: ScrollViewProxy) -> some View {
     VStack(spacing: Spacing.md) {
-      // OAuth buttons
       OAuthButtonsView(
         onGoogleTap: { Task { await viewModel.signInWithGoogle() } },
         onAppleTap: { Task { await viewModel.signInWithApple() } },
         isLoading: viewModel.isLoading
       )
 
-      // Divider
       AuthProviderDivider()
 
-      // Email form or reveal button
       if viewModel.showEmailForm {
         emailFormSection
       } else {
@@ -190,7 +187,6 @@ struct LoginView: View {
 
   private var credentialFields: some View {
     VStack(spacing: Spacing.sm) {
-      // Email field
       NativeTextField(
         placeholder: String(localized: .signupEmailPlaceholder),
         text: $viewModel.email,
@@ -200,7 +196,6 @@ struct LoginView: View {
       )
       .accessibilityIdentifier("login.email-or-phone")
 
-      // Password field
       NativeSecureField(
         placeholder: String(localized: .loginPasswordPlaceholder),
         text: $viewModel.password,
@@ -228,7 +223,7 @@ struct LoginView: View {
     .accessibilityIdentifier("login.reveal-email")
   }
 
-  // MARK: - Footer
+  // MARK: - Spacing
 
   private var authTopSpacing: CGFloat {
     viewModel.showEmailForm || viewModel.currentStep != .input ? Spacing.lg : Spacing.sm

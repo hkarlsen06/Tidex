@@ -24,13 +24,11 @@ actor TariffVersionService {
 
   // MARK: - Cache
 
-  /// Cached tariff types
   private var cachedTypes: [TariffType]?
 
   /// Cached tariff versions keyed by tariff_type_id
   private var cachedVersions: [String: [TariffVersion]] = [:]
 
-  /// Cache timestamp for types
   private var typesCacheTimestamp: Date?
 
   /// Cache timestamp for versions (per tariff type)
@@ -138,7 +136,6 @@ actor TariffVersionService {
   /// - Returns: Array of tariff types
   /// - Throws: Error if the request fails
   func getTariffTypes() async throws -> [TariffType] {
-    // Check cache
     if let cached = cachedTypes,
       let timestamp = typesCacheTimestamp,
       Date().timeIntervalSince(timestamp) < cacheValiditySeconds
@@ -152,7 +149,6 @@ actor TariffVersionService {
     do {
       let types = try await fetchTypes()
 
-      // Update cache
       cachedTypes = types
       typesCacheTimestamp = Date()
       persist()
@@ -177,7 +173,6 @@ actor TariffVersionService {
   /// - Returns: Array of tariff versions, ordered by effective_date descending
   /// - Throws: Error if the request fails
   func getTariffVersions(tariffType: String) async throws -> [TariffVersion] {
-    // Check cache
     if let cached = cachedVersions[tariffType],
       let timestamp = versionsCacheTimestamp[tariffType],
       Date().timeIntervalSince(timestamp) < cacheValiditySeconds
@@ -191,7 +186,6 @@ actor TariffVersionService {
     do {
       let versions = try await fetchVersions(tariffType)
 
-      // Update cache
       cachedVersions[tariffType] = versions
       versionsCacheTimestamp[tariffType] = Date()
       persist()

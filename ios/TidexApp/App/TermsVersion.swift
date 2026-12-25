@@ -89,7 +89,6 @@ enum TermsVersion {
     }
 
     // Use cached version if available, otherwise use fallback
-    // The async fetch happens in AppCoordinator before this is called
     let currentVersionReference = cachedVersionReference ?? fallbackVersionReference
 
     return compareDates(acceptedAt: termsAcceptedAt, versionReference: currentVersionReference)

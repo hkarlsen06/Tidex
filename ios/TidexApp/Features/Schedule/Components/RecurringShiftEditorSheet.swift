@@ -33,7 +33,6 @@ struct RecurringShiftEditorSheet: View {
 
   // MARK: - Computed Properties
 
-  /// Whether any changes have been made
   private var hasChanges: Bool {
     guard let startTime = editedStartTime, let endTime = editedEndTime else {
       return false
@@ -52,24 +51,20 @@ struct RecurringShiftEditorSheet: View {
         != normalizeExclusions(recurringShift.effectiveExclusions)
   }
 
-  /// Whether form is valid for saving
   private var canSave: Bool {
     editedStartTime != nil && editedEndTime != nil && !editedSelectedDays.isEmpty
   }
 
   // MARK: - Month Navigation
 
-  /// Display year from display month
   private var displayYear: Int {
     Calendar.gregorianCurrent.component(.year, from: displayMonth)
   }
 
-  /// Display month number (1-12) from display month
   private var displayMonthNumber: Int {
     Calendar.gregorianCurrent.component(.month, from: displayMonth)
   }
 
-  /// Localized month name
   private var displayMonthName: String {
     CalendarGridHelper.monthName(
       from: displayMonth,
@@ -77,7 +72,6 @@ struct RecurringShiftEditorSheet: View {
     )
   }
 
-  /// Month transition phase for animations
   private var monthPhase: MonthTransitionPhase {
     MonthTransitionPhase(
       year: displayYear,
@@ -86,7 +80,6 @@ struct RecurringShiftEditorSheet: View {
     )
   }
 
-  /// Navigate to previous month
   private func goToPreviousMonth() {
     guard
       let newMonth = Calendar.gregorianCurrent.date(byAdding: .month, value: -1, to: displayMonth)
@@ -97,7 +90,6 @@ struct RecurringShiftEditorSheet: View {
     displayMonth = newMonth
   }
 
-  /// Navigate to next month
   private func goToNextMonth() {
     guard
       let newMonth = Calendar.gregorianCurrent.date(byAdding: .month, value: 1, to: displayMonth)
@@ -108,7 +100,6 @@ struct RecurringShiftEditorSheet: View {
     displayMonth = newMonth
   }
 
-  /// Navigate to a specific month
   private func navigateToMonth(year: Int, month: Int) {
     var components = DateComponents()
     components.year = year
@@ -327,25 +318,18 @@ struct RecurringShiftEditorSheet: View {
   // MARK: - Helpers
 
   private func initializeEditState() {
-    // Parse start time
     editedStartTime = ShiftTimeFieldFormat.pickerDate(from: recurringShift.cleanStartTime)
 
-    // Parse end time
     editedEndTime = ShiftTimeFieldFormat.pickerDate(from: recurringShift.cleanEndTime)
 
-    // Set repeat interval
     editedRepeatInterval = recurringShift.repeat_interval_weeks
 
-    // Set selected days
     editedSelectedDays = recurringShift.selected_days
 
-    // Set end condition
     editedEndCondition = recurringShift.end_condition
 
-    // Set exclusions
     editedExclusions = normalizeExclusions(recurringShift.effectiveExclusions)
 
-    // Initialize display month to the earliest anchor date
     initializeDisplayMonth()
   }
 
@@ -355,12 +339,10 @@ struct RecurringShiftEditorSheet: View {
     guard let earliestAnchor = anchorDates.first,
       let anchorDate = Date.fromISODateString(earliestAnchor)
     else {
-      // Default to current month if no anchors
       displayMonth = Date()
       return
     }
 
-    // Set display month to the month containing the earliest anchor
     let calendar = Calendar.gregorianCurrent
     var components = calendar.dateComponents([.year, .month], from: anchorDate)
     components.day = 1

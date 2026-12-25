@@ -4,8 +4,6 @@ import os.log
 
 extension LocalStoreActor {
 
-  // MARK: - User Shift Operations
-
   // MARK: - Jobs Operations
 
   internal func fetchNonDeletedJobs(userId: String) -> [Job] {
@@ -81,7 +79,6 @@ extension LocalStoreActor {
     return try modelContext.fetch(descriptor)
   }
 
-  /// Get dirty jobs that need to be pushed
   internal func getDirtyJobs(userId: String) throws -> [LocalJob] {
     let descriptor = FetchDescriptor<LocalJob>(
       predicate: #Predicate { job in

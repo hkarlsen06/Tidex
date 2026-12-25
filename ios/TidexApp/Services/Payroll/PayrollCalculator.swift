@@ -1,7 +1,6 @@
 import Foundation
 
 /// Pure payroll calculation logic
-/// Port of lib/payroll/calc.ts
 struct PayrollCalculator {
 
   static let presetOvertimeConfig = OvertimeConfig.seededDefaults
