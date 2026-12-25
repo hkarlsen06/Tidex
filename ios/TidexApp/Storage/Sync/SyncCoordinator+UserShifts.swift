@@ -1,6 +1,4 @@
 import Foundation
-import Observation
-import Synchronization
 import os.log
 
 extension SyncCoordinator {
@@ -144,7 +142,7 @@ extension SyncCoordinator {
     // of those can stop the sync.
     for (index, outcome) in outcomes.enumerated() {
       guard case .ok(let serverRow) = outcome else { continue }
-      await markInserted(
+      await settlePushedShift(
         shifts[index].id, serverRow: serverRow, baseline: baselines[index], storeActor: storeActor)
       tally.count(.success)
     }
@@ -256,31 +254,8 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      let serverUpdatedAt = parseUpdatedAt(
-        returnedRow.updated_at, table: .userShifts, id: shiftId)
-      let serverSnapshot = UserShiftServerSnapshot.from(
-        jobId: returnedRow.job_id,
-        shiftDate: returnedRow.shift_date,
-        startTime: returnedRow.start_time,
-        endTime: returnedRow.end_time,
-        note: returnedRow.note,
-        customPauseWindows: returnedRow.custom_pause_windows,
-        customSupplements: returnedRow.custom_supplements,
-        updatedAt: serverUpdatedAt,
-        revision: returnedRow.revision,
-        deletedAt: nil
-      )
-
-      await storeActor.markShiftPushed(
-        id: shiftId,
-        serverRow: returnedRow,
-        serverUpdatedAt: serverUpdatedAt,
-        serverRevision: returnedRow.revision,
-        snapshot: serverSnapshot,
-        baseline: baseline
-      )
-
-      syncCoordinatorLogger.debug("Pushed shift \(shiftId.prefix(8))")
+      await settlePushedShift(
+        shiftId, serverRow: returnedRow, baseline: baseline, storeActor: storeActor)
 
       return .success
     case .conflict(let serverRow):
@@ -349,17 +324,7 @@ extension SyncCoordinator {
       }
 
       let serverSnapshot = UserShiftServerSnapshot.from(
-        jobId: serverRow.job_id,
-        shiftDate: serverRow.shift_date,
-        startTime: serverRow.start_time,
-        endTime: serverRow.end_time,
-        note: serverRow.note,
-        customPauseWindows: serverRow.custom_pause_windows,
-        customSupplements: serverRow.custom_supplements,
-        updatedAt: serverUpdatedAt,
-        revision: serverRow.revision,
-        deletedAt: serverDeletedAt
-      )
+        row: serverRow, updatedAt: serverUpdatedAt, deletedAt: serverDeletedAt)
       await storeActor.markShiftConflict(id: shiftId, serverSnapshot: serverSnapshot)
     }
     // The server has no row at all, for example after it purged old soft deleted rows. The row
@@ -391,7 +356,7 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      await markInserted(
+      await settlePushedShift(
         shift.id, serverRow: returnedRow, baseline: baseline, storeActor: storeActor)
       return .success
     case .exists(let serverRow):
@@ -442,8 +407,8 @@ extension SyncCoordinator {
     return insertData
   }
 
-  /// Settles a shift the server just created.
-  private func markInserted(
+  /// Marks a shift the server just saved as clean.
+  private func settlePushedShift(
     _ shiftId: String,
     serverRow returnedRow: SyncShiftRow,
     baseline: SyncPushBaseline,
@@ -451,17 +416,7 @@ extension SyncCoordinator {
   ) async {
     let serverUpdatedAt = parseUpdatedAt(returnedRow.updated_at, table: .userShifts, id: shiftId)
     let serverSnapshot = UserShiftServerSnapshot.from(
-      jobId: returnedRow.job_id,
-      shiftDate: returnedRow.shift_date,
-      startTime: returnedRow.start_time,
-      endTime: returnedRow.end_time,
-      note: returnedRow.note,
-      customPauseWindows: returnedRow.custom_pause_windows,
-      customSupplements: returnedRow.custom_supplements,
-      updatedAt: serverUpdatedAt,
-      revision: returnedRow.revision,
-      deletedAt: nil
-    )
+      row: returnedRow, updatedAt: serverUpdatedAt, deletedAt: nil)
 
     await storeActor.markShiftPushed(
       id: shiftId,
@@ -472,7 +427,7 @@ extension SyncCoordinator {
       baseline: baseline
     )
 
-    syncCoordinatorLogger.debug("Inserted new shift \(shiftId.prefix(8))")
+    syncCoordinatorLogger.debug("Pushed shift \(shiftId.prefix(8))")
   }
 
   /// The row exists, usually because an earlier insert committed after the request timed out
@@ -509,35 +464,13 @@ extension SyncCoordinator {
     let serverUpdatedAt = parseUpdatedAt(serverRow.updated_at, table: .userShifts, id: shiftId)
     let serverDeletedAt = serverRow.deleted_at.flatMap { parseISO8601($0) }
 
+    let newServerSnapshot = UserShiftServerSnapshot.from(
+      row: serverRow, updatedAt: serverUpdatedAt, deletedAt: serverDeletedAt)
+
     if serverDeletedAt != nil {
-      let serverSnapshot = UserShiftServerSnapshot.from(
-        jobId: serverRow.job_id,
-        shiftDate: serverRow.shift_date,
-        startTime: serverRow.start_time,
-        endTime: serverRow.end_time,
-        note: serverRow.note,
-        customPauseWindows: serverRow.custom_pause_windows,
-        customSupplements: serverRow.custom_supplements,
-        updatedAt: serverUpdatedAt,
-        revision: serverRow.revision,
-        deletedAt: serverDeletedAt
-      )
-      await storeActor.markShiftConflict(id: shiftId, serverSnapshot: serverSnapshot)
+      await storeActor.markShiftConflict(id: shiftId, serverSnapshot: newServerSnapshot)
       return .conflict
     }
-
-    let newServerSnapshot = UserShiftServerSnapshot.from(
-      jobId: serverRow.job_id,
-      shiftDate: serverRow.shift_date,
-      startTime: serverRow.start_time,
-      endTime: serverRow.end_time,
-      note: serverRow.note,
-      customPauseWindows: serverRow.custom_pause_windows,
-      customSupplements: serverRow.custom_supplements,
-      updatedAt: serverUpdatedAt,
-      revision: serverRow.revision,
-      deletedAt: serverDeletedAt
-    )
 
     guard !isRetry else {
       // The server moved again during the retry

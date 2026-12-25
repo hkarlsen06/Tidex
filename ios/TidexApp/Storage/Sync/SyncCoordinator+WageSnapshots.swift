@@ -1,6 +1,4 @@
 import Foundation
-import Observation
-import Synchronization
 import os.log
 
 extension SyncCoordinator {
@@ -153,24 +151,8 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      let serverUpdatedAt = parseUpdatedAt(
-        returnedRow.updated_at, table: .wageSnapshots, id: snapshotId)
-      let serverSnapshot = WageSnapshotServerSnapshot.from(
-        row: returnedRow.toWageSnapshot(),
-        updatedAt: serverUpdatedAt,
-        revision: returnedRow.revision,
-        deletedAt: nil
-      )
-
-      await storeActor.markWageSnapshotPushed(
-        id: snapshotId,
-        serverRow: returnedRow,
-        serverUpdatedAt: serverUpdatedAt,
-        serverRevision: returnedRow.revision,
-        snapshot: serverSnapshot,
-        baseline: baseline
-      )
-
+      await settlePushedWageSnapshot(
+        snapshotId, serverRow: returnedRow, baseline: baseline, storeActor: storeActor)
       syncCoordinatorLogger.debug("Pushed wage snapshot \(snapshotId.prefix(8))")
       return .success
     case .conflict(let serverRow):
@@ -182,6 +164,32 @@ extension SyncCoordinator {
         isRetry: isRetry
       )
     }
+  }
+
+  /// Marks a row the server just saved as clean.
+  private func settlePushedWageSnapshot(
+    _ snapshotId: String,
+    serverRow returnedRow: SyncWageSnapshotRow,
+    baseline: SyncPushBaseline,
+    storeActor: LocalStoreActor
+  ) async {
+    let serverUpdatedAt = parseUpdatedAt(
+      returnedRow.updated_at, table: .wageSnapshots, id: snapshotId)
+    let serverSnapshot = WageSnapshotServerSnapshot.from(
+      row: returnedRow.toWageSnapshot(),
+      updatedAt: serverUpdatedAt,
+      revision: returnedRow.revision,
+      deletedAt: nil
+    )
+
+    await storeActor.markWageSnapshotPushed(
+      id: snapshotId,
+      serverRow: returnedRow,
+      serverUpdatedAt: serverUpdatedAt,
+      serverRevision: returnedRow.revision,
+      snapshot: serverSnapshot,
+      baseline: baseline
+    )
   }
 
   private func pushWageSnapshotDelete(
@@ -282,24 +290,8 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      let serverUpdatedAt = parseUpdatedAt(
-        returnedRow.updated_at, table: .wageSnapshots, id: snapshotId)
-      let serverSnapshot = WageSnapshotServerSnapshot.from(
-        row: returnedRow.toWageSnapshot(),
-        updatedAt: serverUpdatedAt,
-        revision: returnedRow.revision,
-        deletedAt: nil
-      )
-
-      await storeActor.markWageSnapshotPushed(
-        id: snapshotId,
-        serverRow: returnedRow,
-        serverUpdatedAt: serverUpdatedAt,
-        serverRevision: returnedRow.revision,
-        snapshot: serverSnapshot,
-        baseline: baseline
-      )
-
+      await settlePushedWageSnapshot(
+        snapshotId, serverRow: returnedRow, baseline: baseline, storeActor: storeActor)
       syncCoordinatorLogger.debug("Inserted new wage snapshot \(snapshotId.prefix(8))")
       return .success
     case .exists(let serverRow):
@@ -338,23 +330,17 @@ extension SyncCoordinator {
       serverRow.updated_at, table: .wageSnapshots, id: snapshotId)
     let serverDeletedAt = serverRow.deleted_at.flatMap { parseISO8601($0) }
 
-    if serverDeletedAt != nil {
-      let serverSnapshot = WageSnapshotServerSnapshot.from(
-        row: serverRow.toWageSnapshot(),
-        updatedAt: serverUpdatedAt,
-        revision: serverRow.revision,
-        deletedAt: serverDeletedAt
-      )
-      await storeActor.markWageSnapshotConflict(id: snapshotId, serverSnapshot: serverSnapshot)
-      return .conflict
-    }
-
     let newServerSnapshot = WageSnapshotServerSnapshot.from(
       row: serverRow.toWageSnapshot(),
       updatedAt: serverUpdatedAt,
       revision: serverRow.revision,
       deletedAt: serverDeletedAt
     )
+
+    if serverDeletedAt != nil {
+      await storeActor.markWageSnapshotConflict(id: snapshotId, serverSnapshot: newServerSnapshot)
+      return .conflict
+    }
     guard !isRetry else {
       await storeActor.markWageSnapshotConflict(id: snapshotId, serverSnapshot: newServerSnapshot)
       return .conflict

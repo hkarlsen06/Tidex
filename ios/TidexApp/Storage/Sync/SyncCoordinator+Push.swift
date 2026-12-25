@@ -1,6 +1,4 @@
 import Foundation
-import Observation
-import Synchronization
 import os.log
 
 extension SyncCoordinator {
@@ -207,22 +205,8 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      let serverUpdatedAt = parseUpdatedAt(returnedRow.updated_at, table: .jobs, id: jobId)
-      let serverArchivedAt = returnedRow.archived_at.flatMap { parseISO8601($0) }
-      let serverDeletedAt = returnedRow.deleted_at.flatMap { parseISO8601($0) }
-      let serverSnapshot = JobServerSnapshot.from(row: returnedRow, updatedAt: serverUpdatedAt)
-
-      await storeActor.markJobPushed(
-        id: jobId,
-        serverRow: returnedRow,
-        serverUpdatedAt: serverUpdatedAt,
-        serverRevision: returnedRow.revision,
-        archivedAt: serverArchivedAt,
-        deletedAt: serverDeletedAt,
-        snapshot: serverSnapshot,
-        baseline: baseline
-      )
-
+      await settlePushedJob(
+        jobId, serverRow: returnedRow, baseline: baseline, storeActor: storeActor)
       syncCoordinatorLogger.debug("Pushed job \(jobId.prefix(8))")
       return .success
     case .conflict(let serverRow):
@@ -234,6 +218,30 @@ extension SyncCoordinator {
         isRetry: isRetry
       )
     }
+  }
+
+  /// Marks a row the server just saved as clean.
+  private func settlePushedJob(
+    _ jobId: String,
+    serverRow returnedRow: SyncJobRow,
+    baseline: SyncPushBaseline,
+    storeActor: LocalStoreActor
+  ) async {
+    let serverUpdatedAt = parseUpdatedAt(returnedRow.updated_at, table: .jobs, id: jobId)
+    let serverArchivedAt = returnedRow.archived_at.flatMap { parseISO8601($0) }
+    let serverDeletedAt = returnedRow.deleted_at.flatMap { parseISO8601($0) }
+    let serverSnapshot = JobServerSnapshot.from(row: returnedRow, updatedAt: serverUpdatedAt)
+
+    await storeActor.markJobPushed(
+      id: jobId,
+      serverRow: returnedRow,
+      serverUpdatedAt: serverUpdatedAt,
+      serverRevision: returnedRow.revision,
+      archivedAt: serverArchivedAt,
+      deletedAt: serverDeletedAt,
+      snapshot: serverSnapshot,
+      baseline: baseline
+    )
   }
 
   private func pushJobDelete(
@@ -348,22 +356,8 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      let serverUpdatedAt = parseUpdatedAt(returnedRow.updated_at, table: .jobs, id: jobId)
-      let serverArchivedAt = returnedRow.archived_at.flatMap { parseISO8601($0) }
-      let serverDeletedAt = returnedRow.deleted_at.flatMap { parseISO8601($0) }
-      let serverSnapshot = JobServerSnapshot.from(row: returnedRow, updatedAt: serverUpdatedAt)
-
-      await storeActor.markJobPushed(
-        id: jobId,
-        serverRow: returnedRow,
-        serverUpdatedAt: serverUpdatedAt,
-        serverRevision: returnedRow.revision,
-        archivedAt: serverArchivedAt,
-        deletedAt: serverDeletedAt,
-        snapshot: serverSnapshot,
-        baseline: baseline
-      )
-
+      await settlePushedJob(
+        jobId, serverRow: returnedRow, baseline: baseline, storeActor: storeActor)
       syncCoordinatorLogger.debug("Inserted new job \(jobId.prefix(8))")
       return .success
     case .exists(let serverRow):

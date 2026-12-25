@@ -1,6 +1,4 @@
 import Foundation
-import Observation
-import Synchronization
 import os.log
 
 extension SyncCoordinator {
@@ -186,24 +184,8 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      let serverUpdatedAt = parseUpdatedAt(
-        returnedRow.updated_at, table: .recurringShifts, id: shiftId)
-      let serverSnapshot = RecurringShiftServerSnapshot.from(
-        row: returnedRow.toRecurringShiftRow(),
-        updatedAt: serverUpdatedAt,
-        revision: returnedRow.revision,
-        deletedAt: nil
-      )
-
-      await storeActor.markRecurringShiftPushed(
-        id: shiftId,
-        serverRow: returnedRow,
-        serverUpdatedAt: serverUpdatedAt,
-        serverRevision: returnedRow.revision,
-        snapshot: serverSnapshot,
-        baseline: baseline
-      )
-
+      await settlePushedRecurringShift(
+        shiftId, serverRow: returnedRow, baseline: baseline, storeActor: storeActor)
       syncCoordinatorLogger.debug("Pushed recurring shift \(shiftId.prefix(8))")
       return .success
     case .conflict(let serverRow):
@@ -215,6 +197,32 @@ extension SyncCoordinator {
         isRetry: isRetry
       )
     }
+  }
+
+  /// Marks a row the server just saved as clean.
+  private func settlePushedRecurringShift(
+    _ shiftId: String,
+    serverRow returnedRow: SyncRecurringShiftRow,
+    baseline: SyncPushBaseline,
+    storeActor: LocalStoreActor
+  ) async {
+    let serverUpdatedAt = parseUpdatedAt(
+      returnedRow.updated_at, table: .recurringShifts, id: shiftId)
+    let serverSnapshot = RecurringShiftServerSnapshot.from(
+      row: returnedRow.toRecurringShiftRow(),
+      updatedAt: serverUpdatedAt,
+      revision: returnedRow.revision,
+      deletedAt: nil
+    )
+
+    await storeActor.markRecurringShiftPushed(
+      id: shiftId,
+      serverRow: returnedRow,
+      serverUpdatedAt: serverUpdatedAt,
+      serverRevision: returnedRow.revision,
+      snapshot: serverSnapshot,
+      baseline: baseline
+    )
   }
 
   private func pushRecurringShiftDelete(
@@ -361,24 +369,8 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      let serverUpdatedAt = parseUpdatedAt(
-        returnedRow.updated_at, table: .recurringShifts, id: shiftId)
-      let serverSnapshot = RecurringShiftServerSnapshot.from(
-        row: returnedRow.toRecurringShiftRow(),
-        updatedAt: serverUpdatedAt,
-        revision: returnedRow.revision,
-        deletedAt: nil
-      )
-
-      await storeActor.markRecurringShiftPushed(
-        id: shiftId,
-        serverRow: returnedRow,
-        serverUpdatedAt: serverUpdatedAt,
-        serverRevision: returnedRow.revision,
-        snapshot: serverSnapshot,
-        baseline: baseline
-      )
-
+      await settlePushedRecurringShift(
+        shiftId, serverRow: returnedRow, baseline: baseline, storeActor: storeActor)
       syncCoordinatorLogger.debug("Inserted new recurring shift \(shiftId.prefix(8))")
       return .success
     case .exists(let serverRow):
@@ -416,23 +408,17 @@ extension SyncCoordinator {
     let serverUpdatedAt = parseUpdatedAt(serverRow.updated_at, table: .recurringShifts, id: shiftId)
     let serverDeletedAt = serverRow.deleted_at.flatMap { parseISO8601($0) }
 
-    if serverDeletedAt != nil {
-      let serverSnapshot = RecurringShiftServerSnapshot.from(
-        row: serverRow.toRecurringShiftRow(),
-        updatedAt: serverUpdatedAt,
-        revision: serverRow.revision,
-        deletedAt: serverDeletedAt
-      )
-      await storeActor.markRecurringShiftConflict(id: shiftId, serverSnapshot: serverSnapshot)
-      return .conflict
-    }
-
     let newServerSnapshot = RecurringShiftServerSnapshot.from(
       row: serverRow.toRecurringShiftRow(),
       updatedAt: serverUpdatedAt,
       revision: serverRow.revision,
       deletedAt: serverDeletedAt
     )
+
+    if serverDeletedAt != nil {
+      await storeActor.markRecurringShiftConflict(id: shiftId, serverSnapshot: newServerSnapshot)
+      return .conflict
+    }
     guard !isRetry else {
       await storeActor.markRecurringShiftConflict(id: shiftId, serverSnapshot: newServerSnapshot)
       return .conflict

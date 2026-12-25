@@ -1,6 +1,4 @@
 import Foundation
-import Observation
-import Synchronization
 import os.log
 
 extension SyncCoordinator {
@@ -114,23 +112,8 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      let serverUpdatedAt = parseUpdatedAt(
-        returnedRow.updated_at, table: .userSettings, id: userId)
-      let serverSnapshot = UserSettingsServerSnapshot.from(
-        row: returnedRow.toUserSettings(),
-        updatedAt: serverUpdatedAt,
-        revision: returnedRow.revision
-      )
-
-      await storeActor.markUserSettingsPushed(
-        userId: userId,
-        serverRow: returnedRow,
-        serverUpdatedAt: serverUpdatedAt,
-        serverRevision: returnedRow.revision,
-        snapshot: serverSnapshot,
-        baseline: baseline
-      )
-
+      await settlePushedUserSettings(
+        userId, serverRow: returnedRow, baseline: baseline, storeActor: storeActor)
       syncCoordinatorLogger.debug("Pushed user settings for \(userId.prefix(8))")
       return .success
     case .conflict(let serverRow):
@@ -142,6 +125,31 @@ extension SyncCoordinator {
         isRetry: isRetry
       )
     }
+  }
+
+  /// Marks a row the server just saved as clean.
+  private func settlePushedUserSettings(
+    _ userId: String,
+    serverRow returnedRow: SyncUserSettingsRow,
+    baseline: SyncPushBaseline,
+    storeActor: LocalStoreActor
+  ) async {
+    let serverUpdatedAt = parseUpdatedAt(
+      returnedRow.updated_at, table: .userSettings, id: userId)
+    let serverSnapshot = UserSettingsServerSnapshot.from(
+      row: returnedRow.toUserSettings(),
+      updatedAt: serverUpdatedAt,
+      revision: returnedRow.revision
+    )
+
+    await storeActor.markUserSettingsPushed(
+      userId: userId,
+      serverRow: returnedRow,
+      serverUpdatedAt: serverUpdatedAt,
+      serverRevision: returnedRow.revision,
+      snapshot: serverSnapshot,
+      baseline: baseline
+    )
   }
 
   /// Insert new user settings that were created locally (serverRevision == 0)
@@ -195,23 +203,8 @@ extension SyncCoordinator {
 
     switch outcome {
     case .ok(let returnedRow):
-      let serverUpdatedAt = parseUpdatedAt(
-        returnedRow.updated_at, table: .userSettings, id: userId)
-      let serverSnapshot = UserSettingsServerSnapshot.from(
-        row: returnedRow.toUserSettings(),
-        updatedAt: serverUpdatedAt,
-        revision: returnedRow.revision
-      )
-
-      await storeActor.markUserSettingsPushed(
-        userId: userId,
-        serverRow: returnedRow,
-        serverUpdatedAt: serverUpdatedAt,
-        serverRevision: returnedRow.revision,
-        snapshot: serverSnapshot,
-        baseline: baseline
-      )
-
+      await settlePushedUserSettings(
+        userId, serverRow: returnedRow, baseline: baseline, storeActor: storeActor)
       syncCoordinatorLogger.debug("Inserted new user settings for \(userId.prefix(8))")
       return .success
     case .exists(let serverRow):

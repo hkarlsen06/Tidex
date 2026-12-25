@@ -164,6 +164,21 @@ struct UserShiftServerSnapshot: Codable, Equatable {
   let deletedAt: Date?
 
   /// Create snapshot from a ShiftRow server response
+  static func from(row: SyncShiftRow, updatedAt: Date, deletedAt: Date?) -> Self {
+    from(
+      jobId: row.job_id,
+      shiftDate: row.shift_date,
+      startTime: row.start_time,
+      endTime: row.end_time,
+      note: row.note,
+      customPauseWindows: row.custom_pause_windows,
+      customSupplements: row.custom_supplements,
+      updatedAt: updatedAt,
+      revision: row.revision,
+      deletedAt: deletedAt
+    )
+  }
+
   static func from(  // swiftlint:disable:this function_parameter_count
     jobId: String?,
     shiftDate: String,

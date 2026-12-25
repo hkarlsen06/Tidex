@@ -1,6 +1,4 @@
 import Foundation
-import Observation
-import Synchronization
 import os.log
 
 extension SyncCoordinator {
@@ -381,17 +379,7 @@ extension SyncCoordinator {
     storeActor: LocalStoreActor
   ) async -> ApplyResult {
     let serverSnapshot = UserShiftServerSnapshot.from(
-      jobId: serverRow.job_id,
-      shiftDate: serverRow.shift_date,
-      startTime: serverRow.start_time,
-      endTime: serverRow.end_time,
-      note: serverRow.note,
-      customPauseWindows: serverRow.custom_pause_windows,
-      customSupplements: serverRow.custom_supplements,
-      updatedAt: serverUpdatedAt,
-      revision: serverRow.revision,
-      deletedAt: serverDeletedAt
-    )
+      row: serverRow, updatedAt: serverUpdatedAt, deletedAt: serverDeletedAt)
 
     switch existing.syncStatus {
     case .clean:
@@ -464,17 +452,7 @@ extension SyncCoordinator {
     }
 
     let snapshot = UserShiftServerSnapshot.from(
-      jobId: serverRow.job_id,
-      shiftDate: serverRow.shift_date,
-      startTime: serverRow.start_time,
-      endTime: serverRow.end_time,
-      note: serverRow.note,
-      customPauseWindows: serverRow.custom_pause_windows,
-      customSupplements: serverRow.custom_supplements,
-      updatedAt: serverUpdatedAt,
-      revision: serverRow.revision,
-      deletedAt: serverDeletedAt
-    )
+      row: serverRow, updatedAt: serverUpdatedAt, deletedAt: serverDeletedAt)
 
     let localShift = LocalUserShift(
       id: serverRow.id,
