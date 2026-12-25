@@ -3,11 +3,6 @@ import XCTest
 
 @testable import Tidex
 
-private enum FriendsComposerDraftStoreTestValues {
-  static let grossPay: Double = 1_200
-  static let netPay: Double = 1_050
-}
-
 @MainActor
 final class FriendsComposerDraftStoreTests: XCTestCase {
   func testLoadAndClearTextDraft() async throws {
@@ -95,8 +90,8 @@ private func makeShiftSnapshot() -> FriendShiftSnapshot {
     paidHours: 7.5,
     currency: "kr",
     includesEarnings: true,
-    grossPay: FriendsComposerDraftStoreTestValues.grossPay,
-    netPay: FriendsComposerDraftStoreTestValues.netPay,
+    grossPay: 1_200,
+    netPay: 1_050,
     taxEnabled: true,
     source: "tests"
   )

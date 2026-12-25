@@ -118,20 +118,8 @@ final class FriendsComposerDraftStore {
 
       if let attachmentData = localDraft.attachmentData {
         do {
-          let decodedDrafts = try decodeStoredAttachmentDrafts(
-            from: attachmentData,
-            threadId: threadId,
-            viewerUserId: viewerUserId
-          )
-          attachments = decodedDrafts.attachments
-
-          if decodedDrafts.shouldMigrateLegacyInlineImages {
-            await saveAttachmentDrafts(
-              attachments,
-              threadId: threadId,
-              viewerUserId: viewerUserId
-            )
-          }
+          attachments = try materializePersistedAttachmentDrafts(
+            JSONDecoder().decode([PersistedAttachmentDraft].self, from: attachmentData))
         } catch {
           composerDraftLogger.error(
             "Failed to decode pending composer attachment draft: \(error.localizedDescription)")
@@ -191,12 +179,7 @@ final class FriendsComposerDraftStore {
     viewerUserId: String
   ) async {
     await saveDraftText(text, threadId: threadId, viewerUserId: viewerUserId)
-
-    if attachments.isEmpty {
-      await clearAttachmentDraft(threadId: threadId, viewerUserId: viewerUserId)
-    } else {
-      await saveAttachmentDrafts(attachments, threadId: threadId, viewerUserId: viewerUserId)
-    }
+    await saveAttachmentDrafts(attachments, threadId: threadId, viewerUserId: viewerUserId)
   }
 
   func saveAttachmentDraft(
@@ -218,25 +201,22 @@ final class FriendsComposerDraftStore {
   ) async {
     await clearExpiredDrafts()
 
+    guard !attachments.isEmpty else {
+      await clearAttachmentDraft(threadId: threadId, viewerUserId: viewerUserId)
+      return
+    }
+
     do {
-      if attachments.isEmpty {
-        removeAttachmentFiles(threadId: threadId, viewerUserId: viewerUserId)
-        try await storeActor.clearPendingFriendComposerDraftAttachmentData(
-          threadId: threadId,
-          viewerUserId: viewerUserId
-        )
-      } else {
-        let attachmentData = try encodeStoredAttachmentDrafts(
-          attachments,
-          threadId: threadId,
-          viewerUserId: viewerUserId
-        )
-        try await storeActor.savePendingFriendComposerDraftAttachmentData(
-          attachmentData,
-          threadId: threadId,
-          viewerUserId: viewerUserId
-        )
-      }
+      let attachmentData = try encodeStoredAttachmentDrafts(
+        attachments,
+        threadId: threadId,
+        viewerUserId: viewerUserId
+      )
+      try await storeActor.savePendingFriendComposerDraftAttachmentData(
+        attachmentData,
+        threadId: threadId,
+        viewerUserId: viewerUserId
+      )
     } catch {
       composerDraftLogger.error(
         "Failed to save pending composer draft: \(error.localizedDescription)")
@@ -294,39 +274,6 @@ final class FriendsComposerDraftStore {
 // MARK: - Attachment persistence
 
 extension FriendsComposerDraftStore {
-  private struct DecodedAttachmentDrafts {
-    let attachments: [FriendsComposerAttachmentDraft]
-    let shouldMigrateLegacyInlineImages: Bool
-  }
-
-  private func decodeStoredAttachmentDrafts(
-    from data: Data,
-    threadId: String,
-    viewerUserId: String
-  ) throws -> DecodedAttachmentDrafts {
-    let decoder = JSONDecoder()
-
-    if let persistedDrafts = try? decoder.decode([PersistedAttachmentDraft].self, from: data) {
-      return DecodedAttachmentDrafts(
-        attachments: try materializePersistedAttachmentDrafts(persistedDrafts),
-        shouldMigrateLegacyInlineImages: false
-      )
-    }
-
-    if let attachments = try? decoder.decode([FriendsComposerAttachmentDraft].self, from: data) {
-      return DecodedAttachmentDrafts(
-        attachments: attachments,
-        shouldMigrateLegacyInlineImages: attachments.hasImageAttachments
-      )
-    }
-
-    let legacyAttachment = try decoder.decode(FriendsComposerAttachmentDraft.self, from: data)
-    return DecodedAttachmentDrafts(
-      attachments: [legacyAttachment],
-      shouldMigrateLegacyInlineImages: legacyAttachment.imageAttachment != nil
-    )
-  }
-
   private func encodeStoredAttachmentDrafts(
     _ attachments: [FriendsComposerAttachmentDraft],
     threadId: String,
