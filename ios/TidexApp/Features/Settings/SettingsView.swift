@@ -730,7 +730,7 @@ extension SettingsView {
     payConfiguredJobIds = jobPaySetupStatusService.configuredJobIds(for: userId)
 
     payArchivedJobs = sortJobs(
-      jobsRepository.getAllJobs(for: userId, includeArchived: true, includeDeleted: false)
+      jobsRepository.getAllJobs(for: userId, includeArchived: true)
         .filter { $0.archived_at != nil }
     )
     // The archived section hides once it is empty, so drop back to the compact sheet.

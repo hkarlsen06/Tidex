@@ -27,8 +27,7 @@ final class JobsRepository {
 
   func getAllJobs(
     for userId: String,
-    includeArchived: Bool = false,
-    includeDeleted: Bool = false
+    includeArchived: Bool = false
   ) -> [Job] {
     let context = localStore.mainContext
     let descriptor = FetchDescriptor<LocalJob>(
@@ -44,7 +43,7 @@ final class JobsRepository {
           if job.syncStatusRaw == "pendingDelete" {
             return false
           }
-          if !includeDeleted, job.deletedAt != nil {
+          if job.deletedAt != nil {
             return false
           }
           if !includeArchived, job.archivedAt != nil {
@@ -60,13 +59,13 @@ final class JobsRepository {
   }
 
   func getActiveJobs(for userId: String) -> [Job] {
-    getAllJobs(for: userId, includeArchived: false, includeDeleted: false)
+    getAllJobs(for: userId, includeArchived: false)
   }
 
   /// Returns all non-deleted jobs, including archived jobs.
   /// Use for read/display contexts where archived jobs should still be visible.
   func getNonDeletedJobs(for userId: String) -> [Job] {
-    getAllJobs(for: userId, includeArchived: true, includeDeleted: false)
+    getAllJobs(for: userId, includeArchived: true)
   }
 
   func getDefaultJob(for userId: String) -> Job? {
@@ -114,16 +113,16 @@ final class JobsRepository {
 // MARK: - Creating and updating jobs
 
 extension JobsRepository {
+  /// Adds a job after the others. The first job becomes the default.
   // swiftlint:disable:next function_parameter_count
-  func createJob(
+  private func insertJob(
     userId: String,
     name: String,
     color: String?,
     currency: String,
     payrollDay: Int?,
     halfTaxMonth: Int?,
-    monthlyGoal: Int?,
-    payPeriod: PayPeriod? = nil
+    monthlyGoal: Int?
   ) async throws -> Job {
     let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmedName.isEmpty else {
@@ -134,7 +133,7 @@ extension JobsRepository {
     let nextSortOrder = (activeJobs.map(\.sort_order).max() ?? -1) + 1
     let shouldBeDefault = activeJobs.isEmpty
 
-    let createdJob = try await localStore.storeActor.createJob(
+    return try await localStore.storeActor.createJob(
       userId: userId,
       name: trimmedName,
       color: color,
@@ -143,9 +142,24 @@ extension JobsRepository {
       sortOrder: nextSortOrder,
       payrollDay: payrollDay ?? 15,
       halfTaxMonth: halfTaxMonth,
-      payPeriod: payPeriod,
+      payPeriod: nil,
       monthlyGoal: monthlyGoal
     )
+  }
+
+  // swiftlint:disable:next function_parameter_count
+  func createJob(
+    userId: String,
+    name: String,
+    color: String?,
+    currency: String,
+    payrollDay: Int?,
+    halfTaxMonth: Int?,
+    monthlyGoal: Int?
+  ) async throws -> Job {
+    let createdJob = try await insertJob(
+      userId: userId, name: name, color: color, currency: currency, payrollDay: payrollDay,
+      halfTaxMonth: halfTaxMonth, monthlyGoal: monthlyGoal)
 
     logger.info("Created local job: \(createdJob.id)")
     triggerSync(userId: userId)
@@ -185,28 +199,10 @@ extension JobsRepository {
     halfTaxMonth: Int?,
     baselineSnapshot: JobBaselineSnapshotInput
   ) async throws -> Job {
-    let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmedName.isEmpty else {
-      throw JobsRepositoryError.jobNameEmpty
-    }
-
-    let activeJobs = getActiveJobs(for: userId)
-    let nextSortOrder = (activeJobs.map(\.sort_order).max() ?? -1) + 1
-    let shouldBeDefault = activeJobs.isEmpty
-    let resolvedCurrency = usesTariffRates(baselineSnapshot) ? "kr" : currency
-
-    let createdJob = try await localStore.storeActor.createJob(
-      userId: userId,
-      name: trimmedName,
-      color: color,
-      currency: resolvedCurrency,
-      isDefault: shouldBeDefault,
-      sortOrder: nextSortOrder,
-      payrollDay: payrollDay ?? 15,
-      halfTaxMonth: halfTaxMonth,
-      payPeriod: nil,
-      monthlyGoal: nil
-    )
+    let createdJob = try await insertJob(
+      userId: userId, name: name, color: color,
+      currency: usesTariffRates(baselineSnapshot) ? "kr" : currency, payrollDay: payrollDay,
+      halfTaxMonth: halfTaxMonth, monthlyGoal: nil)
 
     do {
       try await createBaselineSnapshot(baselineSnapshot, userId: userId, jobId: createdJob.id)
@@ -396,7 +392,7 @@ extension JobsRepository {
   }
 
   func restoreJob(userId: String, jobId: String) async throws {
-    let jobs = getAllJobs(for: userId, includeArchived: true, includeDeleted: false)
+    let jobs = getAllJobs(for: userId, includeArchived: true)
     guard let target = jobs.first(where: { $0.id == jobId }) else {
       throw JobsRepositoryError.jobNotFound
     }
