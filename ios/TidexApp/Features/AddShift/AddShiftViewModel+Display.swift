@@ -21,12 +21,6 @@ extension AddShiftViewModel {
     monthContext.goToNextMonth()
   }
 
-  /// Reset to current month
-  /// Delegates to SharedMonthContext - data reload happens via subscription
-  func goToCurrentMonth() {
-    monthContext.goToCurrentMonth()
-  }
-
   // MARK: - Computed Properties
 
   /// Whether the single shift form can be submitted
@@ -117,10 +111,6 @@ extension AddShiftViewModel {
     }
     showSubmitJobChooser = false
     paySetupRequest = AddShiftPaySetupRequest(job: job, action: action)
-  }
-
-  func isJobConfigured(_ jobId: String) -> Bool {
-    configuredJobIds.contains(jobId)
   }
 
   func createConfiguredJob(input: AddJobSetupInput) async -> Bool {
@@ -412,25 +402,6 @@ extension AddShiftViewModel {
     cachedDisplayData?.existingShiftHours ?? [:]
   }
 
-  /// Start/end hours for currently entered times (used for add-calendar previews)
-  var enteredHours: HoursData? {
-    guard hasValidTimes else {
-      return nil
-    }
-
-    let start = CalendarGridHelper.formatTime(startTimeString)
-    let end = CalendarGridHelper.formatTime(endTimeString)
-    let crossesMidnight =
-      CalendarGridHelper.timeToMinutes(endTimeString)
-      <= CalendarGridHelper.timeToMinutes(startTimeString)
-
-    return HoursData(
-      start: start,
-      end: end,
-      crossesMidnight: crossesMidnight
-    )
-  }
-
   /// Set of dates that would conflict with the current time selection - uses cached data
   var conflictDates: Set<String> {
     cachedConflictDatesForCalendar
@@ -439,11 +410,6 @@ extension AddShiftViewModel {
   /// Projected dates for the recurring pattern - uses cached data
   var projectedRecurringDates: [String] {
     cachedProjectedRecurringDates
-  }
-
-  /// Number of conflicts in the current selection
-  var conflictCount: Int {
-    cachedConflictDatesForCalendar.count
   }
 
   /// Preview earnings for selected dates (single mode) - uses cached data

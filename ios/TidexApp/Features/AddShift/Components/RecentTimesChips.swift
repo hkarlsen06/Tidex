@@ -113,8 +113,6 @@ private struct RecentTimeChip: View {
   let height: CGFloat
   let onTap: () -> Void
 
-  @Environment(\.layoutDirection) private var layoutDirection
-
   private var timeRangeText: String {
     ShiftCardFormatter.localizedTimeRange(
       start: range.startTime,

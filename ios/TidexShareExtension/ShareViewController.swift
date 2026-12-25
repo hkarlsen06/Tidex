@@ -14,8 +14,6 @@ import os
 
 final class ShareViewController: UIViewController {
   private let viewModel = ShareExtensionViewModel()
-  private var hostingController: UIHostingController<ShareRootView>?
-
   override func viewDidLoad() {
     super.viewDidLoad()
     view.backgroundColor = UIColor(SharedPalette.background)
@@ -35,7 +33,6 @@ final class ShareViewController: UIViewController {
     ])
 
     hostingController.didMove(toParent: self)
-    self.hostingController = hostingController
 
     Task {
       await viewModel.load()

@@ -116,12 +116,6 @@ struct ExtendShiftIntent: AppIntent, LiveActivityIntent {
     default: 30, inclusiveRange: (1, 720))
   var minutes: Int
 
-  init() {}
-
-  init(minutes: Int) {
-    self.minutes = minutes
-  }
-
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let userId = try AssistantAccess.current.requireUserId()

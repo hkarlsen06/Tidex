@@ -102,10 +102,6 @@ struct FriendsListOrdering {
     )
   }
 
-  func hasMessageStatus(for sharerId: String) -> Bool {
-    messageStatus(for: sharerId).isPresent
-  }
-
   private func messagePriority(
     isTyping: Bool,
     hasUnread: Bool,

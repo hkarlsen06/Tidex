@@ -3,7 +3,6 @@ import SwiftUI
 /// Security settings view
 /// Password and connected accounts
 struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl type_body_length
-  @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var viewModel = SecuritySettingsViewModel()
   /// Connected account waiting for the user to confirm the disconnect

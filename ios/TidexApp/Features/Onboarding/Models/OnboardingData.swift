@@ -256,11 +256,6 @@ final class OnboardingData {
     UserDefaults.standard.removeObject(forKey: storageKey)
     UserDefaults.standard.removeObject(forKey: screenKey)
   }
-
-  /// Check if there's saved onboarding data
-  static var hasSavedData: Bool {
-    UserDefaults.standard.data(forKey: storageKey) != nil
-  }
 }
 
 // MARK: - Persisted Data Models (Codable)

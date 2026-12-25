@@ -135,10 +135,6 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
     wageRangeTier.maxValue
   }
 
-  private var defaultValue: Double {
-    wageRangeTier.defaultValue
-  }
-
   private var currencySymbol: String {
     currencyConfig.value
   }

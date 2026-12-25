@@ -62,9 +62,6 @@ internal final class AppearanceSettingsViewModel {
     }
   }
 
-  /// Loading state
-  internal var isLoading: Bool = false
-
   /// Error message
   internal var errorMessage: String?
 
@@ -85,13 +82,11 @@ internal final class AppearanceSettingsViewModel {
 
   /// Load appearance settings
   internal func loadSettings() async {
-    isLoading = true
     errorMessage = nil
 
     userId = await resolveUserIdForLocalSettings()
 
     guard let userId else {
-      isLoading = false
       return
     }
 
@@ -130,7 +125,6 @@ internal final class AppearanceSettingsViewModel {
 
     isInitialLoad = false
 
-    isLoading = false
     AppearanceSettingsConstants.logger.info("Loaded appearance settings")
   }
 

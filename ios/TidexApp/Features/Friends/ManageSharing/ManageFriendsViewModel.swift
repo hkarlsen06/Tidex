@@ -40,13 +40,6 @@ final class ManageSharingViewModel {
   /// Whether server-backed sharing management actions are unavailable offline.
   private(set) var areServerActionsUnavailable = false
 
-  /// Inline offline message for server-backed sharing management controls.
-  var offlineActionsUnavailableMessage: String? {
-    areServerActionsUnavailable
-      ? String(localized: .sharingOfflineActionsUnavailable)
-      : nil
-  }
-
   // MARK: - Add Friend Form State
 
   var addIdentifier = ""
@@ -57,9 +50,6 @@ final class ManageSharingViewModel {
   private var cachedUserId: String?
   private var hasHydratedFromInitialSnapshot = false
   var onBootstrapRefresh: ((FriendsTabBootstrapData) async -> Void)?
-
-  /// Callback for when visibility changes (hide/show) to trigger sharer list refresh
-  var onVisibilityChange: (() -> Void)?
 
   // MARK: - Initialization
 

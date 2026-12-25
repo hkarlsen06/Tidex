@@ -63,12 +63,10 @@ enum AdminUserActivity: Hashable, Identifiable, Sendable {
 }
 
 /// Matches `shifts`, `messages` and `friends` in `admin:listUsers`.
-enum AdminUserUsage: String, CaseIterable, Identifiable, Sendable {
+enum AdminUserUsage: String, Sendable {
   case any
   case with
   case without
-
-  var id: String { rawValue }
 }
 
 /// Sort order and filters for the users list. The filters all apply together.

@@ -3,13 +3,6 @@ import XCTest
 @testable import Tidex
 
 final class OnboardingCurrencyResolverTests: XCTestCase {
-  private let carryoverKey = "preAuthPreferredCurrency"
-
-  override func tearDown() {
-    UserDefaults.standard.removeObject(forKey: carryoverKey)
-    super.tearDown()
-  }
-
   func testDetectDefaultCurrencyUsesISOCurrencyCodeBeforeRegionFallback() {
     XCTAssertEqual(
       OnboardingCurrencyResolver.detectDefaultCurrency(locale: Locale(identifier: "en_CA")),

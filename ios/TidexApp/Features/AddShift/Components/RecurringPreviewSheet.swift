@@ -226,8 +226,6 @@ private struct ProjectedShiftRow: View {
   let endTime: String
   let hasConflict: Bool
 
-  @Environment(\.layoutDirection) private var layoutDirection
-
   private var formattedDate: String {
     guard let date = Date.fromISODateString(dateISO) else { return dateISO }
     return date.formatted(

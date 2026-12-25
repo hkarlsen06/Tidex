@@ -45,11 +45,6 @@ extension AddShiftViewModel {
     }
   }
 
-  /// Update conflicts and preview earnings (called after time changes or initial load)
-  private func updateConflictsAndPreviews() {
-    scheduleConflictsAndPreviewsRecompute()
-  }
-
   private func computeConflictsAndPreviews(computationVersion: UInt64) async {
     let input = ConflictsAndPreviewsComputationInput(
       mode: mode,

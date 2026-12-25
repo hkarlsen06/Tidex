@@ -32,9 +32,4 @@ extension ProfileSettingsViewModel {
       .map { String($0).uppercased() }
       .joined()
   }
-
-  /// Clear messages
-  func clearMessages() {
-    errorMessage = nil
-  }
 }

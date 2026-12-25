@@ -32,16 +32,6 @@ internal struct CalendarDisplayData {
   internal let existingShiftDates: Set<String>
   /// Start/end hour range by date for existing shifts
   internal let existingShiftHours: [String: HoursData]
-  /// Year and month this data is for
-  internal let year: Int
-  internal let month: Int
-  /// Timestamp for cache invalidation
-  internal let timestamp: Date
-
-  /// Check if cache is valid for the given month
-  internal func isValid(for year: Int, month: Int) -> Bool {
-    self.year == year && self.month == month
-  }
 }
 
 /// ViewModel for the Add Shift screen
@@ -261,7 +251,6 @@ internal final class AddShiftViewModel {
   static let completedFormDelay: UInt64 = 50_000_000  // 50ms
 
   static let defaultStartHour: Int = 9
-  static let defaultEndHour: Int = 17
 
   struct ConflictsAndPreviewsComputationInput {
     let mode: AddShiftMode
@@ -355,12 +344,6 @@ internal final class AddShiftViewModel {
 
   /// Currently displayed month 1-12 - synced from SharedMonthContext
   var displayMonthNumber: Int { monthContext.displayMonth }
-
-  /// Whether viewing the current (real) month
-  var isCurrentMonth: Bool { monthContext.isCurrentMonth }
-
-  /// Computed month name for display
-  var displayMonthName: String { monthContext.displayMonthName }
 
   /// User-selected currency for display formatting in Add tab UI.
   var currency: String = "kr"

@@ -10,24 +10,6 @@ struct OvertimeRuleDraft: Identifiable, Equatable {
   var dates: [String]?
   var excludedDates: [String]?
 
-  init(
-    id: UUID = UUID(),
-    days: Set<Int>,
-    appliesOnHolidays: Bool,
-    from: String,
-    to: String,
-    percent: Double
-  ) {
-    self.id = id
-    self.days = days
-    self.appliesOnHolidays = appliesOnHolidays
-    self.from = from
-    self.to = to
-    self.percent = percent
-    dates = nil
-    excludedDates = nil
-  }
-
   init(_ rule: OvertimeRule, id: UUID = UUID()) {
     self.id = id
     days = Set(rule.days)

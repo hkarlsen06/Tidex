@@ -214,10 +214,6 @@ enum FriendsChatPanGestureResolver {
     hypot(translation.width, translation.height) >= minimumDistance
   }
 
-  static func hasHorizontalIntent(translation: CGSize) -> Bool {
-    abs(translation.width) > abs(translation.height)
-  }
-
   static func hasHorizontalIntent(velocity: CGSize, ratio: CGFloat = horizontalIntentRatio) -> Bool
   {
     abs(velocity.width) > abs(velocity.height) * ratio
@@ -313,17 +309,8 @@ enum FriendsChatReplySwipeResolver {
 }
 
 enum FriendsChatTimestampRevealResolver {
-  enum Surface: Equatable {
-    case leadingSpacer
-    case trailingSpacer
-  }
-
   static let revealWidth: CGFloat = 64
   static let minimumDistance: CGFloat = 16
-
-  static func activeSurface(isCurrentUser: Bool) -> Surface {
-    isCurrentUser ? .leadingSpacer : .trailingSpacer
-  }
 
   static func contentMaxWidth(baseWidth: CGFloat, isCurrentUser: Bool) -> CGFloat {
     isCurrentUser ? baseWidth : max(0, baseWidth - revealWidth)

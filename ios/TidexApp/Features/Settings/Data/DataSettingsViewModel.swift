@@ -1364,31 +1364,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     )
   }
 
-  private nonisolated static func drawPDFTextTopAligned(
-    _ text: String,
-    in rect: CGRect,
-    font: UIFont,
-    color: UIColor,
-    alignment: NSTextAlignment = .left
-  ) {
-    let paragraphStyle = NSMutableParagraphStyle()
-    paragraphStyle.alignment = alignment
-    paragraphStyle.lineBreakMode = .byTruncatingTail
-
-    let attributes: [NSAttributedString.Key: Any] = [
-      .font: font,
-      .foregroundColor: color,
-      .paragraphStyle: paragraphStyle,
-    ]
-
-    (text as NSString).draw(
-      with: rect,
-      options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
-      attributes: attributes,
-      context: nil
-    )
-  }
-
   private nonisolated static func drawLine(
     from start: CGPoint,
     to end: CGPoint,

@@ -64,14 +64,6 @@ struct ProfileImageCropSheet: UIViewControllerRepresentable {
     }
 
     func cropViewController(
-      _: CropViewController, didCropToCircularImage image: UIImage,
-      withRect _: CGRect,
-      angle _: Int
-    ) {
-      onCrop(image)
-    }
-
-    func cropViewController(
       _: CropViewController, didFinishCancelled cancelled: Bool
     ) {
       if cancelled {

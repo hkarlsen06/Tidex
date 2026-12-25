@@ -142,10 +142,7 @@ extension AddShiftViewModel {
 
     return CalendarDisplayData(
       existingShiftDates: existingDates,
-      existingShiftHours: buildExistingShiftHours(from: shiftTimesByDate),
-      year: year,
-      month: month,
-      timestamp: Date()
+      existingShiftHours: buildExistingShiftHours(from: shiftTimesByDate)
     )
   }
 
@@ -344,24 +341,6 @@ extension AddShiftViewModel {
       job: jobId.flatMap { id in jobs.first { $0.id == id } },
       fallbackPayrollDay: settings?.effectivePayrollDay ?? 1
     )
-  }
-
-  /// Default start time (09:00)
-  private static func defaultStartTime() -> Date {
-    let calendar = Calendar.gregorianCurrent
-    var components = calendar.dateComponents([.year, .month, .day], from: Date())
-    components.hour = Self.defaultStartHour
-    components.minute = 0
-    return calendar.date(from: components) ?? Date()
-  }
-
-  /// Default end time (17:00)
-  private static func defaultEndTime() -> Date {
-    let calendar = Calendar.gregorianCurrent
-    var components = calendar.dateComponents([.year, .month, .day], from: Date())
-    components.hour = Self.defaultEndHour
-    components.minute = 0
-    return calendar.date(from: components) ?? Date()
   }
 
   static func defaultEventDate() -> Date {

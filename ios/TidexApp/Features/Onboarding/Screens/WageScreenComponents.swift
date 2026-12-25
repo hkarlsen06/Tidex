@@ -23,8 +23,6 @@ struct WageTariffSelector: View {
   /// Called after the user picks a different tariff type so the caller can load its version.
   let onTariffTypeChanged: (String) -> Void
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
   /// Tariff levels to display - from version if available, otherwise static fallback
   private var tariffLevels: [TariffLevel] {
     if let version = data.currentTariffVersion {
