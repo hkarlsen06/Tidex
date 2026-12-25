@@ -131,13 +131,7 @@ extension AddShiftViewModel {
       owner == paymentDataOwnerId
     else { return }
     // Compute from the current inputs rather than a potentially stale debounced preview.
-    let preview = Self.computeEarningsForDate(
-      dateISO, startTime: startTimeString, endTime: endTimeString,
-      context: .init(
-        requiresExplicitJobSelection: requiresExplicitJobSelection,
-        selectedJobId: selectedJobId, effectiveJobId: effectiveSelectedJobId,
-        snapshots: cachedSnapshots, jobs: activeJobs, configuredJobIds: configuredJobIds,
-        settings: cachedSettings))
+    let preview = computeEarningsForDate(dateISO)
     guard let preview, preview.gross.isFinite else { return }
     paymentOwnerId = owner
     paymentSaved = false

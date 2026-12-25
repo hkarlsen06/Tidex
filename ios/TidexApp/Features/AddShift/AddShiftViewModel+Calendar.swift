@@ -29,36 +29,8 @@ extension AddShiftViewModel {
     return activeJobs.first { $0.id == jobId }
   }
 
-  private func snapshotsForJob(_ jobId: String?) -> [WageSnapshot] {
-    guard let jobId else {
-      return cachedSnapshots
-    }
-
-    let jobSnapshots = cachedSnapshots.filter { $0.job_id == jobId }
-    if !jobSnapshots.isEmpty {
-      return jobSnapshots
-    }
-
-    // Rollout fallback for legacy local rows that may not yet have job_id populated.
-    // Nil job rows are treated as default-job rows only.
-    // swiftlint:disable:next explicit_type_interface
-    let defaultJobId = activeJobs.first(where: \.is_default)?.id
-    if defaultJobId == jobId {
-      return cachedSnapshots.filter { $0.job_id == nil }
-    }
-
-    return []
-  }
-
   func snapshotForDate(_ dateISO: String, jobId: String?) -> WageSnapshot? {
-    SnapshotsService.snapshotForDate(dateISO, from: snapshotsForJob(jobId))
-  }
-
-  private func payoutSchedule(for jobId: String?) -> PayoutSchedule {
-    PayoutSchedule(
-      job: jobId.flatMap { id in activeJobs.first { $0.id == id } },
-      fallbackPayrollDay: cachedSettings?.effectivePayrollDay ?? 1
-    )
+    Self.snapshotForDate(dateISO, jobId: jobId, snapshots: cachedSnapshots, jobs: activeJobs)
   }
 
   /// Format Date to HH:mm string
@@ -69,39 +41,13 @@ extension AddShiftViewModel {
   /// Compute earnings for a single date (net + gross)
   /// Uses wage snapshot from shift date, tax snapshot from payout date (shift month + 1)
   func computeEarningsForDate(_ dateISO: String) -> CalendarEarningsData? {
-    // Multi-job users must choose a workplace before previews become job-scoped.
-    // Until then, cells keep the checkmark-only selected style.
-    if requiresExplicitJobSelection, selectedJobId == nil {
-      return nil
-    }
-
-    let jobId = effectiveSelectedJobId
-    guard let jobId, configuredJobIds.contains(jobId) else {
-      return nil
-    }
-
-    // Wage/supplements from shift date
-    let wageSnapshot = snapshotForDate(dateISO, jobId: jobId)
-
-    // Tax settings from the payout date of the job's pay period
-    let payoutDate = payoutSchedule(for: jobId).payoutDate(for: dateISO)
-    let taxSnapshot = snapshotForDate(payoutDate, jobId: jobId)
-
-    let shift = ShiftRow(
-      id: "preview-\(dateISO)",
-      user_id: nil,
-      job_id: jobId,
-      shift_date: dateISO,
-      start_time: startTimeString,
-      end_time: endTimeString,
-      custom_supplements: nil
-    )
-
-    let computed = PayrollCalculator.computeShift(shift, snapshot: wageSnapshot)
-    let tax = PayoutTaxSettings(
-      snapshot: taxSnapshot, payoutDate: payoutDate,
-      job: activeJobs.first { $0.id == jobId }, settings: cachedSettings)
-    return CalendarEarningsData(gross: computed.gross, tax: tax)
+    Self.computeEarningsForDate(
+      dateISO, startTime: startTimeString, endTime: endTimeString,
+      context: EarningsComputationContext(
+        requiresExplicitJobSelection: requiresExplicitJobSelection,
+        selectedJobId: selectedJobId, effectiveJobId: effectiveSelectedJobId,
+        snapshots: cachedSnapshots, jobs: activeJobs, configuredJobIds: configuredJobIds,
+        settings: cachedSettings))
   }
 
   nonisolated static func makeCalendarDisplayData(
@@ -235,6 +181,8 @@ extension AddShiftViewModel {
   private nonisolated static func previewableJobId(in context: EarningsComputationContext)
     -> String?
   {
+    // Multi-job users must choose a workplace before previews become job-scoped.
+    // Until then, cells keep the checkmark-only selected style.
     if context.requiresExplicitJobSelection, context.selectedJobId == nil {
       return nil
     }
@@ -306,6 +254,8 @@ extension AddShiftViewModel {
       return jobSnapshots
     }
 
+    // Rollout fallback for legacy local rows that may not yet have job_id populated.
+    // Nil job rows are treated as default-job rows only.
     // swiftlint:disable:next explicit_type_interface
     let defaultJobId = jobs.first(where: \.is_default)?.id
     if defaultJobId == jobId {
