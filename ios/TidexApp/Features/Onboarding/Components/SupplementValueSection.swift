@@ -2,7 +2,9 @@ import SwiftUI
 
 /// Value step of the supplement rule editor: quick values, tap-to-edit amount and slider.
 struct SupplementValueSection: View {
-  @Binding var rule: OnboardingSupplementRule
+  /// A fixed amount per hour, or else a percentage.
+  let isFixed: Bool
+  @Binding var value: Double
   let currency: String
   /// Hour suffix for the fixed rate display (e.g. "kr/t", "$/hr")
   let hourRateSuffix: String
@@ -20,7 +22,7 @@ struct SupplementValueSection: View {
   }
 
   private var unitSuffix: String {
-    rule.type == .fixed ? hourRateSuffix : "%"
+    isFixed ? hourRateSuffix : "%"
   }
 
   var body: some View {
@@ -48,22 +50,28 @@ struct SupplementValueSection: View {
   }
 
   private var quickValueItems: some View {
-    ForEach(quickValues, id: \.self) { value in
+    ForEach(quickValues, id: \.self) { quickValue in
       PayPresetButton(
-        title: rule.type == .fixed ? "+\(Int(value))" : "\(Int(value))%",
-        isSelected: rule.value == value
+        title: title(quickValue),
+        isSelected: value == quickValue
       ) {
         Haptics.play(.light)
         MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
-          rule.value = value
+          value = quickValue
         }
       }
+      .accessibilityLabel(Text(verbatim: spokenValue(quickValue)))
+      .accessibilityInputLabels([Text(verbatim: title(quickValue))])
     }
   }
 
   /// What VoiceOver reads for the amount, for example "45 kr/t".
-  private var spokenValue: String {
-    "\(HourlyRateInputFormatter.display(rule.value)) \(unitSuffix)"
+  private func spokenValue(_ amount: Double) -> String {
+    "\(HourlyRateInputFormatter.display(amount)) \(unitSuffix)"
+  }
+
+  private func title(_ quickValue: Double) -> String {
+    isFixed ? "+\(Int(quickValue))" : "\(Int(quickValue))%"
   }
 
   private var valueEditor: some View {
@@ -85,7 +93,7 @@ struct SupplementValueSection: View {
       .frame(maxWidth: .infinity, alignment: .leading)
 
       Slider(
-        value: $rule.value,
+        value: $value,
         in: valueRange,
         step: 1,
         onEditingChanged: { isEditing in
@@ -96,7 +104,7 @@ struct SupplementValueSection: View {
       )
       .tint(.tidexBlue)
       .accessibilityLabel(Text(.onboardingSupplementsValueLabel))
-      .accessibilityValue(Text(spokenValue))
+      .accessibilityValue(Text(spokenValue(value)))
     }
     .padding(Spacing.md)
     .background(Color.tidexSurfaceSecondary)
@@ -135,10 +143,10 @@ struct SupplementValueSection: View {
   private var valueDisplayButton: some View {
     Button(action: {
       Haptics.play(.light)
-      valueInputText = HourlyRateInputFormatter.display(rule.value)
+      valueInputText = HourlyRateInputFormatter.display(value)
       showingValueInput = true
     }) {
-      Text(HourlyRateInputFormatter.display(rule.value))
+      Text(HourlyRateInputFormatter.display(value))
         .font(.tidexLargeTitle)
         .foregroundStyle(Color.tidexBlueText)
         .contentTransition(reduceMotion ? .identity : .numericText())
@@ -146,14 +154,15 @@ struct SupplementValueSection: View {
     }
     .buttonStyle(TidexPressStyle())
     .accessibilityLabel(
-      Text(verbatim: "\(String(localized: .onboardingSupplementsValueLabel)), \(spokenValue)")
+      Text(
+        verbatim: "\(String(localized: .onboardingSupplementsValueLabel)), \(spokenValue(value))")
     )
-    .accessibilityInputLabels([HourlyRateInputFormatter.display(rule.value)])
+    .accessibilityInputLabels([HourlyRateInputFormatter.display(value)])
   }
 
   private func useTypedValue() {
     if let parsed = HourlyRateInputFormatter.parse(valueInputText) {
-      rule.value = HourlyRateInputFormatter.roundedToCents(
+      value = HourlyRateInputFormatter.roundedToCents(
         min(max(parsed, valueRange.lowerBound), valueRange.upperBound))
     }
   }
@@ -165,8 +174,7 @@ struct SupplementValueSection: View {
   }
 
   private var quickValues: [Double] {
-    switch rule.type {
-    case .fixed:
+    if isFixed {
       // Quick values based on currency tier
       switch currencyConfig.wageRangeTier {
       case .high:
@@ -189,15 +197,12 @@ struct SupplementValueSection: View {
         // IDR, VND - five-digit nominal values
         return [1_000, 2_500, 5_000, 7_500, 10_000]  // swiftlint:disable:this no_magic_numbers
       }
-
-    case .percent:
-      return [25, 50, 100, 150]
     }
+    return [25, 50, 100, 150]
   }
 
   private var valueRange: ClosedRange<Double> {
-    switch rule.type {
-    case .fixed:
+    if isFixed {
       // Value range based on currency tier
       switch currencyConfig.wageRangeTier {
       case .high:
@@ -215,9 +220,7 @@ struct SupplementValueSection: View {
       case .ultraLow:
         return 1...20_000  // swiftlint:disable:this no_magic_numbers
       }
-
-    case .percent:
-      return 1...200
     }
+    return 1...200
   }
 }

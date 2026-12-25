@@ -243,15 +243,11 @@ struct SupplementRuleEditorSheet: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @ScaledMetric(relativeTo: .subheadline) private var quickChoiceWidth: CGFloat = 96
   @State private var fromTime: Date?
   @State private var toTime: Date?
   @State private var supplementType: CustomSupplementRuleWithId.SupplementType = .fixed
   @State private var value: Double = 45
-  @State private var valueInputText: String = ""
-  @State private var showingValueInput: Bool = false
   @State private var addsOnTop: Bool = false
-  @FocusState private var isValueInputFocused: Bool
 
   private var isEditing: Bool { rule != nil }
 
@@ -342,7 +338,9 @@ struct SupplementRuleEditorSheet: View {
         VStack(spacing: Spacing.lg) {
           timeSection
           typeSection
-          valueSection
+          SupplementValueSection(
+            isFixed: supplementType == .fixed, value: $value, currency: currency,
+            hourRateSuffix: hourRateSuffix)
 
           if showsAddOnSwitch { SupplementAddOnToggle(isOn: $addsOnTop) }
         }
@@ -424,242 +422,6 @@ struct SupplementRuleEditorSheet: View {
         value = defaultValue(for: type)
       }
     }
-  }
-
-  // MARK: - Value Section
-
-  @ViewBuilder
-  private var valueSection: some View {
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      Text(.onboardingSupplementsValueLabel)
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextSecondary)
-
-      quickValueButtons
-
-      // Slider with value display
-      VStack(spacing: Spacing.xs) {
-        HStack {
-          if showingValueInput {
-            valueInputField
-          } else {
-            valueDisplayButton
-          }
-          Spacer()
-        }
-
-        Slider(
-          value: $value,
-          in: valueRange,
-          step: 1,
-          onEditingChanged: { isEditing in
-            if isEditing {
-              Haptics.play(.light)
-            }
-          }
-        )
-        .tint(.tidexBlueText)
-        .accessibilityLabel(Text(.onboardingSupplementsValueLabel))
-        .accessibilityValue(Text(verbatim: spokenValue(value)))
-      }
-      .padding(Spacing.md)
-      .background(Color.tidexSurfaceSecondary)
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
-    }
-  }
-
-  private var quickValueButtons: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Spacing.xs) { quickChoices }
-
-      LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: quickChoiceWidth), spacing: Spacing.xs)],
-        alignment: .leading, spacing: Spacing.xs
-      ) {
-        quickChoices
-      }
-    }
-  }
-
-  private var quickChoices: some View {
-    ForEach(quickValues, id: \.self) { quickValue in
-      quickValueButton(quickValue)
-    }
-  }
-
-  /// Spoken amount with its unit, for example "45 kr/h" or "50%".
-  private func spokenValue(_ amount: Double) -> String {
-    let formatted = formatValueWithDecimals(amount)
-    return supplementType == .fixed ? "\(formatted) \(hourRateSuffix)" : "\(formatted)%"
-  }
-
-  private func quickValueButton(_ quickValue: Double) -> some View {
-    Button {
-      Haptics.play(.light)
-      withAnimation(reduceMotion ? nil : .default) {
-        value = quickValue
-      }
-    } label: {
-      Text(quickValueTitle(quickValue))
-        .font(.tidexLabelStrong)
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.75)
-        .foregroundStyle(value == quickValue ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
-        .padding(.horizontal, Spacing.sm)
-        .padding(.vertical, Spacing.xs)
-        .background(
-          value == quickValue ? Color.tidexBlue : Color.tidexSurfaceSecondary
-        )
-        .clipShape(Capsule())
-        .overlay(
-          Capsule()
-            .strokeBorder(value == quickValue ? Color.clear : Color.tidexBorder, lineWidth: 1)
-        )
-        .frame(minWidth: 44, minHeight: 44)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(TidexPressStyle())
-    .accessibilityLabel(Text(verbatim: spokenValue(quickValue)))
-    .accessibilityInputLabels([Text(verbatim: quickValueTitle(quickValue))])
-    .accessibilityAddTraits(value == quickValue ? .isSelected : [])
-  }
-
-  private func quickValueTitle(_ quickValue: Double) -> String {
-    supplementType == .fixed ? "+\(Int(quickValue))" : "\(Int(quickValue))%"
-  }
-
-  /// Editable input field
-  private var valueInputField: some View {
-    HStack(spacing: Spacing.xxs) {
-      valueTextField
-
-      Text(supplementType == .fixed ? hourRateSuffix : "%")
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextMuted)
-    }
-  }
-
-  private var valueTextField: some View {
-    TextField("", text: $valueInputText)
-      .accessibilityLabel(Text(.onboardingSupplementsValueLabel))
-      .font(.tidexLargeTitle)
-      .foregroundStyle(Color.tidexBlueText)
-      .keyboardType(.decimalPad)
-      .multilineTextAlignment(.leading)
-      .focused($isValueInputFocused)
-      .onAppear { isValueInputFocused = true }
-      .monospacedDigit()
-      .frame(minWidth: 80, minHeight: 44)
-      .padding(.horizontal, Spacing.xxs)
-      .padding(.vertical, Spacing.micro)
-      .background(Color.tidexSurfacePrimary)
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
-      .tidexFieldOutline(isFocused: isValueInputFocused, cornerRadius: CornerRadius.xs)
-      // A Save tapped while the field has focus must find the typed number.
-      .onChange(of: valueInputText) { useTypedValue() }
-      .onChange(of: isValueInputFocused) { _, focused in
-        if !focused {
-          applyValueInput()
-        }
-      }
-      .toolbar {
-        ToolbarItemGroup(placement: .keyboard) {
-          Spacer()
-          Button(String(localized: .commonDone)) {
-            applyValueInput()
-          }
-          .fontWeight(.semibold)
-        }
-      }
-  }
-
-  /// Tappable display
-  @ViewBuilder
-  private var valueDisplayButton: some View {
-    Button {
-      Haptics.play(.light)
-      valueInputText = formatValueWithDecimals(value)
-      showingValueInput = true
-    } label: {
-      Text(formatValueWithDecimals(value))
-        .font(.tidexLargeTitle)
-        .foregroundStyle(Color.tidexBlueText)
-        .monospacedDigit()
-        .contentTransition(reduceMotion ? .identity : .numericText())
-        .frame(minWidth: 80, minHeight: 44)
-        .padding(.horizontal, Spacing.xxs)
-        .padding(.vertical, Spacing.micro)
-        .background(Color.tidexBlue.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
-    }
-    .buttonStyle(TidexPressStyle())
-    .accessibilityLabel(Text(.onboardingSupplementsValueLabel))
-    .accessibilityValue(Text(verbatim: spokenValue(value)))
-
-    Text(supplementType == .fixed ? hourRateSuffix : "%")
-      .font(.tidexLabel)
-      .foregroundStyle(Color.tidexTextMuted)
-      .accessibilityHidden(true)
-  }
-
-  private var quickValues: [Double] {
-    switch supplementType {
-    case .fixed:
-      switch currencyConfig.wageRangeTier {
-      case .high:
-        return [22, 45, 55, 110, 115]
-
-      case .medium:
-        return [2, 5, 10, 15, 20]
-
-      case .low:
-        return [10, 25, 50, 75, 100]
-
-      case .veryLow:
-        return [100, 250, 500, 750, 1_000]  // swiftlint:disable:this no_magic_numbers
-
-      case .ultraLow:
-        return [1_000, 2_500, 5_000, 7_500, 10_000]  // swiftlint:disable:this no_magic_numbers
-      }
-
-    case .percent:
-      return [25, 50, 100, 150]
-    }
-  }
-
-  private var valueRange: ClosedRange<Double> {
-    switch supplementType {
-    case .fixed:
-      switch currencyConfig.wageRangeTier {
-      case .high: return 1...200
-      case .medium: return 1...50
-      case .low: return 1...500
-      case .veryLow: return 1...2_000  // swiftlint:disable:this no_magic_numbers switch_case_on_newline
-      case .ultraLow: return 1...20_000  // swiftlint:disable:this no_magic_numbers switch_case_on_newline
-      }
-
-    case .percent:
-      return 1...200
-    }
-  }
-
-  private func formatValueWithDecimals(_ value: Double) -> String {
-    value.formatted(.number.precision(.fractionLength(0...2)).locale(.appLocale))
-  }
-
-  private func useTypedValue() {
-    if let parsed = HourlyRateInputFormatter.parse(valueInputText) {
-      let clamped = min(max(parsed, valueRange.lowerBound), valueRange.upperBound)
-      let rounded = (clamped * 100).rounded() / 100
-      value = rounded
-    }
-  }
-
-  private func applyValueInput() {
-    useTypedValue()
-    showingValueInput = false
-    isValueInputFocused = false
   }
 
   private var editedSourceRule: SupplementRule? {

@@ -220,7 +220,8 @@ struct SupplementRuleEditor: View {
 
   private var valueSection: some View {
     SupplementValueSection(
-      rule: $editedRule,
+      isFixed: editedRule.type == .fixed,
+      value: $editedRule.value,
       currency: currency,
       hourRateSuffix: hourRateSuffix
     )
