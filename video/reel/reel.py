@@ -250,19 +250,19 @@ def layout(s, name, wght):
     return tuple(width(s[:i + 1]) - adv[i] for i in range(len(s))), width(s)
 
 
-def tw(s, size, wght=700, name='manrope', track=0.0):
+def tw(s, size, wght=700, name='manrope'):
     if not s: return 0.0
-    return (layout(s, name, q10(wght))[1] + track * 100 * (len(s) - 1)) * size / 100
+    return layout(s, name, q10(wght))[1] * size / 100
 
 
-def text(cv, s, x, y, size, c=TEXT, a=1.0, wght=700, name='manrope', align=0.0, track=0.0):
+def text(cv, s, x, y, size, c=TEXT, a=1.0, wght=700, name='manrope', align=0.0):
     """Kerned text with its baseline at y; align 0 is left, 0.5 centre, 1 right. Returns the advance."""
     if not s: return 0.0
     wq = q10(wght)
     xs, _ = layout(s, name, wq)
-    total = tw(s, size, wq, name, track)
+    total = tw(s, size, wq, name)
     if a > 0.003:
-        blob = skia.TextBlob.MakeFromPosTextH(s, [p + track * 100 * i for i, p in enumerate(xs)], 0, font(name, wq))
+        blob = skia.TextBlob.MakeFromPosTextH(s, xs, 0, font(name, wq))
         cv.save()
         cv.translate(x - align * total, y)
         cv.scale(size / 100, size / 100)
@@ -581,7 +581,7 @@ def question(cv, t):
     cv.restore()
 
 
-# Receipt rows: text, paper x, baseline, size, weight, align, paper colour, ink box in the payroll screenshot, app colour
+# 112 h at 225 kr with 25 kr/h in supplements, less 5,600 kr tax. Receipt rows: text, paper x, baseline, size, weight, align, paper colour, ink box in the payroll screenshot, app colour
 RECEIPT = (
     ('Oct 15', 672, 83, 30, 500, 1, PAPER_MUTED, (1114, 497, 1245, 531), MUTED),
     ('Work in September 2026', 48, 160, 28, 500, 0, PAPER_MUTED, (74, 591, 524, 627), SOFT),
@@ -620,7 +620,7 @@ def sheet_path(l, tp, r, b, rad, teeth, n=8):
     return p
 
 
-def shell(cv, t, a):
+def shell(cv, a):
     """Phone body, side buttons and the backlight, in face-on screen coordinates."""
     if a <= 0: return
     l, tp, r, b = SCREEN
@@ -637,7 +637,7 @@ def sheet_scene(cv, t):
     ba = io3(prog(t, 6.5, 6.8))
     if ba > 0:
         cv.drawPaint(radial(PC[0], PC[1], 900, BLUE, 0.13 * ba))
-        shell(cv, t, ba)
+        shell(cv, ba)
     l, r = lerp(180, SCREEN[0], m), lerp(900, SCREEN[2], m)
     tp, b = lerp(500, SCREEN[1], m), lerp(540 + L, SCREEN[3], m)
     teeth = 56 * (1 - m) * min(1.0, L / 60)
@@ -767,7 +767,7 @@ def phone(cv, t):
         cv.drawRRect(rrect(l - 15, tp - 15, r + 15, b + 15, 95), paint(SIDE, ba))
         cv.restore()
     plane()
-    shell(cv, t, ba)
+    shell(cv, ba)
     cv.drawRRect(rrect(l - 15, tp - 15, r + 15, b + 15, 95), paint(mix(SOFT, RIM, prog(t, 6.6, 6.9)), StrokeWidth=3, **STROKE))
     cv.save()
     cv.clipRRect(rrect(l, tp, r, b, 80), skia.ClipOp.kIntersect, True)
@@ -1350,7 +1350,6 @@ def check():
     assert odo_pos(9.5, 1) == 0.5 and odo_pos(15.0, 1) == 1 and odo_pos(99.5, 2) == 0.5
     assert caption_words('Ask {anything}\nabout') == [('Ask anything', [('Ask', 0, False), ('anything', 4, True)]), ('about', [('about', 0, False)])]
     assert sum(s1 - s0 for s0, s1 in SHIFTS) == 112 and len(SHIFTS) == 14 and abs(playhead(2.0) - END) < 1e-9
-    assert 225 * 112 == 25200 and 25 * 112 == 2800 and 25200 + 2800 == 28000 and 28000 - 5600 == 22400
     assert paper_len(6.0) == STEPS[-1] and reveal(640) == 5.5
     audio = synth()
     assert audio.shape == (round(DUR * SR), 2) and abs(np.abs(audio).max() - 0.89) < 1e-9

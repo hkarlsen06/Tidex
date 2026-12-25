@@ -329,9 +329,6 @@ export const Showcase: React.FC<ShowcaseProps> = ({ lang, variant, music }) => {
             bottom={L.capBottom}
             exitAt={scene.duration - 8}
           />
-          {scene.sfx.map(([name, at]) => (
-            <Sfx key={name + at} name={name} at={at} volume={0.16} />
-          ))}
         </Sequence>
       ))}
 

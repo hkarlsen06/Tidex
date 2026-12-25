@@ -115,8 +115,6 @@ export type Scene = {
   pieces: Record<Lang, Piece[]>;
   taps: Record<Lang, Tap[]>;
   lifts: Record<Lang, Lift[]>;
-  // Extra sound effects [file, scene frame]; taps and lifts add their own.
-  sfx: [string, number][];
 };
 
 const TAB_Y = 0.947;
@@ -132,7 +130,6 @@ export const SCENES: Scene[] = [
     pieces: { en: [[24, 144]], no: [[20, 140]] },
     taps: { en: [], no: [] },
     lifts: { en: [payout], no: [payout] },
-    sfx: [],
   },
   {
     id: "payroll",
@@ -155,7 +152,6 @@ export const SCENES: Scene[] = [
       ],
     },
     lifts: { en: [], no: [] },
-    sfx: [],
   },
   {
     id: "stats",
@@ -167,7 +163,6 @@ export const SCENES: Scene[] = [
       en: [{ box: [0.07, 0.34, 0.7, 0.382], at: 12, until: 70, scale: 1.45, to: [0.08, 0.06], rotate: -2 }],
       no: [{ box: [0.07, 0.34, 0.52, 0.382], at: 12, until: 70, scale: 1.6, to: [0.12, 0.06], rotate: -2 }],
     },
-    sfx: [],
   },
   {
     id: "add",
@@ -179,7 +174,6 @@ export const SCENES: Scene[] = [
       no: [{ src: 763, x: 0.5, y: TAB_Y }],
     },
     lifts: { en: [addTotal], no: [{ ...addTotal, at: 40, until: 116 }] },
-    sfx: [],
   },
 ];
 

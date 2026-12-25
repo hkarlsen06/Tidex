@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const SR = 48000;
-const BEAT = 0.5; // 120 BPM, matching the 15-frame beat grid in src/timing.ts
+const BEAT = 0.5; // 120 BPM, matching the 15-frame beat grid in src/config.ts
 const BAR = 4 * BEAT;
 const STEP = BEAT / 4; // 16th note
 const BARS = 12;

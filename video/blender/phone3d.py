@@ -35,7 +35,7 @@ from timeline import (CAPTURES, CONFIG, DECIDE, DROP, FPS, FRAMES, H, LAND, OUTR
 LENS = 100 * (SUBJECT[3] - SUBJECT[1]) / H  # mm on a 24 mm tall sensor: the subject box sees what a 100 mm lens does
 APERTURE = 6  # mm, about f/11: everything near the focus is sharp, only things far behind soften
 
-# iPhone 17 Pro Max in millimetres, as in scripts/render-3d-screenshots.mjs.
+# iPhone 17 Pro Max in millimetres, as in scripts/lib/phone3d.mjs.
 PHONE_W, PHONE_H, PHONE_D, PHONE_R, EDGE = 78, 163.4, 8.75, 13.5, 1.4
 GLASS_W, GLASS_H = PHONE_W - 2 * EDGE, PHONE_H - 2 * EDGE
 PX_PER_MM = 460 / 25.4  # 460 ppi, so a 1320 x 2868 capture fills the display exactly
@@ -152,7 +152,7 @@ def capture_pixels(screen):
 
 
 def screen_texture(screen):
-    """The capture as scripts/render-3d-screenshots.mjs draws it on the glass: rounded display corners on a black
+    """The capture as scripts/lib/phone3d.mjs draws it on the glass: rounded display corners on a black
     border, the Dynamic Island and a faint glare. The capture pixels themselves are not changed."""
     if screen in TEXTURES:
         return TEXTURES[screen]

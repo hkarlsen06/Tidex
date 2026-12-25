@@ -43,13 +43,12 @@ const LETTERS = [
 ];
 
 // The Tidex lettering; `progress(i)` returns 0..1 for each of the five letters.
-export const Wordmark: React.FC<{ height: number; color?: string; progress: (i: number) => number }> = ({
+export const Wordmark: React.FC<{ height: number; progress: (i: number) => number }> = ({
   height,
-  color = "#FFFFFF",
   progress,
 }) => (
   <svg width={(height * 345) / 106} height={height} viewBox="0 0 345 106" style={{ overflow: "visible" }}>
-    <g transform="translate(2 2)" fill={color}>
+    <g transform="translate(2 2)" fill="#FFFFFF">
       {LETTERS.map((d, i) => {
         const p = progress(i);
         return (

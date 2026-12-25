@@ -11,7 +11,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { RULER_H, RULER_PATH, RULER_W, slipPath } from "./brand";
+import { RULER_H, RULER_PATH, RULER_W, SLIP, slipPath } from "./brand";
 import { Box, C, MONO, SANS } from "./config";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
@@ -292,14 +292,14 @@ export const Slip: React.FC<{ width: number; body: number; stretch?: number; chi
   stretch = 1,
   children,
 }) => {
-  const k = width / (304 * stretch);
+  const k = width / (SLIP.w * stretch);
   const id = React.useId().replace(/:/g, "");
   return (
-    <div style={{ position: "relative", width, height: (body + 60) * k }}>
+    <div style={{ position: "relative", width, height: (body + SLIP.teeth) * k }}>
       <svg
         width={width}
-        height={(body + 60) * k}
-        viewBox={`0 0 ${304 * stretch} ${body + 60}`}
+        height={(body + SLIP.teeth) * k}
+        viewBox={`0 0 ${SLIP.w * stretch} ${body + SLIP.teeth}`}
         style={{ position: "absolute", inset: 0, overflow: "visible" }}
       >
         <defs>
@@ -348,7 +348,7 @@ export const Receipt: React.FC<{ rows: readonly (readonly [string, string])[]; w
       }}
     >
       <div style={{ position: "absolute", left: (width - paperW) / 2, top: (width * RULER_H) / RULER_W - 12 }}>
-        <Slip width={paperW} body={(body * 304 * 1.55) / paperW} stretch={1.55}>
+        <Slip width={paperW} body={(body * SLIP.w * 1.55) / paperW} stretch={1.55}>
           <div style={{ padding: `${head}px 30px 0`, fontFamily: SANS }}>
             {rows.map(([label, value], i) => {
               const shown = interpolate(printed, [i + 0.35, i + 0.9], [0, 1], clamp);
