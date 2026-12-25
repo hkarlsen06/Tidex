@@ -157,7 +157,7 @@ done
 if [ "$SAFE_SELECTION" = "0" ]; then
   AUTO_DEVICE=0
 fi
-if [ "${INCLUDE_UI:-0}" = "1" ] || [ "${XCODE_TEST_AGENT_INCLUDE_UI_TESTS:-0}" = "1" ]; then
+if [ "${XCODE_TEST_AGENT_INCLUDE_UI_TESTS:-0}" = "1" ]; then
   AUTO_DEVICE=0
   UNSAFE_SELECTION=1
 fi
