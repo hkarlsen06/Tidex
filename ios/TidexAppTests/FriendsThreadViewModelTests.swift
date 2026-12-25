@@ -1844,7 +1844,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
           basePay: 1_000,
           supplementPay: 200,
           gross: 1_200,
-          breakAudit: SharedBreakAudit(
+          breakAudit: BreakAudit(
             method: .none,
             thresholdHours: 0,
             deductedHours: 0,
@@ -1974,7 +1974,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
           basePay: 1_000,
           supplementPay: 200,
           gross: 1_200,
-          breakAudit: SharedBreakAudit(
+          breakAudit: BreakAudit(
             method: .none,
             thresholdHours: 0,
             deductedHours: 0,

@@ -124,7 +124,7 @@ final class FriendsMessagingRichContentTests: XCTestCase {
   }
 }
 
-private func makeShiftSnapshotMetadataData() -> Data {
+func makeShiftSnapshotMetadataData() -> Data {
   Data(
     """
     {
@@ -179,4 +179,3 @@ private func makeShiftSnapshot(
     source: "shift_details_sheet"
   )
 }
-

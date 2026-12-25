@@ -1427,34 +1427,3 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
     XCTAssertNil(repository.getThreadState(threadId: "thread-remove", viewerUserId: viewerUserId))
   }
 }
-
-private func makeShiftSnapshotMetadataData() -> Data {
-  Data(
-    """
-    {
-      "content": {
-        "kind": "shift_snapshot",
-        "shift_snapshot": {
-          "schema_version": 1,
-          "owner_user_id": "032d8c2a-9af6-4777-99f0-24e2c4058bf3",
-          "owner_display_name": "Hjalmar",
-          "owner_avatar_url": null,
-          "shift_id": "2f808874-8b4d-4f6c-ac2d-a0bfd78fbc49",
-          "job_name": "Cafe",
-          "job_color_hex": "#FFAA00",
-          "shift_date": "2026-03-11",
-          "start_time": "09:00",
-          "end_time": "17:00",
-          "paid_hours": 7.5,
-          "currency": "kr",
-          "includes_earnings": true,
-          "gross_pay": 1200.0,
-          "net_pay": 1050.0,
-          "tax_enabled": true,
-          "source": "shift_details_sheet"
-        }
-      }
-    }
-    """.utf8
-  )
-}

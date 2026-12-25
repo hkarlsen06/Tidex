@@ -459,33 +459,12 @@ extension LocalStoreActor {
   }
 
   func saveMessagingSyncState(_ state: FriendMessagingSyncState) throws {
-    let scopeRaw: String
-    let threadId: String?
-
-    switch state.scope {
-    case .inbox:
-      scopeRaw = "inbox"
-      threadId = nil
-
-    case .thread(let resolvedThreadId):
-      scopeRaw = "thread"
-      threadId = resolvedThreadId
-    }
-
-    let compositeKey = LocalFriendMessagingSyncState.makeCompositeKey(
-      viewerUserId: state.viewerUserId,
-      scopeRaw: scopeRaw,
-      threadId: threadId
-    )
-    let descriptor = FetchDescriptor<LocalFriendMessagingSyncState>(
-      predicate: #Predicate { $0.compositeKey == compositeKey }
-    )
-
-    if let existing = try modelContext.fetch(descriptor).first {
+    if let existing = try fetchSyncState(viewerUserId: state.viewerUserId, scope: state.scope) {
       existing.version = state.version
       existing.retainedFromVersion = state.retainedFromVersion
       existing.updatedAt = state.updatedAt
     } else {
+      let (scopeRaw, threadId) = state.scope.storedKey
       modelContext.insert(
         LocalFriendMessagingSyncState(
           viewerUserId: state.viewerUserId,
@@ -504,48 +483,25 @@ extension LocalStoreActor {
     viewerUserId: String,
     scope: FriendMessagingSyncScope
   ) throws -> FriendMessagingSyncState? {
-    let scopeRaw: String
-    let threadId: String?
-
-    switch scope {
-    case .inbox:
-      scopeRaw = "inbox"
-      threadId = nil
-
-    case .thread(let resolvedThreadId):
-      scopeRaw = "thread"
-      threadId = resolvedThreadId
-    }
-
-    let compositeKey = LocalFriendMessagingSyncState.makeCompositeKey(
-      viewerUserId: viewerUserId,
-      scopeRaw: scopeRaw,
-      threadId: threadId
-    )
-    let descriptor = FetchDescriptor<LocalFriendMessagingSyncState>(
-      predicate: #Predicate { $0.compositeKey == compositeKey }
-    )
-
-    return try modelContext.fetch(descriptor).first?.toFriendMessagingSyncState()
+    try fetchSyncState(viewerUserId: viewerUserId, scope: scope)?.toFriendMessagingSyncState()
   }
 
   func deleteMessagingSyncState(
     viewerUserId: String,
     scope: FriendMessagingSyncScope
   ) throws {
-    let scopeRaw: String
-    let threadId: String?
-
-    switch scope {
-    case .inbox:
-      scopeRaw = "inbox"
-      threadId = nil
-
-    case .thread(let resolvedThreadId):
-      scopeRaw = "thread"
-      threadId = resolvedThreadId
+    if let existing = try fetchSyncState(viewerUserId: viewerUserId, scope: scope) {
+      modelContext.delete(existing)
     }
 
+    try modelContext.save()
+  }
+
+  private func fetchSyncState(
+    viewerUserId: String,
+    scope: FriendMessagingSyncScope
+  ) throws -> LocalFriendMessagingSyncState? {
+    let (scopeRaw, threadId) = scope.storedKey
     let compositeKey = LocalFriendMessagingSyncState.makeCompositeKey(
       viewerUserId: viewerUserId,
       scopeRaw: scopeRaw,
@@ -554,12 +510,7 @@ extension LocalStoreActor {
     let descriptor = FetchDescriptor<LocalFriendMessagingSyncState>(
       predicate: #Predicate { $0.compositeKey == compositeKey }
     )
-
-    for existing in try modelContext.fetch(descriptor) {
-      modelContext.delete(existing)
-    }
-
-    try modelContext.save()
+    return try modelContext.fetch(descriptor).first
   }
 
   @discardableResult
@@ -607,15 +558,7 @@ extension LocalStoreActor {
     from state: FriendThreadState,
     updateReadMarker: Bool
   ) throws {
-    let stateUserId = state.userId
-    let stateThreadId = state.threadId
-    let threadDescriptor = FetchDescriptor<LocalThread>(
-      predicate: #Predicate { localThread in
-        localThread.id == stateThreadId && localThread.viewerUserId == stateUserId
-      }
-    )
-
-    if let localThread = try modelContext.fetch(threadDescriptor).first {
+    if let localThread = try fetchThread(id: state.threadId, viewerUserId: state.userId) {
       // The stored mute stays when an inbox or snapshot stored a newer one.
       localThread.muted = stored.muted
       // A newer count from an inbox or snapshot beats this state's read marker.
@@ -691,14 +634,9 @@ extension LocalStoreActor {
 
   private func updateThreadPreviewIfNeeded(for message: FriendMessage, viewerUserId: String) throws
   {
-    let threadId = message.threadId
-    let descriptor = FetchDescriptor<LocalThread>(
-      predicate: #Predicate { localThread in
-        localThread.id == threadId && localThread.viewerUserId == viewerUserId
-      }
-    )
-
-    guard let thread = try modelContext.fetch(descriptor).first else { return }
+    guard let thread = try fetchThread(id: message.threadId, viewerUserId: viewerUserId) else {
+      return
+    }
 
     let shouldReplacePreview: Bool
     if let existingDate = thread.lastMessageAt, let existingId = thread.lastMessageId {
@@ -870,26 +808,14 @@ extension LocalStoreActor {
   ) throws {
     guard previousMessageId != confirmedMessageId else { return }
 
-    let threadDescriptor = FetchDescriptor<LocalThread>(
-      predicate: #Predicate { localThread in
-        localThread.id == threadId && localThread.viewerUserId == viewerUserId
-      }
-    )
-
-    if let thread = try modelContext.fetch(threadDescriptor).first,
+    if let thread = try fetchThread(id: threadId, viewerUserId: viewerUserId),
       thread.lastMessageId == previousMessageId
     {
       thread.lastMessageId = confirmedMessageId
       thread.updatedAt = Date()
     }
 
-    let stateDescriptor = FetchDescriptor<LocalThreadState>(
-      predicate: #Predicate { localState in
-        localState.threadId == threadId && localState.userId == viewerUserId
-      }
-    )
-
-    if let threadState = try modelContext.fetch(stateDescriptor).first,
+    if let threadState = try fetchThreadState(threadId: threadId, userId: viewerUserId),
       threadState.lastReadMessageId == previousMessageId
     {
       threadState.lastReadMessageId = confirmedMessageId
@@ -1028,13 +954,7 @@ extension LocalStoreActor {
     deletedMessageId: String,
     viewerUserId: String
   ) throws {
-    let threadDescriptor = FetchDescriptor<LocalThread>(
-      predicate: #Predicate { localThread in
-        localThread.id == threadId && localThread.viewerUserId == viewerUserId
-      }
-    )
-
-    guard let thread = try modelContext.fetch(threadDescriptor).first else { return }
+    guard let thread = try fetchThread(id: threadId, viewerUserId: viewerUserId) else { return }
     guard thread.lastMessageId == deletedMessageId else { return }
 
     let latestMessageDescriptor = FetchDescriptor<LocalMessage>(
@@ -1165,13 +1085,7 @@ extension LocalStoreActor {
   }
 
   func deleteThread(id: String, viewerUserId: String) throws {
-    let threadDescriptor = FetchDescriptor<LocalThread>(
-      predicate: #Predicate { localThread in
-        localThread.id == id && localThread.viewerUserId == viewerUserId
-      }
-    )
-
-    if let existingThread = try modelContext.fetch(threadDescriptor).first {
+    if let existingThread = try fetchThread(id: id, viewerUserId: viewerUserId) {
       modelContext.delete(existingThread)
     }
 
@@ -1206,5 +1120,15 @@ extension LocalStoreActor {
       viewerUserId: viewerUserId,
       scope: .thread(threadId: id)
     )
+  }
+}
+
+extension FriendMessagingSyncScope {
+  /// The raw scope and thread id a sync state is saved under.
+  fileprivate var storedKey: (scopeRaw: String, threadId: String?) {
+    switch self {
+    case .inbox: ("inbox", nil)
+    case .thread(let threadId): ("thread", threadId)
+    }
   }
 }

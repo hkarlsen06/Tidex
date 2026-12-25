@@ -612,7 +612,7 @@ struct MessagingInboxRow: Decodable, Equatable {
 /// The `messages:thread` result. `latest_revision` is the cursor for `messages:changes`.
 struct MessagingThreadSnapshotRow: Decodable {
   let thread: MessagingThreadCoreRow
-  let viewerState: MessagingThreadSyncViewerStateRow
+  let viewerState: MessagingThreadUserStateRow
   let counterpartState: MessagingThreadCounterpartPresenceRow?
   let messages: [MessagingMessageRow]
   let nextCursor: MessagingMessageCursorRow?
@@ -650,7 +650,7 @@ struct MessagingThreadSnapshotRow: Decodable {
       lastMessageBody: latestMessage?.body,
       lastMessagePreviewKind: latestMessage?.previewKind,
       lastMessageHasImage: latestMessage?.hasImageAttachment ?? false,
-      unreadCount: viewerState.unreadCount,
+      unreadCount: viewerState.unreadCount ?? 0,
       muted: viewerState.muted,
       createdAt: thread.createdAt.date
     )
@@ -735,38 +735,6 @@ struct MessagingThreadCoreRow: Decodable {
     case avatarUrl = "avatar_url"
     case metadata
     case createdAt = "created_at"
-  }
-}
-
-struct MessagingThreadSyncViewerStateRow: Decodable {
-  let threadId: String
-  let userId: String
-  let lastReadMessageId: String?
-  let lastReadAt: ConvexTimestamp?
-  let unreadCount: Int
-  let muted: Bool
-  let updatedAt: ConvexTimestamp
-
-  enum CodingKeys: String, CodingKey {
-    case threadId = "thread_id"
-    case userId = "user_id"
-    case lastReadMessageId = "last_read_message_id"
-    case lastReadAt = "last_read_at"
-    case unreadCount = "unread_count"
-    case muted
-    case updatedAt = "updated_at"
-  }
-
-  func toFriendThreadState() -> FriendThreadState {
-    FriendThreadState(
-      threadId: threadId,
-      userId: userId,
-      lastReadMessageId: lastReadMessageId,
-      lastReadAt: lastReadAt?.date,
-      muted: muted,
-      updatedAt: updatedAt.date,
-      unreadCount: unreadCount
-    )
   }
 }
 
