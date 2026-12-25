@@ -295,7 +295,7 @@ extension SyncCoordinator {
     }
 
     let local = LocalPayrollAdjustment.from(serverRow: serverRow, serverUpdatedAt: serverUpdatedAt)
-    try await storeActor.upsertPayrollAdjustment(local)
+    try await storeActor.insertPayrollAdjustmentIfMissing(local)
     return .inserted
   }
 

@@ -5,33 +5,9 @@ extension LocalStoreActor {
 
   // MARK: - Recurring Shift Operations
 
-  internal func upsertRecurringShift(_ shift: LocalRecurringShift) throws {
-    let shiftId = shift.id
-    let descriptor = FetchDescriptor<LocalRecurringShift>(
-      predicate: #Predicate { $0.id == shiftId }
-    )
-
-    if let existing = try modelContext.fetch(descriptor).first {
-      existing.jobId = shift.jobId
-      existing.startTime = shift.startTime
-      existing.endTime = shift.endTime
-      existing.repeatIntervalWeeks = shift.repeatIntervalWeeks
-      existing.selectedDays = shift.selectedDays
-      existing.endCondition = shift.endCondition
-      existing.exclusions = shift.exclusions
-      existing.dateSpecificPauseWindows = shift.dateSpecificPauseWindows
-      existing.dateSpecificSupplements = shift.dateSpecificSupplements
-      existing.serverUpdatedAt = shift.serverUpdatedAt
-      existing.serverRevision = shift.serverRevision
-      existing.serverDeletedAt = shift.serverDeletedAt
-      existing.syncStatusRaw = shift.syncStatusRaw
-      existing.dirtyFields = shift.dirtyFields
-      existing.lastSyncedSnapshot = shift.lastSyncedSnapshot
-      existing.localUpdatedAt = shift.localUpdatedAt
-      existing.conflictServerSnapshot = shift.conflictServerSnapshot
-    } else {
-      modelContext.insert(shift)
-    }
+  internal func insertRecurringShiftIfMissing(_ shift: LocalRecurringShift) throws {
+    guard try getRecurringShift(id: shift.id) == nil else { return }
+    modelContext.insert(shift)
   }
 
   internal func getRecurringShift(id: String) throws -> LocalRecurringShift? {

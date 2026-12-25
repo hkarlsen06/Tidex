@@ -6,40 +6,9 @@ extension LocalStoreActor {
 
   // MARK: - Wage Snapshot Operations
 
-  internal func upsertWageSnapshot(_ snapshot: LocalWageSnapshot) throws {
-    let snapshotId = snapshot.id
-    let descriptor = FetchDescriptor<LocalWageSnapshot>(
-      predicate: #Predicate { $0.id == snapshotId }
-    )
-
-    if let existing = try modelContext.fetch(descriptor).first {
-      existing.userId = snapshot.userId
-      existing.jobId = snapshot.jobId
-      existing.fromDate = snapshot.fromDate
-      existing.hourlyWage = snapshot.hourlyWage
-      existing.wageLevel = snapshot.wageLevel
-      existing.tariffTypeId = snapshot.tariffTypeId
-      existing.supplements = snapshot.supplements
-      existing.overtime = snapshot.overtime
-      existing.taxEnabled = snapshot.taxEnabled
-      existing.taxPercentage = snapshot.taxPercentage
-      existing.breakEnabled = snapshot.breakEnabled
-      existing.breakMethod = snapshot.breakMethod
-      existing.breakThresholdHours = snapshot.breakThresholdHours
-      existing.breakDeductionMinutes = snapshot.breakDeductionMinutes
-      existing.breakOffsetMinutes = snapshot.breakOffsetMinutes
-      existing.wageAddition = snapshot.wageAddition
-      existing.serverUpdatedAt = snapshot.serverUpdatedAt
-      existing.serverRevision = snapshot.serverRevision
-      existing.serverDeletedAt = snapshot.serverDeletedAt
-      existing.syncStatusRaw = snapshot.syncStatusRaw
-      existing.dirtyFields = snapshot.dirtyFields
-      existing.lastSyncedSnapshot = snapshot.lastSyncedSnapshot
-      existing.localUpdatedAt = snapshot.localUpdatedAt
-      existing.conflictServerSnapshot = snapshot.conflictServerSnapshot
-    } else {
-      modelContext.insert(snapshot)
-    }
+  internal func insertWageSnapshotIfMissing(_ snapshot: LocalWageSnapshot) throws {
+    guard try getWageSnapshot(id: snapshot.id) == nil else { return }
+    modelContext.insert(snapshot)
   }
 
   internal func getWageSnapshot(id: String) throws -> LocalWageSnapshot? {

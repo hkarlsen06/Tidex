@@ -1499,7 +1499,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
   internal func testResetAllDataClearsExistingRowsAndLeavesTheContainerUsable() async throws {
     let store = try makeStoreActor()
 
-    try await store.upsertJob(
+    try await store.insertJobIfMissing(
       LocalJob(
         id: "job-1",
         userId: userId,
@@ -1520,7 +1520,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(jobsAfterFirstReset.count, 0)
 
     // The container must still accept writes after erase().
-    try await store.upsertJob(
+    try await store.insertJobIfMissing(
       LocalJob(
         id: "job-2",
         userId: userId,

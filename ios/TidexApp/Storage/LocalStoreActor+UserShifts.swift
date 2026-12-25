@@ -3,30 +3,9 @@ import SwiftData
 
 extension LocalStoreActor {
 
-  internal func upsertUserShift(_ shift: LocalUserShift) throws {
-    let shiftId = shift.id
-    let descriptor = FetchDescriptor<LocalUserShift>(
-      predicate: #Predicate { $0.id == shiftId }
-    )
-
-    if let existing = try modelContext.fetch(descriptor).first {
-      existing.jobId = shift.jobId
-      existing.shiftDate = shift.shiftDate
-      existing.startTime = shift.startTime
-      existing.endTime = shift.endTime
-      existing.customPauseWindows = shift.customPauseWindows
-      existing.customSupplements = shift.customSupplements
-      existing.serverUpdatedAt = shift.serverUpdatedAt
-      existing.serverRevision = shift.serverRevision
-      existing.serverDeletedAt = shift.serverDeletedAt
-      existing.syncStatusRaw = shift.syncStatusRaw
-      existing.dirtyFields = shift.dirtyFields
-      existing.lastSyncedSnapshot = shift.lastSyncedSnapshot
-      existing.localUpdatedAt = shift.localUpdatedAt
-      existing.conflictServerSnapshot = shift.conflictServerSnapshot
-    } else {
-      modelContext.insert(shift)
-    }
+  internal func insertUserShiftIfMissing(_ shift: LocalUserShift) throws {
+    guard try getUserShift(id: shift.id) == nil else { return }
+    modelContext.insert(shift)
   }
 
   internal func getUserShift(id: String) throws -> LocalUserShift? {

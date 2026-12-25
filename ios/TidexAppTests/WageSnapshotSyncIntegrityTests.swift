@@ -193,7 +193,7 @@ internal final class WageSnapshotSyncIntegrityTests: XCTestCase {
     // The store takes the row it is sent, so the expected values come from an identical copy.
     let expected = storedValues(try Self.localEntry(from: row, localUpdatedAt: localUpdatedAt))
 
-    try await store.upsertWageSnapshot(
+    try await store.insertWageSnapshotIfMissing(
       try Self.localEntry(from: row, localUpdatedAt: localUpdatedAt))
     try await store.save()
 

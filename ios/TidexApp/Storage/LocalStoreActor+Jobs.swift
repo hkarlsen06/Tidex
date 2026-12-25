@@ -29,40 +29,12 @@ extension LocalStoreActor {
     }
   }
 
-  /// Upsert a job from server data.
-  /// Kept manual: a plain `insert` looked safe (unique id, no relationships) but
-  /// `testUpsertJobTwiceBeforeSaveKeepsOneRowWithLatestValues` showed SwiftData keeps the
-  /// first insert's values when two unsaved inserts share a unique id in one context, so it
-  /// silently drops the update instead of upserting. Fetch-then-copy avoids that.
-  internal func upsertJob(_ job: LocalJob) throws {
-    let existing = try getJob(id: job.id)
-
-    if let existing {
-      existing.userId = job.userId
-      existing.name = job.name
-      existing.color = job.color
-      existing.currency = job.currency
-      existing.isDefault = job.isDefault
-      existing.sortOrder = job.sortOrder
-      existing.payrollDay = job.payrollDay
-      existing.halfTaxMonth = job.halfTaxMonth
-      existing.payPeriodJSON = job.payPeriodJSON
-      existing.payPeriodHistoryJSON = job.payPeriodHistoryJSON
-      existing.paydayHistoryJSON = job.paydayHistoryJSON
-      existing.monthlyGoal = job.monthlyGoal
-      existing.archivedAt = job.archivedAt
-      existing.deletedAt = job.deletedAt
-      existing.createdAt = job.createdAt
-      existing.serverUpdatedAt = job.serverUpdatedAt
-      existing.serverRevision = job.serverRevision
-      existing.syncStatusRaw = job.syncStatusRaw
-      existing.dirtyFields = job.dirtyFields
-      existing.lastSyncedSnapshot = job.lastSyncedSnapshot
-      existing.localUpdatedAt = job.localUpdatedAt
-      existing.conflictServerSnapshot = job.conflictServerSnapshot
-    } else {
-      modelContext.insert(job)
-    }
+  /// Inserts a pulled row, unless one with its id was stored since the caller looked. A plain
+  /// insert with an id already in use would overwrite the stored row, or drop the new one when
+  /// neither is saved yet.
+  internal func insertJobIfMissing(_ job: LocalJob) throws {
+    guard try getJob(id: job.id) == nil else { return }
+    modelContext.insert(job)
   }
 
   internal func getJob(id: String) throws -> LocalJob? {

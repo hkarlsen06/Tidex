@@ -6,25 +6,9 @@ extension LocalStoreActor {
 
   // MARK: - Event Operations
 
-  internal func upsertEvent(_ event: LocalEvent) throws {
-    if let existing = try getEvent(id: event.id) {
-      existing.startDate = event.startDate
-      existing.endDate = event.endDate
-      existing.isAllDay = event.isAllDay
-      existing.startTime = event.startTime
-      existing.endTime = event.endTime
-      existing.note = event.note
-      existing.serverUpdatedAt = event.serverUpdatedAt
-      existing.serverRevision = event.serverRevision
-      existing.serverDeletedAt = event.serverDeletedAt
-      existing.syncStatusRaw = event.syncStatusRaw
-      existing.dirtyFields = event.dirtyFields
-      existing.lastSyncedSnapshot = event.lastSyncedSnapshot
-      existing.localUpdatedAt = event.localUpdatedAt
-      existing.conflictServerSnapshot = event.conflictServerSnapshot
-    } else {
-      modelContext.insert(event)
-    }
+  internal func insertEventIfMissing(_ event: LocalEvent) throws {
+    guard try getEvent(id: event.id) == nil else { return }
+    modelContext.insert(event)
   }
 
   internal func getEvent(id: String) throws -> LocalEvent? {

@@ -12,7 +12,7 @@ final class JobsRepositoryTests: XCTestCase {
     return LocalStoreActor(modelContainer: container)
   }
 
-  private static func makeUpsertTestJob(
+  private static func makeTestJob(
     id: String,
     name: String,
     sortOrder: Int,
@@ -31,20 +31,20 @@ final class JobsRepositoryTests: XCTestCase {
     )
   }
 
-  func testUpsertJobTwiceBeforeSaveKeepsOneRowWithLatestValues() async throws {
+  func testInsertingAJobTwiceBeforeSaveKeepsTheFirstRow() async throws {
     let store = try makeJobStoreActor()
-    let first = Self.makeUpsertTestJob(
+    let first = Self.makeTestJob(
       id: "job-1", name: "First", sortOrder: 0, updatedAt: Date(timeIntervalSince1970: 1))
-    let second = Self.makeUpsertTestJob(
+    let second = Self.makeTestJob(
       id: "job-1", name: "Second", sortOrder: 1, updatedAt: Date(timeIntervalSince1970: 2))
 
-    try await store.upsertJob(first)
-    try await store.upsertJob(second)
+    try await store.insertJobIfMissing(first)
+    try await store.insertJobIfMissing(second)
     try await store.save()
 
     let jobs = try await store.allJobCopies(userId: "user-1")
     XCTAssertEqual(jobs.count, 1)
-    XCTAssertEqual(jobs.first?.name, "Second")
-    XCTAssertEqual(jobs.first?.sortOrder, 1)
+    XCTAssertEqual(jobs.first?.name, "First")
+    XCTAssertEqual(jobs.first?.sortOrder, 0)
   }
 }

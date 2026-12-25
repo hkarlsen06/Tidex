@@ -213,7 +213,7 @@ extension SyncCoordinator {
       )
     }
     let localJob = LocalJob.from(serverRow: serverRow, serverUpdatedAt: serverUpdatedAt)
-    try await storeActor.upsertJob(localJob)
+    try await storeActor.insertJobIfMissing(localJob)
     return .inserted
   }
 
@@ -422,7 +422,7 @@ extension SyncCoordinator {
       conflictServerSnapshot: nil
     )
 
-    try await storeActor.upsertUserShift(localShift)
+    try await storeActor.insertUserShiftIfMissing(localShift)
   }
 
   private func pullEventsPage(_ page: SyncPullPage<SyncEventRow>) async throws -> PagePullResult {
@@ -575,7 +575,7 @@ extension SyncCoordinator {
       conflictServerSnapshot: nil
     )
 
-    try await storeActor.upsertEvent(localEvent)
+    try await storeActor.insertEventIfMissing(localEvent)
   }
 
   private func applyRecurringShiftRow(
@@ -706,7 +706,7 @@ extension SyncCoordinator {
       conflictServerSnapshot: nil
     )
 
-    try await storeActor.upsertRecurringShift(localShift)
+    try await storeActor.insertRecurringShiftIfMissing(localShift)
   }
 
   func applyWageSnapshotRow(_ serverRow: SyncWageSnapshotRow, storeActor: LocalStoreActor)
@@ -842,7 +842,7 @@ extension SyncCoordinator {
       conflictServerSnapshot: nil
     )
 
-    try await storeActor.upsertWageSnapshot(localSnapshot)
+    try await storeActor.insertWageSnapshotIfMissing(localSnapshot)
   }
 
   private func applyUserSettingsRow(_ serverRow: SyncUserSettingsRow, storeActor: LocalStoreActor)
@@ -968,6 +968,6 @@ extension SyncCoordinator {
       conflictServerSnapshot: nil
     )
 
-    try await storeActor.upsertUserSettings(localSettings)
+    try await storeActor.insertUserSettingsIfMissing(localSettings)
   }
 }

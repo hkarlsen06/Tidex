@@ -42,34 +42,9 @@ extension LocalStoreActor {
     return try !modelContext.fetch(descriptor).isEmpty
   }
 
-  func upsertPayrollAdjustment(_ adjustment: LocalPayrollAdjustment) throws {
-    if let existing = try getPayrollAdjustment(id: adjustment.id) {
-      existing.userId = adjustment.userId
-      existing.jobId = adjustment.jobId
-      existing.amount = adjustment.amount
-      existing.currency = adjustment.currency
-      existing.categoryRaw = adjustment.categoryRaw
-      existing.taxTreatmentRaw = adjustment.taxTreatmentRaw
-      existing.descriptionText = adjustment.descriptionText
-      existing.note = adjustment.note
-      existing.curatedNote = adjustment.curatedNote
-      existing.curatedDescription = adjustment.curatedDescription
-      existing.curatedLink = adjustment.curatedLink
-      existing.curatedLinkTitle = adjustment.curatedLinkTitle
-      existing.earnedFromDate = adjustment.earnedFromDate
-      existing.earnedToDate = adjustment.earnedToDate
-      existing.payoutDate = adjustment.payoutDate
-      existing.serverUpdatedAt = adjustment.serverUpdatedAt
-      existing.serverRevision = adjustment.serverRevision
-      existing.serverDeletedAt = adjustment.serverDeletedAt
-      existing.syncStatusRaw = adjustment.syncStatusRaw
-      existing.dirtyFields = adjustment.dirtyFields
-      existing.lastSyncedSnapshot = adjustment.lastSyncedSnapshot
-      existing.localUpdatedAt = adjustment.localUpdatedAt
-      existing.conflictServerSnapshot = adjustment.conflictServerSnapshot
-    } else {
-      modelContext.insert(adjustment)
-    }
+  func insertPayrollAdjustmentIfMissing(_ adjustment: LocalPayrollAdjustment) throws {
+    guard try getPayrollAdjustment(id: adjustment.id) == nil else { return }
+    modelContext.insert(adjustment)
   }
 
   // swiftlint:disable:next function_parameter_count

@@ -5,36 +5,9 @@ extension LocalStoreActor {
 
   // MARK: - User Settings Operations
 
-  internal func upsertUserSettings(_ settings: LocalUserSettings) throws {
-    let settingsUserId = settings.userId
-    let descriptor = FetchDescriptor<LocalUserSettings>(
-      predicate: #Predicate { $0.userId == settingsUserId }
-    )
-
-    if let existing = try modelContext.fetch(descriptor).first {
-      existing.monthlyGoal = settings.monthlyGoal
-      existing.monthlyGoalsByMonthData = settings.monthlyGoalsByMonthData
-      existing.defaultShiftsView = settings.defaultShiftsView
-      existing.profilePictureUrl = settings.profilePictureUrl
-      existing.payrollDay = settings.payrollDay
-      existing.theme = settings.theme
-      existing.calendarContentColorStyle = settings.calendarContentColorStyle
-      existing.showDashboardClockButtons = settings.showDashboardClockButtons
-      existing.halfTaxMonth = settings.halfTaxMonth
-      existing.currency = settings.currency
-      existing.defaultStartupTab = settings.defaultStartupTab
-      existing.lastActive = settings.lastActive
-      existing.createdAt = settings.createdAt
-      existing.serverUpdatedAt = settings.serverUpdatedAt
-      existing.serverRevision = settings.serverRevision
-      existing.syncStatusRaw = settings.syncStatusRaw
-      existing.dirtyFields = settings.dirtyFields
-      existing.lastSyncedSnapshot = settings.lastSyncedSnapshot
-      existing.localUpdatedAt = settings.localUpdatedAt
-      existing.conflictServerSnapshot = settings.conflictServerSnapshot
-    } else {
-      modelContext.insert(settings)
-    }
+  internal func insertUserSettingsIfMissing(_ settings: LocalUserSettings) throws {
+    guard try getUserSettings(userId: settings.userId) == nil else { return }
+    modelContext.insert(settings)
   }
 
   internal func getUserSettings(userId: String) throws -> LocalUserSettings? {
