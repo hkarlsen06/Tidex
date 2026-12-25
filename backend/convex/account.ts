@@ -29,15 +29,20 @@ type TablesWithUserIndex<I extends string> = {
     : never;
 }[TableNames];
 
-const byUserRevision = (table: TablesWithUserIndex<"by_user_revision">): Step => async (ctx, user, budget) =>
-  remove(
-    ctx,
-    await ctx.db.query(table).withIndex("by_user_revision", (q) => q.eq("user_id", user.id)).take(budget),
-    budget,
-  );
+/** A step that deletes the documents a query finds for the user's uuid. */
+const deleting =
+  <T extends TableNames>(
+    find: (db: MutationCtx["db"], id: string) => { take(n: number): Promise<Doc<T>[]> },
+    files?: (d: Doc<T>) => Id<"_storage">[],
+  ): Step =>
+  async (ctx, user, budget) =>
+    remove(ctx, await find(ctx.db, user.id).take(budget), budget, files);
 
-const byUser = (table: TablesWithUserIndex<"by_user">): Step => async (ctx, user, budget) =>
-  remove(ctx, await ctx.db.query(table).withIndex("by_user", (q) => q.eq("user_id", user.id)).take(budget), budget);
+const byUserRevision = (table: TablesWithUserIndex<"by_user_revision">) =>
+  deleting((db, id) => db.query(table).withIndex("by_user_revision", (q) => q.eq("user_id", id)));
+
+const byUser = (table: TablesWithUserIndex<"by_user">) =>
+  deleting((db, id) => db.query(table).withIndex("by_user", (q) => q.eq("user_id", id)));
 
 async function removeAttachments(ctx: MutationCtx, messageId: string) {
   const rows = await ctx.db.query("message_attachments").withIndex("by_message", (q) => q.eq("message_id", messageId)).collect();
@@ -156,33 +161,9 @@ const steps: Step[] = [
     return devices.length;
   },
   byUser("web_push_subscriptions"),
-  async (ctx, user, budget) =>
-    remove(
-      ctx,
-      await ctx.db
-        .query("web_reminder_deliveries")
-        .withIndex("by_user_item", (q) => q.eq("user_id", user.id))
-        .take(budget),
-      budget,
-    ),
-  async (ctx, user, budget) =>
-    remove(
-      ctx,
-      await ctx.db
-        .query("notifications_outbox")
-        .withIndex("by_recipient_type_thread", (q) => q.eq("recipient_id", user.id))
-        .take(budget),
-      budget,
-    ),
-  async (ctx, user, budget) =>
-    remove(
-      ctx,
-      await ctx.db
-        .query("notifications_outbox")
-        .withIndex("by_owner_type_status", (q) => q.eq("owner_id", user.id))
-        .take(budget),
-      budget,
-    ),
+  deleting((db, id) => db.query("web_reminder_deliveries").withIndex("by_user_item", (q) => q.eq("user_id", id))),
+  deleting((db, id) => db.query("notifications_outbox").withIndex("by_recipient_type_thread", (q) => q.eq("recipient_id", id))),
+  deleting((db, id) => db.query("notifications_outbox").withIndex("by_owner_type_status", (q) => q.eq("owner_id", id))),
   // What the auth.users foreign keys cascaded to.
   byUserRevision("user_shifts"),
   byUserRevision("recurring_shifts"),
@@ -190,76 +171,22 @@ const steps: Step[] = [
   byUserRevision("payroll_adjustments"),
   byUserRevision("events"),
   byUserRevision("jobs"),
-  async (ctx, user, budget) =>
-    remove(
-      ctx,
-      await ctx.db
-        .query("user_settings")
-        .withIndex("by_user_revision", (q) => q.eq("user_id", user.id))
-        .take(budget),
-      budget,
-      (s: Doc<"user_settings">) => (s.profile_picture_storage_id === undefined ? [] : [s.profile_picture_storage_id]),
-    ),
+  deleting<"user_settings">(
+    (db, id) => db.query("user_settings").withIndex("by_user_revision", (q) => q.eq("user_id", id)),
+    (s) => (s.profile_picture_storage_id === undefined ? [] : [s.profile_picture_storage_id]),
+  ),
   byUserRevision("notification_preferences"),
-  async (ctx, user, budget) =>
-    remove(
-      ctx,
-      await ctx.db
-        .query("shift_shares")
-        .withIndex("by_owner_revision", (q) => q.eq("owner_id", user.id))
-        .take(budget),
-      budget,
-    ),
-  async (ctx, user, budget) =>
-    remove(
-      ctx,
-      await ctx.db
-        .query("shift_shares")
-        .withIndex("by_viewer_revision", (q) => q.eq("viewer_id", user.id))
-        .take(budget),
-      budget,
-    ),
-  async (ctx, user, budget) =>
-    remove(
-      ctx,
-      await ctx.db
-        .query("user_blocks")
-        .withIndex("by_blocker_blocked", (q) => q.eq("blocker_id", user.id))
-        .take(budget),
-      budget,
-    ),
-  async (ctx, user, budget) =>
-    remove(
-      ctx,
-      await ctx.db
-        .query("user_blocks")
-        .withIndex("by_blocked", (q) => q.eq("blocked_id", user.id))
-        .take(budget),
-      budget,
-    ),
+  deleting((db, id) => db.query("shift_shares").withIndex("by_owner_revision", (q) => q.eq("owner_id", id))),
+  deleting((db, id) => db.query("shift_shares").withIndex("by_viewer_revision", (q) => q.eq("viewer_id", id))),
+  deleting((db, id) => db.query("user_blocks").withIndex("by_blocker_blocked", (q) => q.eq("blocker_id", id))),
+  deleting((db, id) => db.query("user_blocks").withIndex("by_blocked", (q) => q.eq("blocked_id", id))),
   byUser("feedback"),
   byUser("calendar_subscription_tokens"),
   byUser("mcp_rate_limits"),
-  async (ctx, user, budget) =>
-    remove(
-      ctx,
-      await ctx.db
-        .query("onboarding_funnel_steps")
-        .withIndex("by_user_step", (q) => q.eq("user_id", user.id))
-        .take(budget),
-      budget,
-    ),
+  deleting((db, id) => db.query("onboarding_funnel_steps").withIndex("by_user_step", (q) => q.eq("user_id", id))),
   byUser("user_app_activity"),
   byUser("app_activity_hours"),
-  async (ctx, user, budget) =>
-    remove(
-      ctx,
-      await ctx.db
-        .query("upload_intents")
-        .withIndex("by_user_created_at", (q) => q.eq("user_id", user.id))
-        .take(budget),
-      budget,
-    ),
+  deleting((db, id) => db.query("upload_intents").withIndex("by_user_created_at", (q) => q.eq("user_id", id))),
   byUser("legacy_identities"),
   byUser("clerk_user_aliases"),
   async (ctx, user, budget) => {
@@ -281,15 +208,7 @@ const steps: Step[] = [
     for (const r of rows) await ctx.db.patch(r._id, { user_id: undefined });
     return rows.length;
   },
-  async (ctx, user, budget) =>
-    remove(
-      ctx,
-      await ctx.db
-        .query("profiles")
-        .withIndex("by_uuid", (q) => q.eq("id", user.id))
-        .take(budget),
-      budget,
-    ),
+  deleting((db, id) => db.query("profiles").withIndex("by_uuid", (q) => q.eq("id", id))),
 ];
 
 // Authorize, snapshot Clerk identities and mark the account as deleting in
