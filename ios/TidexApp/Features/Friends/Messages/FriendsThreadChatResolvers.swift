@@ -381,29 +381,12 @@ enum FriendsThreadIncomingAppendResolver {
     previousMessageCount: Int,
     unreadIncomingCount: Int,
     newIncomingCount: Int,
-    isIncoming: Bool,
     isPinnedToBottom: Bool
   ) -> FriendsThreadIncomingAppendOutcome {
-    guard previousMessageCount > 0 else {
+    guard previousMessageCount > 0, !isPinnedToBottom else {
       return FriendsThreadIncomingAppendOutcome(
         unreadIncomingCount: 0,
         showsNewMessagesPill: false,
-        shouldPlayFeedback: false
-      )
-    }
-
-    guard !isPinnedToBottom else {
-      return FriendsThreadIncomingAppendOutcome(
-        unreadIncomingCount: 0,
-        showsNewMessagesPill: false,
-        shouldPlayFeedback: false
-      )
-    }
-
-    guard isIncoming else {
-      return FriendsThreadIncomingAppendOutcome(
-        unreadIncomingCount: unreadIncomingCount,
-        showsNewMessagesPill: unreadIncomingCount > 0,
         shouldPlayFeedback: false
       )
     }
@@ -490,12 +473,7 @@ enum FriendsThreadShiftSnapshotNavigationResolver {
     ownerUserId: String,
     cachedFriends: SharedShiftsRepository.CachedFriendsSnapshot
   ) -> Bool {
-    guard let sharer = cachedFriends.sharers.first(where: { $0.id == ownerUserId }) else {
-      return false
-    }
-
-    let isVisible = !cachedFriends.chatOnlyUserIds.contains(ownerUserId)
-    _ = sharer
-    return isVisible
+    cachedFriends.sharers.contains { $0.id == ownerUserId }
+      && !cachedFriends.chatOnlyUserIds.contains(ownerUserId)
   }
 }

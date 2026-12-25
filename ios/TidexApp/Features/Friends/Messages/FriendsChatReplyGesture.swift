@@ -44,10 +44,6 @@ final class FriendsChatGestureTargetView: UIView {
     isUserInteractionEnabled = false
   }
 
-  deinit {
-    // Required by lint policy for explicit class teardown.
-  }
-
   @available(*, unavailable)
   required init?(coder _: NSCoder) {
     fatalError("init(coder:) has not been implemented")
@@ -61,10 +57,6 @@ final class FriendsChatGestureTargetView: UIView {
 final class FriendsChatDirectionalPanGestureRecognizer: UIPanGestureRecognizer {
   var targetKind: FriendsChatGestureTargetKind?
   var direction: FriendsChatReplySwipeDirection?
-
-  deinit {
-    // Required by lint policy for explicit class teardown.
-  }
 }
 
 struct FriendsChatGestureTargetSurface: UIViewRepresentable {
@@ -308,7 +300,7 @@ struct FriendsChatReplySwipeContainer<Content: View, ActionLabel: View>: View {
 
   var body: some View {
     content()
-      .background(framePreference)
+      .replyPayloadFrame(id: id)
       .contentShape(Rectangle())
       .modifier(
         FriendsChatReplyGestureModifier(
@@ -323,14 +315,5 @@ struct FriendsChatReplySwipeContainer<Content: View, ActionLabel: View>: View {
           .allowsHitTesting(false)
       }
       .offset(x: offset)
-  }
-
-  private var framePreference: some View {
-    GeometryReader { proxy in
-      Color.clear.preference(
-        key: FriendsChatReplyPayloadFramePreferenceKey.self,
-        value: [id: proxy.frame(in: .global)]
-      )
-    }
   }
 }

@@ -7,10 +7,6 @@ struct ChatShiftSnapshotCard: View {
   var topInset: CGFloat = 0
   var onTap: (() -> Void)?
 
-  private var ownerPrimaryTextColor: Color {
-    .tidexTextMuted
-  }
-
   @ViewBuilder
   var body: some View {
     if let onTap {
@@ -68,7 +64,7 @@ struct ChatShiftSnapshotCard: View {
   private var ownerName: some View {
     Text(snapshot.ownerFirstName)
       .font(.tidexCaptionStrong)
-      .foregroundStyle(ownerPrimaryTextColor)
+      .foregroundStyle(Color.tidexTextMuted)
       .lineLimit(1)
   }
 }
@@ -122,5 +118,18 @@ struct FriendsChatReplyPayloadFramePreferenceKey: PreferenceKey {
 
   static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
     value.merge(nextValue()) { _, new in new }
+  }
+}
+
+extension View {
+  /// Reports this payload's global frame under `id`, so a reply swipe can find it.
+  func replyPayloadFrame(id: String) -> some View {
+    background(
+      GeometryReader { proxy in
+        Color.clear.preference(
+          key: FriendsChatReplyPayloadFramePreferenceKey.self,
+          value: [id: proxy.frame(in: .global)]
+        )
+      })
   }
 }

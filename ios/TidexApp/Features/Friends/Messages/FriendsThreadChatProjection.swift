@@ -2,12 +2,6 @@ import Foundation
 import SwiftUI
 import UIKit
 
-enum FriendsThreadMessagePresentationID {
-  static func make(for message: FriendMessage, viewerUserId: String) -> String {
-    message.logicalRowIdentity(viewerUserId: viewerUserId)
-  }
-}
-
 struct FriendsThreadMessageRowProjection {
   let message: FriendMessage
   let index: Int
@@ -82,10 +76,7 @@ struct FriendsThreadChatProjection {
     let lastMessageIndex = input.messages.indices.last
     for index in input.messages.indices {
       let message = input.messages[index]
-      let presentedMessageID = FriendsThreadMessagePresentationID.make(
-        for: message,
-        viewerUserId: input.viewerUserId
-      )
+      let presentedMessageID = message.logicalRowIdentity(viewerUserId: input.viewerUserId)
       let previousMessage = index > input.messages.startIndex ? input.messages[index - 1] : nil
       let nextMessage =
         index < input.messages.index(before: input.messages.endIndex)

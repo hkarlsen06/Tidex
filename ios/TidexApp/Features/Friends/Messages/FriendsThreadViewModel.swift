@@ -521,23 +521,20 @@ internal final class FriendsThreadViewModel {
   func scrollToReplyTarget(for message: FriendMessage) async {
     guard let replyToMessageId = message.replyToMessageId else { return }
 
-    if messages.contains(where: { $0.id == replyToMessageId }) {
-      replyScrollTargetMessageId = replyToMessageId
-      return
-    }
+    _ = await revealByPaging(messageId: replyToMessageId)
+  }
 
-    while hasMoreHistoricalMessages, let oldestLoadedMessage = messages.first {
+  /// Loads older pages until `messageId` is among them, then scrolls to it.
+  private func revealByPaging(messageId: String) async -> Bool {
+    while !messages.contains(where: { $0.id == messageId }) {
+      guard hasMoreHistoricalMessages, let oldestLoadedMessage = messages.first else {
+        return false
+      }
       let didLoadPage = await loadOlderMessages(before: oldestLoadedMessage)
-
-      if messages.contains(where: { $0.id == replyToMessageId }) {
-        replyScrollTargetMessageId = replyToMessageId
-        return
-      }
-
-      if !didLoadPage {
-        break
-      }
+      guard didLoadPage || messages.contains(where: { $0.id == messageId }) else { return false }
     }
+    replyScrollTargetMessageId = messageId
+    return true
   }
 
   func handleNotificationOpen(
@@ -1553,23 +1550,7 @@ internal final class FriendsThreadViewModel {
   }
 
   private func focusMessage(messageId: String) async {
-    if messages.contains(where: { $0.id == messageId }) {
-      replyScrollTargetMessageId = messageId
-      return
-    }
-
-    while hasMoreHistoricalMessages, let oldestLoadedMessage = messages.first {
-      let didLoadPage = await loadOlderMessages(before: oldestLoadedMessage)
-
-      if messages.contains(where: { $0.id == messageId }) {
-        replyScrollTargetMessageId = messageId
-        return
-      }
-
-      if !didLoadPage {
-        break
-      }
-    }
+    if await revealByPaging(messageId: messageId) { return }
 
     do {
       let message = try await service.fetchMessageSyncPayloadV2(messageId: messageId)

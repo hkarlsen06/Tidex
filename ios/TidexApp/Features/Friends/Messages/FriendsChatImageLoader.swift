@@ -21,10 +21,6 @@ final class FriendsChatImageLoader {
     self.variant = variant
   }
 
-  deinit {
-    // Required by lint policy for explicit class teardown.
-  }
-
   func loadIfNeeded(attachment: FriendMessageAttachment) async {
     if let image {
       self.image = image

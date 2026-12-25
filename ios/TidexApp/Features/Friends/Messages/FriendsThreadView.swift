@@ -157,7 +157,7 @@ struct FriendsThreadView: View {
 
   private func presentedMessageID(for messageId: String) -> String? {
     viewModel.messages.first { $0.id == messageId }.map {
-      FriendsThreadMessagePresentationID.make(for: $0, viewerUserId: viewModel.viewerUserId)
+      $0.logicalRowIdentity(viewerUserId: viewModel.viewerUserId)
     }
   }
 
@@ -987,19 +987,15 @@ struct FriendsThreadView: View {
       }
     }
     composerBridge.onSend = { content in
-      await MainActor.run {
-        shouldScrollToNextOutgoingMessage = true
-      }
+      shouldScrollToNextOutgoingMessage = true
 
       let didSend = await viewModel.sendMessage(content: content)
 
-      await MainActor.run {
-        if didSend {
-          unreadIncomingCount = 0
-          showsNewMessagesPill = false
-        } else {
-          shouldScrollToNextOutgoingMessage = false
-        }
+      if didSend {
+        unreadIncomingCount = 0
+        showsNewMessagesPill = false
+      } else {
+        shouldScrollToNextOutgoingMessage = false
       }
 
       return didSend
@@ -1079,9 +1075,8 @@ struct FriendsThreadView: View {
       newIncomingCount: viewModel.messages.count {
         $0.senderUserId != viewModel.viewerUserId
           && newIDs.contains(
-            FriendsThreadMessagePresentationID.make(for: $0, viewerUserId: viewModel.viewerUserId))
+            $0.logicalRowIdentity(viewerUserId: viewModel.viewerUserId))
       },
-      isIncoming: true,
       isPinnedToBottom: isPinnedToBottom
     )
     unreadIncomingCount = appendOutcome.unreadIncomingCount
@@ -1170,7 +1165,7 @@ struct FriendsThreadView: View {
       guard let messageId = viewModel.replyScrollTargetMessageId,
         presentedMessageID(for: messageId) == rowID
       else { return }
-      if request.id == scrollRequest?.id { flashHighlightedMessage(messageId) }
+      if request.id == scrollRequest?.id { highlightedMessageId = messageId }
       viewModel.consumeReplyScrollTarget()
 
     case .newest:
@@ -1193,10 +1188,6 @@ struct FriendsThreadView: View {
     let trimmed = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return "?" }
     return trimmed.components(separatedBy: .whitespacesAndNewlines).first ?? trimmed
-  }
-
-  private func flashHighlightedMessage(_ messageId: String) {
-    highlightedMessageId = messageId
   }
 
   private func submitReport(reason: FriendAbuseReportReason) {
@@ -1254,7 +1245,6 @@ struct FriendsThreadView: View {
     #endif
   }
 
-  @MainActor
   private func saveImageToPhotoLibrary(_ image: UIImage) async -> Bool {
     do {
       try await FriendsChatPhotoLibrarySaver.save(image: image)

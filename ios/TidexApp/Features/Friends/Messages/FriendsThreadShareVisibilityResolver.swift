@@ -13,7 +13,7 @@ extension SharingService: FriendsThreadShareRelationshipProviding {}
 @MainActor
 protocol FriendsThreadShareVisibilityResolving: AnyObject {
   func canCounterpartSeeOwnerEarnings(counterpartUserId: String) async throws -> Bool
-  func invalidateCachedVisibility(counterpartUserId: String?)
+  func invalidateCachedVisibility(counterpartUserId: String)
 }
 
 @MainActor
@@ -38,11 +38,7 @@ final class FriendsThreadShareVisibilityResolver: FriendsThreadShareVisibilityRe
     return visibility
   }
 
-  func invalidateCachedVisibility(counterpartUserId: String? = nil) {
-    if let counterpartUserId {
-      cachedVisibilityByUserId.removeValue(forKey: counterpartUserId)
-    } else {
-      cachedVisibilityByUserId.removeAll()
-    }
+  func invalidateCachedVisibility(counterpartUserId: String) {
+    cachedVisibilityByUserId.removeValue(forKey: counterpartUserId)
   }
 }

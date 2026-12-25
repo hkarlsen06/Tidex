@@ -320,16 +320,13 @@ struct FriendsChatImageGalleryOverlay: View {
     Task {
       let didSave = await onSaveImage(image)
 
-      await MainActor.run {
-        if didSave {
-          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
-            _ = savedAttachmentIDs.insert(attachmentID)
-          }
+      if didSave {
+        MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+          _ = savedAttachmentIDs.insert(attachmentID)
         }
-
-        if savingAttachmentID == attachmentID {
-          savingAttachmentID = nil
-        }
+      }
+      if savingAttachmentID == attachmentID {
+        savingAttachmentID = nil
       }
     }
   }
@@ -374,11 +371,7 @@ struct FriendsChatImageGalleryUnavailableOverlay: View {
         .padding(.top, Spacing.mlg)
         .padding(.horizontal, Spacing.mlg)
     }
-    .task {
-      await MainActor.run {
-        onDismiss()
-      }
-    }
+    .task { onDismiss() }
     .statusBarHidden()
   }
 }

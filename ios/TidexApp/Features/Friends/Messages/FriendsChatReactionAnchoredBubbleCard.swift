@@ -91,7 +91,7 @@ struct FriendsChatReactionAnchoredBubbleCard<Content: View, Reaction: View>: Vie
   private var swipeableBubbleBody: some View {
     if let replySwipe {
       bubbleBody
-        .background(replySwipeFramePreference(replySwipe.id))
+        .replyPayloadFrame(id: replySwipe.id)
         .contentShape(bubbleShape)
         .modifier(
           FriendsChatReplyGestureModifier(
@@ -106,15 +106,6 @@ struct FriendsChatReactionAnchoredBubbleCard<Content: View, Reaction: View>: Vie
         }
     } else {
       bubbleBody
-    }
-  }
-
-  private func replySwipeFramePreference(_ id: String) -> some View {
-    GeometryReader { proxy in
-      Color.clear.preference(
-        key: FriendsChatReplyPayloadFramePreferenceKey.self,
-        value: [id: proxy.frame(in: .global)]
-      )
     }
   }
 

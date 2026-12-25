@@ -28,11 +28,7 @@ struct FriendProfileView: View {
   }
 
   private var sectionType: FriendSectionType? {
-    guard let friend else { return nil }
-    if friend.isMutual { return .mutual }
-    if friend.isOutgoingOnly { return .outgoing }
-    if friend.isIncomingOnly { return .incoming }
-    return nil
+    friend.map(sectionType(for:))
   }
 
   var body: some View {

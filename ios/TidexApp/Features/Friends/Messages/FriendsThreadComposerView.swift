@@ -422,13 +422,9 @@ extension FriendsThreadComposerHostedView {
     }
   }
 
-  private var composerText: String {
-    text
-  }
-
   private var composerTextBinding: Binding<String> {
     Binding(
-      get: { composerText },
+      get: { text },
       set: { newValue in
         if text != newValue {
           text = newValue
@@ -441,7 +437,7 @@ extension FriendsThreadComposerHostedView {
   }
 
   private var canSend: Bool {
-    let normalizedDraft = composerText.trimmingCharacters(in: .whitespacesAndNewlines)
+    let normalizedDraft = text.trimmingCharacters(in: .whitespacesAndNewlines)
     return (!normalizedDraft.isEmpty || !configuration.stagedAttachments.isEmpty)
       && !configuration.isThreadReadOnly
       && !configuration.isDraftOverCharacterLimit
@@ -455,9 +451,9 @@ extension FriendsThreadComposerHostedView {
     guard configuration.stagedAttachments.isEmpty else { return false }
     guard isComposerFocused else { return false }
 
-    let draftLength = composerText.trimmingCharacters(in: .whitespacesAndNewlines).count
+    let draftLength = text.trimmingCharacters(in: .whitespacesAndNewlines).count
     return draftLength >= attachmentCollapseCharacterThreshold
-      || composerText.contains("\n")
+      || text.contains("\n")
   }
 
   private var stagedImageCount: Int {
@@ -495,13 +491,11 @@ extension FriendsThreadComposerHostedView {
 
       Task {
         let didSave = await bridge.saveEdit(
-          content: composerText.trimmingCharacters(in: .whitespacesAndNewlines)
+          content: text.trimmingCharacters(in: .whitespacesAndNewlines)
         )
-        await MainActor.run {
-          isSubmitting = false
-          if didSave {
-            attachmentController.closeDrawer()
-          }
+        isSubmitting = false
+        if didSave {
+          attachmentController.closeDrawer()
         }
       }
       return
@@ -511,13 +505,10 @@ extension FriendsThreadComposerHostedView {
     attachmentController.closeDrawer()
 
     Task {
-      let didSend = await bridge.send(
-        content: composerText.trimmingCharacters(in: .whitespacesAndNewlines)
+      _ = await bridge.send(
+        content: text.trimmingCharacters(in: .whitespacesAndNewlines)
       )
-      await MainActor.run {
-        isSubmitting = false
-        guard didSend else { return }
-      }
+      isSubmitting = false
     }
   }
 
@@ -888,23 +879,15 @@ private struct FriendsThreadComposerAttachmentPreview: View {
   let onRemove: (Int) -> Void
 
   var body: some View {
-    if attachments.count == 1, let attachment = attachments.first, attachment.shiftSnapshot != nil {
-      Group {
-        switch attachment {
-        case .shiftSnapshot(let draft):
-          FriendsThreadComposerDismissibleCard(
-            onDismiss: { onRemove(0) },
-            accessibilityLabel: String(localized: .friendsChatComposerRemoveAttachment)
-          ) {
-            ChatShiftSnapshotCard(
-              snapshot: draft.snapshot,
-              isCurrentUser: false
-            )
-          }
-
-        case .image:
-          EmptyView()
-        }
+    if attachments.count == 1, case .shiftSnapshot(let draft) = attachments.first {
+      FriendsThreadComposerDismissibleCard(
+        onDismiss: { onRemove(0) },
+        accessibilityLabel: String(localized: .friendsChatComposerRemoveAttachment)
+      ) {
+        ChatShiftSnapshotCard(
+          snapshot: draft.snapshot,
+          isCurrentUser: false
+        )
       }
     } else {
       FriendsThreadComposerImageAttachmentsCard(

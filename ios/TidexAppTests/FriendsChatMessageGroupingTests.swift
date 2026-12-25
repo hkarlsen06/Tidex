@@ -14,7 +14,7 @@ final class FriendsChatMessageGroupingTests: XCTestCase {
   func testUnreadCountAddsEveryNewMessage() {
     let outcome = FriendsThreadIncomingAppendResolver.resolve(
       previousMessageCount: 4, unreadIncomingCount: 1, newIncomingCount: 3,
-      isIncoming: true, isPinnedToBottom: false)
+      isPinnedToBottom: false)
 
     XCTAssertEqual(outcome.unreadIncomingCount, 4)
   }
@@ -61,10 +61,8 @@ final class FriendsChatMessageGroupingTests: XCTestCase {
 
     XCTAssertEqual(leadingContext.position, .leading)
     XCTAssertTrue(leadingContext.showsAvatar)
-    XCTAssertTrue(leadingContext.showsSenderLabel)
     XCTAssertEqual(trailingContext.position, .trailing)
     XCTAssertFalse(trailingContext.showsAvatar)
-    XCTAssertFalse(trailingContext.showsSenderLabel)
   }
 
   private func makeMessage(

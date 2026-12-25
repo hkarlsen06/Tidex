@@ -190,7 +190,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
       guard newTab == .friends else {
         friendsRealtimeCoordinator.setFriendsFeedVisible(false)
         Task {
-          await stopTypingSubscriptions()
+          stopTypingSubscriptions()
         }
         return
       }
@@ -606,11 +606,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
   }
 
   private func refreshFriendsTab() async {
-    let refreshTask = Task { @MainActor in
-      await viewModel.refresh()
-    }
-
-    _ = await refreshTask.result
+    await viewModel.refresh()
 
     Task { @MainActor in
       await syncTypingSubscriptions()
@@ -911,12 +907,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
 
   private func syncTypingSubscriptions() async {
     guard let viewerUserId = coordinator.getCurrentUserId(), !viewerUserId.isEmpty else {
-      friendsRealtimeCoordinator.setVisibleThreadIds([])
-      await MainActor.run {
-        typingResetTasks.values.forEach { $0.cancel() }
-        typingResetTasks.removeAll()
-        typingUserIds.removeAll()
-      }
+      stopTypingSubscriptions()
       return
     }
 
@@ -930,18 +921,16 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
   }
 
   private func resubscribeTypingSubscriptions() async {
-    await stopTypingSubscriptions()
+    stopTypingSubscriptions()
     scheduleChatMetadataRefresh()
     await syncTypingSubscriptions()
   }
 
-  private func stopTypingSubscriptions() async {
+  private func stopTypingSubscriptions() {
     friendsRealtimeCoordinator.setVisibleThreadIds([])
-    await MainActor.run {
-      typingResetTasks.values.forEach { $0.cancel() }
-      typingResetTasks.removeAll()
-      typingUserIds.removeAll()
-    }
+    typingResetTasks.values.forEach { $0.cancel() }
+    typingResetTasks.removeAll()
+    typingUserIds.removeAll()
   }
 
   private func handleTypingIndicatorChange(threadId: String, userId: String, isTyping: Bool) {

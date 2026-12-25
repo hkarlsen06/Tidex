@@ -93,17 +93,6 @@ struct FriendsChatMessageRowContent: View {
     )
   }
 
-  private func payloadGroupContext(
-    at index: Int,
-    layout: PayloadLayout
-  ) -> FriendsChatMessageGroupContext {
-    payloadGroupContext(
-      index: index,
-      count: layout.payloadCount,
-      usesStandalonePayloadGrouping: layout.usesStandalonePayloadGrouping
-    )
-  }
-
   var body: some View {
     let layout = payloadLayout
     let topPadding: CGFloat = groupContext.joinsPrevious ? Spacing.micro : Spacing.xxs
@@ -422,16 +411,15 @@ struct FriendsChatMessageRowContent: View {
   }
 
   private func payloadGroupContext(
-    index: Int,
-    count: Int,
-    usesStandalonePayloadGrouping: Bool
+    at index: Int,
+    layout: PayloadLayout
   ) -> FriendsChatMessageGroupContext {
-    guard usesStandalonePayloadGrouping else {
+    guard layout.usesStandalonePayloadGrouping else {
       return groupContext
     }
 
     let joinsPrevious: Bool = groupContext.joinsPrevious || index > 0
-    let joinsNext: Bool = index < count - 1 || groupContext.joinsNext
+    let joinsNext: Bool = index < layout.payloadCount - 1 || groupContext.joinsNext
 
     let position: FriendsChatMessageGroupPosition =
       switch (joinsPrevious, joinsNext) {

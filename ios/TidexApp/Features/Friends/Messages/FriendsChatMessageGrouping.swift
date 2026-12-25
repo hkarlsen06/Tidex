@@ -54,10 +54,6 @@ struct FriendsChatMessageGroupContext: Hashable {
     !isCurrentUser && !joinsPrevious
   }
 
-  var showsSenderLabel: Bool {
-    !isCurrentUser && !joinsPrevious
-  }
-
   var showsOutgoingBottomTail: Bool {
     isCurrentUser && joinsNext
   }

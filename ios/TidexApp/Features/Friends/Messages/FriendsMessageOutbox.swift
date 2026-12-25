@@ -284,7 +284,7 @@ final class FriendsMessageOutbox {
     let attachmentId = attachment.id
     let storagePath = attachment.storagePath
     return await Task.detached(priority: .userInitiated) {
-      let cacheURL = Self.imageCacheURL(for: storagePath)
+      let cacheURL = FriendsChatImageLoader.cacheURL(for: storagePath)
       if let cachedImage = ImageCache.shared.get(for: cacheURL, policy: .messageAttachment),
         let data = cachedImage.jpegData(compressionQuality: 0.9)
       {
@@ -413,19 +413,11 @@ final class FriendsMessageOutbox {
 
   // MARK: - Image cache
 
-  nonisolated static func imageCacheURL(for storagePath: String) -> URL {
-    var components = URLComponents()
-    components.scheme = "https"
-    components.host = "friends-message-cache.local"
-    components.path = "/\(storagePath)"
-    return components.url ?? URL(filePath: "/tmp/friends-message-cache-fallback")
-  }
-
   static func cacheImage(_ image: ImageAttachment, for storagePath: String) {
     guard let uiImage = UIImage(data: image.data) else { return }
     ImageCache.shared.set(
       uiImage,
-      for: imageCacheURL(for: storagePath),
+      for: FriendsChatImageLoader.cacheURL(for: storagePath),
       policy: .messageAttachment
     )
   }

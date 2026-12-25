@@ -608,7 +608,7 @@ struct LoadingView: View {
       return false
     }
 
-    func invalidateCachedVisibility(counterpartUserId _: String?) {}
+    func invalidateCachedVisibility(counterpartUserId _: String) {}
   }
 
   @MainActor

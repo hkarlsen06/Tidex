@@ -9,14 +9,9 @@ struct FriendsListOrdering {
   let isLoadingShiftPreviews: Bool
 
   func sortedSharers(_ sharers: [SharedUser]) -> [SharedUser] {
-    let descriptors = Dictionary(
-      uniqueKeysWithValues: sharers.map { ($0.id, sortDescriptor(for: $0)) })
-    return sharers.sorted { lhs, rhs in
-      compare(
-        lhsDescriptor: descriptors[lhs.id] ?? sortDescriptor(for: lhs),
-        rhsDescriptor: descriptors[rhs.id] ?? sortDescriptor(for: rhs)
-      )
-    }
+    sharers.map { ($0, sortDescriptor(for: $0)) }
+      .sorted { compare(lhsDescriptor: $0.1, rhsDescriptor: $1.1) }
+      .map(\.0)
   }
 
   func visibleSharers(visible: [SharedUser], hidden: [SharedUser]) -> [SharedUser] {
