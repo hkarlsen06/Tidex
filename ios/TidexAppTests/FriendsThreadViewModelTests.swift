@@ -1442,7 +1442,10 @@ final class FriendsThreadViewModelTests: XCTestCase {
     defer { SensitiveContentPresentationState.shared.setVisibleContext(nil) }
 
     viewModel.updateLatestVisibleMessage(messageId: "message-2")
-    try? await Task.sleep(for: .milliseconds(250))
+    await waitUntil(timeout: .seconds(10)) {
+      repository.getThreadState(threadId: route.threadId, viewerUserId: "viewer-1")?
+        .lastReadMessageId == "message-2"
+    }
 
     XCTAssertEqual(mockService.markThreadReadCallCount, 1)
     XCTAssertEqual(mockService.lastMarkedReadThreadId, route.threadId)
