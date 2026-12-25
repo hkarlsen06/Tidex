@@ -10,19 +10,7 @@ internal final class SyncConflictRowTests: XCTestCase {
   private let snapshot: Data = Data("{}".utf8)
 
   private func makeContainer() throws -> ModelContainer {
-    let schema = Schema([
-      LocalJob.self,
-      LocalUserShift.self,
-      LocalEvent.self,
-      LocalRecurringShift.self,
-      LocalWageSnapshot.self,
-      LocalPayrollAdjustment.self,
-      LocalUserSettings.self,
-      LocalSyncState.self,
-    ])
-    let configuration = ModelConfiguration(
-      schema: schema, isStoredInMemoryOnly: true, allowsSave: true)
-    return try ModelContainer(for: schema, configurations: [configuration])
+    return try TestFixtures.inMemoryContainer()
   }
 
   private func makeJob(serverSnapshot: Data? = nil) -> LocalJob {

@@ -15,12 +15,7 @@ final class SharedShiftsCacheTests: XCTestCase {
   }
 
   func testMonthAFriendEmptiedReplacesTheCachedMonth() async throws {
-    let schema = Schema([LocalSharedShift.self, LocalSharedShiftFetchRecord.self])
-    let container = try ModelContainer(
-      for: schema,
-      configurations: [
-        ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, allowsSave: true)
-      ])
+    let container = try TestFixtures.inMemoryContainer()
     let store = LocalStoreActor(modelContainer: container)
     let viewerId = viewerId
     func save(_ shifts: [SharedShiftData]) async throws {

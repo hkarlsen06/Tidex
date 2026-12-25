@@ -8,9 +8,7 @@ final class JobsRepositoryTests: XCTestCase {
   // MARK: - upsertJob as a SwiftData unique-attribute upsert
 
   private func makeJobStoreActor() throws -> LocalStoreActor {
-    let schema = Schema([LocalJob.self])
-    let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-    let container = try ModelContainer(for: schema, configurations: [configuration])
+    let container = try TestFixtures.inMemoryContainer()
     return LocalStoreActor(modelContainer: container)
   }
 

@@ -91,9 +91,7 @@ final class LocalStoreShiftReadTests: XCTestCase {
 
   private func makeStore(jobs: [LocalJob] = [], shifts: [LocalUserShift]) throws -> LocalStoreActor
   {
-    let schema = Schema([LocalJob.self, LocalUserShift.self])
-    let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-    let container = try ModelContainer(for: schema, configurations: [configuration])
+    let container = try TestFixtures.inMemoryContainer()
     let context = ModelContext(container)
     for job in jobs {
       context.insert(job)
@@ -445,12 +443,7 @@ final class StoredDayTimeZoneTests: XCTestCase {
   }
 
   private func makeContainer() throws -> ModelContainer {
-    let schema = Schema([
-      LocalJob.self, LocalUserShift.self, LocalEvent.self, LocalWageSnapshot.self,
-      LocalPayrollAdjustment.self, LocalSharedShift.self,
-    ])
-    let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-    return try ModelContainer(for: schema, configurations: [configuration])
+    return try TestFixtures.inMemoryContainer()
   }
 
   private func makeShift(

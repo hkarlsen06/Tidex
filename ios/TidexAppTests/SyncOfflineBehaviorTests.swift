@@ -242,35 +242,7 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
   private let userId: String = "user-1"
 
   private func makeContainer() throws -> ModelContainer {
-    let schema = Schema([
-      LocalJob.self,
-      LocalUserShift.self,
-      LocalEvent.self,
-      LocalRecurringShift.self,
-      LocalWageSnapshot.self,
-      LocalPayrollAdjustment.self,
-      LocalUserSettings.self,
-      LocalNotificationPreferences.self,
-      LocalSyncState.self,
-      LocalSharedShift.self,
-      LocalSharer.self,
-      LocalShiftPreview.self,
-      LocalSharedShiftFetchRecord.self,
-      LocalPendingFriendComposerDraft.self,
-      LocalThread.self,
-      LocalThreadState.self,
-      LocalThreadFeedPlacement.self,
-      LocalMessage.self,
-      LocalMessageAttachment.self,
-      LocalMessageReaction.self,
-      LocalFriendMessagingSyncState.self,
-    ])
-    let configuration = ModelConfiguration(
-      schema: schema,
-      isStoredInMemoryOnly: true,
-      allowsSave: true
-    )
-    return try ModelContainer(for: schema, configurations: [configuration])
+    return try TestFixtures.inMemoryContainer()
   }
 
   private func makeShift(id: String, in store: LocalStoreActor) async throws -> LocalUserShift {

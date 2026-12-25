@@ -8,17 +8,17 @@ final class FriendsMessagingRealtimeCoordinatorTests: XCTestCase {
   @MainActor
   private final class RefreshRecorder {
     var startedCalls = 0
-    var passes: [Bool] = []
+    var passes = 0
     var didOverlap = false
     var holdsFirstPass = true
     var releaseFirstPass: CheckedContinuation<Void, Never>?
     private var isRunning = false
 
-    func refresh(_ allowIncrementalSync: Bool) async {
+    func refresh() async {
       didOverlap = didOverlap || isRunning
       isRunning = true
-      passes.append(allowIncrementalSync)
-      if holdsFirstPass, passes.count == 1 {
+      passes += 1
+      if holdsFirstPass, passes == 1 {
         await withCheckedContinuation { releaseFirstPass = $0 }
       }
       isRunning = false
@@ -31,17 +31,17 @@ final class FriendsMessagingRealtimeCoordinatorTests: XCTestCase {
 
     let first = Task {
       recorder.startedCalls += 1
-      await runner.run(key: "inbox", allowIncrementalSync: true, recorder.refresh)
+      await runner.run(key: "inbox", recorder.refresh)
     }
     while recorder.releaseFirstPass == nil { await Task.yield() }
 
     let second = Task {
       recorder.startedCalls += 1
-      await runner.run(key: "inbox", allowIncrementalSync: true, recorder.refresh)
+      await runner.run(key: "inbox", recorder.refresh)
     }
     let third = Task {
       recorder.startedCalls += 1
-      await runner.run(key: "inbox", allowIncrementalSync: false, recorder.refresh)
+      await runner.run(key: "inbox", recorder.refresh)
     }
     while recorder.startedCalls < 3 { await Task.yield() }
 
@@ -50,9 +50,8 @@ final class FriendsMessagingRealtimeCoordinatorTests: XCTestCase {
     await second.value
     await third.value
 
-    // The two calls that arrived during the first pass share one pass, and it takes the full
-    // snapshot the third call asked for.
-    XCTAssertEqual(recorder.passes, [true, false])
+    // The two calls that arrived during the first pass share one pass.
+    XCTAssertEqual(recorder.passes, 2)
     XCTAssertFalse(recorder.didOverlap)
   }
 

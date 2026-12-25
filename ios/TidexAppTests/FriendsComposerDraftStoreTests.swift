@@ -63,13 +63,7 @@ final class FriendsComposerDraftStoreTests: XCTestCase {
   }
 
   private func makeStore(attachmentsDirectory: URL? = nil) throws -> FriendsComposerDraftStore {
-    let schema = Schema([LocalPendingFriendComposerDraft.self])
-    let configuration = ModelConfiguration(
-      schema: schema,
-      isStoredInMemoryOnly: true,
-      allowsSave: true
-    )
-    let container = try ModelContainer(for: schema, configurations: [configuration])
+    let container = try TestFixtures.inMemoryContainer()
     let storeActor = LocalStoreActor(modelContainer: container)
     return FriendsComposerDraftStore(
       container: container,

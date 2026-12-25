@@ -163,18 +163,7 @@ final class FriendNotificationMessagePrefetcherTests: XCTestCase {
   }
 
   private func makeStoreRepository() throws -> FriendsMessagesRepository {
-    let schema = Schema([
-      LocalThread.self,
-      LocalThreadState.self,
-      LocalThreadFeedPlacement.self,
-      LocalMessage.self,
-      LocalMessageAttachment.self,
-      LocalMessageReaction.self,
-      LocalFriendMessagingSyncState.self,
-    ])
-    let configuration = ModelConfiguration(
-      schema: schema, isStoredInMemoryOnly: true, allowsSave: true)
-    let container = try ModelContainer(for: schema, configurations: [configuration])
+    let container = try TestFixtures.inMemoryContainer()
     return FriendsMessagesRepository(
       container: container, storeActor: LocalStoreActor(modelContainer: container))
   }

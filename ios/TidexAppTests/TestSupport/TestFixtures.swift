@@ -1,8 +1,16 @@
 import Foundation
+import SwiftData
 
 @testable import Tidex
 
 enum TestFixtures {
+  /// An empty in-memory store with every model the app saves.
+  static func inMemoryContainer() throws -> ModelContainer {
+    let schema = Schema(versionedSchema: SchemaV5.self)
+    let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+    return try ModelContainer(for: schema, configurations: [configuration])
+  }
+
   static func wageSnapshot(
     id: String = UUID().uuidString,
     fromDate: String? = nil,

@@ -9,27 +9,7 @@ internal final class SyncPushMergeTests: XCTestCase {
   private let shiftId: String = "shift-1"
 
   private func makeStoreActor() throws -> LocalStoreActor {
-    let schema = Schema([
-      LocalJob.self,
-      LocalUserShift.self,
-      LocalEvent.self,
-      LocalRecurringShift.self,
-      LocalWageSnapshot.self,
-      LocalPayrollAdjustment.self,
-      LocalUserSettings.self,
-      LocalNotificationPreferences.self,
-      LocalSyncState.self,
-      LocalSharedShift.self,
-      LocalSharer.self,
-      LocalShiftPreview.self,
-      LocalSharedShiftFetchRecord.self,
-    ])
-    let configuration = ModelConfiguration(
-      schema: schema,
-      isStoredInMemoryOnly: true,
-      allowsSave: true
-    )
-    let container = try ModelContainer(for: schema, configurations: [configuration])
+    let container = try TestFixtures.inMemoryContainer()
     return LocalStoreActor(modelContainer: container)
   }
 

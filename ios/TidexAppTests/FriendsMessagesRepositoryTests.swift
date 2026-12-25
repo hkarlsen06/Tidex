@@ -8,22 +8,7 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
   private let viewerUserId = "viewer-1"
 
   private func makeRepository() throws -> FriendsMessagesRepository {
-    let schema = Schema([
-      LocalThread.self,
-      LocalThreadState.self,
-      LocalThreadFeedPlacement.self,
-      LocalMessage.self,
-      LocalMessageAttachment.self,
-      LocalMessageReaction.self,
-    ])
-
-    let configuration = ModelConfiguration(
-      schema: schema,
-      isStoredInMemoryOnly: true,
-      allowsSave: true
-    )
-
-    let container = try ModelContainer(for: schema, configurations: [configuration])
+    let container = try TestFixtures.inMemoryContainer()
     let storeActor = LocalStoreActor(modelContainer: container)
     return FriendsMessagesRepository(container: container, storeActor: storeActor)
   }

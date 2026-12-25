@@ -2038,38 +2038,13 @@ final class FriendsThreadViewModelTests: XCTestCase {
   }
 
   private func makeRepository() throws -> FriendsMessagesRepository {
-    let schema = Schema([
-      LocalPendingFriendComposerDraft.self,
-      LocalThread.self,
-      LocalThreadState.self,
-      LocalMessage.self,
-      LocalMessageAttachment.self,
-      LocalMessageReaction.self,
-    ])
-
-    let configuration = ModelConfiguration(
-      schema: schema,
-      isStoredInMemoryOnly: true,
-      allowsSave: true
-    )
-
-    let container = try ModelContainer(for: schema, configurations: [configuration])
+    let container = try TestFixtures.inMemoryContainer()
     let storeActor = LocalStoreActor(modelContainer: container)
     return FriendsMessagesRepository(container: container, storeActor: storeActor)
   }
 
   private func makeDraftStore() throws -> FriendsComposerDraftStore {
-    let schema = Schema([
-      LocalPendingFriendComposerDraft.self
-    ])
-
-    let configuration = ModelConfiguration(
-      schema: schema,
-      isStoredInMemoryOnly: true,
-      allowsSave: true
-    )
-
-    let container = try ModelContainer(for: schema, configurations: [configuration])
+    let container = try TestFixtures.inMemoryContainer()
     let storeActor = LocalStoreActor(modelContainer: container)
     let attachmentsDirectory = FileManager.default.temporaryDirectory
       .appendingPathComponent(UUID().uuidString, isDirectory: true)

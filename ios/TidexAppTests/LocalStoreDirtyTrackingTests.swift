@@ -8,39 +8,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
   private let userId: String = "user-1"
 
   private func makeStoreActor() throws -> LocalStoreActor {
-    let schema = Schema([
-      LocalJob.self,
-      LocalUserShift.self,
-      LocalEvent.self,
-      LocalRecurringShift.self,
-      LocalWageSnapshot.self,
-      LocalPayrollAdjustment.self,
-      LocalUserSettings.self,
-      LocalNotificationPreferences.self,
-      LocalSyncState.self,
-      LocalSharedShift.self,
-      LocalSharer.self,
-      LocalShiftPreview.self,
-      LocalSharedShiftFetchRecord.self,
-      // resetAllData deletes every model, and iOS 26 throws an exception for a model the
-      // container lacks.
-      LocalPendingFriendComposerDraft.self,
-      LocalThread.self,
-      LocalThreadState.self,
-      LocalThreadFeedPlacement.self,
-      LocalMessage.self,
-      LocalMessageAttachment.self,
-      LocalMessageReaction.self,
-      LocalFriendMessagingSyncState.self,
-    ])
-
-    let configuration = ModelConfiguration(
-      schema: schema,
-      isStoredInMemoryOnly: true,
-      allowsSave: true
-    )
-
-    let container = try ModelContainer(for: schema, configurations: [configuration])
+    let container = try TestFixtures.inMemoryContainer()
     return LocalStoreActor(modelContainer: container)
   }
 
