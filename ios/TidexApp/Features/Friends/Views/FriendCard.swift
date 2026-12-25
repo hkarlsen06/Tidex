@@ -82,7 +82,7 @@ struct FriendCard: View {
   }
 
   private var usesStackedLayout: Bool {
-    dynamicTypeSize >= .xxLarge
+    dynamicTypeSize.isAccessibilitySize
   }
 
   private var showsMessage: Bool {
@@ -221,20 +221,28 @@ struct FriendCard: View {
 
   @ViewBuilder
   private func nameRow(at now: Date) -> some View {
-    // Long names and the message time need their own lines at accessibility text sizes.
+    // At accessibility text sizes a long name wraps, and the message time moves under it.
     if usesStackedLayout {
-      VStack(alignment: .leading, spacing: Spacing.micro) {
-        nameAndBadge
-        messageMeta(at: now)
+      ViewThatFits(in: .horizontal) {
+        nameLine(at: now)
+
+        VStack(alignment: .leading, spacing: Spacing.micro) {
+          nameAndBadge
+          messageMeta(at: now)
+        }
       }
     } else {
-      HStack(spacing: Spacing.xxxs) {
-        nameAndBadge
+      nameLine(at: now)
+    }
+  }
 
-        Spacer(minLength: Spacing.xxs)
+  private func nameLine(at now: Date) -> some View {
+    HStack(spacing: Spacing.xxxs) {
+      nameAndBadge
 
-        messageMeta(at: now)
-      }
+      Spacer(minLength: Spacing.xxs)
+
+      messageMeta(at: now)
     }
   }
 
@@ -399,6 +407,17 @@ extension FriendCard {
     return labels
   }
 
+  /// The width of the superscript "+1" at the current text size.
+  private var nextDayWidth: CGFloat {
+    let size = UIFont.preferredFont(
+      forTextStyle: .caption2,
+      compatibleWith: UITraitCollection(
+        preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+    ).pointSize
+    let font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold)
+    return ("+1" as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
+  }
+
   /// At least 80 points, and wide enough for the widest clock row, the globe beside a next-day
   /// end time, so large text never truncates a clock. Clocks are always HH:mm. The centered clocks
   /// leave room for the superscript "+1" on both sides, since it hangs past the end time.
@@ -406,48 +425,87 @@ extension FriendCard {
     let clockFont = UIFont.monospacedDigitSystemFont(
       ofSize: uiFont(.subheadline).pointSize, weight: .semibold)
     let clock = ("00:00" as NSString).size(withAttributes: [.font: clockFont]).width
-    let nextDayFont = UIFont.monospacedDigitSystemFont(
-      ofSize: uiFont(.caption2).pointSize, weight: .semibold)
-    let nextDay = ("+1" as NSString).size(withAttributes: [.font: nextDayFont]).width
     let globe =
       UIImage(
         systemName: "globe",
         withConfiguration: UIImage.SymbolConfiguration(font: uiFont(.caption1), scale: .small)
       )?.size.width ?? 0
-    return max(80, (globe + Spacing.micro + clock + 2 * nextDay).rounded(.up))
+    return max(80, (globe + Spacing.micro + clock + 2 * nextDayWidth).rounded(.up))
+  }
+
+  @ViewBuilder
+  private func shiftTileLabel(at now: Date) -> some View {
+    if usesStackedLayout {
+      shiftFooterLabel(at: now)
+    } else {
+      shiftColumnLabel(at: now)
+    }
   }
 
   /// Status over stacked start and end times, like the calendar day cell. The times fill a row
   /// as tall as the avatar, which lines them up with it. A superscript "+1" marks an end time on
   /// the next day.
-  private func shiftTileLabel(at now: Date) -> some View {
-    let isStacked = usesStackedLayout
-    let alignment: HorizontalAlignment = isStacked ? .leading : .center
-
-    return VStack(alignment: alignment, spacing: Spacing.xs) {
+  private func shiftColumnLabel(at now: Date) -> some View {
+    VStack(spacing: Spacing.xs) {
       shiftStatus(at: now)
 
       ZStack {
-        if !isStacked {
-          twoLineBubbleSpace
-        }
+        twoLineBubbleSpace
 
-        VStack(alignment: alignment, spacing: Spacing.micro) {
+        VStack(spacing: Spacing.micro) {
           shiftTimes(at: now)
         }
       }
     }
     .foregroundStyle(Color.tidexBlueText)
     .monospacedDigit()
-    .lineLimit(isStacked ? nil : 1)
+    .lineLimit(1)
     // A shared width keeps the shift column aligned across cards. The full card height keeps the
     // hairline the same length on every card. A shift keeps to the bottom so its rows line up
     // with the conversation, and the calendar entry sits in the middle.
-    .frame(width: isStacked ? nil : shiftTileWidth)
+    .frame(width: shiftTileWidth)
     .frame(
-      maxHeight: isStacked ? nil : .infinity,
+      maxHeight: .infinity,
       alignment: shiftTiming == nil && !isRefreshing ? .center : .bottom
     )
+    .contentShape(Rectangle())
+  }
+
+  /// The shift under the conversation at accessibility text sizes: status and time range on one
+  /// line under a hairline. When they don't fit, the times move under the status, then stack.
+  private func shiftFooterLabel(at now: Date) -> some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .firstTextBaseline, spacing: 0) {
+        shiftStatus(at: now)
+        if shiftTiming != nil || isRefreshing {
+          Spacer(minLength: Spacing.sm)
+        }
+        HStack(spacing: Spacing.xxs) {
+          shiftTimes(at: now, onOneLine: true)
+        }
+      }
+
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        shiftStatus(at: now)
+        HStack(spacing: Spacing.xxs) {
+          shiftTimes(at: now, onOneLine: true)
+        }
+      }
+
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        shiftStatus(at: now)
+        shiftTimes(at: now)
+      }
+    }
+    .foregroundStyle(Color.tidexBlueText)
+    .monospacedDigit()
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.top, Spacing.sm)
+    .overlay(alignment: .top) {
+      Rectangle()
+        .fill(Color.tidexSeparator)
+        .frame(height: 1 / displayScale)
+    }
     .contentShape(Rectangle())
   }
 
@@ -465,9 +523,9 @@ extension FriendCard {
   }
 
   @ViewBuilder
-  private func shiftTimes(at now: Date) -> some View {
+  private func shiftTimes(at now: Date, onOneLine: Bool = false) -> some View {
     if isRefreshing {
-      skeletonBars(count: 2)
+      skeletonBars(count: onOneLine ? 1 : 2)
     } else if let timing = shiftTiming, let interval = shiftInterval {
       if interval.differs() {
         // One globe centered beside both clocks, so it reads as marking the pair.
@@ -478,15 +536,16 @@ extension FriendCard {
             .foregroundStyle(Color.tidexTextMuted)
             .accessibilityHidden(true)
 
-          VStack(
-            alignment: usesStackedLayout ? .leading : .center,
-            spacing: Spacing.micro
-          ) {
-            clocks(timing, interval, at: now)
+          if onOneLine {
+            clocks(timing, interval, at: now, onOneLine: true)
+          } else {
+            VStack(spacing: Spacing.micro) {
+              clocks(timing, interval, at: now)
+            }
           }
         }
       } else {
-        clocks(timing, interval, at: now)
+        clocks(timing, interval, at: now, onOneLine: onOneLine)
       }
     } else if let emptyTileText {
       // Wrapped text fills the tile, so it needs its own gap from the hairline on its leading edge.
@@ -556,10 +615,15 @@ extension FriendCard {
   }
 
   private func clocks(
-    _ timing: FriendShiftTiming, _ interval: SharedShiftInterval, at now: Date
+    _ timing: FriendShiftTiming, _ interval: SharedShiftInterval, at now: Date,
+    onOneLine: Bool = false
   ) -> some View {
     Group {
       Text(interval.clock(timing.start, locale: .appLocale))
+      if onOneLine {
+        Text(verbatim: "–")
+          .accessibilityHidden(true)
+      }
       let endText = interval.endClock(locale: .appLocale)
       let crossesMidnight = interval.endsNextDay()
       Text(verbatim: endText)
@@ -573,6 +637,8 @@ extension FriendCard {
               .accessibilityHidden(true)
           }
         }
+        // On one line the range ends at the card's edge, so the "+1" needs room of its own.
+        .padding(.trailing, onOneLine && crossesMidnight ? nextDayWidth : 0)
         .accessibilityLabel(
           crossesMidnight ? Text(.friendsCardEndsNextDay(endText)) : Text(verbatim: endText))
     }
