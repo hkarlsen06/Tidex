@@ -49,13 +49,17 @@ final class AdminUsersModel {
     guard hasMore, !isLoading else { return }
     isLoading = true
     defer { isLoading = false }
+    let request = request
     do {
       let result: AdminUsersPage = try await fetch(request, page: page + 1)
+      // A new filter may have loaded meanwhile, and this page belongs to the old one.
+      guard self.request == request else { return }
       let known: Set<String> = Set(users.map(\.id))
       users += result.users.filter { !known.contains($0.id) }
       totalCount = result.totalCount
       page += 1
     } catch {
+      guard self.request == request else { return }
       errorMessage = error.localizedDescription
     }
   }
@@ -158,7 +162,7 @@ struct AdminUsersView: View {
     .searchable(
       text: $request.search,
       placement: .navigationBarDrawer(displayMode: .always),
-      prompt: "Name, email, phone or ID"
+      prompt: "Name, email or ID"
     )
     .task(id: request) {
       // Debounce typing, but apply sort and filter changes right away.

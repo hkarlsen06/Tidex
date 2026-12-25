@@ -51,8 +51,13 @@ enum AdminAPI {
   // MARK: Feedback
 
   static func feedback() async throws -> [AdminFeedback] {
-    let page: AdminFeedbackPage = try await read("admin:feedback", ["limit": 100])
-    return page.feedback
+    var items: [AdminFeedback] = []
+    while true {
+      let page: AdminFeedbackPage = try await read(
+        "admin:feedback", ["limit": 100, "offset": .integer(items.count)])
+      items += page.feedback
+      if page.feedback.isEmpty || items.count >= page.total { return items }
+    }
   }
 
   static func respond(toFeedback id: String, with response: String) async throws {

@@ -312,7 +312,7 @@ struct AdminUserSearchRows: View {
       Image(systemName: "magnifyingglass")
         .foregroundStyle(Color.tidexTextMuted)
         .accessibilityHidden(true)
-      TextField(tidexPrompt: "Name, email, phone or ID", text: $query)
+      TextField(tidexPrompt: "Name, email or ID", text: $query)
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
         .focused($isFocused)

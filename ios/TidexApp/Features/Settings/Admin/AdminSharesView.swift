@@ -52,7 +52,7 @@ struct AdminSharesView: View {
     .navigationBarTitleDisplayMode(.inline)
     .searchable(
       text: $query, placement: .navigationBarDrawer(displayMode: .always),
-      prompt: "Name, email, phone or ID"
+      prompt: "Name, email or ID"
     )
     .toolbar {
       ToolbarItem(placement: .primaryAction) {

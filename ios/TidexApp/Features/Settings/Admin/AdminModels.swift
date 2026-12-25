@@ -247,6 +247,7 @@ struct AdminFeedback: Decodable, Identifiable, Hashable, Sendable {
 
 struct AdminFeedbackPage: Decodable, Sendable {
   let feedback: [AdminFeedback]
+  let total: Int
 }
 
 enum AdminReportStatus: String, Decodable, CaseIterable, Identifiable, Sendable {
