@@ -58,15 +58,6 @@ describe("RFC 8291 encryption", () => {
     expect(b64url(body)).toBe(rfc.body);
   });
 
-  test("a message with fresh keys round-trips through http_ece", async () => {
-    const b = browser();
-    const message = JSON.stringify({ title: "Tidex", body: "Hei på deg 👋", tag: "t", url: "/friends" });
-    const first = await encrypt(b.subscription, text(message));
-    const second = await encrypt(b.subscription, text(message));
-    expect(b.decrypt(first)).toBe(message);
-    expect(b64url(first)).not.toBe(b64url(second));
-  });
-
   test("a long message is shortened to fit one push, by whole characters", async () => {
     const b = browser();
     const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"])) as CryptoKeyPair;
@@ -144,6 +135,9 @@ describe("requests and responses", () => {
     expect(request.headers.Authorization).toStartWith("vapid t=");
     expect(request.headers.Topic).toMatch(/^[A-Za-z0-9_-]{32}$/);
     expect(JSON.parse(b.decrypt(request.body))).toEqual(message);
+    // Every message gets its own keys.
+    const plain = text(JSON.stringify(message));
+    expect(b64url(await encrypt(b.subscription, plain))).not.toBe(b64url(await encrypt(b.subscription, plain)));
   });
 
   test("gone subscriptions are told apart from ones worth retrying", () => {

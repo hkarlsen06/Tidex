@@ -529,29 +529,6 @@ describe("reminders to browsers", () => {
   }
   const deliveryRow = (t: T) => t.run((ctx) => ctx.db.query("web_reminder_deliveries").first());
 
-  test("a send that crashed after claiming the reminder is retried once its claim expires", async () => {
-    const t = convexTest(schema, modules);
-    const a = await addUser(t, { timeZone: "Europe/Oslo" });
-    const b = browser();
-    await a.as.mutation(api.webPush.subscribe, { ...b.keys, expected_user_id: a.id });
-    const args = await dueReminder(t, a);
-
-    // `begin` ran and the action died before any request.
-    const { attempt: _attempt, ...key } = args as unknown as { attempt: number };
-    expect(await t.mutation(internal.webReminders.begin, key as never)).not.toBeNull();
-    expect(await t.action(internal.webReminders.send, args)).toEqual({ skipped: true });
-    expect(sent).toEqual([]);
-
-    await t.run(async (ctx) => {
-      const row = (await ctx.db.query("web_reminder_deliveries").first())!;
-      await ctx.db.patch(row._id, { claimed_at: new Date(Date.now() - 2 * 60_000).toISOString() });
-    });
-    expect(await t.action(internal.webReminders.send, args)).toEqual({ sent: 1 });
-    expect(sent.length).toBe(1);
-    expect(await deliveryRow(t)).toMatchObject({ delivered_endpoints: [b.keys.endpoint] });
-    expect((await deliveryRow(t))!.sent_at).toBeDefined();
-  });
-
   test("a crashed send is retried by later ticks for as long as the reminder lives, and never after", async () => {
     const at = (time: string) => setSystemTime(new Date(`2026-12-10T${time}Z`));
     try {
@@ -634,6 +611,9 @@ describe("reminders to browsers", () => {
     }) as typeof fetch;
     void t.action(internal.webReminders.send, args);
     for (let i = 0; i < 100 && (await deliveryRow(t))?.delivered_endpoints === undefined; i++) await Bun.sleep(10);
+
+    // A second send leaves the live claim alone.
+    expect(await t.action(internal.webReminders.send, args)).toEqual({ skipped: true });
 
     // Its claim expires and `recover` sends it again.
     const first = sent.find((s) => s.url === done.keys.endpoint)!;

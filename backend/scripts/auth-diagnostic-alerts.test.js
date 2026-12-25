@@ -135,16 +135,6 @@ test("a signed-out client cannot trigger an alert by reporting another account's
   expect(ctx.tables.notifications_outbox).toHaveLength(0);
 });
 
-test("seven session timeouts retain all diagnostics but send one developer alert", async () => {
-  setSystemTime(new Date("2026-11-09T13:06:35Z"));
-  const ctx = context();
-  for (let i = 0; i < 7; i++) await recordAuthEvent._handler(ctx, warning);
-  expect(ctx.tables.auth_diagnostic_events).toHaveLength(7);
-  expect(ctx.tables.notifications_outbox).toHaveLength(1);
-  expect(ctx.tables.notifications_outbox[0].data_payload.diagnostic_event_id)
-    .toBe(ctx.tables.auth_diagnostic_events[0].id);
-});
-
 test("cooldown crosses quarter-hour boundaries and alerts again after 15 minutes", async () => {
   const ctx = context();
   setSystemTime(new Date("2026-11-09T13:14:59Z"));

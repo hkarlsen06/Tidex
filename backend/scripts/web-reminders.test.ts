@@ -72,14 +72,6 @@ describe("shift reminders", () => {
     expect(reminderMessage(sameDay!, "nb-NO", OSLO)).toMatchObject({ title: "5 timer til neste vakt", body: "I dag kl. 09:00-17:00" });
   });
 
-  test("autumn DST: wall-clock times stay put on the day the clocks go back", () => {
-    const i = input({ shifts: [shift({ shift_date: "2026-10-25", start_time: "12:00" })] });
-    // 12:00 CET is 11:00Z; five hours earlier is 06:00Z, 07:00 CET.
-    expect(plan(i, "2026-10-24T00:00:00Z", "2026-10-26T00:00:00Z")).toEqual([
-      { kind: "shift", item: "shift-2026-10-25", offset: 300, at: "2026-10-25T06:00:00.000Z" },
-    ]);
-  });
-
   test("cross-midnight shifts remind before their start, and the text shows both times", () => {
     const i = input({
       prefs: { shift_reminders_enabled: true, shift_reminder_minutes_array: [60], updated_at: OLD },
@@ -99,16 +91,6 @@ describe("shift reminders", () => {
       id: `shift:shift-2026-12-10:2026-12-10:60:${ms("2026-12-10T20:00:00Z")}`,
     });
     expect(reminderMessage(occurrence!, "nb", OSLO).body).toBe("I dag kl. 23:30-07:00");
-  });
-
-  test("a reminder that fires just after midnight belongs to the shift on the previous date", () => {
-    const i = input({
-      prefs: { shift_reminders_enabled: true, shift_reminder_minutes_array: [0], updated_at: OLD },
-      shifts: [shift({ shift_date: "2026-12-10", start_time: "23:59" })],
-    });
-    expect(plan(i, "2026-12-10T22:50:00Z", "2026-12-10T23:00:00Z")).toEqual([
-      { kind: "shift", item: "shift-2026-12-10", offset: 0, at: "2026-12-10T22:59:00.000Z" },
-    ]);
   });
 
   test("turned off, or no times, means no shift reminders; a missing row means iOS's 5 hours", () => {

@@ -577,21 +577,11 @@ describe("attachment uploads", () => {
     expect(await fileExists(t, text)).toBe(false);
   });
 
-  test("open intents are rate limited per user", async () => {
-    const { a, b, thread } = await setup();
-    for (let i = 0; i < 60; i++) {
-      await a.as.mutation(api.attachments.generateUploadUrl, { expected_user_id: a.id, thread_id: thread });
-    }
-    expect(await errorCode(a.as.mutation(api.attachments.generateUploadUrl, { expected_user_id: a.id, thread_id: thread }))).toBe(
-      "rate_limited",
-    );
-    await b.as.mutation(api.attachments.generateUploadUrl, { expected_user_id: b.id, thread_id: thread });
-  });
-
-  test("used intents count toward the hourly limit", async () => {
-    const { t, a, thread } = await setup();
+  test("used and open intents both count toward each user's hourly limit", async () => {
+    const { t, a, b, thread } = await setup();
     for (let i = 0; i < 60; i++) {
       const { intent_id } = await a.as.mutation(api.attachments.generateUploadUrl, { expected_user_id: a.id, thread_id: thread });
+      if (i % 2 === 0) continue;
       await t.run(async (ctx) => {
         await ctx.db.patch(intent_id, { used_at: now() });
       });
@@ -599,6 +589,7 @@ describe("attachment uploads", () => {
     expect(await errorCode(a.as.mutation(api.attachments.generateUploadUrl, { expected_user_id: a.id, thread_id: thread }))).toBe(
       "rate_limited",
     );
+    await b.as.mutation(api.attachments.generateUploadUrl, { expected_user_id: b.id, thread_id: thread });
   });
 
   test("recorded images that were never sent are capped", async () => {

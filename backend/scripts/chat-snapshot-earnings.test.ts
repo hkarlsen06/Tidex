@@ -65,17 +65,17 @@ async function setup(showEarnings: boolean) {
 const stripped = { includes_earnings: false, gross_pay: null, net_pay: null, tax_enabled: false };
 
 describe("shift snapshot earnings on send", () => {
-  test("the owner's earnings go to a friend who may see them", async () => {
-    const { a, send, sent } = await setup(true);
-    expect(sent(await send(a, snapshot(a.id)))).toMatchObject({ includes_earnings: true, gross_pay: 1600, net_pay: 1200 });
-  });
-
   test("earnings are dropped when the owner turned them off before the queued send", async () => {
     const { a, b, send, sent } = await setup(true);
+    expect(sent(await send(a, snapshot(a.id)))).toMatchObject({ includes_earnings: true, gross_pay: 1600, net_pay: 1200 });
     await a.as.mutation(api.sharing.updateMyShare, { viewer_id: b.id, show_earnings: false });
-    const message = sent(await send(a, snapshot(a.id)));
+    const queued = await send(a, snapshot(a.id));
+    const message = sent(queued);
     expect(message).toMatchObject(stripped);
     expect(message.paid_hours).toBe(8);
+    const seen = await b.as.query(api.messages.get, { message_id: queued.id });
+    expect(seen).not.toBeNull();
+    expect(JSON.stringify(seen)).not.toContain("1600");
   });
 
   test("a friend's shift sent back to its owner carries no earnings", async () => {
@@ -123,14 +123,6 @@ describe("shift snapshot earnings on send", () => {
       await recipient.as.mutation(api.sharing.blockUser, { other_user_id: owner.id });
       expect(await send()).toMatchObject(stripped);
     });
-  });
-
-  test("the recipient reads the stripped snapshot", async () => {
-    const { a, b, send } = await setup(true);
-    await a.as.mutation(api.sharing.updateMyShare, { viewer_id: b.id, show_earnings: false });
-    const message = await send(a, snapshot(a.id));
-    const seen = await b.as.query(api.messages.get, { message_id: message.id });
-    expect(JSON.stringify(seen)).not.toContain("1600");
   });
 });
 

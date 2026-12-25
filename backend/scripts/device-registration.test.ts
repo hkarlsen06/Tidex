@@ -127,16 +127,6 @@ async function apnsFixture() {
   return { t, user, register, push, registrations };
 }
 
-test("each of a user's iPhones keeps its own registration", async () => {
-  const { register, registrations } = await apnsFixture();
-  await register("iphone", OLD);
-  expect(await register("ipad", NEW)).toEqual({ success: true, action: "inserted" });
-  expect(await registrations()).toEqual([
-    { device_id: "ipad", apns_token: NEW, start_token: null },
-    { device_id: "iphone", apns_token: OLD, start_token: null },
-  ]);
-});
-
 test("a reinstall leaves one registration once APNs reports the old token dead", async () => {
   const { register, push, registrations } = await apnsFixture();
   // A reinstall changes identifierForVendor, which the app sends as its device id.

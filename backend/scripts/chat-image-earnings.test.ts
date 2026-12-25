@@ -39,13 +39,9 @@ async function setup() {
   return { a, b, send };
 }
 
-test("a picture with the sender's pay goes out while the friend may see it", async () => {
-  const { send } = await setup();
-  expect((await send({ attachments_include_earnings: true })).attachments).toHaveLength(1);
-});
-
 test("a picture with the sender's pay is refused once earnings sharing is off", async () => {
   const { a, b, send } = await setup();
+  expect((await send({ attachments_include_earnings: true })).attachments).toHaveLength(1);
   await a.as.mutation(api.sharing.updateMyShare, { viewer_id: b.id, show_earnings: false });
   await expect(send({ attachments_include_earnings: true })).rejects.toThrow(/earnings_not_shared/);
   // The same picture drawn without pay, and any picture iOS sends, still go out.
