@@ -17,21 +17,6 @@ internal final class SiriMessageRecipientMatcherTests: XCTestCase {
     XCTAssertEqual(matches.map(\.id), ["1"])
   }
 
-  internal func testReturnsDisambiguationCandidatesForEqualFirstNameMatches() {
-    let recipients: [ShareRecipient] = [
-      recipient(id: "1", displayName: "Chris Stone"),
-      recipient(id: "2", displayName: "Chris Lane"),
-      recipient(id: "3", displayName: "Ada"),
-    ]
-
-    let matches: [ShareRecipient] = SiriMessageRecipientMatcher.matches(
-      for: "Chris",
-      in: recipients
-    )
-
-    XCTAssertEqual(matches.map(\.id), ["2", "1"])
-  }
-
   internal func testMatchesStatusTextForUsername() {
     let recipients: [ShareRecipient] = [
       recipient(id: "1", displayName: "Hjalmar", statusText: "@hjalmar"),

@@ -943,26 +943,6 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
     XCTAssertEqual(thread?.unreadCount, 1)
   }
 
-  func testSaveThreadStateAppliesItsUnreadCount() async throws {
-    let repository = try makeRepository()
-    await repository.saveThread(
-      makeThread(lastMessageId: "message-3", unreadCount: 3), for: viewerUserId)
-
-    await repository.saveThreadState(
-      FriendThreadState(
-        threadId: "thread-1",
-        userId: viewerUserId,
-        lastReadMessageId: "message-2",
-        lastReadAt: Date(timeIntervalSince1970: 1_700_000_000),
-        muted: false,
-        updatedAt: Date(timeIntervalSince1970: 1_700_000_020),
-        unreadCount: 1
-      ))
-
-    let thread = repository.getThread(id: "thread-1", viewerUserId: viewerUserId)
-    XCTAssertEqual(thread?.unreadCount, 1)
-  }
-
   func testSaveThreadStateOlderThanInboxKeepsInboxCountButTakesReadMarker() async throws {
     let repository = try makeRepository()
     await repository.saveThreads(

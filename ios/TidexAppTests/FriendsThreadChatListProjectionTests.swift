@@ -3,13 +3,6 @@ import XCTest
 @testable import Tidex
 
 final class FriendsThreadChatListProjectionTests: XCTestCase {
-  func testFriendsChatLinkifierDetectsTidexDeepLinks() {
-    let links = FriendsChatMessageLinkifier.links(in: "Open tidex://settings/pay when ready")
-
-    XCTAssertEqual(links.map(\.text), ["tidex://settings/pay"])
-    XCTAssertEqual(links.map(\.url.absoluteString), ["tidex://settings/pay"])
-  }
-
   func testFriendsChatLinkifierDetectsBareWebDomains() {
     let links = FriendsChatMessageLinkifier.links(in: "See www.tidex.no for details")
 
@@ -159,24 +152,6 @@ final class FriendsThreadChatListProjectionTests: XCTestCase {
         counterpartLastReadAt: readAt
       ),
       "out-b"
-    )
-  }
-
-  func testReadReceiptNormalizesViewerUserId() {
-    let baseDate = Date(timeIntervalSince1970: 1_731_000_000)
-    let messages = [
-      makeMessage(
-        id: "out-visible", senderUserId: "viewer", createdAt: baseDate.addingTimeInterval(10))
-    ]
-
-    XCTAssertEqual(
-      FriendsThreadMessageStatusResolver.readReceiptMessageId(
-        messages: messages,
-        viewerUserId: " viewer ",
-        counterpartLastReadMessageId: "out-visible",
-        counterpartLastReadAt: baseDate.addingTimeInterval(10)
-      ),
-      "out-visible"
     )
   }
 

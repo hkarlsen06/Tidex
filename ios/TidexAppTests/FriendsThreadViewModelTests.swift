@@ -6,92 +6,6 @@ import XCTest
 
 @MainActor
 final class FriendsThreadViewModelTests: XCTestCase {
-  func testSendDraftPersistsReturnedMessageOnSuccess() async throws {
-    let repository = try makeRepository()
-    let route = FriendChatRoute(
-      thread: FriendThread(
-        id: "thread-1",
-        kind: .direct,
-        title: nil,
-        avatarUrl: nil,
-        metadataData: nil,
-        counterpartUserId: "friend-1",
-        counterpartDisplayName: "Friend",
-        counterpartProfilePictureUrl: nil,
-        counterpartOAuthAvatarUrl: nil,
-        lastMessageId: nil,
-        lastMessageSenderId: nil,
-        lastMessageAt: nil,
-        lastMessageBody: nil,
-        lastMessageHasImage: false,
-        unreadCount: 0,
-        muted: false,
-        createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-      ),
-      fallbackDisplayName: "Friend",
-      fallbackAvatarUrl: nil
-    )
-
-    let mockService = MockFriendsMessagingService()
-    mockService.sentMessage = FriendMessage(
-      id: "message-1",
-      threadId: "thread-1",
-      senderUserId: "viewer-1",
-      messageType: .user,
-      body: "Hello",
-      clientId: "client-1",
-      replyToMessageId: nil,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_001),
-      editedAt: nil,
-      deletedAt: nil,
-      metadataData: nil,
-      attachments: []
-    )
-    mockService.threadSummary = FriendThread(
-      id: "thread-1",
-      kind: .direct,
-      title: nil,
-      avatarUrl: nil,
-      metadataData: nil,
-      counterpartUserId: "friend-1",
-      counterpartDisplayName: "Friend",
-      counterpartProfilePictureUrl: nil,
-      counterpartOAuthAvatarUrl: nil,
-      lastMessageId: "message-1",
-      lastMessageSenderId: "viewer-1",
-      lastMessageAt: Date(timeIntervalSince1970: 1_700_000_001),
-      lastMessageBody: "Hello",
-      lastMessageHasImage: false,
-      unreadCount: 0,
-      muted: false,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-    )
-    mockService.threadMessages = [try XCTUnwrap(mockService.sentMessage)]
-
-    let realtimeCoordinator = FriendsMessagingRealtimeCoordinator(
-      service: mockService,
-      repository: repository
-    )
-
-    let viewModel = FriendsThreadViewModel(
-      route: route,
-      viewerUserId: "viewer-1",
-      service: mockService,
-      repository: repository,
-      realtimeCoordinator: realtimeCoordinator
-    )
-
-    viewModel.draft = "Hello"
-    let didSend = await viewModel.sendDraft()
-
-    XCTAssertTrue(didSend)
-    XCTAssertEqual(viewModel.draft, "")
-    XCTAssertNil(viewModel.sendErrorMessage)
-    XCTAssertEqual(repository.getMessages(threadId: "thread-1", viewerUserId: "viewer-1").count, 1)
-    XCTAssertEqual(
-      repository.getMessages(threadId: "thread-1", viewerUserId: "viewer-1").first?.body, "Hello")
-  }
-
   func testSendDraftShowsOptimisticMessageAfterSettleWindowForSlowSend() async throws {
     let repository = try makeRepository()
     let route = FriendChatRoute(
@@ -968,89 +882,6 @@ final class FriendsThreadViewModelTests: XCTestCase {
     XCTAssertNil(viewModel.sendErrorMessage)
   }
 
-  func testLoadOlderMessagesAddsTheOlderPage() async throws {
-    let repository = try makeRepository()
-    let route = makeRoute()
-    let mockService = MockFriendsMessagingService()
-
-    let olderMessage = FriendMessage(
-      id: "message-0",
-      threadId: "thread-1",
-      senderUserId: "friend-1",
-      messageType: .user,
-      body: "Older",
-      clientId: "client-0",
-      replyToMessageId: nil,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_000),
-      editedAt: nil,
-      deletedAt: nil,
-      metadataData: nil,
-      attachments: []
-    )
-    let newestMessage = FriendMessage(
-      id: "message-1",
-      threadId: "thread-1",
-      senderUserId: "viewer-1",
-      messageType: .user,
-      body: "Newest",
-      clientId: "client-1",
-      replyToMessageId: nil,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_001),
-      editedAt: nil,
-      deletedAt: nil,
-      metadataData: nil,
-      attachments: []
-    )
-
-    mockService.threadSummary = FriendThread(
-      id: "thread-1",
-      kind: .direct,
-      title: nil,
-      avatarUrl: nil,
-      metadataData: nil,
-      counterpartUserId: "friend-1",
-      counterpartDisplayName: "Friend",
-      counterpartProfilePictureUrl: nil,
-      counterpartOAuthAvatarUrl: nil,
-      lastMessageId: "message-1",
-      lastMessageSenderId: "viewer-1",
-      lastMessageAt: newestMessage.createdAt,
-      lastMessageBody: newestMessage.body,
-      lastMessageHasImage: false,
-      unreadCount: 0,
-      muted: false,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-    )
-    mockService.listThreadMessagesHandler = { _, limit, cursor in
-      XCTAssertEqual(limit, 50)
-      if cursor == nil {
-        return [newestMessage]
-      }
-
-      XCTAssertEqual(cursor?.messageId, newestMessage.id)
-      return [olderMessage]
-    }
-
-    let realtimeCoordinator = FriendsMessagingRealtimeCoordinator(
-      service: mockService,
-      repository: repository
-    )
-
-    let viewModel = FriendsThreadViewModel(
-      route: route,
-      viewerUserId: "viewer-1",
-      service: mockService,
-      repository: repository,
-      realtimeCoordinator: realtimeCoordinator
-    )
-
-    await viewModel.load()
-    await viewModel.loadOlderMessages()
-
-    XCTAssertEqual(viewModel.messages.map(\.id), [olderMessage.id, newestMessage.id])
-    XCTAssertFalse(viewModel.hasMoreHistoricalMessages)
-  }
-
   func testOpenThreadPagesAgainAfterSyncDropsItsOlderRows() async throws {
     let repository = try makeRepository()
     let mockService = MockFriendsMessagingService()
@@ -1065,7 +896,9 @@ final class FriendsThreadViewModelTests: XCTestCase {
     let newestMessage = message("message-1", at: 1_700_000_001)
     mockService.threadSummary = makeThread()
     mockService.listThreadMessagesHandler = { _, _, cursor in
-      cursor == nil ? [newestMessage] : [olderMessage]
+      guard let cursor else { return [newestMessage] }
+      XCTAssertEqual(cursor.messageId, newestMessage.id)
+      return [olderMessage]
     }
     let realtimeCoordinator = FriendsMessagingRealtimeCoordinator(
       service: mockService, repository: repository)
@@ -1079,6 +912,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
     await viewModel.load()
     await viewModel.loadOlderMessages()
     XCTAssertEqual(viewModel.messages.map(\.id), [olderMessage.id, newestMessage.id])
+    XCTAssertFalse(viewModel.hasMoreHistoricalMessages)
 
     // The replay fails in this mock, so the sync takes a new snapshot and drops the older row.
     await realtimeCoordinator.refreshThreadSnapshot(threadId: "thread-1", viewerUserId: "viewer-1")

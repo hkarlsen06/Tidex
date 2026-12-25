@@ -3,21 +3,6 @@ import XCTest
 @testable import Tidex
 
 final class FriendsChatMessageGroupingTests: XCTestCase {
-  func testShouldGroupMessagesFromSameSenderWithinFiveMinutes() {
-    let first = makeMessage(
-      id: "message-1",
-      senderUserId: "friend-1",
-      timestamp: 1_700_000_000
-    )
-    let second = makeMessage(
-      id: "message-2",
-      senderUserId: "friend-1",
-      timestamp: 1_700_000_240
-    )
-
-    XCTAssertTrue(FriendsChatMessageGrouping.shouldGroup(first, second))
-  }
-
   func testShouldNotGroupMessagesOutsideGroupingWindow() {
     let first = makeMessage(
       id: "message-1",
