@@ -245,41 +245,13 @@ internal struct ResetPasswordView: View {
   // MARK: - Back Button
 
   private var backButton: some View {
-    Button(action: {
-      viewModel.goBack()
-    }) {
-      HStack(spacing: Spacing.xxs) {
-        Image(systemName: "chevron.backward")
-          .font(.tidexCaption)
-          .accessibilityHidden(true)
-        Text(.commonBack)
-          .font(.tidexSubheadline)
-      }
-      .foregroundStyle(Color.tidexTextSecondary)
-      .frame(minHeight: 44)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(TidexPressStyle())
+    AuthBackLink(title: .commonBack) { viewModel.goBack() }
   }
 
   // MARK: - Footer
 
   private var footerView: some View {
-    Button(action: {
-      onNavigateToLogin?()
-    }) {
-      HStack(spacing: Spacing.xxs) {
-        Image(systemName: "chevron.backward")
-          .font(.tidexCaption)
-          .accessibilityHidden(true)
-        Text(.resetPasswordBackToLogin)
-          .font(.tidexSubheadline)
-      }
-      .foregroundStyle(Color.tidexTextSecondary)
-      .frame(minHeight: 44)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(TidexPressStyle())
+    AuthBackLink(title: .resetPasswordBackToLogin) { onNavigateToLogin?() }
   }
 }
 

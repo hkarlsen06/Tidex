@@ -90,21 +90,7 @@ internal struct EmailVerificationForm: View {
   }
 
   private var backButton: some View {
-    Button(action: {
-      viewModel.cancelEmailVerification()
-    }) {
-      HStack(spacing: Spacing.xxs) {
-        Image(systemName: "chevron.backward")
-          .font(.tidexCaption)
-          .accessibilityHidden(true)
-        Text(.signupVerifyBack)
-          .font(.tidexSubheadline)
-      }
-      .foregroundStyle(Color.tidexTextSecondary)
-      .frame(minHeight: 44)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(TidexPressStyle())
+    AuthBackLink(title: .signupVerifyBack) { viewModel.cancelEmailVerification() }
   }
 }
 
@@ -114,4 +100,26 @@ internal struct EmailVerificationForm: View {
   return EmailVerificationForm(viewModel: viewModel)
     .padding()
     .background(Color.tidexBackground)
+}
+
+/// The "back" text link under the sign-in forms.
+struct AuthBackLink: View {
+  let title: LocalizedStringResource
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: Spacing.xxs) {
+        Image(systemName: "chevron.backward")
+          .font(.tidexCaption)
+          .accessibilityHidden(true)
+        Text(title)
+          .font(.tidexSubheadline)
+      }
+      .foregroundStyle(Color.tidexTextSecondary)
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(TidexPressStyle())
+  }
 }

@@ -66,21 +66,7 @@ internal struct LoginCodeForm: View {
   }
 
   private var backButton: some View {
-    Button(action: {
-      viewModel.backToInput()
-    }) {
-      HStack(spacing: Spacing.xxs) {
-        Image(systemName: "chevron.backward")
-          .font(.tidexCaption)
-          .accessibilityHidden(true)
-        Text(.otpBackToLogin)
-          .font(.tidexSubheadline)
-      }
-      .foregroundStyle(Color.tidexTextSecondary)
-      .frame(minHeight: 44)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(TidexPressStyle())
+    AuthBackLink(title: .otpBackToLogin) { viewModel.backToInput() }
   }
 }
 
