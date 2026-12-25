@@ -1,22 +1,16 @@
 import Foundation
-import os.log
 import SwiftData
+import os.log
 
 @MainActor
 final class PayrollAdjustmentsRepository {
   static let shared = PayrollAdjustmentsRepository()
 
-  private let localStore: LocalStore
-  private let syncCoordinator: SyncCoordinator
+  private let localStore = LocalStore.shared
+  private let syncCoordinator = SyncCoordinator.shared
   private let logger = Logger(subsystem: "com.tidex.app", category: "PayrollAdjustmentsRepository")
 
-  private init(
-    localStore: LocalStore? = nil,
-    syncCoordinator: SyncCoordinator? = nil
-  ) {
-    self.localStore = localStore ?? LocalStore.shared
-    self.syncCoordinator = syncCoordinator ?? SyncCoordinator.shared
-  }
+  private init() {}
 
   func getAdjustments(
     for userId: String,

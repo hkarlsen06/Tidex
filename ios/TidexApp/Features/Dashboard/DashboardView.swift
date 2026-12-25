@@ -659,9 +659,7 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
         .presentationDragIndicator(.visible)
       }
       .sheet(isPresented: $showCalendarSubscriptionSettings) {
-        SettingsView(
-          initialDestination: .calendarSync(
-            calendarSetupIntent: .setup(mode: .shiftsAndEvents, autoOpen: false)))  // swiftlint:disable:this line_length multiline_arguments_brackets
+        SettingsView(initialDestination: .calendarSync)
       }
       // Delete confirmation alert
       .alert(

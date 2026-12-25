@@ -8,19 +8,11 @@ private let logger = Logger(subsystem: "com.tidex.app", category: "JobsRepositor
 final class JobsRepository {
   static let shared = JobsRepository()
 
-  private let localStore: LocalStore
-  private let syncCoordinator: SyncCoordinator
-  private let snapshotsRepository: SnapshotsRepository
+  private let localStore = LocalStore.shared
+  private let syncCoordinator = SyncCoordinator.shared
+  private let snapshotsRepository = SnapshotsRepository.shared
 
-  private init(
-    localStore: LocalStore? = nil,
-    syncCoordinator: SyncCoordinator? = nil,
-    snapshotsRepository: SnapshotsRepository? = nil
-  ) {
-    self.localStore = localStore ?? LocalStore.shared
-    self.syncCoordinator = syncCoordinator ?? SyncCoordinator.shared
-    self.snapshotsRepository = snapshotsRepository ?? SnapshotsRepository.shared
-  }
+  private init() {}
 
   private func triggerSync(userId: String) {
     NotificationCenter.default.post(name: .workSetupDataDidChange, object: nil)

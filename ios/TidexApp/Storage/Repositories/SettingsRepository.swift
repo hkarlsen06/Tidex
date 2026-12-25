@@ -15,13 +15,10 @@ private let logger = Logger(subsystem: "com.tidex.app", category: "SettingsRepos
 final class SettingsRepository {
   static let shared = SettingsRepository()
 
-  private let localStore: LocalStore
-  private let syncCoordinator: SyncCoordinator
+  private let localStore = LocalStore.shared
+  private let syncCoordinator = SyncCoordinator.shared
 
-  private init(localStore: LocalStore? = nil, syncCoordinator: SyncCoordinator? = nil) {
-    self.localStore = localStore ?? LocalStore.shared
-    self.syncCoordinator = syncCoordinator ?? SyncCoordinator.shared
-  }
+  private init() {}
 
   // MARK: - Sync Helper
 

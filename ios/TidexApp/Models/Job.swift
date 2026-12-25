@@ -60,26 +60,6 @@ struct Job: Codable, Identifiable, Equatable {
     self.updated_at = updated_at
   }
 
-  private enum CodingKeys: String, CodingKey {
-    case id
-    case user_id
-    case name
-    case color
-    case currency
-    case is_default
-    case sort_order
-    case payroll_day
-    case half_tax_month
-    case pay_period  // swiftlint:disable:this identifier_name
-    case pay_period_history  // swiftlint:disable:this identifier_name
-    case payday_history  // swiftlint:disable:this identifier_name
-    case monthly_goal
-    case archived_at
-    case deleted_at
-    case created_at
-    case updated_at
-  }
-
   init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
 

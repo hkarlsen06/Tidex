@@ -13,19 +13,11 @@ private let logger = Logger(subsystem: "com.tidex.app", category: "RecurringShif
 final class RecurringShiftsRepository {
   static let shared = RecurringShiftsRepository()
 
-  private let localStore: LocalStore
-  private let syncCoordinator: SyncCoordinator
-  private let jobPaySetupStatusService: JobPaySetupStatusService
+  private let localStore = LocalStore.shared
+  private let syncCoordinator = SyncCoordinator.shared
+  private let jobPaySetupStatusService = JobPaySetupStatusService.shared
 
-  private init(
-    localStore: LocalStore? = nil,
-    syncCoordinator: SyncCoordinator? = nil,
-    jobPaySetupStatusService: JobPaySetupStatusService? = nil
-  ) {
-    self.localStore = localStore ?? LocalStore.shared
-    self.syncCoordinator = syncCoordinator ?? SyncCoordinator.shared
-    self.jobPaySetupStatusService = jobPaySetupStatusService ?? JobPaySetupStatusService.shared
-  }
+  private init() {}
 
   // MARK: - Sync Helper
 

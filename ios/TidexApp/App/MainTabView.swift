@@ -516,7 +516,7 @@ struct MainTabView: View {
 
     case .settings(let destination):
       activateTab(.profile)
-      profileRequest = SettingsView.TabRequest(destination: destination?.settingsDestination)
+      profileRequest = SettingsView.TabRequest(destination: destination)
       coordinator.clearPendingDeepLink()
 
     case .feedback:
@@ -716,42 +716,6 @@ struct MonthPickerControls: View {
     )
     .accessibilityLabel(Text(.shiftsEmptyAddShift))
     .accessibilityIdentifier("month-accessory.add-shift")
-  }
-}
-
-extension AppCoordinator.SettingsDeepLinkDestination {
-  fileprivate var settingsDestination: SettingsView.SettingsDestination {
-    switch self {
-    case .profile:
-      return .profile
-
-    case .security:
-      return .security
-
-    case .notifications:
-      return .notifications
-
-    case .appearance:
-      return .appearance
-
-    case .pay(let jobId):
-      return .pay(jobId: jobId)
-
-    case .recurringShifts:
-      return .recurringShifts
-
-    case .calendarSync:
-      return .calendarSync()
-
-    case .data:
-      return .data
-
-    case .feedback:
-      return .feedback
-
-    case .admin:
-      return .admin
-    }
   }
 }
 

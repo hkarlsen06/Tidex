@@ -1,16 +1,10 @@
 import SwiftUI
 
 struct CalendarSyncSettingsView: View {
-  @State private var viewModel: DataSettingsViewModel
+  @State private var viewModel = DataSettingsViewModel()
   @State private var showDisableCalendarConfirmation = false
   @State private var copyCount = 0
-  @State private var setupMode: CalendarSubscriptionContentMode
-
-  init(calendarSetupIntent: CalendarSubscriptionSetupIntent? = nil) {
-    _viewModel = State(
-      wrappedValue: DataSettingsViewModel(calendarSetupIntent: calendarSetupIntent))
-    _setupMode = State(initialValue: calendarSetupIntent?.mode ?? .shiftsAndEvents)
-  }
+  @State private var setupMode = CalendarSubscriptionContentMode.shiftsAndEvents
 
   var body: some View {
     Form {

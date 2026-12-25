@@ -17,11 +17,9 @@ final class SharedShiftsRepository {
     let chatOnlyUserIds: Set<String>
   }
 
-  private let localStore: LocalStore
+  private let localStore = LocalStore.shared
 
-  private init(localStore: LocalStore? = nil) {
-    self.localStore = localStore ?? LocalStore.shared
-  }
+  private init() {}
 
   // MARK: - Sharer Operations
 

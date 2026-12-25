@@ -78,25 +78,12 @@ final class AppCoordinator {
       navigationRequestId: UUID?
     )  // Navigate to a direct friend chat thread
     case addShift(mode: AddShiftMode?, date: String?)  // Navigate to Add Shift, optionally selecting a mode/date
-    case settings(destination: SettingsDeepLinkDestination?)  // Open settings, optionally at a subpage
+    case settings(destination: SettingsView.SettingsDestination?)  // Open settings, optionally at a subpage
     case feedback  // Navigate to feedback settings (for users receiving response)
     case adminFeedback  // Navigate to admin panel with feedback tab (for admins receiving new feedback)
     case adminReport(reportId: String?)  // Open admin panel on reports tab and optionally select a report
     case clockOut  // Open Home and clock out like its Clock out button
     case invite(inviterId: String)  // Ask before sharing my shifts with the user who sent the link
-  }
-
-  enum SettingsDeepLinkDestination: Equatable {
-    case profile
-    case security
-    case notifications
-    case appearance
-    case pay(jobId: String?)
-    case recurringShifts
-    case calendarSync
-    case data
-    case feedback
-    case admin
   }
 
   // MARK: - Terms Acceptance State

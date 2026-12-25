@@ -185,14 +185,8 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
 
   @ObservationIgnored private var userId: String?
   private let calendarSubscriptionStore: CalendarSubscriptionStore
-  private let calendarSetupIntent: CalendarSubscriptionSetupIntent?
-  @ObservationIgnored private var didHandleCalendarSetupIntent = false
 
-  init(
-    calendarSetupIntent: CalendarSubscriptionSetupIntent? = nil,
-    calendarSubscriptionStore: CalendarSubscriptionStore? = nil
-  ) {
-    self.calendarSetupIntent = calendarSetupIntent
+  init(calendarSubscriptionStore: CalendarSubscriptionStore? = nil) {
     self.calendarSubscriptionStore = calendarSubscriptionStore ?? .shared
   }
 
@@ -226,7 +220,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
   func loadSettings() async {
     userId = await resolveUserIdForLocalData()
     await calendarSubscriptionStore.refreshIfNeeded()
-    await handleCalendarSetupIntentIfNeeded()
   }
 
   /// Export shifts in the specified format
@@ -438,21 +431,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     } catch {
       kLogger.error("Failed to get user session: \(error.localizedDescription)")
       return nil
-    }
-  }
-
-  private func handleCalendarSetupIntentIfNeeded() async {
-    guard !didHandleCalendarSetupIntent, let calendarSetupIntent else {
-      return
-    }
-    didHandleCalendarSetupIntent = true
-
-    switch calendarSetupIntent {
-    case .setup(let mode, let autoOpen):
-      guard autoOpen else {
-        return
-      }
-      await setupCalendarSubscription(mode: mode)
     }
   }
 

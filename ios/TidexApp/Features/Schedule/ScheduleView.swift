@@ -540,9 +540,7 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
           .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showCalendarSubscriptionSettings) {
-          SettingsView(
-            initialDestination: .calendarSync(
-              calendarSetupIntent: .setup(mode: .shiftsAndEvents, autoOpen: false)))
+          SettingsView(initialDestination: .calendarSync)
         }
         // Delete confirmation alert
         .alert(

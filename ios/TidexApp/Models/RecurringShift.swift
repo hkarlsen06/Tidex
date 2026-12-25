@@ -10,70 +10,7 @@ typealias SelectedDays = [String: String]
 /// Handles two JSON formats:
 /// - {"type": "end_date", "value": "2025-12-31"} - older format with "value" key
 /// - {"type": "end_date", "date": "2026-08-03", "end_time": "23:59"} - newer format with "date" key
-enum EndCondition: Codable, Equatable {
-  case months(value: Int)
-  case years(value: Int)
-  case endDate(date: String)
-
-  private enum CodingKeys: String, CodingKey {
-    case type
-    case value
-    case date
-  }
-
-  init(from decoder: Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-    let type = try container.decode(String.self, forKey: .type)
-
-    switch type {
-    case "months":
-      let value = try container.decode(Int.self, forKey: .value)
-      self = .months(value: value)
-
-    case "years":
-      let value = try container.decode(Int.self, forKey: .value)
-      self = .years(value: value)
-
-    case "end_date":
-      // Handle both formats: "date" key (newer) or "value" key (older)
-      if let date = try? container.decode(String.self, forKey: .date) {
-        self = .endDate(date: date)
-      } else if let value = try? container.decode(String.self, forKey: .value) {
-        self = .endDate(date: value)
-      } else {
-        throw DecodingError.dataCorrupted(
-          DecodingError.Context(
-            codingPath: decoder.codingPath,
-            debugDescription: "end_date requires either 'date' or 'value' key")
-        )
-      }
-
-    default:
-      throw DecodingError.dataCorrupted(
-        DecodingError.Context(
-          codingPath: decoder.codingPath, debugDescription: "Unknown end condition type: \(type)")
-      )
-    }
-  }
-
-  func encode(to encoder: Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
-
-    switch self {
-    case .months(let value):
-      try container.encode("months", forKey: .type)
-      try container.encode(value, forKey: .value)
-
-    case .years(let value):
-      try container.encode("years", forKey: .type)
-      try container.encode(value, forKey: .value)
-
-    case .endDate(let date):
-      try container.encode("end_date", forKey: .type)
-      try container.encode(date, forKey: .date)
-    }
-  }
-}
+typealias EndCondition = SharingRPCEndCondition
 
 // MARK: - Recurring Shift Row
 
@@ -139,21 +76,6 @@ struct RecurringShiftRow: Codable, Identifiable, Equatable {
       recurring_id: self.id,
       recurring_anchor_weekday: weekday
     )
-  }
-
-  private enum CodingKeys: String, CodingKey {
-    case id
-    case user_id
-    case job_id
-    case start_time
-    case end_time
-    case repeat_interval_weeks
-    case selected_days
-    case end_condition
-    case exclusions
-    case date_specific_pause_windows
-    case date_specific_supplements
-    case date_specific_notes
   }
 
   init(from decoder: Decoder) throws {

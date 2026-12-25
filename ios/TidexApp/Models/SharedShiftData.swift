@@ -76,21 +76,6 @@ struct SharedShiftComputed: Codable, Equatable {
     self.preOvertimeGross = preOvertimeGross
   }
 
-  private enum CodingKeys: String, CodingKey {
-    case id
-    case durationHours
-    case paidHours
-    case basePay
-    case supplementPay
-    case gross
-    case wagePeriods
-    case originalWagePeriods
-    case breakAudit
-    case overtimeApplied
-    case overtimeMinutes
-    case preOvertimeGross
-  }
-
   init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     id = try container.decode(String.self, forKey: .id)

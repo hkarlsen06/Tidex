@@ -205,7 +205,7 @@ enum AppDeepLinkResolver {
   private static func settingsDestination(
     _ rawValue: String?,
     jobId: String?
-  ) -> AppCoordinator.SettingsDeepLinkDestination? {
+  ) -> SettingsView.SettingsDestination? {
     guard let rawValue else { return nil }
     switch rawValue.normalizedDeepLinkToken {
     case "profile", "account_profile", "name":

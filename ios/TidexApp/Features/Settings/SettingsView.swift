@@ -121,7 +121,7 @@ struct SettingsView: View {
     case connectAI
     case pay(jobId: String?)
     case recurringShifts
-    case calendarSync(calendarSetupIntent: CalendarSubscriptionSetupIntent? = nil)
+    case calendarSync
     case data
     case syncConflicts
     case feedback
@@ -316,8 +316,8 @@ extension SettingsView {
     case .recurringShifts:
       RecurringShiftsSettingsView()
 
-    case .calendarSync(let calendarSetupIntent):
-      CalendarSyncSettingsView(calendarSetupIntent: calendarSetupIntent)
+    case .calendarSync:
+      CalendarSyncSettingsView()
 
     case .data:
       DataSettingsView()
@@ -434,7 +434,7 @@ extension SettingsView {
         Label(String(localized: .settingsMenuRecurringShiftsLabel), systemImage: "repeat.circle")
       }
 
-      NavigationLink(value: SettingsDestination.calendarSync()) {
+      NavigationLink(value: SettingsDestination.calendarSync) {
         Label(String(localized: .calendarSubscriptionTitle), systemImage: "calendar.badge.clock")
       }
 

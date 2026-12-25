@@ -45,17 +45,6 @@ struct CalendarSubscriptionCreated: Equatable, Sendable {
   let rawToken: String
 }
 
-enum CalendarSubscriptionSetupIntent: Hashable, Sendable {
-  case setup(mode: CalendarSubscriptionContentMode, autoOpen: Bool)
-
-  var mode: CalendarSubscriptionContentMode {
-    switch self {
-    case .setup(let mode, _):
-      return mode
-    }
-  }
-}
-
 protocol CalendarSubscriptionServicing: Sendable {
   func getSubscription() async throws -> CalendarSubscriptionState
   func createSubscription(mode: CalendarSubscriptionContentMode) async throws

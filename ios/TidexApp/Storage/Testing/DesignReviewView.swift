@@ -216,7 +216,7 @@
       case "settings-security": .security
       case "settings-notifications": .notifications
       case "settings-appearance": .appearance
-      case "settings-calendar": .calendarSync()
+      case "settings-calendar": .calendarSync
       case "settings-data": .data
       case "settings-recurring": .recurringShifts
       case "settings-feedback": .feedback

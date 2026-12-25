@@ -580,72 +580,12 @@ final class SharingService {
 
   // Fetch all friends (bidirectional relationships) and blocked friends.
   // Used by the sharing management modal.
-  // swiftlint:disable:next cyclomatic_complexity function_body_length type_contents_order
   internal func fetchAllFriends() async throws -> (
     friends: [Friend],
     blockedFriends: [Friend]
   ) {
-    do {
-      logger.info("Starting fetchAllFriends...")
-
-      do {
-        let bootstrap = try await fetchFriendsTabBootstrap()
-
-        logger.info(
-          """
-          Loaded \(bootstrap.friends.count) friends and
-          \(bootstrap.blockedFriends.count) blocked friends
-          """
-        )
-        return (bootstrap.friends, bootstrap.blockedFriends)
-      } catch let decodingError as DecodingError {
-        // Log detailed decoding error info
-        switch decodingError {
-        case .keyNotFound(let key, let context):
-          logger.error(
-            """
-            Decoding error - key not found: '\(key.stringValue)' at path: \
-            \(context.codingPath.map(\.stringValue).joined(separator: "."))
-            """
-          )
-
-        case .typeMismatch(let type, let context):
-          logger.error(
-            """
-            Decoding error - type mismatch: expected \(type) at path: \
-            \(context.codingPath.map(\.stringValue).joined(separator: "."))
-            """
-          )
-
-        case .valueNotFound(let type, let context):
-          logger.error(
-            """
-            Decoding error - value not found: \(type) at path: \
-            \(context.codingPath.map(\.stringValue).joined(separator: "."))
-            """
-          )
-
-        case .dataCorrupted(let context):
-          logger.error(
-            "Decoding error - data corrupted at path: \(context.codingPath.map(\.stringValue).joined(separator: "."))"
-          )
-
-        @unknown default:
-          logger.error("Decoding error - unknown: \(decodingError)")
-        }
-        throw SharingServiceError.decodingError(underlying: decodingError)
-      } catch {
-        logger.error("Failed to decode friends response: \(error)")
-        throw SharingServiceError.decodingError(underlying: error)
-      }
-
-    } catch let error as SharingServiceError {
-      logger.error("SharingServiceError in fetchAllFriends: \(error.localizedDescription)")
-      throw error
-    } catch {
-      logger.error("Unexpected error in fetchAllFriends: \(error.localizedDescription)")
-      throw SharingServiceError.networkError(underlying: error)
-    }
+    let bootstrap = try await fetchFriendsTabBootstrap()
+    return (bootstrap.friends, bootstrap.blockedFriends)
   }
 
   // MARK: - Share Management Actions
