@@ -15,7 +15,7 @@ Add or extend a test when the user asks for one, or when a change touches one of
 
 Pick the first kind that can see the behavior:
 
-1. An end-to-end UI test in `ios/TidexAppUITests/` that walks a journey through the real app, such as `ShiftJourneyUITests`.
+1. An end-to-end UI test in `ios/TidexAppUITests/` that walks a journey through the real app, such as `ShiftJourneyUITests`, within the budget below.
 2. An integration test in `ios/TidexAppTests/` that drives real collaborators together: the in-memory `LocalStore`, repositories, the sync merge, view models with only the network edge faked. `SyncOfflineBehaviorTests` and `FriendsMessageOutboxTests` are examples.
 3. A backend test in `backend/scripts/*.test.ts` for Convex handlers and payload contracts.
 4. A unit test, for pure logic where a bug costs money, data or privacy and is hard to see on screen:
@@ -24,6 +24,8 @@ Pick the first kind that can see the behavior:
    - pay, overtime, tax, supplement and currency rules
    - security and authorization checks: who sees whose shifts, earnings and messages, user isolation, admin gating, auth routing
    - sync, merge, conflict, outbox and dedup logic
+
+**UI test budget: 10 to 15 long journeys for the whole iOS app.** Each one launches the app once and walks through several screens, because launches and waits are what make UI tests slow. They cover what must never break: signing in, adding and editing a shift, pay, sending a message, buying, and the like. Extend a journey that already passes through the screen before you add one. A bug on any other screen is fixed and checked in the running app, without a new test.
 
 A test earns its place by checking an outcome a user would notice. Assertions on constants, enum raw values, mapping tables copied from the code, localized copy, mock call counts, layout, focus, gesture thresholds or animation restate the implementation, so leave those out.
 
