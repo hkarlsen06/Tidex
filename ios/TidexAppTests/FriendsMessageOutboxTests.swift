@@ -202,6 +202,25 @@ final class FriendsMessageOutboxTests: XCTestCase {
     XCTAssertNil(service.deletedMessageId)
   }
 
+  func testAFailedDeleteKeepsTheUnsentDraft() async throws {
+    let repository = try makeRepository()
+    let service = OutboxStubService()
+    let outbox = makeOutbox(service: service, repository: repository)
+    await repository.saveMessages(
+      [makeMessage(id: "sent-1", threadId: "thread-a", second: 1, sendState: .sent)],
+      in: "thread-a", for: viewerId)
+    let viewModel = makeViewModel(
+      threadId: "thread-a", service: service, repository: repository, outbox: outbox)
+    viewModel.draft = "Not sent yet"
+
+    // The stub refuses every delete.
+    await viewModel.deleteMessage(messageId: "sent-1")
+
+    XCTAssertEqual(service.deletedMessageId, "sent-1")
+    XCTAssertEqual(viewModel.draft, "Not sent yet")
+    XCTAssertNotNil(repository.getMessage(id: "sent-1", viewerUserId: viewerId))
+  }
+
   func testDrainSkipsQueuedMessageDeletedWhileAnEarlierOneSends() async throws {
     let repository = try makeRepository()
     let service = OutboxStubService()
@@ -455,7 +474,8 @@ final class FriendsMessageOutboxTests: XCTestCase {
     id: String,
     threadId: String,
     second: TimeInterval,
-    attachments: [FriendMessageAttachment] = []
+    attachments: [FriendMessageAttachment] = [],
+    sendState: FriendMessageSendState = .sending
   ) -> FriendMessage {
     FriendMessage(
       id: id,
@@ -469,7 +489,7 @@ final class FriendsMessageOutboxTests: XCTestCase {
       editedAt: nil,
       deletedAt: nil,
       attachments: attachments,
-      sendState: .sending,
+      sendState: sendState,
       failureMessage: nil
     )
   }

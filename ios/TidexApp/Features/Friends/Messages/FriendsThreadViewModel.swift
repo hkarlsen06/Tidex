@@ -877,7 +877,9 @@ internal final class FriendsThreadViewModel {
       if let originalThread {
         await repository.saveThread(originalThread, for: viewerUserId)
       }
-      await restoreComposerSnapshot(cancelledComposerSnapshot)
+      if let cancelledComposerSnapshot {
+        await restoreComposerSnapshot(cancelledComposerSnapshot)
+      }
       loadFromCache()
       sendErrorMessage = ErrorTranslations.translate(error, fallback: .friendsChatDeleteFailed)
       Haptics.play(.error)
