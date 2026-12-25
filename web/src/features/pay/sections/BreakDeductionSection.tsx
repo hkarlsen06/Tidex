@@ -25,7 +25,7 @@ const METHODS = [
 ] as const;
 
 const methodTitle = (method: BreakMethod) =>
-  t(method === "none" ? "settings.pay.break.method.none" : (METHODS.find((m) => m.value === method) ?? METHODS[0]).title);
+  t((METHODS.find((m) => m.value === method) ?? METHODS[0]).title);
 
 function formatThreshold(hours: number): string {
   if (Number.isInteger(hours)) return t("settings.pay.break.hours", hours);

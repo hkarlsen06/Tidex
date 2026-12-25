@@ -1,5 +1,5 @@
 import { endTimeText } from "@/features/shifts/time";
-import { t } from "@/i18n";
+import { currentLocale, t } from "@/i18n";
 import { currencyOption } from "@/ui/currency";
 import { weekdayInitial, weekdayName } from "../model/weekdays";
 import { isHolidayCalendar, type SupplementRate } from "../model/supplementRates";
@@ -30,11 +30,9 @@ export function supplementSubtitle({ kind, rule }: SupplementRate): string {
   return `${rule.from}–${endTimeText(rule.to)}`;
 }
 
-const numberFormat = (locale: string) => new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-
 /** OnboardingSupplementRule.valueDescription: "+22 kr/hr", "+$5/hr" or "+50%". */
-export function describeValue(type: "fixed" | "percent", value: number, currency: string, locale: string): string {
-  const formatted = numberFormat(locale).format(value);
+export function describeValue(type: "fixed" | "percent", value: number, currency: string): string {
+  const formatted = new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 2 }).format(value);
   if (type === "percent") return `+${formatted}%`;
   const { value: symbol, display } = currencyOption(currency);
   const amount = display === "prefix" ? `${symbol}${formatted}` : `${formatted} ${symbol}`;

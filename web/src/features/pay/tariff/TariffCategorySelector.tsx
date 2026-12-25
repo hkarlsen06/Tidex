@@ -2,32 +2,26 @@ import { Check, Search } from "lucide-react";
 import { useId, useState } from "react";
 import { t } from "@/i18n";
 import { formatMoney, ListSection, Sheet, TextField } from "@/ui";
-import type { TariffVersion } from "../model/types";
-import { levelDisplayName, type TariffLevel, tariffLevels } from "./catalogue";
+
+import { levelDisplayName, type TariffLevel } from "./catalogue";
 import { ChoiceField, matchesSearch } from "./ChoiceField";
 
-/** "184,54 kr/hr". Agreement rates are kroner whatever the display currency, so `currency` defaults to kr. */
-export const formatTariffRate = (rate: number, currency = "kr") => `${formatMoney(rate, currency, { decimals: true })}${t("common.perHour.short")}`;
+/** "184,54 kr/hr". Agreement rates are kroner whatever the display currency. */
+const formatTariffRate = (rate: number) => `${formatMoney(rate, "kr", { decimals: true })}${t("common.perHour.short")}`;
 
 /**
  * The pay category picker: a button showing the chosen category and its rate, and a searchable
- * sheet of every category. Categories come from `version`, or from `levels` when the caller
- * supplies its own (a saved rate with no loaded version).
+ * sheet of every category.
  */
 export function TariffCategorySelector({
-  version,
-  levels: given,
+  levels,
   level,
   onChange,
-  currency = "kr",
 }: {
-  version: TariffVersion | null;
-  levels?: TariffLevel[];
+  levels: TariffLevel[];
   level: number;
   onChange(level: number): void;
-  currency?: string;
 }) {
-  const levels = given ?? (version ? tariffLevels(version) : []);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const selected = levels.find((l) => l.level === level);
@@ -43,7 +37,7 @@ export function TariffCategorySelector({
       >
         {selected && (
           <span className="tabular block text-subheadline font-semibold text-link" data-testid="pay-settings.hourly-wage">
-            {formatTariffRate(selected.rate, currency)}
+            {formatTariffRate(selected.rate)}
           </span>
         )}
       </ChoiceField>
@@ -72,7 +66,7 @@ export function TariffCategorySelector({
             <CategoryRow
               key={l.level}
               level={l}
-              rate={formatTariffRate(l.rate, currency)}
+              rate={formatTariffRate(l.rate)}
               selected={l.level === level}
               onPick={() => {
                 onChange(l.level);

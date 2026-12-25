@@ -288,7 +288,7 @@ export function paySettingsContext(
   const taxDate = payoutDateForDate(schedule, workDate);
   const wageSnapshot = snapshotOn(workDate, [...snapshots]);
   const taxSnapshot = snapshotOn(taxDate, [...snapshots]);
-  const payoutMonth = Number(taxDate.slice(5, 7)) || 1;
+  const payoutMonth = Number(taxDate.slice(5, 7));
   const appliesHalfTax = halfTaxMonth === payoutMonth;
   const tax = taxSnapshot ? effectiveValues(taxSnapshot) : null;
   const effectiveTaxPercentage =

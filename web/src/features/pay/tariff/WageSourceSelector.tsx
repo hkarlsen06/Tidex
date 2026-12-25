@@ -72,7 +72,7 @@ export function WageSourceSelector({
         {footer}
       </Collapse>
       <Collapse open={showTariff && levels.length > 0} gap={16}>
-        <TariffCategorySelector version={tariffVersion} levels={levels} level={wageLevel} onChange={onWageLevelChange} />
+        <TariffCategorySelector levels={levels} level={wageLevel} onChange={onWageLevelChange} />
       </Collapse>
       <Collapse open={showTariff && !!agreementWage} gap={16}>
         {agreementWage}

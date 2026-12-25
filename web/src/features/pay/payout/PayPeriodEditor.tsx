@@ -6,7 +6,7 @@ import { Collapse } from "@/ui/Collapse";
 import { adjustedPayout, canPayInEndMonth, samePeriod, type PayWindow, type StoredPayPeriod } from "../model/schedule";
 import { PaySettingsSection } from "../settings/PaySettingsSection";
 import { DayOfMonthGrid } from "./DayOfMonthGrid";
-import { formatDayMonth, plainOrdinal, today as todayISO } from "./format";
+import { formatDayMonth, plainOrdinal } from "./format";
 import { PayChoiceGroup, PayChoiceRow } from "./PayChoiceRow";
 
 type Kind = "calendarMonth" | "customMonthly" | "biweekly";
@@ -55,13 +55,13 @@ export function PayPeriodEditor({
   onChange,
   payrollDay,
   example,
-  today = todayISO(),
+  today,
 }: {
   value: StoredPayPeriod;
   onChange: (period: StoredPayPeriod) => void;
   payrollDay: number;
-  example?: PayWindow;
-  today?: string;
+  example: PayWindow;
+  today: string;
 }) {
   const [controls, setControls] = useState(() => load(value, today));
   const [seen, setSeen] = useState(value);

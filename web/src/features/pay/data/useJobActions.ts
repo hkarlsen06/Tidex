@@ -38,7 +38,6 @@ export type NewJobInput = {
   currency: string;
   payrollDay: number;
   halfTaxMonth: number | null;
-  monthlyGoal?: number;
 };
 
 /** `JobBaselineSnapshotInput`: what a job's first wage snapshot holds. */
@@ -81,7 +80,6 @@ export function useJobActions() {
         sort_order: Math.max(-1, ...activeJobs.map((j) => j.sort_order)) + 1,
         payroll_day: input.payrollDay,
         ...(input.halfTaxMonth !== null ? { half_tax_month: input.halfTaxMonth } : {}),
-        ...(input.monthlyGoal !== undefined ? { monthly_goal: input.monthlyGoal } : {}),
       });
       if (result.status === "ok" || result.status === "exists") return { job: result.row as JobRow };
       return { error: messageFor(result)! };

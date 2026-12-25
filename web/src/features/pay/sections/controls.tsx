@@ -29,20 +29,17 @@ export function Chip({
   onClick,
   children,
   className,
-  ...aria
 }: {
   selected: boolean;
   onClick: () => void;
   children: ReactNode;
   className?: string;
-  "aria-label"?: string;
 }) {
   return (
     <button
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      {...aria}
       className={cn(
         "press-control inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-2 text-subheadline font-medium tabular",
         selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text-2 hover:bg-text/10 hover:text-text",

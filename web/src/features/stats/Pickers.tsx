@@ -59,7 +59,7 @@ const LONG_PRESS_MS = 350;
 const SWIPE_PX = 30;
 
 /** The year, shown where the month picker is while Stats shows a year. Changing year keeps the month. */
-export function YearPicker({ className }: { className?: string }) {
+export function YearPicker() {
   const { year, month, direction } = useSharedMonth();
   const press = useRef<{ x: number; y: number; timer: number; handled: boolean } | null>(null);
   useEffect(() => () => window.clearTimeout(press.current?.timer), []);
@@ -100,7 +100,7 @@ export function YearPicker({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn(PILL, "w-full max-w-sm px-1", className)} data-testid="stats-year-picker">
+    <div className={cn(PILL, "w-full max-w-sm px-1")} data-testid="stats-year-picker">
       <Button variant="icon" aria-label={t("common.previousYear")} onClick={() => goTo(year - 1)}>
         <Back className="size-5 text-link" aria-hidden />
       </Button>

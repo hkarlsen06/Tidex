@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useId, useMemo } from "react";
+import { useId } from "react";
 import type { WageSnapshotRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
@@ -32,7 +32,7 @@ export type CurrentPayCardProps = {
 /** The job's pay as it applies on a date, one tappable row per part (CurrentPayCard.swift). */
 export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedule, halfTaxMonth, today, onOpen, onSomethingChanged }: CurrentPayCardProps) {
   const hintId = useId();
-  const summary = useMemo(() => paySettingsSummary(currency), [currency]);
+  const summary = paySettingsSummary(currency);
   const isToday = date === today;
   const size = useReducedMotion() ? { duration: 0 } : spring.size;
   // Closed, Today takes back the row's gap before the date field.

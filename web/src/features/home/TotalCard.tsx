@@ -102,9 +102,8 @@ function subtitle({ total, main }: { total: TotalFigures | null; main: number })
       </span>,
     ];
   }
-  if (hasFutureShifts && total.plannedCount > 0) return ["count", <span className="tabular">{t("dashboard.plannedShiftCount", total.plannedCount)}</span>];
-  if (total.shiftCount > 0) return ["count", <span className="tabular">{t("common.shiftCount", total.shiftCount)}</span>];
-  return ["none", null];
+  if (hasFutureShifts) return ["count", <span className="tabular">{t("dashboard.plannedShiftCount", total.plannedCount)}</span>];
+  return ["count", <span className="tabular">{t("common.shiftCount", total.shiftCount)}</span>];
 }
 
 /** "+17% vs previous month" on a green, red or grey pill (MonthlyEarningsChangeBadge). */

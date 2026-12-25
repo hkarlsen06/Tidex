@@ -44,12 +44,11 @@ export function TariffSourceDetails({ version }: { version: TariffVersion }) {
 }
 
 /**
- * Says whether the agreement's overtime is estimated or left to the user. `automatic` wins when
- * the caller has already checked the config the way the pay engine does; otherwise an enabled
- * config with a positive weekly threshold and at least one rule counts as automatic.
+ * Says whether the agreement's overtime is estimated or left to the user: an enabled config
+ * with a positive weekly threshold and at least one rule is estimated.
  */
-export function TariffCalculationCoverage({ overtime, automatic }: { overtime: OvertimeConfig; automatic?: boolean }) {
-  const runs = automatic ?? (overtime.enabled && Number.isFinite(overtime.weeklyThresholdHours) && overtime.weeklyThresholdHours > 0 && overtime.rules.length > 0);
+export function TariffCalculationCoverage({ overtime }: { overtime: OvertimeConfig }) {
+  const runs = overtime.enabled && Number.isFinite(overtime.weeklyThresholdHours) && overtime.weeklyThresholdHours > 0 && overtime.rules.length > 0;
   return (
     <p className="text-footnote text-text-2" data-testid="tariff.calculation-coverage">
       {t(!runs ? "tariff.overtimeManual" : overtime.dailyThresholdHours != null ? "tariff.overtimeWeeklyAndDaily" : "tariff.overtimeWeekly")}

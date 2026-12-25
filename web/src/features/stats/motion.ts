@@ -22,7 +22,7 @@ const EMPHASIS = [0.2, 0.9, 0.3, 1] as const;
  * Numbers that glide to a new target together, point by point, like the animatable vectors of
  * the iOS Stats lines. The first value is shown as it is, and reduced motion jumps.
  */
-export function useTweened(target: readonly number[], duration = 0.5): number[] {
+export function useTweened(target: readonly number[]): number[] {
   const reduce = useReducedMotion();
   const [value, setValue] = useState<number[]>(() => [...target]);
   const shown = useRef<number[]>([...target]);
@@ -37,7 +37,7 @@ export function useTweened(target: readonly number[], duration = 0.5): number[] 
     }
     const from = shown.current;
     const controls = animate(0, 1, {
-      duration,
+      duration: 0.5,
       ease: EMPHASIS,
       onUpdate: (progress) => {
         const next = to.map((v, i) => (from[i] ?? v) + (v - (from[i] ?? v)) * progress);
@@ -46,12 +46,12 @@ export function useTweened(target: readonly number[], duration = 0.5): number[] 
       },
     });
     return () => controls.stop();
-  }, [key, reduce, duration]);
+  }, [key, reduce]);
   return value;
 }
 
 /** 0 to 1 once, when the chart first appears, for the left-to-right reveal of new lines. */
-export function useReveal(duration = 0.7): number {
+export function useReveal(): number {
   const reduce = useReducedMotion();
   const [progress, setProgress] = useState(reduce ? 1 : 0);
   useEffect(() => {
@@ -59,8 +59,8 @@ export function useReveal(duration = 0.7): number {
       setProgress(1);
       return;
     }
-    const controls = animate(0, 1, { duration, ease: EMPHASIS, onUpdate: setProgress });
+    const controls = animate(0, 1, { duration: 0.7, ease: EMPHASIS, onUpdate: setProgress });
     return () => controls.stop();
-  }, [reduce, duration]);
+  }, [reduce]);
   return progress;
 }

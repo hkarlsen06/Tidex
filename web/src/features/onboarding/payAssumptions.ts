@@ -1,7 +1,7 @@
 import { currentLocale, currentLanguage, t } from "@/i18n";
 
 /** The break, tax and payday settings a job's pay uses, in words (PayAssumptions). */
-export type AssumptionInput = {
+type AssumptionInput = {
   breakEnabled: boolean;
   breakThresholdHours: number;
   breakDeductionMinutes: number;
@@ -14,8 +14,8 @@ export type AssumptionInput = {
 const LAST_PAYROLL_DAY = 31;
 
 /** 15 as "15th" in English and "15." elsewhere, like NumberFormatter's ordinal style. */
-export function ordinal(day: number, language = currentLanguage(), locale = currentLocale()): string {
-  if (language.split("-")[0] !== "en") return `${new Intl.NumberFormat(locale).format(day)}.`;
+function ordinal(day: number): string {
+  if (currentLanguage().split("-")[0] !== "en") return `${new Intl.NumberFormat(currentLocale()).format(day)}.`;
   const suffix = { one: "st", two: "nd", few: "rd", other: "th" }[new Intl.PluralRules("en", { type: "ordinal" }).select(day) as "one" | "two" | "few" | "other"] ?? "th";
   return `${day}${suffix}`;
 }

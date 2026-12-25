@@ -21,7 +21,7 @@ export function SupplementRateRow({ rate, currency, style, addsOnTop }: Props) {
   const hasDetails = !!(rule.dates || rule.shiftStartDates || rule.excludedDates || rule.excludedShiftStartDates || rule.shiftStartBefore);
   const title = style === "custom" && !hasDetails ? describeDays(rule.days, true) : supplementTitle(rate);
   const subtitle = supplementSubtitle(rate);
-  const value = describeValue(rule.rate != null ? "fixed" : "percent", rule.rate ?? rule.percent ?? 0, currency, currentLocale());
+  const value = describeValue(rule.rate != null ? "fixed" : "percent", rule.rate ?? rule.percent ?? 0, currency);
   const showDetails = hasDetails ? () => setOpen(true) : undefined;
 
   const compact = (

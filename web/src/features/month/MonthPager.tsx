@@ -196,7 +196,7 @@ export function AddShiftButton({ className }: { className?: string }) {
   );
 }
 
-/** The month and year sheet. `onChoose` replaces going to the shared month, for a calendar that has its own. */
+/** The month and year sheet. */
 export function MonthYearPicker({
   open,
   onOpenChange,
@@ -208,7 +208,7 @@ export function MonthYearPicker({
   onOpenChange: (open: boolean) => void;
   year: number;
   month: number;
-  onChoose?: (year: number, month: number) => void;
+  onChoose: (year: number, month: number) => void;
 }) {
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
   const focus = useGridFocus(months, { columns: 3, preferred: month });
@@ -224,8 +224,7 @@ export function MonthYearPicker({
   const rtl = textDirection() === "rtl";
   const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
   const choose = (y: number, m: number) => {
-    if (onChoose) onChoose(y, m);
-    else sharedMonth.goTo(y, m);
+    onChoose(y, m);
     onOpenChange(false);
   };
   const fullName = (m: number) =>

@@ -223,9 +223,9 @@ export function PayoutDetailsSheet({
   );
 }
 
-function Row({ label, value, strong, testId }: { label: ReactNode; value: ReactNode; strong?: boolean; testId?: string }) {
+function Row({ label, value, strong }: { label: ReactNode; value: ReactNode; strong?: boolean; }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere" data-testid={testId}>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
       <span className={cn("min-w-0", strong ? "text-body font-medium text-text" : "text-subheadline text-text-2")}>{label}</span>
       <span className="tabular ms-auto max-w-full text-end text-body font-medium wrap-anywhere text-text">{value}</span>
     </div>

@@ -49,8 +49,6 @@ export type Metrics = {
 };
 
 export type PaceSeries = {
-  /** The month's `monthIndex`, so a month keeps its line when it changes role. */
-  id: number;
   role: "focus" | "previous";
   /** Cumulative pay for each of the 31 day slots. Slots after the last day repeat its value. */
   values: number[];
@@ -308,7 +306,7 @@ function slotValues(values: number[], dayCount: number): number[] {
 function makeSeries(month: FocusMonth, role: PaceSeries["role"], values: number[], dayCount: number, today: Today): PaceSeries {
   const phase = phaseOf(month, today);
   const solidThrough = phase.kind === "past" ? dayCount : phase.kind === "current" ? Math.min(phase.today, dayCount) : 0;
-  return { id: monthIndex(month), role, values, dayCount, solidThrough };
+  return { role, values, dayCount, solidThrough };
 }
 
 // MARK: Weeks
@@ -462,7 +460,6 @@ function completedAverageMonths(data: EmploymentData, today: Today): Set<number>
   const focusYear = data.monthlyData[0]?.year;
   if (focusYear === undefined) return new Set();
   const completedThrough = focusYear < today.year ? 12 : focusYear === today.year ? Math.max(today.month - 1, 0) : 0;
-  if (completedThrough <= 0) return new Set();
   return new Set(data.monthlyData.filter((m: EmploymentMonthly) => m.monthNumber <= completedThrough && m.hasShifts).map((m) => m.monthNumber));
 }
 
@@ -471,7 +468,6 @@ export function completedMonthsAverage(data: EmploymentData, today: Today): numb
   const included = completedAverageMonths(data, today);
   if (included.size === 0) return null;
   const values = data.monthlyData.filter((m) => included.has(m.monthNumber)).map((m) => m.averagePercentage);
-  if (values.length === 0) return null;
   return Math.round((values.reduce((sum, v) => sum + v, 0) / values.length) * 10) / 10;
 }
 

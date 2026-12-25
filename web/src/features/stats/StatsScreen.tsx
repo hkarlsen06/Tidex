@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/react/select";
 import { CalendarPlus, Check, ChevronDown, CircleAlert } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BottomDock } from "@/app/BottomDock";
 import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
 import { useTabReselect } from "@/app/tabReselect";
@@ -53,14 +53,11 @@ export function StatsScreen() {
     window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   }, [period, reduceMotion]);
 
-  const step = useCallback(
-    (direction: 1 | -1) => {
-      if (period === "year") sharedMonth.goTo(year + direction, month);
-      else if (direction === 1) sharedMonth.goToNext();
-      else sharedMonth.goToPrevious();
-    },
-    [period, year, month],
-  );
+  const step = (direction: 1 | -1) => {
+    if (period === "year") sharedMonth.goTo(year + direction, month);
+    else if (direction === 1) sharedMonth.goToNext();
+    else sharedMonth.goToPrevious();
+  };
 
   const showControls = model.kind === "ready" || model.kind === "loading";
   const jobs = model.kind === "ready" || model.kind === "firstShift" || model.kind === "error" ? model.jobs : [];
