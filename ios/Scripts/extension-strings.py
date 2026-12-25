@@ -14,7 +14,7 @@ shared = (
     "calendar.subscription.error.already_active", "data.export.error.network",
 )
 prefixes = shared + {
-    "TidexShiftWidgetExtension": ("widget.", "salute.", "sharing.time.yourTime"),
+    "TidexShiftWidgetExtension": ("widget.", "salute.", "sharing.time.yourTime", "common.yesterday"),
     "TidexShareExtension": ("share.",),
     "TidexSiriIntents": (),
 }[os.environ["TARGET_NAME"]]
