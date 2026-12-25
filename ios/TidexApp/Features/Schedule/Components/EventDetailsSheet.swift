@@ -195,9 +195,7 @@ struct EventDetailsSheet: View {
         resetDraft()
         isEditing = startInEditMode
       }
-      .onDisappear {
-        reminderAutosaveTask?.cancel()
-      }
+      .onDisappear { saveWaitingReminderChange() }
       .onChange(of: isEditing) { _, newValue in
         if newValue {
           reminderAutosaveTask?.cancel()
@@ -652,6 +650,19 @@ struct EventDetailsSheet: View {
     isSaving = false
   }
 
+  /// A sheet closed right after a reminder change must not drop the save that was waiting.
+  private func saveWaitingReminderChange() {
+    guard let waiting = reminderAutosaveTask else { return }
+    waiting.cancel()
+    reminderAutosaveTask = nil
+    guard !isEditing, hasUnsavedReminders else { return }
+    Task { await saveChanges(dismissOnSuccess: false, usesInlineHandler: true) }
+  }
+
+  private var hasUnsavedReminders: Bool {
+    reminderTimes != lastSavedReminderTimes || reminderAnchorTime != lastSavedReminderAnchorTime
+  }
+
   private func scheduleInlineReminderSaveIfNeeded() {
     guard !isEditing else { return }
     guard !isResettingDraft else { return }
@@ -664,9 +675,7 @@ struct EventDetailsSheet: View {
       return
     }
 
-    guard
-      normalizedTimes != lastSavedReminderTimes || reminderAnchorTime != lastSavedReminderAnchorTime
-    else { return }
+    guard hasUnsavedReminders else { return }
 
     reminderAutosaveTask?.cancel()
     reminderAutosaveTask = Task {
@@ -693,12 +702,7 @@ enum EventSheetFormatter {
     }
 
     let is24 = hour == 24 && minute == 0
-    var calendar = Calendar.gregorianCurrent
-    calendar.timeZone = Date.localTimeZone
-    var components = calendar.dateComponents([.year, .month, .day], from: Date())
-    components.hour = is24 ? 0 : hour
-    components.minute = minute
-    return calendar.date(from: components)
+    return Date.clockTime(hour: is24 ? 0 : hour, minute: minute)
   }
 
   static func longDate(_ isoDate: String) -> String {
