@@ -223,7 +223,7 @@ final class ProfileSettingsViewModel {
   // MARK: - Name Editing
 
   /// Save the display name
-  private func saveName() async {
+  func saveName() async {
     guard !isActingAsAnotherUser, let currentUserId = userId else { return }
     guard displayName != originalDisplayName else { return }
 
@@ -262,10 +262,6 @@ final class ProfileSettingsViewModel {
     isSavingName = false
   }
 
-  func saveNameNow() async {
-    await saveName()
-  }
-
   // MARK: - Username Editing
 
   func onUsernameChanged() {
@@ -280,15 +276,11 @@ final class ProfileSettingsViewModel {
     usernameErrorMessage = nil
   }
 
-  func saveUsernameNow() async {
-    await saveUsername()
-  }
-
   var canSaveUsername: Bool {
     !isOfflineProfileFallback && !isSavingUsername && username != originalUsername
   }
 
-  private func saveUsername() async {
+  func saveUsername() async {
     let normalizedUsername = Self.normalizeUsername(username)
     if username != normalizedUsername {
       username = normalizedUsername

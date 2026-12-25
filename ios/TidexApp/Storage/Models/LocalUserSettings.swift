@@ -96,14 +96,7 @@ final class LocalUserSettings {
 
   /// Effective calendar content color style
   var effectiveCalendarContentColorStyle: String {
-    guard let style = calendarContentColorStyle else { return "workplace" }
-    switch style {
-    case "workplace", "monochrome":
-      return style
-
-    default:
-      return "workplace"
-    }
+    UserSettings.supportedCalendarStyle(calendarContentColorStyle)
   }
 
   /// Effective dashboard clock button visibility
@@ -113,14 +106,7 @@ final class LocalUserSettings {
 
   /// Effective startup tab (defaults to home)
   var effectiveDefaultStartupTab: String {
-    guard let tab = defaultStartupTab else { return "home" }
-    switch tab {
-    case "home", "shifts", "stats", "sharing":
-      return tab
-
-    default:
-      return "home"
-    }
+    UserSettings.supportedStartupTab(defaultStartupTab)
   }
 
   var monthlyGoalsByMonth: [String: Int] {

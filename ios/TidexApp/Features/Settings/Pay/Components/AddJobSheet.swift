@@ -7,7 +7,6 @@ struct AddJobSetupInput {
   let color: String?
   let currency: String
   let payrollDay: Int
-  let halfTaxMonth: Int?
   let baselineSnapshot: JobBaselineSnapshotInput
 }
 
@@ -250,8 +249,7 @@ extension AddJobSheet {
         name: trimmedName,
         color: selectedColorHex,
         currency: resolvedCurrency,
-        payrollDay: payrollDay,
-        halfTaxMonth: nil
+        payrollDay: payrollDay
       ))
     isSaving = false
 
@@ -303,7 +301,6 @@ extension AddJobSheet {
         color: selectedColorHex,
         currency: resolvedCurrency,
         payrollDay: payrollDay,
-        halfTaxMonth: nil,
         baselineSnapshot: onboardingData.baselineSnapshotInput
       )
     )

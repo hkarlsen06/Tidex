@@ -127,11 +127,6 @@ enum PaydayText {
     return (start..<max(start, end)).formatted(style)
   }
 
-  /// The day the window is paid, moved before weekends and holidays.
-  static func date(_ window: PayWindow) -> String {
-    date(window.adjustedPayoutDate)
-  }
-
   /// "11 December", with the year when it isn't this year.
   static func date(_ date: Date, now: Date = Date()) -> String {
     let calendar = Calendar(identifier: .gregorian)

@@ -132,14 +132,6 @@ internal final class FeedbackSettingsViewModel {
 
     let trimmedMessage: String = message.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    // The submit button is disabled for empty and over-limit text (`canSubmit`), so these
-    // guards only cover callers that skip it. The character counter already shows the limit.
-    guard !trimmedMessage.isEmpty,
-      trimmedMessage.unicodeScalars.count <= FeedbackSettingsConstants.maxFeedbackLength
-    else {
-      return
-    }
-
     isSubmitting = true
     errorMessage = nil
 
@@ -190,13 +182,9 @@ internal final class FeedbackSettingsViewModel {
     await fetchFeedbackHistory()
   }
 
-  /// Reloads the history without the loading state, for live updates.
-  internal func refreshHistory() async {
-    await fetchFeedbackHistory()
-  }
-
   /// Fetch user's feedback history
-  private func fetchFeedbackHistory() async {
+  /// Reloads the history without the loading state, so live updates can call it.
+  internal func fetchFeedbackHistory() async {
     guard userId != nil else {
       return
     }

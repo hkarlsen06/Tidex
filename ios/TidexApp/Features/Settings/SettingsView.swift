@@ -40,8 +40,6 @@ struct SettingsView: View {
   @State private var payChooserPayrollDay = 15
   @State private var payChooserUserId: String?
   @State private var showArchivedPayJobs = false
-  /// Error shown when preparing pay chooser/add fails.
-  @State private var payChooserError: String?
   /// Alert shown for pay chooser errors that require immediate attention.
   @State private var payChooserErrorAlert: PayChooserErrorAlert?
   @State private var payJobManagementLoadingJobId: String?
@@ -620,7 +618,7 @@ extension SettingsView {
         color: input.color,
         currency: input.currency,
         payrollDay: input.payrollDay,
-        halfTaxMonth: input.halfTaxMonth,
+        halfTaxMonth: nil,
         monthlyGoal: nil
       )
 
@@ -762,12 +760,10 @@ extension SettingsView {
   }
 
   private func clearPayChooserError() {
-    payChooserError = nil
     payChooserErrorAlert = nil
   }
 
   private func presentPayChooserError(_ message: String) {
-    payChooserError = message
     payChooserErrorAlert = PayChooserErrorAlert(
       title: String(localized: .commonError), message: message)
   }
@@ -1025,15 +1021,6 @@ extension SettingsView {
 
         if !payArchivedJobs.isEmpty {
           archivedPayJobsSection
-        }
-
-        if let payChooserError {
-          Section {
-            Text(payChooserError)
-              .font(.tidexFootnote)
-              .foregroundStyle(Color.tidexError)
-              .announcesToVoiceOver(payChooserError)
-          }
         }
       }
       .listRowBackground(Color.tidexSurfacePrimary)

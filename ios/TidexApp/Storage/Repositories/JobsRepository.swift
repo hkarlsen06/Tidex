@@ -315,7 +315,7 @@ extension JobsRepository {
     guard let existing = input.existingJobSetup else {
       return try await createJobWithBaselineSnapshot(
         userId: userId, name: input.name, color: input.color, currency: input.currency,
-        payrollDay: input.payrollDay, halfTaxMonth: input.halfTaxMonth,
+        payrollDay: input.payrollDay, halfTaxMonth: nil,
         baselineSnapshot: input.baselineSnapshot)
     }
     guard
@@ -326,7 +326,7 @@ extension JobsRepository {
     }
     return try await completePaySetup(
       userId: userId, jobId: existing.id, payrollDay: input.payrollDay,
-      halfTaxMonth: input.halfTaxMonth, baselineSnapshot: input.baselineSnapshot)
+      halfTaxMonth: nil, baselineSnapshot: input.baselineSnapshot)
   }
 
   func completePaySetup(

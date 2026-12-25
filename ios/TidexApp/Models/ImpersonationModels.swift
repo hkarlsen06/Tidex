@@ -20,14 +20,7 @@ struct ImpersonationSessionInfo: Decodable {
 
   /// Parse the ISO8601 date string to a Date
   var expiresAtDate: Date? {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    if let date = formatter.date(from: expiresAt) {
-      return date
-    }
-    // Try without fractional seconds
-    formatter.formatOptions = [.withInternetDateTime]
-    return formatter.date(from: expiresAt)
+    ISO8601Timestamp.date(from: expiresAt)
   }
 }
 

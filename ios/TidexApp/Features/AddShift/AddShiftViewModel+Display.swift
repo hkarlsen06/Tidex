@@ -129,7 +129,7 @@ extension AddShiftViewModel {
         color: input.color,
         currency: input.currency,
         payrollDay: input.payrollDay,
-        halfTaxMonth: input.halfTaxMonth,
+        halfTaxMonth: nil,
         monthlyGoal: nil
       )
       selectedJobId = createdJob.id

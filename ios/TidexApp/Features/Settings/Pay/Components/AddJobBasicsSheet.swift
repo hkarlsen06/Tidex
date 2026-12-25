@@ -5,5 +5,4 @@ struct AddJobBasicsInput {
   let color: String?
   let currency: String
   let payrollDay: Int
-  let halfTaxMonth: Int?
 }

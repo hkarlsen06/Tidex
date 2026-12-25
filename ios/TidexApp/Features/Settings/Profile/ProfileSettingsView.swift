@@ -308,13 +308,13 @@ extension ProfileSettingsView {
 
   private func saveEditedName() async {
     viewModel.displayName = draftDisplayName
-    await viewModel.saveNameNow()
+    await viewModel.saveName()
   }
 
   private func saveEditedUsername() async {
     viewModel.username = draftUsername
     viewModel.onUsernameChanged()
-    await viewModel.saveUsernameNow()
+    await viewModel.saveUsername()
   }
 
   // MARK: - Account Access Section

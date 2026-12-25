@@ -204,11 +204,11 @@ private struct AdminReportDetailView: View {
         }
 
         Section("IDs") {
-          idRow("Reporter", report.reporterUserId)
-          idRow("Reported", report.reportedUserId)
-          idRow("Thread", report.threadId)
+          AdminIdentifierRow(title: "Reporter", value: report.reporterUserId)
+          AdminIdentifierRow(title: "Reported", value: report.reportedUserId)
+          AdminIdentifierRow(title: "Thread", value: report.threadId)
           if let messageId = report.messageId {
-            idRow("Message", messageId)
+            AdminIdentifierRow(title: "Message", value: messageId)
           }
         }
       }
@@ -395,10 +395,6 @@ private struct AdminReportDetailView: View {
         }
       }
     }
-  }
-
-  private func idRow(_ title: String, _ value: String) -> some View {
-    AdminIdentifierRow(title: title, value: value)
   }
 
   private func save() {

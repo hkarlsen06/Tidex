@@ -113,7 +113,7 @@ struct CalendarSyncSettingsView: View {
   private var actionsSection: some View {
     Section {
       if viewModel.calendarSubscriptionState.metadata != nil {
-        if CalendarSubscriptionStore.shared.activeMetadata != nil {
+        if CalendarSubscriptionStore.shared.state.metadata != nil {
           Button {
             Task {
               await viewModel.openCalendarSubscription()

@@ -140,7 +140,7 @@ struct RecurringShiftsSettingsView: View {
     errorMessage = nil
 
     do {
-      let userId = try await resolveRecurringSettingsUserId()
+      let userId = try await AuthSessionManager.shared.localDataUserId()
       let shifts = RecurringShiftsRepository.shared.getRecurringShifts(for: userId)
       recurringShifts = sortRecurringShifts(shifts)
     } catch {
@@ -150,10 +150,6 @@ struct RecurringShiftsSettingsView: View {
     }
 
     isLoading = false
-  }
-
-  private func resolveRecurringSettingsUserId() async throws -> String {
-    try await AuthSessionManager.shared.localDataUserId()
   }
 
   private func updateRecurringShift(_ editResult: RecurringShiftEditResult) async {

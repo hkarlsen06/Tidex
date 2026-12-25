@@ -181,7 +181,7 @@ struct WorkSetupRequiredPlaceholder<Header: View>: View {
         color: input.color,
         currency: input.currency,
         payrollDay: input.payrollDay,
-        halfTaxMonth: input.halfTaxMonth,
+        halfTaxMonth: nil,
         monthlyGoal: nil
       )
       jobNeedingSetup = createdJob

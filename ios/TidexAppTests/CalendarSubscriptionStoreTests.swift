@@ -99,7 +99,7 @@ final class CalendarSubscriptionStoreTests: XCTestCase {
     }
     XCTAssertNil(tokens.loadToken(userId: "new-user", metadata: oldMetadata))
     XCTAssertNil(tokens.loadToken(userId: "old-user", metadata: oldMetadata))
-    XCTAssertNil(store.activeMetadata)
+    XCTAssertNil(store.state.metadata)
     XCTAssertNil(store.errorMessage)
     XCTAssertTrue(store.canOfferSetup)
   }
@@ -275,7 +275,7 @@ extension CalendarSubscriptionStoreTests {
 
     userId = "administrator"
     store.prepareForUser(userId, replacing: "target")
-    XCTAssertNil(store.activeMetadata)
+    XCTAssertNil(store.state.metadata)
     XCTAssertNil(store.fallbackHTTPSURL)
     service.getOverride = { .inactive }
     await store.refreshIfNeeded()
@@ -298,7 +298,7 @@ extension CalendarSubscriptionStoreTests {
     store.prepareForUser("administrator", replacing: nil)
     await store.refresh()
 
-    XCTAssertNil(store.activeMetadata)
+    XCTAssertNil(store.state.metadata)
     XCTAssertTrue(store.isStateUnknown)
   }
 

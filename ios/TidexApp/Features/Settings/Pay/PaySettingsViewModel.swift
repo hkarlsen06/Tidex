@@ -179,15 +179,6 @@ extension PaySettingsViewModel {
     requiresJobReselection && !activeJobs.isEmpty && selectedJobId == nil
   }
 
-  var shouldShowWorkplaceHeader: Bool {
-    selectedJob != nil
-  }
-
-  var selectedJobName: String? {
-    guard let selectedJobId else { return nil }
-    return activeJobs.first(where: { $0.id == selectedJobId })?.name
-  }
-
   var selectedJob: Job? {
     guard let selectedJobId else { return nil }
     return activeJobs.first(where: { $0.id == selectedJobId })

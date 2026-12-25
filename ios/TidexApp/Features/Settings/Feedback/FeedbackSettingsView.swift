@@ -40,7 +40,7 @@ struct FeedbackSettingsView: View {
     .task {
       await viewModel.loadData()
     }
-    .reloadOnChange(of: "feedback:mine") { await viewModel.refreshHistory() }
+    .reloadOnChange(of: "feedback:mine") { await viewModel.fetchFeedbackHistory() }
   }
 
   // MARK: - Success

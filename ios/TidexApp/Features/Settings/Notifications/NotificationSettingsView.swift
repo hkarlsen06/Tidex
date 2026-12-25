@@ -177,7 +177,7 @@ struct NotificationSettingsView: View {
     } label: {
       HStack(spacing: Spacing.sm) {
         Label {
-          Text(viewModel.formatReminderTime(minutes, locale: Locale.current))
+          Text(ReminderOffsetFormatter.localizedString(for: minutes))
             .foregroundStyle(Color.tidexTextPrimary)
             .monospacedDigit()
         } icon: {

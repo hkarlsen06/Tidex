@@ -181,7 +181,7 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
   // MARK: - Public Methods
 
   func loadSettings() async {
-    userId = await resolveUserIdForLocalData()
+    userId = await AuthSessionManager.shared.localDataUserIdOrNil()
     await calendarSubscriptionStore.refreshIfNeeded()
   }
 
@@ -208,7 +208,7 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     format: ExportFormat, range: (from: String, to: String), jobId: String? = nil, locale: Locale
   ) async {
     if userId == nil {
-      userId = await resolveUserIdForLocalData()
+      userId = await AuthSessionManager.shared.localDataUserIdOrNil()
     }
     guard let userId else {
       return
@@ -369,15 +369,6 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
   }
 
   // MARK: - Private Methods
-
-  private func resolveUserIdForLocalData() async -> String? {
-    do {
-      return try await AuthSessionManager.shared.localDataUserId()
-    } catch {
-      kLogger.error("Failed to get user session: \(error.localizedDescription)")
-      return nil
-    }
-  }
 
   private func fetchExportData(from: String, to: String, jobId: String?) async throws
     -> ExportResponse

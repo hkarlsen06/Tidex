@@ -79,7 +79,8 @@ struct PayoutChangeSection: View {
     let first = draft.firstWindow(startingWith: window)
     return PayChoiceRow(
       title: PaydayText.work(first),
-      subtitle: String(localized: .settingsPayCurrentPaidOn(PaydayText.date(first))),
+      subtitle: String(
+        localized: .settingsPayCurrentPaidOn(PaydayText.date(first.adjustedPayoutDate))),
       isSelected: draft.payday.windowStart == window.start
     ) {
       draft.choose(window)
@@ -115,7 +116,7 @@ struct PayoutGapPreview: View {
           Text(PaydayText.work(window))
             .font(.tidexBody)
             .foregroundStyle(Color.tidexTextPrimary)
-          Text(.settingsPayCurrentPaidOn(PaydayText.date(window)))
+          Text(.settingsPayCurrentPaidOn(PaydayText.date(window.adjustedPayoutDate)))
             .font(.tidexFootnote)
             .foregroundStyle(Color.tidexTextSecondary)
         }

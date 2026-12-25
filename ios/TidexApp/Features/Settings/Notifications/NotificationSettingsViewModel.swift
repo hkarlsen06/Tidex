@@ -219,11 +219,6 @@ final class NotificationSettingsViewModel {
     showTimePickerSheet = false
   }
 
-  /// Format minutes as localized human-readable string
-  func formatReminderTime(_ minutes: Int, locale _: Locale) -> String {
-    ReminderOffsetFormatter.localizedString(for: minutes)
-  }
-
   // MARK: - Private Methods
 
   private func handleRemindersToggleChange() {

@@ -47,10 +47,6 @@ final class CalendarSubscriptionStore {
     state.isActive
   }
 
-  var activeMetadata: CalendarSubscriptionMetadata? {
-    state.metadata
-  }
-
   /// Whether the "set up calendar subscription" prompt is accurate right now.
   var canOfferSetup: Bool {
     !isActive && !isStateUnknown

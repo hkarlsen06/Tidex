@@ -71,14 +71,16 @@ struct UserSettings: Codable, Equatable {
 
   /// Effective calendar content color style
   var effectiveCalendarContentColorStyle: String {
-    guard let style = calendar_content_color_style else { return "workplace" }
-    switch style {
-    case "workplace", "monochrome":
-      return style
+    UserSettings.supportedCalendarStyle(calendar_content_color_style)
+  }
 
-    default:
-      return "workplace"
-    }
+  static func supportedCalendarStyle(_ style: String?) -> String {
+    style == "monochrome" ? "monochrome" : "workplace"
+  }
+
+  static func supportedStartupTab(_ tab: String?) -> String {
+    guard let tab, ["home", "shifts", "stats", "sharing"].contains(tab) else { return "home" }
+    return tab
   }
 
   var effectiveShowDashboardClockButtons: Bool {
@@ -87,14 +89,7 @@ struct UserSettings: Codable, Equatable {
 
   /// Effective startup tab (defaults to home)
   var effectiveDefaultStartupTab: String {
-    guard let tab = default_startup_tab else { return "home" }
-    switch tab {
-    case "home", "shifts", "stats", "sharing":
-      return tab
-
-    default:
-      return "home"
-    }
+    UserSettings.supportedStartupTab(default_startup_tab)
   }
 
   /// Static default settings for when user has no settings

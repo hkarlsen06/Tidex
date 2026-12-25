@@ -239,10 +239,10 @@ extension PaySettingsView {
   private var mainContent: some View {
     ScrollView {
       VStack(spacing: Spacing.lg) {
-        if viewModel.shouldShowWorkplaceHeader {
+        if let selectedJob = viewModel.selectedJob {
           PaySettingsJobHeader(
-            name: viewModel.selectedJobName,
-            colorHex: viewModel.selectedJob?.color,
+            name: selectedJob.name,
+            colorHex: selectedJob.color,
             isDefault: viewModel.isSelectedJobDefault,
             isConfigured: viewModel.isSelectedJobConfigured
           )

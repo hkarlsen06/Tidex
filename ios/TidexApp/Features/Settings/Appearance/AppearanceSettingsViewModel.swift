@@ -2,11 +2,8 @@ import Foundation
 import Observation
 import os.log
 
-private enum AppearanceSettingsConstants {
-  static var logger: Logger {
-    Logger(subsystem: "com.tidex.app", category: "AppearanceSettingsViewModel")
-  }
-}
+private let kLogger = Logger(
+  subsystem: "com.tidex.app", category: "AppearanceSettingsViewModel")
 
 internal enum StartupTabOption: String, CaseIterable {
   case home
@@ -72,7 +69,7 @@ internal final class AppearanceSettingsViewModel {
   internal func loadSettings() async {
     errorMessage = nil
 
-    userId = await resolveUserIdForLocalSettings()
+    userId = await AuthSessionManager.shared.localDataUserIdOrNil()
 
     guard let userId else {
       return
@@ -112,7 +109,7 @@ internal final class AppearanceSettingsViewModel {
 
     isInitialLoad = false
 
-    AppearanceSettingsConstants.logger.info("Loaded appearance settings")
+    kLogger.info("Loaded appearance settings")
   }
 
   internal func clearError() {
@@ -120,17 +117,6 @@ internal final class AppearanceSettingsViewModel {
   }
 
   // MARK: - Private Methods
-
-  private func resolveUserIdForLocalSettings() async -> String? {
-    do {
-      return try await AuthSessionManager.shared.localDataUserId()
-    } catch {
-      AppearanceSettingsConstants.logger.error(
-        "Failed to get user session: \(error.localizedDescription)"
-      )
-      return nil
-    }
-  }
 
   private func updateTheme() {
     guard !isInitialLoad, let userId else {
@@ -147,9 +133,9 @@ internal final class AppearanceSettingsViewModel {
           theme: selectedTheme.rawValue
         )
 
-        AppearanceSettingsConstants.logger.info("Updated theme to: \(self.selectedTheme.rawValue)")
+        kLogger.info("Updated theme to: \(self.selectedTheme.rawValue)")
       } catch {
-        AppearanceSettingsConstants.logger.error(
+        kLogger.error(
           "Failed to save theme: \(error.localizedDescription)"
         )
         errorMessage = ErrorTranslations.translate(error)
@@ -171,11 +157,11 @@ internal final class AppearanceSettingsViewModel {
           calendarContentColorStyle: selectedCalendarContentColorStyle.rawValue
         )
 
-        AppearanceSettingsConstants.logger.info(
+        kLogger.info(
           "Updated calendar content color style to: \(self.selectedCalendarContentColorStyle.rawValue)"
         )
       } catch {
-        AppearanceSettingsConstants.logger.error(
+        kLogger.error(
           "Failed to save calendar content color style: \(error.localizedDescription)"
         )
         errorMessage = ErrorTranslations.translate(
@@ -202,11 +188,11 @@ internal final class AppearanceSettingsViewModel {
           userInfo: ["isVisible": self.showDashboardClockButtons]
         )
 
-        AppearanceSettingsConstants.logger.info(
+        kLogger.info(
           "Updated dashboard clock button visibility to: \(self.showDashboardClockButtons)"
         )
       } catch {
-        AppearanceSettingsConstants.logger.error(
+        kLogger.error(
           "Failed to save dashboard clock button visibility: \(error.localizedDescription)"
         )
         errorMessage = ErrorTranslations.translate(error)
@@ -227,11 +213,11 @@ internal final class AppearanceSettingsViewModel {
         )
         UserDefaults.standard.set(selectedStartupTab.rawValue, forKey: Self.startupTabCacheKey)
 
-        AppearanceSettingsConstants.logger.info(
+        kLogger.info(
           "Updated default startup tab to: \(self.selectedStartupTab.rawValue)"
         )
       } catch {
-        AppearanceSettingsConstants.logger.error(
+        kLogger.error(
           "Failed to save default startup tab: \(error.localizedDescription)"
         )
         errorMessage = ErrorTranslations.translate(error)
