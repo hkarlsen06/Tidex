@@ -539,7 +539,9 @@ export const updateShift = internalMutation({
       return { shift: basicShiftOut(row as ShiftFields, jobs), detached_from_recurring: true };
     }
 
-    const updatedNote = (plan.date_specific_notes ?? recurringNotesOf(seriesRow))[parsedId.date];
+    // null means the last note is gone, and undefined that the notes are unchanged.
+    const notes = plan.date_specific_notes === undefined ? recurringNotesOf(seriesRow) : (plan.date_specific_notes ?? {});
+    const updatedNote = notes[parsedId.date];
     const seriesJob = jobs.find((j) => j.id === seriesRow.job_id);
     const start = clockTime(seriesRow.start_time);
     const end = clockTime(seriesRow.end_time);

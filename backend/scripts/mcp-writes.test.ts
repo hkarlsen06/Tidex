@@ -86,6 +86,31 @@ describe("update_shift on one date of a repeating shift", () => {
     expect(series?.date_specific_notes).toEqual({ "2026-11-13": "Bring keys" });
     expect(series?.exclusions).toEqual([]);
   });
+
+  test("a blank note removes the last note, and the reply no longer carries it", async () => {
+    const t = await account();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("recurring_shifts", {
+        id: "rec-1",
+        user_id: USER,
+        job_id: JOB,
+        start_time: "12:00",
+        end_time: "16:00",
+        repeat_interval_weeks: 0,
+        selected_days: { "5": "2026-11-06" },
+        exclusions: [],
+        date_specific_notes: { "2026-11-13": "Bring keys" },
+        created_at: NOW,
+        updated_at: NOW,
+        revision: 1,
+      });
+    });
+    const result = await t.mutation(internal.mcpShifts.updateShift, { user_id: USER, id: "recurring:rec-1:2026-11-13", note: "" });
+    expect(result.shift).toMatchObject({ id: "recurring:rec-1:2026-11-13" });
+    expect(result.shift).not.toHaveProperty("note");
+    const series = await t.run((ctx) => ctx.db.query("recurring_shifts").withIndex("by_uuid", (q) => q.eq("id", "rec-1")).unique());
+    expect(series?.date_specific_notes).toBeUndefined();
+  });
 });
 
 describe("set_pay on a job with dated pay changes", () => {
