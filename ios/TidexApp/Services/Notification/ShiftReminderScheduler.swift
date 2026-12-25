@@ -196,18 +196,10 @@ final class ShiftReminderScheduler {
   }
 
   func cancelAllReminders() async {
-    let center = UNUserNotificationCenter.current()
-    let pendingRequests = await center.pendingNotificationRequests()
-
-    let shiftReminderIds =
-      pendingRequests
-      .map(\.identifier)
-      .filter { $0.hasPrefix(Self.identifierPrefix) }
-
-    if !shiftReminderIds.isEmpty {
-      center.removePendingNotificationRequests(withIdentifiers: shiftReminderIds)
-      logger.info("Cancelled \(shiftReminderIds.count) shift reminder notifications")
-    }
+    let count = await UNUserNotificationCenter.current().removePendingRequests(withPrefixes: [
+      Self.identifierPrefix
+    ])
+    if count > 0 { logger.info("Cancelled \(count) shift reminder notifications") }
   }
 
   // MARK: - Private Methods

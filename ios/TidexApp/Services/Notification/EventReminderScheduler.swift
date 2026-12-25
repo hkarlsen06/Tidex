@@ -153,33 +153,17 @@ final class EventReminderScheduler {
   }
 
   func cancelAllReminders() async {
-    let center = UNUserNotificationCenter.current()
-    let pendingRequests = await center.pendingNotificationRequests()
-
-    let identifiers =
-      pendingRequests
-      .map(\.identifier)
-      .filter { $0.hasPrefix(Self.identifierPrefix) }
-
-    if !identifiers.isEmpty {
-      center.removePendingNotificationRequests(withIdentifiers: identifiers)
-      logger.info("Cancelled \(identifiers.count) event reminder notifications")
-    }
+    let count = await UNUserNotificationCenter.current().removePendingRequests(withPrefixes: [
+      Self.identifierPrefix
+    ])
+    if count > 0 { logger.info("Cancelled \(count) event reminder notifications") }
   }
 
   func cancelReminders(forEventId eventId: String) async {
-    let center = UNUserNotificationCenter.current()
-    let pendingRequests = await center.pendingNotificationRequests()
-
-    let identifiers =
-      pendingRequests
-      .map(\.identifier)
-      .filter { $0.hasPrefix("\(Self.identifierPrefix)\(eventId)-") }
-
-    if !identifiers.isEmpty {
-      center.removePendingNotificationRequests(withIdentifiers: identifiers)
-      logger.debug("Cancelled \(identifiers.count) reminders for event \(eventId.prefix(8))")
-    }
+    let count = await UNUserNotificationCenter.current().removePendingRequests(withPrefixes: [
+      "\(Self.identifierPrefix)\(eventId)-"
+    ])
+    if count > 0 { logger.debug("Cancelled \(count) reminders for event \(eventId.prefix(8))") }
   }
 
   private func scheduleNotification(for event: EventRow, schedule: EventReminderSchedule) async
@@ -240,4 +224,15 @@ final class EventReminderScheduler {
     return dayText
   }
 
+}
+
+extension UNUserNotificationCenter {
+  /// Removes the pending requests whose identifier starts with one of `prefixes`.
+  /// - Returns: How many there were.
+  func removePendingRequests(withPrefixes prefixes: [String]) async -> Int {
+    let identifiers = await pendingNotificationRequests().map(\.identifier)
+      .filter { identifier in prefixes.contains { identifier.hasPrefix($0) } }
+    removePendingNotificationRequests(withIdentifiers: identifiers)
+    return identifiers.count
+  }
 }

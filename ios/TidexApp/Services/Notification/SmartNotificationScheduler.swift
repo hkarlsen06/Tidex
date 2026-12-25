@@ -157,20 +157,10 @@ final class SmartNotificationScheduler {
   }
 
   func cancelAllSmartNotifications() async {
-    let center = UNUserNotificationCenter.current()
-    let pendingRequests = await center.pendingNotificationRequests()
-
-    let smartIds =
-      pendingRequests
-      .map(\.identifier)
-      .filter {
-        $0.hasPrefix(Self.morningIdentifierPrefix) || $0.hasPrefix(Self.eveningIdentifierPrefix)
-      }
-
-    if !smartIds.isEmpty {
-      center.removePendingNotificationRequests(withIdentifiers: smartIds)
-      logger.info("Cancelled \(smartIds.count) smart notifications")
-    }
+    let count = await UNUserNotificationCenter.current().removePendingRequests(withPrefixes: [
+      Self.morningIdentifierPrefix, Self.eveningIdentifierPrefix,
+    ])
+    if count > 0 { logger.info("Cancelled \(count) smart notifications") }
   }
 
   // MARK: - Scheduling Helpers
