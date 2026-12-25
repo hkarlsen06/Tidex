@@ -15,7 +15,7 @@ internal protocol SyncFieldSnapshot {
 internal protocol SyncPushTrackedModel: AnyObject {
   associatedtype Snapshot: SyncFieldSnapshot
 
-  var localUpdatedAt: Date { get }
+  var localUpdatedAt: Date { get set }
   var syncStatus: SyncStatus { get set }
   var dirtyFieldKeys: Set<Snapshot.Field> { get set }
   var serverUpdatedAt: Date { get set }
@@ -148,6 +148,33 @@ extension LocalStoreActor {
     row.conflictServerSnapshot = nil
     guard row.syncStatus != .pendingDelete else { return }
     row.syncStatus = row.dirtyFieldKeys.isEmpty ? .clean : .dirty
+  }
+
+  /// Records the server version whose values were just copied into `row`.
+  internal func adoptServerValues(
+    _ row: some SyncPushTrackedModel,
+    serverUpdatedAt: Date,
+    serverRevision: Int64,
+    snapshot: Data
+  ) {
+    row.serverUpdatedAt = serverUpdatedAt
+    row.serverRevision = serverRevision
+    row.lastSyncedSnapshot = snapshot
+    row.localUpdatedAt = Date()
+  }
+
+  internal func markClean(_ row: some SyncPushTrackedModel) {
+    row.syncStatus = .clean
+    row.dirtyFieldKeys = []
+    row.conflictServerSnapshot = nil
+  }
+
+  /// Keeps the local side of a conflict. The next push sends the dirty fields against
+  /// `serverRevision`.
+  internal func queueLocalVersion(_ row: some SyncPushTrackedModel, serverRevision: Int64) {
+    row.serverRevision = serverRevision
+    row.syncStatus = .dirty
+    row.conflictServerSnapshot = nil
   }
 
   /// Merges a repeating shift's per-date columns that this device and another both changed.

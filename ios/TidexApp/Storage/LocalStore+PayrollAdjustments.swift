@@ -270,9 +270,7 @@ extension LocalStoreActor {
       serverDeletedAt: serverDeletedAt,
       snapshot: snapshot
     )
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   /// Merges a newer server row into a dirty local adjustment, field by field. Dirty local values
@@ -304,9 +302,7 @@ extension LocalStoreActor {
     guard let existing = try? getPayrollAdjustment(id: id) else {
       return
     }
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   func markPayrollAdjustmentDeleted(
@@ -321,9 +317,7 @@ extension LocalStoreActor {
     existing.serverUpdatedAt = serverUpdatedAt
     existing.serverRevision = serverRevision
     existing.serverDeletedAt = serverDeletedAt
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   func markPayrollAdjustmentConflict(
@@ -359,14 +353,11 @@ extension LocalStoreActor {
     existing.earnedFromDate = serverSnapshot.earnedFromDate.flatMap { formatter.date(from: $0) }
     existing.earnedToDate = serverSnapshot.earnedToDate.flatMap { formatter.date(from: $0) }
     existing.payoutDate = formatter.date(from: serverSnapshot.payoutDate) ?? existing.payoutDate
-    existing.serverUpdatedAt = serverSnapshot.updatedAt
-    existing.serverRevision = serverSnapshot.revision
     existing.serverDeletedAt = serverSnapshot.deletedAt
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = serverSnapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    adoptServerValues(
+      existing, serverUpdatedAt: serverSnapshot.updatedAt, serverRevision: serverSnapshot.revision,
+      snapshot: serverSnapshot.encoded())
+    markClean(existing)
   }
 
   /// Resolves a payroll adjustment conflict by keeping the local values and queuing a push.

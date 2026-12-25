@@ -16,15 +16,7 @@ extension LocalStoreActor {
     snapshot: JobServerSnapshot,
     baseline: SyncPushBaseline
   ) {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getJob(id: id) else { return }
 
     if keepChangesMadeDuringPush(
       existing,
@@ -36,42 +28,17 @@ extension LocalStoreActor {
       return
     }
 
-    existing.name = serverRow.name
-    existing.color = serverRow.color
-    existing.currency = serverRow.currency
-    existing.isDefault = serverRow.is_default
-    existing.sortOrder = serverRow.sort_order
-    existing.payrollDay = serverRow.payroll_day
-    existing.halfTaxMonth = serverRow.half_tax_month
-    existing.payPeriodJSON = serverRow.pay_period?.storageJSON
-    existing.payPeriodHistoryJSON = serverRow.pay_period_history.payPeriodHistoryStorageJSON
-    existing.paydayHistoryJSON = serverRow.payday_history.paydayHistoryStorageJSON
-    existing.monthlyGoal = serverRow.monthly_goal
-    existing.archivedAt = archivedAt
-    existing.deletedAt = deletedAt
-    existing.serverUpdatedAt = serverUpdatedAt
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = snapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    apply(serverRow, archivedAt: archivedAt, deletedAt: deletedAt, to: existing)
+    adoptServerValues(
+      existing, serverUpdatedAt: serverUpdatedAt, serverRevision: serverRevision,
+      snapshot: snapshot.encoded())
+    markClean(existing)
   }
 
   internal func markJobClean(id: String) {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
+    guard let existing = try? getJob(id: id) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   internal func markJobDeleted(
@@ -80,35 +47,17 @@ extension LocalStoreActor {
     serverRevision: Int64,
     deletedAt: Date?
   ) {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getJob(id: id) else { return }
 
     existing.deletedAt = deletedAt
     existing.isDefault = false
     existing.serverUpdatedAt = serverUpdatedAt
     existing.serverRevision = serverRevision
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   internal func resolveJobConflictKeepServer(id: String, serverSnapshot: JobServerSnapshot) {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getJob(id: id) else { return }
 
     existing.name = serverSnapshot.name
     existing.color = serverSnapshot.color
@@ -123,29 +72,16 @@ extension LocalStoreActor {
     existing.monthlyGoal = serverSnapshot.monthlyGoal
     existing.archivedAt = serverSnapshot.archivedAt
     existing.deletedAt = serverSnapshot.deletedAt
-    existing.serverUpdatedAt = serverSnapshot.updatedAt
-    existing.serverRevision = serverSnapshot.revision
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = serverSnapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    adoptServerValues(
+      existing, serverUpdatedAt: serverSnapshot.updatedAt, serverRevision: serverSnapshot.revision,
+      snapshot: serverSnapshot.encoded())
+    markClean(existing)
   }
 
   internal func resolveJobConflictKeepLocal(id: String, serverRevision: Int64) {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
+    guard let existing = try? getJob(id: id) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .dirty
-    existing.conflictServerSnapshot = nil
+    queueLocalVersion(existing, serverRevision: serverRevision)
   }
 
   // MARK: - Push Operations for User Shifts
@@ -158,15 +94,7 @@ extension LocalStoreActor {
     snapshot: UserShiftServerSnapshot,
     baseline: SyncPushBaseline
   ) {
-    let descriptor = FetchDescriptor<LocalUserShift>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getUserShift(id: id) else { return }
 
     if keepChangesMadeDuringPush(
       existing,
@@ -178,43 +106,17 @@ extension LocalStoreActor {
       return
     }
 
-    let dateFormatter = isoDateFormatter
-
-    existing.jobId = serverRow.job_id
-    existing.shiftDate = dateFormatter.date(from: serverRow.shift_date) ?? existing.shiftDate
-    existing.startTime = serverRow.start_time
-    existing.endTime = serverRow.end_time
-    existing.note = ShiftNoteSupport.normalize(serverRow.note)
-    existing.customPauseWindows = PauseWindowSupport.normalize(serverRow.custom_pause_windows)
-      .flatMap { pauseWindows in
-        try? kCanonicalJSONEncoder.encode(pauseWindows)
-      }
-    existing.customSupplements = serverRow.custom_supplements.flatMap { supplements in
-      try? kCanonicalJSONEncoder.encode(supplements)
-    }
-    existing.serverUpdatedAt = serverUpdatedAt
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = snapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    apply(serverRow, to: existing)
+    adoptServerValues(
+      existing, serverUpdatedAt: serverUpdatedAt, serverRevision: serverRevision,
+      snapshot: snapshot.encoded())
+    markClean(existing)
   }
 
   internal func markShiftClean(id: String) {
-    let descriptor = FetchDescriptor<LocalUserShift>(
-      predicate: #Predicate { $0.id == id }
-    )
+    guard let existing = try? getUserShift(id: id) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   internal func markShiftDeleted(
@@ -223,35 +125,17 @@ extension LocalStoreActor {
     serverRevision: Int64,
     serverDeletedAt: Date?
   ) {
-    let descriptor = FetchDescriptor<LocalUserShift>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getUserShift(id: id) else { return }
 
     existing.serverUpdatedAt = serverUpdatedAt
     existing.serverRevision = serverRevision
     existing.serverDeletedAt = serverDeletedAt
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   internal func resolveShiftConflictKeepServer(id: String, serverSnapshot: UserShiftServerSnapshot)
   {
-    let descriptor = FetchDescriptor<LocalUserShift>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getUserShift(id: id) else { return }
 
     let dateFormatter = isoDateFormatter
 
@@ -262,32 +146,17 @@ extension LocalStoreActor {
     existing.note = serverSnapshot.note
     existing.customPauseWindows = serverSnapshot.customPauseWindows
     existing.customSupplements = serverSnapshot.customSupplements
-    existing.serverUpdatedAt = serverSnapshot.updatedAt
-    existing.serverRevision = serverSnapshot.revision
     existing.serverDeletedAt = serverSnapshot.deletedAt
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = serverSnapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    adoptServerValues(
+      existing, serverUpdatedAt: serverSnapshot.updatedAt, serverRevision: serverSnapshot.revision,
+      snapshot: serverSnapshot.encoded())
+    markClean(existing)
   }
 
   internal func resolveShiftConflictKeepLocal(id: String, serverRevision: Int64) {
-    let descriptor = FetchDescriptor<LocalUserShift>(
-      predicate: #Predicate { $0.id == id }
-    )
+    guard let existing = try? getUserShift(id: id) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    // Update server revision so next push uses correct revision
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .dirty
-    existing.conflictServerSnapshot = nil
-    // Keep dirtyFieldKeys - they contain the fields we want to push
+    queueLocalVersion(existing, serverRevision: serverRevision)
   }
 
   // MARK: - Push Operations for Events
@@ -301,15 +170,7 @@ extension LocalStoreActor {
     snapshot: EventServerSnapshot,
     baseline: SyncPushBaseline
   ) {
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getEvent(id: id) else { return }
 
     if keepChangesMadeDuringPush(
       existing,
@@ -321,41 +182,17 @@ extension LocalStoreActor {
       return
     }
 
-    let dateFormatter = isoDateFormatter
-
-    existing.startDate = dateFormatter.date(from: serverRow.start_date) ?? existing.startDate
-    existing.endDate = dateFormatter.date(from: serverRow.end_date) ?? existing.endDate
-    existing.isAllDay = serverRow.is_all_day
-    existing.startTime = serverRow.start_time
-    existing.endTime = serverRow.end_time
-    existing.note = serverRow.note
-    existing.notificationMinutesArray =
-      LocalEvent.normalizedReminderMinutes(serverRow.notification_minutes_array)
-    existing.notificationAnchorTime =
-      LocalEvent.normalizedAnchorTime(serverRow.notification_anchor_time)
-    existing.serverUpdatedAt = serverUpdatedAt
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = snapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    apply(serverRow, to: existing)
+    adoptServerValues(
+      existing, serverUpdatedAt: serverUpdatedAt, serverRevision: serverRevision,
+      snapshot: snapshot.encoded())
+    markClean(existing)
   }
 
   internal func markEventClean(id: String) {
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.id == id }
-    )
+    guard let existing = try? getEvent(id: id) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   internal func markEventDeleted(
@@ -364,34 +201,16 @@ extension LocalStoreActor {
     serverRevision: Int64,
     serverDeletedAt: Date?
   ) {
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getEvent(id: id) else { return }
 
     existing.serverUpdatedAt = serverUpdatedAt
     existing.serverRevision = serverRevision
     existing.serverDeletedAt = serverDeletedAt
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   internal func resolveEventConflictKeepServer(id: String, serverSnapshot: EventServerSnapshot) {
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getEvent(id: id) else { return }
 
     let dateFormatter = isoDateFormatter
 
@@ -405,35 +224,22 @@ extension LocalStoreActor {
       LocalEvent.normalizedReminderMinutes(serverSnapshot.notificationMinutesArray)
     existing.notificationAnchorTime =
       LocalEvent.normalizedAnchorTime(serverSnapshot.notificationAnchorTime)
-    existing.serverUpdatedAt = serverSnapshot.updatedAt
-    existing.serverRevision = serverSnapshot.revision
     existing.serverDeletedAt = serverSnapshot.deletedAt
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = serverSnapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    adoptServerValues(
+      existing, serverUpdatedAt: serverSnapshot.updatedAt, serverRevision: serverSnapshot.revision,
+      snapshot: serverSnapshot.encoded())
+    markClean(existing)
   }
 
   internal func resolveEventConflictKeepLocal(id: String, serverRevision: Int64) {
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.id == id }
-    )
+    guard let existing = try? getEvent(id: id) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .dirty
-    existing.conflictServerSnapshot = nil
+    queueLocalVersion(existing, serverRevision: serverRevision)
   }
 
   // MARK: - Push Operations for Recurring Shifts
 
-  // swiftlint:disable:next function_parameter_count function_body_length
+  // swiftlint:disable:next function_parameter_count
   internal func markRecurringShiftPushed(
     id: String,
     serverRow: SyncRecurringShiftRow,
@@ -442,15 +248,7 @@ extension LocalStoreActor {
     snapshot: RecurringShiftServerSnapshot,
     baseline: SyncPushBaseline
   ) {
-    let descriptor = FetchDescriptor<LocalRecurringShift>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getRecurringShift(id: id) else { return }
 
     if keepChangesMadeDuringPush(
       existing,
@@ -462,55 +260,17 @@ extension LocalStoreActor {
       return
     }
 
-    existing.jobId = serverRow.job_id
-    existing.startTime = serverRow.cleanStartTime
-    existing.endTime = serverRow.cleanEndTime
-    existing.repeatIntervalWeeks = serverRow.repeat_interval_weeks
-    existing.selectedDays = (try? kCanonicalJSONEncoder.encode(serverRow.selected_days)) ?? Data()
-    existing.endCondition = serverRow.end_condition.flatMap { endCondition in
-      try? kCanonicalJSONEncoder.encode(endCondition)
-    }
-    existing.exclusions = serverRow.exclusions.flatMap { exclusions in
-      try? kCanonicalJSONEncoder.encode(exclusions)
-    }
-    existing.dateSpecificPauseWindows =
-      PauseWindowSupport.normalize(serverRow.date_specific_pause_windows)
-      .flatMap { pauseWindows in
-        try? kCanonicalJSONEncoder.encode(pauseWindows)
-      }
-    existing.dateSpecificSupplements = serverRow.date_specific_supplements.flatMap {
-      supplements in
-      try? kCanonicalJSONEncoder.encode(supplements)
-    }
-    existing.dateSpecificNotes = ShiftNoteSupport.normalizeDateSpecificNotes(
-      serverRow.date_specific_notes
-    )
-    .flatMap { notes in
-      try? kCanonicalJSONEncoder.encode(notes)
-    }
-    existing.serverUpdatedAt = serverUpdatedAt
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = snapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    apply(serverRow, to: existing)
+    adoptServerValues(
+      existing, serverUpdatedAt: serverUpdatedAt, serverRevision: serverRevision,
+      snapshot: snapshot.encoded())
+    markClean(existing)
   }
 
   internal func markRecurringShiftClean(id: String) {
-    let descriptor = FetchDescriptor<LocalRecurringShift>(
-      predicate: #Predicate { $0.id == id }
-    )
+    guard let existing = try? getRecurringShift(id: id) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   internal func markRecurringShiftDeleted(
@@ -519,36 +279,18 @@ extension LocalStoreActor {
     serverRevision: Int64,
     serverDeletedAt: Date?
   ) {
-    let descriptor = FetchDescriptor<LocalRecurringShift>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getRecurringShift(id: id) else { return }
 
     existing.serverUpdatedAt = serverUpdatedAt
     existing.serverRevision = serverRevision
     existing.serverDeletedAt = serverDeletedAt
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   internal func resolveRecurringShiftConflictKeepServer(
     id: String, serverSnapshot: RecurringShiftServerSnapshot
   ) {
-    let descriptor = FetchDescriptor<LocalRecurringShift>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getRecurringShift(id: id) else { return }
 
     existing.jobId = serverSnapshot.jobId
     existing.startTime = serverSnapshot.startTime
@@ -560,30 +302,17 @@ extension LocalStoreActor {
     existing.dateSpecificPauseWindows = serverSnapshot.dateSpecificPauseWindows
     existing.dateSpecificSupplements = serverSnapshot.dateSpecificSupplements
     existing.dateSpecificNotes = serverSnapshot.dateSpecificNotes
-    existing.serverUpdatedAt = serverSnapshot.updatedAt
-    existing.serverRevision = serverSnapshot.revision
     existing.serverDeletedAt = serverSnapshot.deletedAt
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = serverSnapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    adoptServerValues(
+      existing, serverUpdatedAt: serverSnapshot.updatedAt, serverRevision: serverSnapshot.revision,
+      snapshot: serverSnapshot.encoded())
+    markClean(existing)
   }
 
   internal func resolveRecurringShiftConflictKeepLocal(id: String, serverRevision: Int64) {
-    let descriptor = FetchDescriptor<LocalRecurringShift>(
-      predicate: #Predicate { $0.id == id }
-    )
+    guard let existing = try? getRecurringShift(id: id) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .dirty
-    existing.conflictServerSnapshot = nil
+    queueLocalVersion(existing, serverRevision: serverRevision)
   }
 
   // MARK: - Push Operations for Wage Snapshots
@@ -597,15 +326,7 @@ extension LocalStoreActor {
     snapshot: WageSnapshotServerSnapshot,
     baseline: SyncPushBaseline
   ) {
-    let descriptor = FetchDescriptor<LocalWageSnapshot>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getWageSnapshot(id: id) else { return }
 
     if keepChangesMadeDuringPush(
       existing,
@@ -617,47 +338,17 @@ extension LocalStoreActor {
       return
     }
 
-    let dateFormatter = isoDateFormatter
-
-    existing.jobId = serverRow.job_id
-    existing.fromDate = serverRow.from_date.flatMap { dateFormatter.date(from: $0) }
-    existing.hourlyWage = serverRow.hourly_wage
-    existing.wageLevel = serverRow.wage_level
-    existing.tariffTypeId = serverRow.tariff_type_id
-    existing.supplements = (try? kCanonicalJSONEncoder.encode(serverRow.supplements)) ?? Data()
-    existing.overtime =
-      (try? kCanonicalJSONEncoder.encode(serverRow.overtime ?? .disabled)) ?? Data()
-    existing.taxEnabled = serverRow.tax_enabled
-    existing.taxPercentage = serverRow.tax_percentage
-    existing.breakEnabled = serverRow.break_enabled
-    existing.breakMethod = serverRow.break_method
-    existing.breakThresholdHours = serverRow.break_threshold_hours
-    existing.breakDeductionMinutes = serverRow.break_deduction_minutes
-    existing.breakOffsetMinutes = serverRow.break_offset_minutes
-    existing.wageAddition = serverRow.wage_addition
-    existing.serverUpdatedAt = serverUpdatedAt
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = snapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    apply(serverRow, to: existing)
+    adoptServerValues(
+      existing, serverUpdatedAt: serverUpdatedAt, serverRevision: serverRevision,
+      snapshot: snapshot.encoded())
+    markClean(existing)
   }
 
   internal func markWageSnapshotClean(id: String) {
-    let descriptor = FetchDescriptor<LocalWageSnapshot>(
-      predicate: #Predicate { $0.id == id }
-    )
+    guard let existing = try? getWageSnapshot(id: id) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   internal func markWageSnapshotDeleted(
@@ -666,36 +357,18 @@ extension LocalStoreActor {
     serverRevision: Int64,
     serverDeletedAt: Date?
   ) {
-    let descriptor = FetchDescriptor<LocalWageSnapshot>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getWageSnapshot(id: id) else { return }
 
     existing.serverUpdatedAt = serverUpdatedAt
     existing.serverRevision = serverRevision
     existing.serverDeletedAt = serverDeletedAt
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   internal func resolveWageSnapshotConflictKeepServer(
     id: String, serverSnapshot: WageSnapshotServerSnapshot
   ) {
-    let descriptor = FetchDescriptor<LocalWageSnapshot>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getWageSnapshot(id: id) else { return }
 
     let dateFormatter = isoDateFormatter
 
@@ -714,30 +387,17 @@ extension LocalStoreActor {
     existing.breakDeductionMinutes = serverSnapshot.breakDeductionMinutes
     existing.breakOffsetMinutes = serverSnapshot.breakOffsetMinutes
     existing.wageAddition = serverSnapshot.wageAddition
-    existing.serverUpdatedAt = serverSnapshot.updatedAt
-    existing.serverRevision = serverSnapshot.revision
     existing.serverDeletedAt = serverSnapshot.deletedAt
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = serverSnapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    adoptServerValues(
+      existing, serverUpdatedAt: serverSnapshot.updatedAt, serverRevision: serverSnapshot.revision,
+      snapshot: serverSnapshot.encoded())
+    markClean(existing)
   }
 
   internal func resolveWageSnapshotConflictKeepLocal(id: String, serverRevision: Int64) {
-    let descriptor = FetchDescriptor<LocalWageSnapshot>(
-      predicate: #Predicate { $0.id == id }
-    )
+    guard let existing = try? getWageSnapshot(id: id) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .dirty
-    existing.conflictServerSnapshot = nil
+    queueLocalVersion(existing, serverRevision: serverRevision)
   }
 
   // MARK: - Push Operations for User Settings
@@ -751,15 +411,7 @@ extension LocalStoreActor {
     snapshot: UserSettingsServerSnapshot,
     baseline: SyncPushBaseline
   ) {
-    let descriptor = FetchDescriptor<LocalUserSettings>(
-      predicate: #Predicate { $0.userId == userId }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getUserSettings(userId: userId) else { return }
 
     if keepChangesMadeDuringPush(
       existing,
@@ -771,58 +423,23 @@ extension LocalStoreActor {
       return
     }
 
-    let dateFormatter = FormatterCache.iso8601Formatter()
-
-    existing.monthlyGoal = serverRow.monthly_goal
-    existing.monthlyGoalsByMonth = serverRow.monthly_goals_by_month ?? [:]
-    existing.defaultShiftsView = serverRow.default_shifts_view
-    existing.profilePictureUrl = serverRow.profile_picture_url
-    existing.payrollDay = serverRow.payroll_day
-    existing.theme = serverRow.theme
-    existing.calendarContentColorStyle = serverRow.calendar_content_color_style ?? "workplace"
-    existing.showDashboardClockButtons = serverRow.show_dashboard_clock_buttons ?? true
-    existing.halfTaxMonth = serverRow.half_tax_month
-    existing.currency = serverRow.currency
-    existing.defaultStartupTab = serverRow.default_startup_tab
-    existing.lastActive = serverRow.last_active.flatMap { dateFormatter.date(from: $0) }
-    existing.createdAt = serverRow.created_at.flatMap { dateFormatter.date(from: $0) }
-    existing.serverUpdatedAt = serverUpdatedAt
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = snapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    apply(serverRow, to: existing)
+    adoptServerValues(
+      existing, serverUpdatedAt: serverUpdatedAt, serverRevision: serverRevision,
+      snapshot: snapshot.encoded())
+    markClean(existing)
   }
 
   internal func markUserSettingsClean(userId: String) {
-    let descriptor = FetchDescriptor<LocalUserSettings>(
-      predicate: #Predicate { $0.userId == userId }
-    )
+    guard let existing = try? getUserSettings(userId: userId) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.conflictServerSnapshot = nil
+    markClean(existing)
   }
 
   internal func resolveUserSettingsConflictKeepServer(
     userId: String, serverSnapshot: UserSettingsServerSnapshot
   ) {
-    let descriptor = FetchDescriptor<LocalUserSettings>(
-      predicate: #Predicate { $0.userId == userId }
-    )
-
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
+    guard let existing = try? getUserSettings(userId: userId) else { return }
 
     existing.monthlyGoal = serverSnapshot.monthlyGoal
     existing.monthlyGoalsByMonth = serverSnapshot.monthlyGoalsByMonth
@@ -836,28 +453,15 @@ extension LocalStoreActor {
     existing.currency = serverSnapshot.currency
     existing.defaultStartupTab = serverSnapshot.defaultStartupTab
     existing.lastActive = serverSnapshot.lastActive
-    existing.serverUpdatedAt = serverSnapshot.updatedAt
-    existing.serverRevision = serverSnapshot.revision
-    existing.syncStatus = .clean
-    existing.dirtyFieldKeys = []
-    existing.lastSyncedSnapshot = serverSnapshot.encoded()
-    existing.conflictServerSnapshot = nil
-    existing.localUpdatedAt = Date()
+    adoptServerValues(
+      existing, serverUpdatedAt: serverSnapshot.updatedAt, serverRevision: serverSnapshot.revision,
+      snapshot: serverSnapshot.encoded())
+    markClean(existing)
   }
 
   internal func resolveUserSettingsConflictKeepLocal(userId: String, serverRevision: Int64) {
-    let descriptor = FetchDescriptor<LocalUserSettings>(
-      predicate: #Predicate { $0.userId == userId }
-    )
+    guard let existing = try? getUserSettings(userId: userId) else { return }
 
-    guard let existing = try? modelContext.fetch(descriptor).first else {
-
-      return
-
-    }
-
-    existing.serverRevision = serverRevision
-    existing.syncStatus = .dirty
-    existing.conflictServerSnapshot = nil
+    queueLocalVersion(existing, serverRevision: serverRevision)
   }
 }
