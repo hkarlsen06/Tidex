@@ -74,63 +74,6 @@ export async function canPostToThread(ctx: QueryCtx, threadId: string, userId: s
 
 // ---- Content rules ----
 
-const OBJECTIONABLE = new RegExp(
-  [
-    "kys",
-    "kill\\s+yourself",
-    "suicide",
-    "selvmord",
-    "ta\\s+livet\\s+ditt",
-    "drep\\s+deg\\s+selv",
-    "rape",
-    "rapist",
-    "voldtekt",
-    "voldtektsmann",
-    "porn",
-    "pornography",
-    "porno",
-    "pedophile",
-    "pedofil",
-    "pedo",
-    "nude\\s+pics?",
-    "send\\s+nudes?",
-    "send\\s+nakenbilder",
-    "nakenbilder",
-    "nigger",
-    "nigga",
-    "faggot",
-    "homo",
-    "tranny",
-    "retard",
-    "tilbakestaende",
-    "heil\\s+hitler",
-    "nazi",
-    "nazist",
-    "gas\\s+the\\s+jews",
-    "gass\\s+jodene",
-    "jodeutryddelse",
-    "neger",
-    "svarting",
-    "pakkis",
-    "jaevla\\s+utlending",
-    "hore",
-    "fitte",
-    "kuk",
-  ].join("|"),
-  "i",
-);
-
-/** is_objectionable_text. Like the SQL, it matches anywhere in the text, not on word boundaries. */
-export function isObjectionable(text: string | undefined): boolean {
-  const normalized = (text ?? "")
-    .toLowerCase()
-    .replaceAll("æ", "ae")
-    .replaceAll("ø", "o")
-    .replaceAll("å", "a")
-    .replace(/[^\p{L}\p{N}]+/gu, " ");
-  return normalized.trim() !== "" && OBJECTIONABLE.test(normalized);
-}
-
 /** Trims like the SQL's regexp_replace('^\s+|\s+$'). Empty becomes undefined. */
 export const normalizeBody = (body: string | undefined) => {
   const trimmed = (body ?? "").trim();

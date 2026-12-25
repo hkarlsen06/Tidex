@@ -1,4 +1,4 @@
-import { isObjectionable } from "../messaging";
+import { isObjectionable } from "../shared/objectionable";
 import {
   allowOnly,
   boolean,

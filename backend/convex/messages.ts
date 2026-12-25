@@ -15,7 +15,6 @@ import {
   canAccessThread,
   canPostToThread,
   displayNameOf,
-  isObjectionable,
   messagePayload,
   metadataError,
   normalizeBody,
@@ -25,6 +24,7 @@ import {
   threadSummary,
   toWireSnapshot,
 } from "./lib/messaging";
+import { isObjectionable } from "./lib/shared/objectionable";
 import { queueMessageWithdrawal, queueReaction, queueThreadMessage } from "./lib/notify";
 import { nextRevision, reserveRevisions } from "./lib/revision";
 import { reject, requireExpectedUser } from "./lib/syncWrite";

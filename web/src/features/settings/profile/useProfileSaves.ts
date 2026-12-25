@@ -1,10 +1,10 @@
 import { useClerk } from "@clerk/react";
 import { api } from "@convex/_generated/api";
+import { isObjectionable } from "@convex/lib/shared/objectionable";
 import { useAction, useMutation } from "convex/react";
 import { useCallback } from "react";
 import { errorMessage } from "@/data/errors";
 import { t } from "@/i18n";
-import { containsBlockedText } from "../contentFilter";
 import { isValidUsername, normalizeUsername } from "../username";
 
 /** The saves behind the Name and Username rows. Each resolves to an error message, or null when saved. */
@@ -17,7 +17,7 @@ export function useProfileSaves() {
     async (value: string, current: string): Promise<string | null> => {
       const name = value.trim();
       if (name === current) return null;
-      if (containsBlockedText(name)) return t("profile.errors.nameSafetyFilter");
+      if (isObjectionable(name)) return t("profile.errors.nameSafetyFilter");
       try {
         // Friends read the name from Clerk; the users row follows through the sync action.
         const split = name.indexOf(" ");
@@ -39,7 +39,7 @@ export function useProfileSaves() {
       const username = normalizeUsername(value);
       if (username === current) return null;
       if (!isValidUsername(username)) return t("profile.errors.usernameInvalid");
-      if (containsBlockedText(username)) return t("profile.errors.nameSafetyFilter");
+      if (isObjectionable(username)) return t("profile.errors.nameSafetyFilter");
       try {
         await setUsername({ username });
         return null;

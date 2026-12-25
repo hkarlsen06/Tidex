@@ -1,3 +1,4 @@
+import { isObjectionable } from "@convex/lib/shared/objectionable";
 import type { PricedShift } from "@payroll";
 import { ArrowUp, Calendar, Camera, Hand, Images, Pencil, Plus, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -9,7 +10,7 @@ import { useMediaQuery } from "@/ui/useMediaQuery";
 import { firstName, previewKind, previewText } from "./format";
 import { encodeImage, MAX_IMAGES_PER_MESSAGE } from "./images";
 import type { PendingImage } from "./outbox";
-import { bodyLength, containsBlockedText, MAX_BODY } from "./safety";
+import { bodyLength, MAX_BODY } from "./safety";
 import type { ShiftSnapshot } from "./snapshot";
 import { SnapshotCard } from "./SnapshotCard";
 import { ShiftPickerSheet } from "./ShiftPickerSheet";
@@ -165,7 +166,7 @@ export function Composer(props: ComposerProps) {
 
   const length = bodyLength(draft);
   const tooLong = length > MAX_BODY;
-  const blocked = containsBlockedText(draft);
+  const blocked = isObjectionable(draft);
   const validation = tooLong
     ? t("friends.chat.composer.message_too_long").replace("{limit}", String(MAX_BODY))
     : blocked

@@ -16,7 +16,7 @@ import {
 import { getViewer, requireViewer, userByClerkId, userByUuid } from "./lib/auth";
 import { blocksOf, deleteShareKeepingBlock, pairBlock, pairBlocked, recordBlock, removeBlock } from "./lib/blocks";
 import { clerkUsersWithVerifiedEmail } from "./lib/clerk";
-import { isObjectionable } from "./lib/messaging";
+import { isObjectionable } from "./lib/shared/objectionable";
 import { queueScreenshot, queueShareStarted } from "./lib/notify";
 import { nextRevision, reserveRevisions } from "./lib/revision";
 import { isScheduleTimeZone, scheduleTimeZone } from "./lib/scheduleTimeZone";
