@@ -168,7 +168,7 @@ describe("subscriptions", () => {
         user_id: a.id, kind: "shift", item_id: "s", date: "2026-12-10", offset_minutes: 60, fire_at: now(), created_at: now(),
       });
     });
-    while (!(await t.mutation(internal.account.step, { user_id: a.id, first: false })));
+    while (!(await t.mutation(internal.account.step, { user_id: a.id })));
     expect(await subscriptionRows(t)).toEqual([]);
     expect(await t.run((ctx) => ctx.db.query("web_reminder_deliveries").collect())).toEqual([]);
   });

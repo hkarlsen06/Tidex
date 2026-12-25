@@ -249,9 +249,7 @@ export const begin = internalMutation({
 
 /** One batch of deletion. Returns true when only the users row was left and is gone. */
 export const step = internalMutation({
-  // `first` once told this to write the audit row, which `begin` now writes. A run that
-  // started before that still sends it.
-  args: { user_id: v.string(), first: v.optional(v.boolean()) },
+  args: { user_id: v.string() },
   handler: async (ctx, { user_id }) => {
     const user = await userByUuid(ctx, user_id);
     if (user === null) return true;
@@ -291,8 +289,7 @@ export const clerkDeleted = internalMutation({
 
 /** Deletes the Convex data, then the Clerk users. Safe to run again after a failure. */
 export const process = internalAction({
-  // `first` is unused, as in `step`. A run scheduled before that still sends it.
-  args: { user_id: v.string(), first: v.optional(v.boolean()) },
+  args: { user_id: v.string() },
   handler: async (ctx, { user_id }) => {
     while (!(await ctx.runMutation(internal.account.step, { user_id })));
     const pending = await ctx.runQuery(internal.account.job, { user_id });

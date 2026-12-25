@@ -25,7 +25,7 @@ test("a provider linked before deletion stays in the job even after its alias ro
   const { t, user_id, owner, link, job } = await fixture();
   expect(await link("google")).toBe(user_id);
   await owner.mutation(internal.account.begin, {});
-  await t.mutation(internal.account.step, { user_id, first: true });
+  await t.mutation(internal.account.step, { user_id });
   expect((await job())?.clerk_user_ids.sort()).toEqual(["google", "main"]);
   await expect(link("google")).rejects.toThrow(/account_deleted/);
 });

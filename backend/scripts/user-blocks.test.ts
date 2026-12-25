@@ -188,7 +188,7 @@ test("deleting an account removes the blocks it made and the blocks on it", asyn
   expect(await block(ada, bo)).toBe("ok");
   expect(await block(bo, cy)).toBe("ok");
   expect(await block(ada, cy)).toBe("ok");
-  while (!(await t.mutation(internal.account.step, { user_id: bo.id, first: false })));
+  while (!(await t.mutation(internal.account.step, { user_id: bo.id })));
   expect(await blockRows(t)).toEqual([[ada.id, cy.id]]);
 });
 

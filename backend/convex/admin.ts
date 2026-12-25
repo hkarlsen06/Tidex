@@ -1466,7 +1466,7 @@ export const adoptClerkUser = internalAction({
       providers: providers.length === 0 && email !== undefined ? ["email"] : providers,
     });
     if (newer === null) return `Linked ${clerk_user_id} to ${user_id}`;
-    while (!(await ctx.runMutation(internal.account.step, { user_id: newer, first: false })));
+    while (!(await ctx.runMutation(internal.account.step, { user_id: newer })));
     return `Linked ${clerk_user_id} to ${user_id} and deleted account ${newer}`;
   },
 });
