@@ -421,16 +421,10 @@ async function processLocale(locale, folderName, sourceMetadata, norwegianMetada
 
     // Set app name — use "Tidex" unless it's taken on this locale's App Store
     if (NAME_TAKEN_LOCALES.has(locale)) {
-      try {
-        const existing = await readExistingFields(folderName, ["name"]);
-        if (!existing.name) throw new Error("Missing localized app name");
-        translated.name = existing.name;
-      } catch {
-        const nameResult = await translateMetadata(
-          sourceMetadata, norwegianMetadata, locale, languageName, ["name"]
-        );
-        translated.name = nameResult.name;
-      }
+      const existing = await readExistingFields(folderName, ["name"]);
+      translated.name =
+        existing.name ||
+        (await translateMetadata(sourceMetadata, norwegianMetadata, locale, languageName, ["name"])).name;
     } else {
       translated.name = "Tidex";
     }

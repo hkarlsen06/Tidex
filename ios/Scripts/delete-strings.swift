@@ -1,16 +1,11 @@
 #!/usr/bin/env swift
+import Darwin
 import Foundation
 
 // swiftlint:disable:next blanket_disable_command
 // swiftlint:disable closure_body_length cyclomatic_complexity discouraged_optional_collection
 // swiftlint:disable:next blanket_disable_command
 // swiftlint:disable explicit_type_interface function_body_length no_direct_print sorted_enum_cases
-
-#if canImport(Darwin)
-  import Darwin
-#elseif canImport(Glibc)
-  import Glibc
-#endif
 
 // MARK: - Models
 

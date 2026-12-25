@@ -69,9 +69,6 @@ private let uiPatterns: [(regex: NSRegularExpression, name: String)] = {
     // Toolbar item label
     (#"ToolbarItem[^}]*Label\(\s*"[^"]+""#, "ToolbarItem Label(\"...\")"),
 
-    // Placeholder text
-    (#"\.textFieldStyle[^)]*placeholder:\s*"[^"]+""#, "placeholder: \"...\""),
-
     // TextField/SecureField with literal prompt
     (#"TextField\(\s*"[^"]+""#, "TextField(\"...\")"),
     (#"SecureField\(\s*"[^"]+""#, "SecureField(\"...\")"),
@@ -118,7 +115,6 @@ private let allowedPatterns: [NSRegularExpression] = {
 
     // Debug/preview strings
     #"#Preview\s*\{"#,
-    #"preview"#,
 
     // Comments
     #"^\s*//"#,
@@ -143,7 +139,6 @@ private let allowedPatterns: [NSRegularExpression] = {
 
     // Em dash for "no value" placeholder
     #"Text\(\s*"—"\s*\)"#,
-    #"Text\(\s*"---"\s*\)"#,
 
     // Time/data placeholder formats
     #"Text\(\s*"--:--"\s*\)"#,
@@ -466,12 +461,7 @@ private func findLocalizationReferences(in directory: String) -> LocalizationRef
   ].compactMap { try? NSRegularExpression(pattern: $0, options: []) }
 
   let directKeyRegexes = [
-    #"NSLocalizedString\(\s*"([a-zA-Z][a-zA-Z0-9_.]+)""#,
-    #"String\(localized:\s*"([a-zA-Z][a-zA-Z0-9_.]+)""#,
-    #"Text\(\s*"([a-zA-Z][a-zA-Z0-9_.]+)"\s*,\s*tableName:"#,
-    #"LocalizedStringResource\(\s*"([a-zA-Z][a-zA-Z0-9_.]+)""#,
-    #"LocalizedStringKey\(\s*"([a-zA-Z][a-zA-Z0-9_.]+)""#,
-    #""([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+)+)""#,
+    #""([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+)+)""#
   ].compactMap { try? NSRegularExpression(pattern: $0, options: []) }
 
   let dynamicKeyRegexes = [

@@ -2,10 +2,6 @@
 DerivedData
 xcuserdata
 
-# Environment files
-.env
-.env.local
-.env.local.sh
 
 # Retired Ruby installation caches, retained locally during the asc migration
 /fastlane/
