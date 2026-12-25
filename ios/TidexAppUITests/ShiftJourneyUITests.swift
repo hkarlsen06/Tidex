@@ -270,10 +270,7 @@ final class ShiftJourneyUITests: XCTestCase {
     if !singleMode.isSelected {
       singleMode.tap()
     }
-    let recentTime = app.buttons.matching(
-      NSPredicate(format: "label MATCHES %@", "[^,]*09:00[^,]*17:00[^,]*")
-    )
-    .firstMatch
+    let recentTime = app.recentNineToFive
     XCTAssertTrue(recentTime.waitForExistence(timeout: timeout), app.debugDescription)
     let preview = app.descendants(matching: .any)
       .matching(NSPredicate(format: "label CONTAINS %@", "after tax")).firstMatch

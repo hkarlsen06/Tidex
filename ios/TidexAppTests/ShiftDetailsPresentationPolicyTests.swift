@@ -72,8 +72,4 @@ internal final class ShiftDetailsPresentationPolicyTests: XCTestCase {
       hidden: false
     )
   }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
-  }
 }

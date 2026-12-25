@@ -267,10 +267,6 @@ internal final class ClockSessionRulesTests: XCTestCase {
     XCTAssertEqual(try endNow("2026-03-04", "00:00", start: "16:00"), "24:00")
     XCTAssertEqual(try endNow("2026-03-04", "02:30", start: "22:00"), "02:30")
   }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
-  }
 }
 
 extension ClockSessionRulesTests {

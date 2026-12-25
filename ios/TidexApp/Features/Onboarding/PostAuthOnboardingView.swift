@@ -108,8 +108,8 @@ struct PostAuthOnboardingView: View {
   // MARK: - Navigation
 
   private var screenTransition: AnyTransition {
-    MotionTokens.navigationTransition(
-      direction: isNavigatingBack ? .pop : .push,
+    MotionTokens.transition(
+      isNavigatingBack ? .navigationPop : .navigationPush,
       reduceMotion: reduceMotion
     )
   }

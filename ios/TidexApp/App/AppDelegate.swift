@@ -650,14 +650,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       }
 
       // Use identifierForVendor as device ID for token rotation detection
-      let (deviceModel, deviceId) = await MainActor.run {
-        let device = UIDevice.current
-        return (device.model, device.identifierForVendor?.uuidString)
-      }
+      let device = UIDevice.current
       let payload = PushDeviceArgs(
         apnsToken: token,
-        deviceId: deviceId,
-        deviceModel: deviceModel,
+        deviceId: device.identifierForVendor?.uuidString,
+        deviceModel: device.model,
         appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
       )
 
@@ -667,29 +664,23 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       if response.success {
         // The server's row for this phone now belongs to this session.
         PendingDeviceUnregistration.clear()
-        await MainActor.run {
-          PushNotificationManager.shared.registrationSucceeded()
-        }
+        PushNotificationManager.shared.registrationSucceeded()
         // The Live Activity endpoint requires the push-device row created above.
         await LiveActivityPushTokenService.shared.registerCachedTokensIfNeeded()
       } else {
         launchLog.error("[APNs] Registration did not succeed")
-        await MainActor.run {
-          PushNotificationManager.shared.serverRegistrationFailed(
-            "Registration failed", underlying: nil)
-        }
+        PushNotificationManager.shared.serverRegistrationFailed(
+          "Registration failed", underlying: nil)
       }
     } catch let error where isAPNsRegistrationCancellation(error) {
       launchLog.debug("[APNs] Token registration cancelled")
     } catch {
       launchLog.error(
         "[APNs] Failed to register token: \(error.localizedDescription, privacy: .private)")
-      await MainActor.run {
-        PushNotificationManager.shared.serverRegistrationFailed(
-          error.localizedDescription,
-          underlying: error
-        )
-      }
+      PushNotificationManager.shared.serverRegistrationFailed(
+        error.localizedDescription,
+        underlying: error
+      )
     }
   }
 

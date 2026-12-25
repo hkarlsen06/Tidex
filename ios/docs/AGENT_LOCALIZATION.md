@@ -41,25 +41,6 @@ bun run ios:l10n:validate
 - Request failures and invalid translations are reported immediately and return a nonzero exit status. Interrupting saves completed work and aborts pending requests; rerun to resume.
 - Run `bun test ios/Scripts/translate-xcstrings.test.mjs` for translator regression checks without API calls.
 
-## Multi-parameter strings
-
-Xcode String Catalogs may not reliably generate function symbols for strings with
-multiple format specifiers (e.g., `%1$lld h %2$lld min`). When this happens, compose the string
-from individual localized parts:
-
-```swift
-// Instead of this (may not generate symbol):
-String(localized: .notificationReminderHoursMinutes(hours, mins))
-
-// Use composition with single-value symbols:
-"\(hours) \(String(localized: .commonHoursShort)) \(mins) min \(String(localized: .commonBefore))"
-```
-
-This approach:
-- Uses existing single-value localized symbols
-- Avoids hardcoded locale checks
-- Works reliably across all targets
-
 ## Adding a language
 
 Open `ios/Resources/Localization/App/Localizable.xcstrings` in Xcode, add the new language

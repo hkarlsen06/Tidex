@@ -7,8 +7,4 @@ internal final class AuthIdentityInputTests: XCTestCase {
     XCTAssertFalse(AuthIdentityInput.isEmail("+47 123 45 678"))
     XCTAssertFalse(AuthIdentityInput.isEmail("user"))
   }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
-  }
 }

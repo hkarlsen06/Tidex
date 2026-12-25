@@ -162,10 +162,10 @@ enum NativeWidgetStorage {
   }
 
   private static func computeShifts(
-    source: RefreshSource, shifts: [ShiftRow], now: Date, visibleRange: (start: Date, end: Date)
+    source: RefreshSource, shifts: [ShiftRow], yearMonth: (year: Int, month: Int),
+    visibleRange: (start: Date, end: Date)? = nil
   ) -> [ShiftWithComputations] {
-    let yearMonth = now.yearMonth()
-    return PayrollEngine.computeShiftsForMonth(
+    PayrollEngine.computeShiftsForMonth(
       .init(
         year: yearMonth.year,
         month: yearMonth.month,
@@ -200,7 +200,8 @@ enum NativeWidgetStorage {
       endDate: computationWindow.endDate
     )
     let allShifts = computeShifts(
-      source: source, shifts: regularShifts, now: now, visibleRange: (startDate, endDate))
+      source: source, shifts: regularShifts, yearMonth: now.yearMonth(),
+      visibleRange: (startDate, endDate))
 
     if allShifts.isEmpty {
       await clearAfterEmptyRefresh(for: userId, generation: generation, jobs: source.jobs)
@@ -388,36 +389,14 @@ extension NativeWidgetStorage {
     previousMonthShifts: [ShiftRow],
     now: Date
   ) {
-    let calendar = Calendar.gregorianCurrent
+    let currentYM = now.yearMonth()
+    let previousYM = Date.previousYearMonth(from: currentYM)
 
-    let currentYear = calendar.component(.year, from: now)
-    let currentMonth = calendar.component(.month, from: now)
+    let computedCurrentShifts = computeShifts(
+      source: source, shifts: currentMonthShifts, yearMonth: currentYM)
 
-    let previousYM = Date.previousYearMonth(from: (year: currentYear, month: currentMonth))
-
-    let computedCurrentShifts = PayrollEngine.computeShiftsForMonth(
-      .init(
-        year: currentYear,
-        month: currentMonth,
-        shifts: currentMonthShifts,
-        recurring: source.recurringPatterns,
-        snapshots: source.snapshots,
-        settings: source.settings,
-        jobs: source.jobs
-      )
-    )
-
-    let computedPreviousShifts = PayrollEngine.computeShiftsForMonth(
-      .init(
-        year: previousYM.year,
-        month: previousYM.month,
-        shifts: previousMonthShifts,
-        recurring: source.recurringPatterns,
-        snapshots: source.snapshots,
-        settings: source.settings,
-        jobs: source.jobs
-      )
-    )
+    let computedPreviousShifts = computeShifts(
+      source: source, shifts: previousMonthShifts, yearMonth: previousYM)
 
     let halfTaxMonth = source.settings?.half_tax_month
 
@@ -425,7 +404,7 @@ extension NativeWidgetStorage {
     let currentTotals = PayrollEngine.summarizeShiftTotals(
       shifts: computedCurrentShifts,
       halfTaxMonth: halfTaxMonth,
-      earningsMonth: currentMonth,
+      earningsMonth: currentYM.month,
       now: now
     )
 
@@ -466,7 +445,7 @@ extension NativeWidgetStorage {
       plannedCount: plannedCount,
       totalHours: totalHours,
       percentageChange: percentageChange,
-      yearMonth: String(format: "%04d-%02d", currentYear, currentMonth),
+      yearMonth: String(format: "%04d-%02d", currentYM.year, currentYM.month),
       taxEnabled: taxEnabled,
       currencySymbol: currencySymbol,
       updatedAt: now

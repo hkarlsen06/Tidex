@@ -802,20 +802,6 @@ extension DashboardViewModel {
 
   // MARK: - Helper Methods
 
-  static func timeString(from date: Date) -> String {
-    ClockSessionRules.timeString(from: date)
-  }
-
-  static func isShiftOngoing(_ shift: ShiftRow, at date: Date) -> Bool {
-    ClockSessionRules.isShiftOngoing(shift, at: date)
-  }
-
-  /// Calculate the adjusted payroll date for a given month
-  /// Adjusts backwards if the date falls on a weekend, Monday, or Norwegian public holiday
-  func calculatePayrollDate(year: Int, month: Int, day: Int) -> Date {
-    return PayrollDateAdjuster.adjustPayrollDate(payrollDay: day, month: month, year: year)
-  }
-
   func monthName(year: Int, month: Int) -> String {
     var components = DateComponents()  // swiftlint:disable:this explicit_type_interface
     components.year = year

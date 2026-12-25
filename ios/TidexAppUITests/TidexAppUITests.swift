@@ -515,10 +515,7 @@ final class TidexAppUITests: XCTestCase {
 
   private func captureAddScreenshot(_ app: XCUIApplication, id: String, total: String) {
     openAddShift(in: app)
-    let recentTime = app.buttons.matching(
-      NSPredicate(format: "label MATCHES %@", "[^,]*09:00[^,]*17:00[^,]*")
-    )
-    .firstMatch
+    let recentTime = app.recentNineToFive
     XCTAssertTrue(recentTime.waitForExistence(timeout: 30), app.debugDescription)
     let previewTotal = text(containingLabel: total, in: app)
     // A restored draft may already have this range selected; tapping it again clears it.
@@ -602,10 +599,7 @@ final class TidexAppUITests: XCTestCase {
     let jobPicker = app.buttons["add-shift.job-picker"]
     XCTAssertTrue(jobPicker.waitForExistence(timeout: defaultTimeout))
     XCTAssertTrue(jobPicker.label.contains("Nord"))
-    let recentTime = app.buttons.matching(
-      NSPredicate(format: "label MATCHES %@", "[^,]*09:00[^,]*17:00[^,]*")
-    )
-    .firstMatch
+    let recentTime = app.recentNineToFive
     XCTAssertTrue(recentTime.waitForExistence(timeout: defaultTimeout))
     if app.textFields["Start"].value as? String != "09:00" {
       recentTime.tap()
@@ -1055,5 +1049,13 @@ final class TidexAppUITests: XCTestCase {
       XCTFail(message)
       return
     }
+  }
+}
+
+extension XCUIApplication {
+  /// The 09:00–17:00 button under the recent times on the Add screen.
+  var recentNineToFive: XCUIElement {
+    buttons.matching(NSPredicate(format: "label MATCHES %@", "[^,]*09:00[^,]*17:00[^,]*"))
+      .firstMatch
   }
 }

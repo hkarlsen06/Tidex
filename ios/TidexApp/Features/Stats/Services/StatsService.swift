@@ -753,7 +753,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
   ///   - now: Current date for determining today/future
   ///   - pay: A shift's pay in the screen's basis
   /// - Returns: Array of cumulative data for each day of the month
-  nonisolated static func buildCumulativeData(  // swiftlint:disable:this cyclomatic_complexity explicit_acl function_body_length function_parameter_count line_length
+  nonisolated static func buildCumulativeData(  // swiftlint:disable:this explicit_acl function_body_length function_parameter_count line_length
     currentMonthShifts: [ShiftWithComputations],
     previousMonthShifts: [ShiftWithComputations],
     targetYear: Int,
@@ -765,25 +765,9 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
   ) -> [DailyCumulativeData] {
     let calendar = Calendar.gregorianCurrent  // swiftlint:disable:this explicit_type_interface
 
-    // Get days in target month
-    guard
-      let targetMonthDate = calendar.date(
-        from: DateComponents(year: targetYear, month: targetMonth, day: 1)),  // swiftlint:disable:this line_length multiline_arguments_brackets
-      let range = calendar.range(of: .day, in: .month, for: targetMonthDate)
-    else {
-      return []
-    }
-    let daysInCurrentMonth = range.count  // swiftlint:disable:this explicit_type_interface
+    let daysInCurrentMonth = Date.daysInMonth(year: targetYear, month: targetMonth)
 
-    // Get days in previous month
-    guard
-      let prevMonthDate = calendar.date(
-        from: DateComponents(year: previousYear, month: previousMonth, day: 1)),  // swiftlint:disable:this line_length multiline_arguments_brackets
-      let prevRange = calendar.range(of: .day, in: .month, for: prevMonthDate)
-    else {
-      return []
-    }
-    let daysInPreviousMonth = prevRange.count  // swiftlint:disable:this explicit_type_interface
+    let daysInPreviousMonth = Date.daysInMonth(year: previousYear, month: previousMonth)
 
     // Determine if we're viewing the current real month
     let currentYear = calendar.component(.year, from: now)  // swiftlint:disable:this explicit_type_interface

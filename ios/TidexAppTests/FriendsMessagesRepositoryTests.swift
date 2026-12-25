@@ -105,25 +105,7 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
 
   func testSaveMessagesRoundTripsAttachmentsInAscendingOrder() async throws {
     let repository = try makeRepository()
-    let thread = FriendThread(
-      id: "thread-1",
-      kind: .direct,
-      title: nil,
-      avatarUrl: nil,
-      metadataData: nil,
-      counterpartUserId: "friend-1",
-      counterpartDisplayName: "Friend",
-      counterpartProfilePictureUrl: nil,
-      counterpartOAuthAvatarUrl: nil,
-      lastMessageId: nil,
-      lastMessageSenderId: nil,
-      lastMessageAt: nil,
-      lastMessageBody: nil,
-      lastMessageHasImage: false,
-      unreadCount: 0,
-      muted: false,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-    )
+    let thread = TestFixtures.friendThread(id: "thread-1")
 
     await repository.saveThread(thread, for: viewerUserId)
     await repository.saveMessages(
@@ -295,25 +277,7 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
 
   func testSaveConfirmedMessageKeepsSingleMessageAndPreservesOptimisticOrder() async throws {
     let repository = try makeRepository()
-    let thread = FriendThread(
-      id: "thread-1",
-      kind: .direct,
-      title: nil,
-      avatarUrl: nil,
-      metadataData: nil,
-      counterpartUserId: "friend-1",
-      counterpartDisplayName: "Friend",
-      counterpartProfilePictureUrl: nil,
-      counterpartOAuthAvatarUrl: nil,
-      lastMessageId: nil,
-      lastMessageSenderId: nil,
-      lastMessageAt: nil,
-      lastMessageBody: nil,
-      lastMessageHasImage: false,
-      unreadCount: 0,
-      muted: false,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-    )
+    let thread = TestFixtures.friendThread(id: "thread-1")
     let optimisticCreatedAt = Date(timeIntervalSince1970: 1_700_000_050)
     let optimisticMessage = FriendMessage(
       id: "local-client-1",
@@ -406,25 +370,7 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
 
   func testSaveMessagesPreservesOptimisticOrderAfterRealtimeResave() async throws {
     let repository = try makeRepository()
-    let thread = FriendThread(
-      id: "thread-1",
-      kind: .direct,
-      title: nil,
-      avatarUrl: nil,
-      metadataData: nil,
-      counterpartUserId: "friend-1",
-      counterpartDisplayName: "Friend",
-      counterpartProfilePictureUrl: nil,
-      counterpartOAuthAvatarUrl: nil,
-      lastMessageId: nil,
-      lastMessageSenderId: nil,
-      lastMessageAt: nil,
-      lastMessageBody: nil,
-      lastMessageHasImage: false,
-      unreadCount: 0,
-      muted: false,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-    )
+    let thread = TestFixtures.friendThread(id: "thread-1")
     let optimisticCreatedAt = Date(timeIntervalSince1970: 1_700_000_050)
     let optimisticMessage = FriendMessage(
       id: "local-client-1",
@@ -510,25 +456,7 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
     async throws
   {
     let repository = try makeRepository()
-    let thread = FriendThread(
-      id: "thread-1",
-      kind: .direct,
-      title: nil,
-      avatarUrl: nil,
-      metadataData: nil,
-      counterpartUserId: "friend-1",
-      counterpartDisplayName: "Friend",
-      counterpartProfilePictureUrl: nil,
-      counterpartOAuthAvatarUrl: nil,
-      lastMessageId: nil,
-      lastMessageSenderId: nil,
-      lastMessageAt: nil,
-      lastMessageBody: nil,
-      lastMessageHasImage: false,
-      unreadCount: 0,
-      muted: false,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-    )
+    let thread = TestFixtures.friendThread(id: "thread-1")
     let optimisticCreatedAt = Date(timeIntervalSince1970: 1_700_000_050)
     let optimisticMessage = FriendMessage(
       id: "local-client-1",

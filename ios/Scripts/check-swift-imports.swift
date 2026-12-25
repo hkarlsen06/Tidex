@@ -1,14 +1,8 @@
-#!/usr/bin/env swift  // swiftlint:disable:next blanket_disable_command
-// swiftlint:disable:next blanket_disable_command
-// swiftlint:disable conditional_returns_on_newline
-// swiftlint:disable:next blanket_disable_command
-// swiftlint:disable cyclomatic_complexity explicit_type_interface
-// swiftlint:disable:next blanket_disable_command
-// swiftlint:disable function_body_length legacy_objc_type multiline_arguments_brackets
-// swiftlint:disable:next blanket_disable_command
-// swiftlint:disable no_direct_print no_magic_numbers prefixed_toplevel_constant
-
+#!/usr/bin/env swift
 import Foundation
+
+// swiftlint:disable:next blanket_disable_command line_length
+// swiftlint:disable conditional_returns_on_newline explicit_type_interface legacy_objc_type multiline_arguments_brackets no_direct_print no_magic_numbers prefixed_toplevel_constant
 
 private struct Issue {
   let file: String
@@ -102,68 +96,31 @@ private func validateFile(_ url: URL) -> [Issue] {
   let imports = parseImports(in: source)
   var issues: [Issue] = []
 
-  let observablePattern = #"(?m)^[^/\n]*(\bObservableObject\b|@Published\b)"#
-  if let line = firstMatchLine(in: source, pattern: observablePattern) {
-    let hasProvider = imports.contains("Combine") || imports.contains("SwiftUI")
-    if !hasProvider {
-      issues.append(
-        Issue(
-          file: url.path,
-          line: line,
-          message: "Uses ObservableObject/@Published but imports neither Combine nor SwiftUI"
-        ))
-    }
-  }
-
-  let observationPattern = #"(?m)^[^/\n]*@Observable\b"#
-  if let line = firstMatchLine(in: source, pattern: observationPattern) {
-    let hasProvider = imports.contains("Observation") || imports.contains("SwiftUI")
-    if !hasProvider {
-      issues.append(
-        Issue(
-          file: url.path,
-          line: line,
-          message: "Uses @Observable but imports neither Observation nor SwiftUI"
-        ))
-    }
-  }
-
-  let localizedPattern = #"(?m)^[^/\n]*\bLocalizedStringResource\b"#
-  if let line = firstMatchLine(in: source, pattern: localizedPattern) {
-    let hasProvider = imports.contains("Foundation") || imports.contains("SwiftUI")
-    if !hasProvider {
-      issues.append(
-        Issue(
-          file: url.path,
-          line: line,
-          message: "Uses LocalizedStringResource but imports neither Foundation nor SwiftUI"
-        ))
-    }
-  }
-
-  let widgetPattern =
-    #"(?m)^[^/\n]*(\bWidgetBundle\b|\bWidgetConfiguration\b|\bWidgetCenter\b|\bsome\s+Widget\b|:\s*Widget\b)"#
-  if let line = firstMatchLine(in: source, pattern: widgetPattern) {
-    if !imports.contains("WidgetKit") {
-      issues.append(
-        Issue(
-          file: url.path,
-          line: line,
-          message: "Uses WidgetKit symbols but does not import WidgetKit"
-        ))
-    }
-  }
-
-  let loggerPattern = #"(?m)^[^/\n]*\bLogger\s*\("#
-  if let line = firstMatchLine(in: source, pattern: loggerPattern) {
-    let hasProvider = imports.contains("os") || imports.contains("OSLog")
-    if !hasProvider {
-      issues.append(
-        Issue(
-          file: url.path,
-          line: line,
-          message: "Uses Logger(...) but imports neither os.log/os nor OSLog"
-        ))
+  let rules: [(pattern: String, providers: [String], message: String)] = [
+    (
+      #"(?m)^[^/\n]*(\bObservableObject\b|@Published\b)"#, ["Combine", "SwiftUI"],
+      "Uses ObservableObject/@Published but imports neither Combine nor SwiftUI"
+    ),
+    (
+      #"(?m)^[^/\n]*@Observable\b"#, ["Observation", "SwiftUI"],
+      "Uses @Observable but imports neither Observation nor SwiftUI"
+    ),
+    (
+      #"(?m)^[^/\n]*\bLocalizedStringResource\b"#, ["Foundation", "SwiftUI"],
+      "Uses LocalizedStringResource but imports neither Foundation nor SwiftUI"
+    ),
+    (
+      #"(?m)^[^/\n]*(\bWidgetBundle\b|\bWidgetConfiguration\b|\bWidgetCenter\b|\bsome\s+Widget\b|:\s*Widget\b)"#,
+      ["WidgetKit"], "Uses WidgetKit symbols but does not import WidgetKit"
+    ),
+    (
+      #"(?m)^[^/\n]*\bLogger\s*\("#, ["os", "OSLog"],
+      "Uses Logger(...) but imports neither os.log/os nor OSLog"
+    ),
+  ]
+  for rule in rules where imports.isDisjoint(with: rule.providers) {
+    if let line = firstMatchLine(in: source, pattern: rule.pattern) {
+      issues.append(Issue(file: url.path, line: line, message: rule.message))
     }
   }
 

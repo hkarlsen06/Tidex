@@ -191,7 +191,7 @@ extension ShiftsView {
   private var listEmptyState: ShiftsListEmptyState? {
     ShiftsListPlaceholderPolicy.emptyState(
       hasAnyShifts: hasAnyShifts,
-      hasRows: shiftListItems.contains {
+      hasRows: shiftListItemsCache.contains {
         if case .todayPlaceholder = $0 { false } else { true }
       },
       isCurrentMonth: viewModel.isCurrentMonth
@@ -283,7 +283,7 @@ extension ShiftsView {
             }
           }
 
-          ForEach(weekGroupsWithPlaceholder, id: \.weekKey) { weekGroup in
+          ForEach(weekGroupsWithPlaceholderCache, id: \.weekKey) { weekGroup in
             Section {
               ForEach(weekGroup.items) { item in
                 listItemRow(item: item)
@@ -497,18 +497,6 @@ extension ShiftsView {
     viewModel.activeJobs.first(where: \.is_default)?.id
   }
 
-  private var filteredListShifts: [ShiftWithComputations] {
-    filteredListShiftsCache
-  }
-
-  private var shiftListItems: [ShiftListItem] {
-    shiftListItemsCache
-  }
-
-  private var weekGroupsWithPlaceholder: [ListWeekGroup] {
-    weekGroupsWithPlaceholderCache
-  }
-
   /// Recompute list-derived collections when upstream inputs change.
   func recomputeListDerivedDataIfNeeded(force: Bool = false) {
     guard force || shouldMaintainListDerivedData else {
@@ -683,7 +671,7 @@ extension ShiftsView {
       }
     }
 
-    ForEach(weekGroupsWithPlaceholder, id: \.weekKey) { weekGroup in
+    ForEach(weekGroupsWithPlaceholderCache, id: \.weekKey) { weekGroup in
       Section {
         ForEach(weekGroup.items) { item in
           listItemRow(item: item)
@@ -712,7 +700,7 @@ extension ShiftsView {
       scrollToTodayWhenCurrentMonthLoads = true
     } else if scrollToToday {
       withAnimation(reduceMotion ? nil : .default) { scrollToTodayItem(using: proxy) }
-    } else if let firstId = weekGroupsWithPlaceholder.first?.items.first?.id {
+    } else if let firstId = weekGroupsWithPlaceholderCache.first?.items.first?.id {
       withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(firstId, anchor: .top) }
     }
   }
@@ -970,7 +958,7 @@ extension ShiftsView {
   /// Scroll the list to the top-most conflict card when conflicts exist,
   /// otherwise to today's shift card/placeholder, then reveal the list.
   private func scrollToTodayItem(using proxy: ScrollViewProxy) {
-    if let conflictTargetId = shiftListItems.first(where: { item in
+    if let conflictTargetId = shiftListItemsCache.first(where: { item in
       guard case .shift(let shift) = item else {
         return false
       }
@@ -979,7 +967,7 @@ extension ShiftsView {
       proxy.scrollTo(conflictTargetId, anchor: .top)
     } else if viewModel.isCurrentMonth {
       let today = todayISO()
-      if let todayTargetId = shiftListItems.first(where: { $0.sortDate == today })?.id {
+      if let todayTargetId = shiftListItemsCache.first(where: { $0.sortDate == today })?.id {
         proxy.scrollTo(todayTargetId, anchor: .top)
       }
     }

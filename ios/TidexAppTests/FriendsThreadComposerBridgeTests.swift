@@ -24,8 +24,4 @@ internal final class FriendsThreadComposerBridgeTests: XCTestCase {
       ]
     )
   }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
-  }
 }

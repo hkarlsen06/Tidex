@@ -350,14 +350,8 @@ func reminderDayText(for isoDate: String, relativeTo referenceDate: Date) -> Str
   }
 
   let formatter = DateFormatter()
-  formatter.locale = notificationLocale()
+  formatter.locale = Locale.appLocale
   formatter.setLocalizedDateFormatFromTemplate("EEEE d MMMM")
   let text = formatter.string(from: date)
   return text.prefix(1).uppercased() + text.dropFirst()
-}
-
-/// The language iOS shows the app in, which can differ from the phone's locale.
-func notificationLocale() -> Locale {
-  let identifier = Bundle.main.preferredLocalizations.first ?? Locale.autoupdatingCurrent.identifier
-  return Locale(identifier: identifier)
 }

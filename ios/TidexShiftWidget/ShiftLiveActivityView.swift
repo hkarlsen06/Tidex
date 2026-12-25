@@ -6,12 +6,11 @@ private let tidexBlue = WidgetPalette.blueText
 // MARK: - Before Tax Helper
 
 private func beforeTaxText(
-  context: ActivityViewContext<ShiftActivityAttributes>,
-  currencySymbol: String
+  context: ActivityViewContext<ShiftActivityAttributes>
 ) -> String {
   let label = String(localized: .widgetBeforeTax)
   let amount = WidgetCurrencyFormatter.format(
-    context.attributes.totalGrossEstimate, currency: currencySymbol)
+    context.attributes.totalGrossEstimate, currency: context.attributes.displayCurrency)
   return "\(label): \(amount)"
 }
 
@@ -38,28 +37,22 @@ private func temporaryStartedLabel() -> String {
   return String(localized: .widgetStart)
 }
 
+extension ShiftActivityAttributes {
+  fileprivate var displayCurrency: String { currencySymbol ?? "kr" }
+
+  /// The primary amount to display (net if available, otherwise gross)
+  fileprivate var displayAmount: Double { totalNetEstimate ?? totalGrossEstimate }
+
+  /// Whether to show "before tax" line (when net differs from gross)
+  fileprivate var showsBeforeTax: Bool { totalNetEstimate != nil }
+
+  fileprivate var isClockRunning: Bool { isTemporaryClock == true }
+}
+
 // MARK: - Lock Screen View
 
 struct LockScreenLiveActivityView: View {
   let context: ActivityViewContext<ShiftActivityAttributes>
-
-  private var currencySymbol: String {
-    context.attributes.currencySymbol ?? "kr"
-  }
-
-  /// The primary amount to display (net if available, otherwise gross)
-  private var displayAmount: Double {
-    context.attributes.totalNetEstimate ?? context.attributes.totalGrossEstimate
-  }
-
-  /// Whether to show "before tax" line (when net differs from gross)
-  private var showBeforeTax: Bool {
-    context.attributes.totalNetEstimate != nil
-  }
-
-  private var isTemporaryClock: Bool {
-    context.attributes.isTemporaryClock == true
-  }
 
   var body: some View {
     HStack(spacing: 16) {
@@ -79,7 +72,7 @@ struct LockScreenLiveActivityView: View {
         }
 
         // Shift time range
-        if isTemporaryClock {
+        if context.attributes.isClockRunning {
           Text("\(temporaryStartedLabel()) \(context.attributes.startTime)")
             .font(.system(size: 15, weight: .medium))
             .foregroundStyle(Color.secondary)
@@ -96,20 +89,23 @@ struct LockScreenLiveActivityView: View {
 
       // Right side: Earnings
       VStack(alignment: .trailing, spacing: 2) {
-        if isTemporaryClock {
+        if context.attributes.isClockRunning {
           Text(.widgetActive)
             .font(.system(size: 20, weight: .bold, design: .rounded))
             .foregroundStyle(tidexBlue)
         } else {
           // Primary amount (net or gross)
-          Text(WidgetCurrencyFormatter.format(displayAmount, currency: currencySymbol))
-            .font(.system(size: 22, weight: .bold, design: .rounded))
-            .monospacedDigit()
-            .foregroundStyle(tidexBlue)
+          Text(
+            WidgetCurrencyFormatter.format(
+              context.attributes.displayAmount, currency: context.attributes.displayCurrency)
+          )
+          .font(.system(size: 22, weight: .bold, design: .rounded))
+          .monospacedDigit()
+          .foregroundStyle(tidexBlue)
 
           // Before tax (only if tax is configured)
-          if showBeforeTax {
-            Text(beforeTaxText(context: context, currencySymbol: currencySymbol))
+          if context.attributes.showsBeforeTax {
+            Text(beforeTaxText(context: context))
               .font(.system(size: 12))
               .foregroundStyle(Color.secondary)
           }
@@ -144,29 +140,19 @@ struct CompactLeadingView: View {
 struct CompactTrailingView: View {
   let context: ActivityViewContext<ShiftActivityAttributes>
 
-  private var currencySymbol: String {
-    context.attributes.currencySymbol ?? "kr"
-  }
-
-  /// The primary amount to display (net if available, otherwise gross)
-  private var displayAmount: Double {
-    context.attributes.totalNetEstimate ?? context.attributes.totalGrossEstimate
-  }
-
-  private var isTemporaryClock: Bool {
-    context.attributes.isTemporaryClock == true
-  }
-
   var body: some View {
-    if isTemporaryClock {
+    if context.attributes.isClockRunning {
       Text(.widgetActive)
         .font(.system(size: 13, weight: .semibold, design: .rounded))
         .foregroundStyle(tidexBlue)
     } else {
-      Text(WidgetCurrencyFormatter.format(displayAmount, currency: currencySymbol))
-        .font(.system(size: 13, weight: .semibold, design: .rounded))
-        .monospacedDigit()
-        .foregroundStyle(tidexBlue)
+      Text(
+        WidgetCurrencyFormatter.format(
+          context.attributes.displayAmount, currency: context.attributes.displayCurrency)
+      )
+      .font(.system(size: 13, weight: .semibold, design: .rounded))
+      .monospacedDigit()
+      .foregroundStyle(tidexBlue)
     }
   }
 }
@@ -175,24 +161,6 @@ struct CompactTrailingView: View {
 
 struct ExpandedView: View {
   let context: ActivityViewContext<ShiftActivityAttributes>
-
-  private var currencySymbol: String {
-    context.attributes.currencySymbol ?? "kr"
-  }
-
-  /// The primary amount to display (net if available, otherwise gross)
-  private var displayAmount: Double {
-    context.attributes.totalNetEstimate ?? context.attributes.totalGrossEstimate
-  }
-
-  /// Whether to show "before tax" line (when net differs from gross)
-  private var showBeforeTax: Bool {
-    context.attributes.totalNetEstimate != nil
-  }
-
-  private var isTemporaryClock: Bool {
-    context.attributes.isTemporaryClock == true
-  }
 
   var body: some View {
     HStack(spacing: 12) {
@@ -210,7 +178,7 @@ struct ExpandedView: View {
         }
 
         // Shift time range
-        if isTemporaryClock {
+        if context.attributes.isClockRunning {
           Text("\(temporaryStartedLabel()) \(context.attributes.startTime)")
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(Color.secondary)
@@ -227,20 +195,23 @@ struct ExpandedView: View {
 
       // Right column: Net (top), Before tax (bottom)
       VStack(alignment: .trailing, spacing: 4) {
-        if isTemporaryClock {
+        if context.attributes.isClockRunning {
           Text(.widgetActive)
             .font(.system(size: 16, weight: .bold, design: .rounded))
             .foregroundStyle(tidexBlue)
         } else {
           // Net amount
-          Text(WidgetCurrencyFormatter.format(displayAmount, currency: currencySymbol))
-            .font(.system(size: 18, weight: .bold, design: .rounded))
-            .monospacedDigit()
-            .foregroundStyle(tidexBlue)
+          Text(
+            WidgetCurrencyFormatter.format(
+              context.attributes.displayAmount, currency: context.attributes.displayCurrency)
+          )
+          .font(.system(size: 18, weight: .bold, design: .rounded))
+          .monospacedDigit()
+          .foregroundStyle(tidexBlue)
 
           // Before tax (only if tax configured)
-          if showBeforeTax {
-            Text(beforeTaxText(context: context, currencySymbol: currencySymbol))
+          if context.attributes.showsBeforeTax {
+            Text(beforeTaxText(context: context))
               .font(.system(size: 11))
               .foregroundStyle(Color.secondary)
           }

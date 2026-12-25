@@ -4,17 +4,6 @@ struct DetailSheetActionButton: View {
   enum Style {
     case primary
     case secondary
-    case destructive
-
-    var role: ButtonRole? {
-      switch self {
-      case .destructive:
-        return .destructive
-
-      case .primary, .secondary:
-        return nil
-      }
-    }
 
     var foregroundColor: Color {
       switch self {
@@ -23,9 +12,6 @@ struct DetailSheetActionButton: View {
 
       case .secondary:
         return .tidexBlueText
-
-      case .destructive:
-        return .tidexTextOnDanger
       }
     }
 
@@ -34,7 +20,7 @@ struct DetailSheetActionButton: View {
       case .secondary:
         return .tidexTextPrimary
 
-      case .primary, .destructive:
+      case .primary:
         return foregroundColor
       }
     }
@@ -46,9 +32,6 @@ struct DetailSheetActionButton: View {
 
       case .secondary:
         return .tidexBlue.opacity(0.08)
-
-      case .destructive:
-        return .tidexError
       }
     }
 
@@ -57,7 +40,7 @@ struct DetailSheetActionButton: View {
       case .secondary:
         return .tidexBlue.opacity(0.14)
 
-      case .primary, .destructive:
+      case .primary:
         return .clear
       }
     }
@@ -81,7 +64,7 @@ struct DetailSheetActionButton: View {
   }
 
   var body: some View {
-    Button(role: style.role, action: action) {
+    Button(action: action) {
       HStack(spacing: Spacing.xs) {
         if let systemImage {
           Image(systemName: systemImage)

@@ -5,14 +5,6 @@ import SwiftUI
 struct TermsAgreementView: View {
   @Environment(\.openURL) private var openURL
 
-  private var termsURL: URL? {
-    URL(string: "\(TermsVersion.baseURL)/\(Locale.current.urlLanguageCode)/terms")
-  }
-
-  private var privacyURL: URL? {
-    URL(string: "\(TermsVersion.baseURL)/\(Locale.current.urlLanguageCode)/privacy")
-  }
-
   var body: some View {
     Text(termsAttributedString)
       .font(.tidexFootnote)
@@ -21,10 +13,10 @@ struct TermsAgreementView: View {
       .frame(maxWidth: .infinity, alignment: .center)
       // The links are also actions, so VoiceOver and Voice Control do not need the links rotor.
       .accessibilityAction(named: Text(.acceptTermsViewTerms)) {
-        if let termsURL { openURL(termsURL, prefersInApp: true) }
+        if let termsURL = TermsVersion.termsURL { openURL(termsURL, prefersInApp: true) }
       }
       .accessibilityAction(named: Text(.acceptTermsViewPrivacy)) {
-        if let privacyURL { openURL(privacyURL, prefersInApp: true) }
+        if let privacyURL = TermsVersion.privacyURL { openURL(privacyURL, prefersInApp: true) }
       }
       .environment(
         \.openURL,
@@ -49,7 +41,7 @@ struct TermsAgreementView: View {
     var termsPart = AttributedString(termsLinkText)
     termsPart.foregroundColor = .tidexBlueText
     termsPart.underlineStyle = .single
-    if let url = termsURL {
+    if let url = TermsVersion.termsURL {
       termsPart.link = url
     }
     result.append(termsPart)
@@ -61,7 +53,7 @@ struct TermsAgreementView: View {
     var privacyPart = AttributedString(privacyLinkText)
     privacyPart.foregroundColor = .tidexBlueText
     privacyPart.underlineStyle = .single
-    if let url = privacyURL {
+    if let url = TermsVersion.privacyURL {
       privacyPart.link = url
     }
     result.append(privacyPart)

@@ -8,29 +8,7 @@ import XCTest
 final class FriendsThreadViewModelTests: XCTestCase {
   func testSendDraftShowsOptimisticMessageAfterSettleWindowForSlowSend() async throws {
     let repository = try makeRepository()
-    let route = FriendChatRoute(
-      thread: FriendThread(
-        id: "thread-1",
-        kind: .direct,
-        title: nil,
-        avatarUrl: nil,
-        metadataData: nil,
-        counterpartUserId: "friend-1",
-        counterpartDisplayName: "Friend",
-        counterpartProfilePictureUrl: nil,
-        counterpartOAuthAvatarUrl: nil,
-        lastMessageId: nil,
-        lastMessageSenderId: nil,
-        lastMessageAt: nil,
-        lastMessageBody: nil,
-        lastMessageHasImage: false,
-        unreadCount: 0,
-        muted: false,
-        createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-      ),
-      fallbackDisplayName: "Friend",
-      fallbackAvatarUrl: nil
-    )
+    let route = makeRoute()
 
     let mockService = MockFriendsMessagingService()
     mockService.sendDelay = .milliseconds(250)
@@ -84,7 +62,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
 
     viewModel.draft = "Hello"
     let sendTask = Task {
-      await viewModel.sendDraft()
+      await viewModel.sendMessage(content: viewModel.draft)
     }
 
     try? await Task.sleep(for: .milliseconds(180))
@@ -137,7 +115,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
     )
 
     viewModel.draft = "Hello"
-    let didSend = await viewModel.sendDraft()
+    let didSend = await viewModel.sendMessage(content: viewModel.draft)
 
     XCTAssertTrue(didSend)
     XCTAssertEqual(viewModel.viewerUserId, "viewer-1")
@@ -243,7 +221,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
         .replacingOccurrences(of: "{limit}", with: "5000")
     )
 
-    let didSend = await viewModel.sendDraft()
+    let didSend = await viewModel.sendMessage(content: viewModel.draft)
 
     XCTAssertFalse(didSend)
     XCTAssertEqual(mockService.sendMessageCallCount, 0)
@@ -321,7 +299,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
 
     viewModel.setReplyTarget(repliedToMessage)
     viewModel.draft = "Reply"
-    let didSend = await viewModel.sendDraft()
+    let didSend = await viewModel.sendMessage(content: viewModel.draft)
     await waitUntil {
       repository.getMessages(threadId: "thread-1", viewerUserId: "viewer-1").last?.sendState
         == .sent
@@ -391,14 +369,14 @@ final class FriendsThreadViewModelTests: XCTestCase {
 
     viewModel.setReplyTarget(replyTarget)
     viewModel.draft = "Pending follow up"
-    await viewModel.setComposerAttachment(attachment)
+    await viewModel.setComposerAttachments([attachment])
     await viewModel.startEditing(originalMessage)
     await viewModel.cancelComposerMode()
 
     XCTAssertEqual(viewModel.composerMode, .reply)
     XCTAssertEqual(viewModel.draftReplyTarget?.id, replyTarget.id)
     XCTAssertEqual(viewModel.draft, "Pending follow up")
-    XCTAssertEqual(viewModel.stagedComposerAttachment, attachment)
+    XCTAssertEqual(viewModel.stagedComposerAttachments.first, attachment)
   }
 
   func testSendDraftInEditModeRestoresSuspendedComposerStateOnSuccess() async throws {
@@ -461,7 +439,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
 
     viewModel.setReplyTarget(replyTarget)
     viewModel.draft = "Pending follow up"
-    await viewModel.setComposerAttachment(attachment)
+    await viewModel.setComposerAttachments([attachment])
     await viewModel.startEditing(originalMessage)
     let didSend = await viewModel.sendMessage(content: "Updated message")
 
@@ -469,7 +447,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
     XCTAssertEqual(viewModel.composerMode, .reply)
     XCTAssertEqual(viewModel.draftReplyTarget?.id, replyTarget.id)
     XCTAssertEqual(viewModel.draft, "Pending follow up")
-    XCTAssertEqual(viewModel.stagedComposerAttachment, attachment)
+    XCTAssertEqual(viewModel.stagedComposerAttachments.first, attachment)
     XCTAssertEqual(
       repository.getMessage(id: originalMessage.id, viewerUserId: "viewer-1")?.body,
       "Updated message"
@@ -768,29 +746,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
 
   func testSendDraftRestoresDraftAndShowsErrorOnFailure() async throws {
     let repository = try makeRepository()
-    let route = FriendChatRoute(
-      thread: FriendThread(
-        id: "thread-1",
-        kind: .direct,
-        title: nil,
-        avatarUrl: nil,
-        metadataData: nil,
-        counterpartUserId: "friend-1",
-        counterpartDisplayName: "Friend",
-        counterpartProfilePictureUrl: nil,
-        counterpartOAuthAvatarUrl: nil,
-        lastMessageId: nil,
-        lastMessageSenderId: nil,
-        lastMessageAt: nil,
-        lastMessageBody: nil,
-        lastMessageHasImage: false,
-        unreadCount: 0,
-        muted: false,
-        createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-      ),
-      fallbackDisplayName: "Friend",
-      fallbackAvatarUrl: nil
-    )
+    let route = makeRoute()
 
     let mockService = MockFriendsMessagingService()
     mockService.sendError = FriendsMessagingServiceError.httpError(statusCode: 500, message: nil)
@@ -809,7 +765,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
     )
 
     viewModel.draft = "Hello again"
-    let didSend = await viewModel.sendDraft()
+    let didSend = await viewModel.sendMessage(content: viewModel.draft)
 
     // A failure that arrives before sendDraft returns restores the draft. One that arrives later
     // leaves the message in the thread marked as failed, with retry. Either way the user sees it.
@@ -916,7 +872,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
 
     // The replay fails in this mock, so the sync takes a new snapshot and drops the older row.
     await realtimeCoordinator.refreshThreadSnapshot(threadId: "thread-1", viewerUserId: "viewer-1")
-    viewModel.reloadFromCache()
+    viewModel.loadFromCache()
     XCTAssertEqual(viewModel.messages.map(\.id), [newestMessage.id])
 
     await viewModel.loadOlderMessages()
@@ -1015,7 +971,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
     XCTAssertEqual(mockService.fetchMessageSyncPayloadCallCount, 1)
 
     for _ in 0..<2 {
-      viewModel.reloadFromCache()
+      viewModel.loadFromCache()
       await drainMainActorTasks()
     }
 
@@ -1034,7 +990,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
     let callCountAfterLoad = mockService.fetchMessageSyncPayloadCallCount
     XCTAssertGreaterThan(callCountAfterLoad, 0)
 
-    viewModel.reloadFromCache()
+    viewModel.loadFromCache()
     await drainMainActorTasks()
 
     XCTAssertGreaterThan(mockService.fetchMessageSyncPayloadCallCount, callCountAfterLoad)
@@ -1170,7 +1126,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
 
     await viewModel.load()
 
-    XCTAssertEqual(viewModel.stagedComposerAttachment, snapshotDraft)
+    XCTAssertEqual(viewModel.stagedComposerAttachments.first, snapshotDraft)
   }
 
   func testLoadDeduplicatesPendingComposerImageAttachmentDraftsByPayload() async throws {
@@ -1396,7 +1352,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
       realtimeCoordinator: realtimeCoordinator
     )
 
-    viewModel.reloadFromCache()
+    viewModel.loadFromCache()
     viewModel.setReplyTarget(optimisticMessage)
 
     await repository.saveConfirmedMessage(
@@ -1406,7 +1362,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
       for: "viewer-1"
     )
 
-    viewModel.reloadFromCache()
+    viewModel.loadFromCache()
 
     XCTAssertEqual(viewModel.draftReplyTarget?.id, confirmedMessage.id)
     XCTAssertEqual(viewModel.draftReplyTarget?.clientId, confirmedMessage.clientId)
@@ -1581,7 +1537,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
       realtimeCoordinator: MockFriendsRealtimeCoordinator(),
       isAppActive: isAppActive
     )
-    viewModel.reloadFromCache()
+    viewModel.loadFromCache()
     return viewModel
   }
 
@@ -1624,12 +1580,12 @@ final class FriendsThreadViewModelTests: XCTestCase {
       realtimeCoordinator: realtimeCoordinator
     )
 
-    await viewModel.setComposerAttachment(snapshotDraft)
-    let didSend = await viewModel.sendDraft()
+    await viewModel.setComposerAttachments([snapshotDraft])
+    let didSend = await viewModel.sendMessage(content: viewModel.draft)
     await waitUntil { mockService.sendMessageCallCount == 1 }
 
     XCTAssertTrue(didSend)
-    XCTAssertNil(viewModel.stagedComposerAttachment)
+    XCTAssertTrue(viewModel.stagedComposerAttachments.isEmpty)
     try assertSameJSON(mockService.lastSentMetadataData, snapshotDraft.metadataData)
     XCTAssertNotNil(
       repository.getMessages(threadId: route.threadId, viewerUserId: "viewer-1").last?.metadataData
@@ -1725,7 +1681,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
 
     await viewModel.setComposerAttachments(imageDrafts)
     viewModel.draft = "Two images"
-    let didSend = await viewModel.sendDraft()
+    let didSend = await viewModel.sendMessage(content: viewModel.draft)
     await waitUntil {
       repository.getMessages(threadId: route.threadId, viewerUserId: "viewer-1").last?.sendState
         == .sent
@@ -2066,25 +2022,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
   }
 
   private func makeThread() -> FriendThread {
-    FriendThread(
-      id: "thread-1",
-      kind: .direct,
-      title: nil,
-      avatarUrl: nil,
-      metadataData: nil,
-      counterpartUserId: "friend-1",
-      counterpartDisplayName: "Friend",
-      counterpartProfilePictureUrl: nil,
-      counterpartOAuthAvatarUrl: nil,
-      lastMessageId: nil,
-      lastMessageSenderId: nil,
-      lastMessageAt: nil,
-      lastMessageBody: nil,
-      lastMessageHasImage: false,
-      unreadCount: 0,
-      muted: false,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-    )
+    TestFixtures.friendThread(id: "thread-1")
   }
 }
 
@@ -2137,15 +2075,13 @@ private final class MockSharingPreviewService: SharingPreviewProviding {
 @MainActor
 private final class MockSharedShiftsCache: SharedShiftsCaching {
   let cachedFriends: SharedShiftsRepository.CachedFriendsSnapshot
-  var cachedPreviewsByViewerId: [String: [String: SharerShiftPreview]]
+  var cachedPreviewsByViewerId: [String: [String: SharerShiftPreview]] = [:]
   var savedPreviewBatches: [[SharerShiftPreview]] = []
 
   init(
-    cachedFriends: SharedShiftsRepository.CachedFriendsSnapshot,
-    cachedPreviewsByViewerId: [String: [String: SharerShiftPreview]] = [:]
+    cachedFriends: SharedShiftsRepository.CachedFriendsSnapshot
   ) {
     self.cachedFriends = cachedFriends
-    self.cachedPreviewsByViewerId = cachedPreviewsByViewerId
   }
 
   func getCachedFriends(
@@ -2177,15 +2113,12 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
   var threadMessages: [FriendMessage] = []
   var sendDelay: Duration?
   var fetchThreadStateDelay: Duration?
-  var threadStates: [FriendThreadState] = []
   var listThreadMessagesHandler:
     ((String, Int, FriendMessageCursor?) async throws -> [FriendMessage])?
   var sendError: Error?
   var editError: Error?
   var deleteError: Error?
-  var markThreadReadError: Error?
   var fetchMessageSyncPayloadError: Error?
-  var queueThreadTypingNotificationError: Error?
   var sendMessageCallCount = 0
   var fetchMessageSyncPayloadCallCount = 0
   var markThreadReadCallCount = 0
@@ -2202,8 +2135,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
   var lastSentReplyToMessageId: String?
   var lastSentAttachments: [FriendOutgoingAttachment] = []
   var lastSentMetadataData: Data?
-  var lastEditedMessageId: String?
-  var lastEditedBody: String?
   var lastDeletedMessageId: String?
   var lastMarkedReadThreadId: String?
   var lastMarkedReadMessageId: String?
@@ -2211,7 +2142,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
   var createdReport:
     (threadId: String, reportedUserId: String, messageId: String?, reason: FriendAbuseReportReason)?
   var blockedUserId: String?
-  var uploadedAttachment: FriendOutgoingAttachment?
   var uploadedAttachmentsQueue: [FriendOutgoingAttachment] = []
 
   func getOrCreateDirectThread(otherUserId _: String) async throws -> FriendThread {
@@ -2258,8 +2188,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
 
   func editMessage(messageId: String, body: String) async throws -> FriendMessage {
     await Task.yield()
-    lastEditedMessageId = messageId
-    lastEditedBody = body
     if let editError {
       throw editError
     }
@@ -2282,9 +2210,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     markThreadReadCallCount += 1
     lastMarkedReadThreadId = threadId
     lastMarkedReadMessageId = throughMessageId
-    if let markThreadReadError {
-      throw markThreadReadError
-    }
     return markThreadReadResult
   }
 
@@ -2292,9 +2217,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     await Task.yield()
     queueThreadTypingNotificationCallCount += 1
     lastQueuedTypingNotificationThreadId = threadId
-    if let queueThreadTypingNotificationError {
-      throw queueThreadTypingNotificationError
-    }
     return queueThreadTypingNotificationResult
   }
 
@@ -2308,7 +2230,7 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     if let fetchThreadStateDelay {
       try? await Task.sleep(for: fetchThreadStateDelay)
     }
-    return threadStates
+    return []
   }
 
   func fetchMessageSyncPayloadV2(messageId _: String) async throws -> FriendMessage {
@@ -2352,15 +2274,14 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     if !uploadedAttachmentsQueue.isEmpty {
       return uploadedAttachmentsQueue.removeFirst()
     }
-    return uploadedAttachment
-      ?? FriendOutgoingAttachment(
-        attachmentId: UUID().uuidString,
-        storagePath: "thread-1/viewer-1/test.jpg",
-        mimeType: "image/jpeg",
-        byteSize: FriendsThreadViewModelTestValues.uploadedAttachmentByteSize,
-        width: FriendsThreadViewModelTestValues.attachmentPixelSize,
-        height: FriendsThreadViewModelTestValues.attachmentPixelSize
-      )
+    return FriendOutgoingAttachment(
+      attachmentId: UUID().uuidString,
+      storagePath: "thread-1/viewer-1/test.jpg",
+      mimeType: "image/jpeg",
+      byteSize: FriendsThreadViewModelTestValues.uploadedAttachmentByteSize,
+      width: FriendsThreadViewModelTestValues.attachmentPixelSize,
+      height: FriendsThreadViewModelTestValues.attachmentPixelSize
+    )
   }
 
   func downloadAttachmentData(path _: String) async -> Data {
@@ -2400,16 +2321,14 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     let thread = try await fetchThreadSummary(threadId: threadId)
     let messages = try await listThreadMessages(
       threadId: threadId, limit: messageLimit, before: nil)
-    let viewerState =
-      threadStates.first { $0.threadId == threadId }
-      ?? FriendThreadState(
-        threadId: threadId,
-        userId: "viewer-1",
-        lastReadMessageId: nil,
-        lastReadAt: nil,
-        muted: false,
-        updatedAt: Date()
-      )
+    let viewerState = FriendThreadState(
+      threadId: threadId,
+      userId: "viewer-1",
+      lastReadMessageId: nil,
+      lastReadAt: nil,
+      muted: false,
+      updatedAt: Date()
+    )
     return FriendThreadSyncSnapshot(
       thread: thread,
       viewerState: viewerState,
@@ -2429,7 +2348,6 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
 
 @MainActor
 private final class MockFriendsRealtimeCoordinator: FriendsMessagingRealtimeCoordinating {
-  var canBroadcastTyping = true
   private(set) var startThreadSubscriptionCallCount = 0
   private(set) var stopThreadSubscriptionCallCount = 0
   private(set) var typingStartCallCount = 0
@@ -2448,13 +2366,13 @@ private final class MockFriendsRealtimeCoordinator: FriendsMessagingRealtimeCoor
   func sendTypingStart(threadId _: String) async -> Bool {
     typingStartCallCount += 1
     await Task.yield()
-    return canBroadcastTyping
+    return true
   }
 
   func sendTypingStop(threadId _: String) async -> Bool {
     typingStopCallCount += 1
     await Task.yield()
-    return canBroadcastTyping
+    return true
   }
 }
 

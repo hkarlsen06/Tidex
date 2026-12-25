@@ -25,11 +25,6 @@ enum MotionTokens {
     case pageTransition
   }
 
-  enum NavigationDirection {
-    case push
-    case pop
-  }
-
   static func animation(_ token: Token, reduceMotion: Bool) -> Animation {
     if reduceMotion {
       return instant(reduceMotion: false)
@@ -122,19 +117,6 @@ enum MotionTokens {
 
     case .pageTransition:
       return .move(edge: .bottom).combined(with: .opacity)
-    }
-  }
-
-  static func navigationTransition(
-    direction: NavigationDirection,
-    reduceMotion: Bool
-  ) -> AnyTransition {
-    switch direction {
-    case .push:
-      return transition(.navigationPush, reduceMotion: reduceMotion)
-
-    case .pop:
-      return transition(.navigationPop, reduceMotion: reduceMotion)
     }
   }
 

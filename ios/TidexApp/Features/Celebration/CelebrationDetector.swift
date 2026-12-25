@@ -40,16 +40,12 @@ struct CelebrationState: Codable, Equatable {
 
 /// Pure helpers for detecting completed shifts and celebration data.
 internal enum CelebrationDetector {
-  /// Return IDs for completed shifts (optionally including virtual).
+  /// Return IDs for completed shifts.
   internal static func completedShiftIds(
     shifts: [ShiftWithComputations],
-    now: Date = Date(),
-    includeVirtual: Bool = false
+    now: Date = Date()
   ) -> Set<String> {
     let completed: [ShiftWithComputations] = shifts.filter { shift in
-      if !includeVirtual, shift.isVirtual {
-        return false
-      }
       return Date.hasShiftEnded(
         shiftDate: shift.shiftDate,
         startTime: shift.startTime,
@@ -64,13 +60,9 @@ internal enum CelebrationDetector {
   internal static func newlyCompletedShifts(
     shifts: [ShiftWithComputations],
     previousCompletedIds: Set<String>,
-    now: Date = Date(),
-    includeVirtual: Bool = false
+    now: Date = Date()
   ) -> [ShiftWithComputations] {
     shifts.filter { shift in
-      if !includeVirtual, shift.isVirtual {
-        return false
-      }
       guard !previousCompletedIds.contains(shift.id) else {
         return false
       }
@@ -129,11 +121,9 @@ internal enum CelebrationDetector {
   /// The next moment a shift in the list ends after `now`, used to check again while the app is open.
   internal static func nextShiftEnd(
     shifts: [ShiftWithComputations],
-    after now: Date,
-    includeVirtual: Bool = false
+    after now: Date
   ) -> Date? {
     shifts
-      .filter { includeVirtual || !$0.isVirtual }
       .compactMap {
         Date.shiftEndDate(shiftDate: $0.shiftDate, startTime: $0.startTime, endTime: $0.endTime)
       }

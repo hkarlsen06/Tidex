@@ -15,10 +15,6 @@ struct ConnectAISettingsView: View {
     .replacingOccurrences(of: "//", with: "//\u{200B}")
     .replacingOccurrences(of: ".", with: "\u{200B}.")
 
-  private var privacyURL: URL? {
-    URL(string: "\(TermsVersion.baseURL)/\(Locale.current.urlLanguageCode)/privacy")
-  }
-
   private let listingsOverride: [AIAssistant: URL]?
 
   /// `listings` replaces the links from `app-config.json`, for previews.
@@ -141,7 +137,7 @@ struct ConnectAISettingsView: View {
       Text(.settingsConnectAIAccessNote)
         .foregroundStyle(Color.tidexTextSecondary)
         .multilineTextAlignment(.center)
-      if let privacyURL {
+      if let privacyURL = TermsVersion.privacyURL {
         Link(destination: privacyURL) {
           Text(.settingsConnectAIPrivacyLink)
             .foregroundStyle(Color.tidexBlueText)

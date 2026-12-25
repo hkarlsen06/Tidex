@@ -17,9 +17,7 @@ extension AddShiftViewModel {
     // Update projected dates for the new anchor configuration
     updateProjectedRecurringDates()
 
-    // Haptic feedback
-    let generator = UIImpactFeedbackGenerator(style: .light)
-    generator.impactOccurred()
+    Haptics.play(.light)
   }
 
   /// Remove anchor for a specific weekday
@@ -28,9 +26,7 @@ extension AddShiftViewModel {
 
     updateProjectedRecurringDates()
 
-    // Haptic feedback
-    let generator = UIImpactFeedbackGenerator(style: .light)
-    generator.impactOccurred()
+    Haptics.play(.light)
   }
 
   func clearAnchors() {

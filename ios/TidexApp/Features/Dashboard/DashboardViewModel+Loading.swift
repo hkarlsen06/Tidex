@@ -1044,8 +1044,7 @@ extension DashboardViewModel {
       shifts: currentMonthShifts,
       total: CelebrationTotal(
         value: display.value, taxEnabled: display.taxEnabled, currency: dashboardData.currency),
-      jobs: displayJobs,
-      includeVirtual: true
+      jobs: displayJobs
     )
   }
 
@@ -1061,8 +1060,8 @@ extension DashboardViewModel {
     let previousAdjustments = previousPayrollAdjustments  // swiftlint:disable:this explicit_type_interface
 
     // Calculate payroll date for displayed month
-    let payrollDate = calculatePayrollDate(  // swiftlint:disable:this explicit_type_interface
-      year: displayYM.year, month: displayYM.month, day: payrollDay)  // swiftlint:disable:this line_length multiline_arguments_brackets
+    let payrollDate = PayrollDateAdjuster.adjustPayrollDate(
+      payrollDay: payrollDay, month: displayYM.month, year: displayYM.year)
     let payrollHasPassed = now > payrollDate  // swiftlint:disable:this explicit_type_interface
 
     let fallbackCurrency = settings?.currency ?? "kr"  // swiftlint:disable:this explicit_type_interface

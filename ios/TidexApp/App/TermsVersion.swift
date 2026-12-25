@@ -13,6 +13,12 @@ enum TermsVersion {
   /// Base URL for user-facing pages (terms, privacy)
   static let baseURL = APIConfiguration.marketingBaseURL.absoluteString
 
+  /// The pages in the language the app shows.
+  static var termsURL: URL? { URL(string: "\(baseURL)/\(Locale.current.urlLanguageCode)/terms") }
+  static var privacyURL: URL? {
+    URL(string: "\(baseURL)/\(Locale.current.urlLanguageCode)/privacy")
+  }
+
   /// Fallback legal version reference (used when API is unavailable).
   /// Prefer a precise timestamp so same-day legal updates can still trigger re-acceptance.
   private static let fallbackVersionReference = "2026-03-28T00:40:00Z"

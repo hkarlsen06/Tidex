@@ -173,8 +173,4 @@ internal final class AppDeepLinkResolverTests: XCTestCase {
     // Friends keeps the stored "sharing" value that settings sync and onboarding write.
     XCTAssertEqual(MainTabView.Tab.startupTab(rawValue: "sharing"), .friends)
   }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
-  }
 }

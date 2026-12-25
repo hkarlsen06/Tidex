@@ -178,8 +178,7 @@ extension AddShiftViewModel {
     eventRangeAnchorDate = defaultEventDate
     error = nil
 
-    let generator = UIImpactFeedbackGenerator(style: .medium)
-    generator.impactOccurred()
+    Haptics.play(.medium)
   }
 
   /// Parse HH:mm string to Date (supports "24:00" as midnight)

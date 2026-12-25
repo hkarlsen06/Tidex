@@ -355,7 +355,7 @@ extension SmartNotificationScheduler {
   }
 
   private func localizedWeekdayName(for date: Date) -> String {
-    FormatterCache.weekdayFormatter(locale: notificationLocale()).string(from: date)
+    FormatterCache.weekdayFormatter(locale: .appLocale).string(from: date)
   }
 
   private func getUpcomingShiftDates(for userId: String, from startDate: Date) async -> Set<String>

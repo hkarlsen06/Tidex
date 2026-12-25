@@ -214,23 +214,8 @@ enum DashboardPayrollSelector {  // swiftlint:disable:this explicit_acl explicit
 
     if isViewingCurrentMonth {
       let startOfToday = calendar.startOfDay(for: now)  // swiftlint:disable:this explicit_type_interface
-      let currentCandidates = payoutCandidates(  // swiftlint:disable:this explicit_type_interface
-        for: displayYM,
-        jobs: jobs,
-        fallbackPayrollDay: fallbackPayrollDay
-      ).filter { $0.payoutDate >= startOfToday }
-
-      if !currentCandidates.isEmpty {
-        return makeSelections(
-          payoutYM: displayYM,
-          candidates: currentCandidates,
-          calendar: calendar
-        )
-      }
-
       var payoutYM = displayYM  // swiftlint:disable:this explicit_type_interface
-      for _ in 0..<monthsSearchedForNextPayout {
-        payoutYM = Date.nextYearMonth(from: payoutYM)
+      for _ in 0...monthsSearchedForNextPayout {
         let candidates = payoutCandidates(  // swiftlint:disable:this explicit_type_interface
           for: payoutYM,
           jobs: jobs,
@@ -239,6 +224,7 @@ enum DashboardPayrollSelector {  // swiftlint:disable:this explicit_acl explicit
         if !candidates.isEmpty {
           return makeSelections(payoutYM: payoutYM, candidates: candidates, calendar: calendar)
         }
+        payoutYM = Date.nextYearMonth(from: payoutYM)
       }
       return []
     }

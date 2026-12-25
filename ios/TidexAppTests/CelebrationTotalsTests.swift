@@ -53,8 +53,4 @@ internal final class CelebrationTotalsTests: XCTestCase {
     XCTAssertTrue(earned.taxEnabled)
     XCTAssertEqual(earned.value, 4_100, accuracy: 0.001)
   }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
-  }
 }

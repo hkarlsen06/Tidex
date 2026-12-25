@@ -15,33 +15,6 @@ final class PayPeriodHistoryTests: XCTestCase {
     PayoutSchedule(periods: periods, payrollDay: payrollDay, paydayHistory: [])
   }
 
-  private func paid(_ schedule: PayoutSchedule, _ year: Int, _ month: Int) -> [String] {
-    schedule.windows(paidInYear: year, month: month).map {
-      "\($0.start)..\($0.end) -> \($0.payoutDate)"
-    }
-  }
-
-  private func assertEveryDayPaidOnce(
-    _ schedule: PayoutSchedule, from: String, through: String,
-    file: StaticString = #filePath, line: UInt = #line
-  ) {
-    guard let first = PayPeriodCalendar.components(from) else { return XCTFail("bad date") }
-    var month = (year: first.year, month: first.month)
-    var windows: [PayWindow] = []
-    for _ in 0..<14 {
-      windows += schedule.windows(paidInYear: month.year, month: month.month)
-      month = PayPeriodCalendar.nextYearMonth(from: month)
-    }
-    var day = from
-    while day <= through {
-      let owners = windows.filter { $0.contains(day) }
-      XCTAssertEqual(
-        owners.count, 1, "\(day) is in \(owners.count) paid windows", file: file, line: line)
-      XCTAssertEqual(owners.first, schedule.window(containing: day), day, file: file, line: line)
-      day = PayPeriodCalendar.adding(days: 1, to: day) ?? through + "+"
-    }
-  }
-
   func testMovingToCalendarMonthsPaysTheRestOfTheMonthWithThatMonth() {
     let moved = schedule(
       PayPeriodTimeline.always(Self.sixteenth)
@@ -157,5 +130,34 @@ final class PayPeriodHistoryTests: XCTestCase {
     XCTAssertEqual(
       try decode(until: "2026-10-31", period: #"{"type": "weekly"}"#).pay_period_history, [])
     XCTAssertEqual(try decode(until: "2026-11-31", period: calendarJSON).pay_period_history, [])
+  }
+}
+
+extension XCTestCase {
+  func paid(_ schedule: PayoutSchedule, _ year: Int, _ month: Int) -> [String] {
+    schedule.windows(paidInYear: year, month: month).map {
+      "\($0.start)..\($0.end) -> \($0.payoutDate)"
+    }
+  }
+
+  func assertEveryDayPaidOnce(
+    _ schedule: PayoutSchedule, from: String, through: String,
+    file: StaticString = #filePath, line: UInt = #line
+  ) {
+    guard let first = PayPeriodCalendar.components(from) else { return XCTFail("bad date") }
+    var month = (year: first.year, month: first.month)
+    var windows: [PayWindow] = []
+    for _ in 0..<14 {
+      windows += schedule.windows(paidInYear: month.year, month: month.month)
+      month = PayPeriodCalendar.nextYearMonth(from: month)
+    }
+    var day = from
+    while day <= through {
+      let owners = windows.filter { $0.contains(day) }
+      XCTAssertEqual(
+        owners.count, 1, "\(day) is in \(owners.count) paid windows", file: file, line: line)
+      XCTAssertEqual(owners.first, schedule.window(containing: day), day, file: file, line: line)
+      day = PayPeriodCalendar.adding(days: 1, to: day) ?? through + "+"
+    }
   }
 }

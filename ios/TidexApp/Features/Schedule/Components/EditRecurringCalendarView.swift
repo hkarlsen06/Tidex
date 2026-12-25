@@ -49,8 +49,7 @@ struct EditRecurringCalendarView: View {
       requiresAtLeastOneAnchor: true
     )
 
-    let generator = UIImpactFeedbackGenerator(style: .light)
-    generator.impactOccurred()
+    Haptics.play(.light)
   }
 }
 

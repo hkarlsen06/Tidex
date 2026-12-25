@@ -118,8 +118,4 @@ internal final class DataExportTests: XCTestCase {
     let secondPage: String = try XCTUnwrap(document.page(at: 1)?.string)
     XCTAssertEqual(secondPage.components(separatedBy: "September 2026").count - 1, 2)
   }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
-  }
 }

@@ -78,20 +78,6 @@ extension Color {
 
   /// Dark mode brand blue - WCAG AA with tidexTextOnBrand
   static let tidexDarkBlue = tidexLightBlue
-
-  /// Default glass surface tint, matched to the lifted surface color.
-  static var tidexGlassSurface: Color {
-    Color(
-      UIColor { traitCollection in
-        switch traitCollection.userInterfaceStyle {
-        case .dark:
-          return UIColor(red: 0.082, green: 0.114, blue: 0.165, alpha: 1)
-
-        default:
-          return UIColor.white
-        }
-      })
-  }
 }
 
 // MARK: - Row Surface

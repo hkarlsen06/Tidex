@@ -420,25 +420,7 @@ final class FriendsMessageOutboxTests: XCTestCase {
   }
 
   private func makeThread(id: String) -> FriendThread {
-    FriendThread(
-      id: id,
-      kind: .direct,
-      title: nil,
-      avatarUrl: nil,
-      metadataData: nil,
-      counterpartUserId: "friend-\(id)",
-      counterpartDisplayName: "Friend",
-      counterpartProfilePictureUrl: nil,
-      counterpartOAuthAvatarUrl: nil,
-      lastMessageId: nil,
-      lastMessageSenderId: nil,
-      lastMessageAt: nil,
-      lastMessageBody: nil,
-      lastMessageHasImage: false,
-      unreadCount: 0,
-      muted: false,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-    )
+    TestFixtures.friendThread(id: id, counterpartUserId: "friend-\(id)")
   }
 
   private func makePendingStore() -> FriendsPendingAttachmentStore {
@@ -498,25 +480,7 @@ final class FriendsMessageOutboxTests: XCTestCase {
 
   private func makeRoute(threadId: String) -> FriendChatRoute {
     FriendChatRoute(
-      thread: FriendThread(
-        id: threadId,
-        kind: .direct,
-        title: nil,
-        avatarUrl: nil,
-        metadataData: nil,
-        counterpartUserId: "friend-1",
-        counterpartDisplayName: "Friend",
-        counterpartProfilePictureUrl: nil,
-        counterpartOAuthAvatarUrl: nil,
-        lastMessageId: nil,
-        lastMessageSenderId: nil,
-        lastMessageAt: nil,
-        lastMessageBody: nil,
-        lastMessageHasImage: false,
-        unreadCount: 0,
-        muted: false,
-        createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-      ),
+      thread: TestFixtures.friendThread(id: threadId),
       fallbackDisplayName: "Friend",
       fallbackAvatarUrl: nil
     )

@@ -261,87 +261,53 @@ extension ShiftDetailsSheet {
     }
   }
 
-  /// Supplement breakdown showing each time period with supplements
-  @ViewBuilder
   private var supplementBreakdownSection: some View {
-    VStack(spacing: Spacing.sm) {
-      let canExpand = !supplementSegments.isEmpty
-
-      if canExpand {
-        Button {
-          impactHaptic.impactOccurred()
-          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
-            isSupplementBreakdownExpanded.toggle()
-          }
-        } label: {
-          supplementTotalRow(showsChevron: true)
-        }
-        .buttonStyle(TidexPressStyle())
-        .accessibilityLabel(Text(.shiftsTotalSupplement))
-        .accessibilityValue(
-          expansionValue(
-            formatCurrency(displayedSupplementPay), isExpanded: isSupplementBreakdownExpanded)
-        )
-        .accessibilityHint(Text(.shiftsAccessibilityExpandHint))
-      } else {
-        supplementTotalRow(showsChevron: false)
-      }
-
-      if canExpand, isSupplementBreakdownExpanded {
-        ForEach(supplementSegments) { segment in
-          supplementSegmentRow(segment)
-        }
-      }
-    }
-  }
-
-  private func supplementTotalRow(showsChevron: Bool) -> some View {
-    EarningsDisclosureRow(
-      title: Text(.shiftsTotalSupplement), amount: formatCurrency(displayedSupplementPay),
-      isExpanded: showsChevron ? isSupplementBreakdownExpanded : nil,
-      isCustomized: hasCustomSupplements
-    )
+    expandableSegments(
+      supplementSegments, title: Text(.shiftsTotalSupplement),
+      amount: formatCurrency(displayedSupplementPay), isExpanded: $isSupplementBreakdownExpanded,
+      isCustomized: hasCustomSupplements, row: supplementSegmentRow)
   }
 
   /// Overtime breakdown showing periods where weekly overtime applied.
-  @ViewBuilder
   private var overtimeBreakdownSection: some View {
-    VStack(spacing: Spacing.sm) {
-      let canExpand = !overtimeSegments.isEmpty
+    expandableSegments(
+      overtimeSegments, title: Text(.shiftsOvertimeLabel),
+      amount: formatCurrency(displayedOvertimePay), isExpanded: $isOvertimeBreakdownExpanded,
+      row: overtimeSegmentRow)
+  }
 
-      if canExpand {
+  /// A total that opens to one row per time period.
+  private func expandableSegments<Segment: Identifiable, Row: View>(
+    _ segments: [Segment], title: Text, amount: String, isExpanded: Binding<Bool>,
+    isCustomized: Bool = false, @ViewBuilder row: @escaping (Segment) -> Row
+  ) -> some View {
+    VStack(spacing: Spacing.sm) {
+      if segments.isEmpty {
+        EarningsDisclosureRow(
+          title: title, amount: amount, isExpanded: nil, isCustomized: isCustomized)
+      } else {
         Button {
           impactHaptic.impactOccurred()
           MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
-            isOvertimeBreakdownExpanded.toggle()
+            isExpanded.wrappedValue.toggle()
           }
         } label: {
-          overtimeTotalRow(showsChevron: true)
+          EarningsDisclosureRow(
+            title: title, amount: amount, isExpanded: isExpanded.wrappedValue,
+            isCustomized: isCustomized)
         }
         .buttonStyle(TidexPressStyle())
-        .accessibilityLabel(Text(.shiftsOvertimeLabel))
-        .accessibilityValue(
-          expansionValue(
-            formatCurrency(displayedOvertimePay), isExpanded: isOvertimeBreakdownExpanded)
-        )
+        .accessibilityLabel(title)
+        .accessibilityValue(expansionValue(amount, isExpanded: isExpanded.wrappedValue))
         .accessibilityHint(Text(.shiftsAccessibilityExpandHint))
-      } else {
-        overtimeTotalRow(showsChevron: false)
-      }
 
-      if canExpand, isOvertimeBreakdownExpanded {
-        ForEach(overtimeSegments) { segment in
-          overtimeSegmentRow(segment)
+        if isExpanded.wrappedValue {
+          ForEach(segments) { segment in
+            row(segment)
+          }
         }
       }
     }
-  }
-
-  private func overtimeTotalRow(showsChevron: Bool) -> some View {
-    EarningsDisclosureRow(
-      title: Text(.shiftsOvertimeLabel), amount: formatCurrency(displayedOvertimePay),
-      isExpanded: showsChevron ? isOvertimeBreakdownExpanded : nil
-    )
   }
 
   /// A single supplement segment row showing time range, hours × rate, and amount

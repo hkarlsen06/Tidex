@@ -11,6 +11,29 @@ enum TestFixtures {
     return try ModelContainer(for: schema, configurations: [configuration])
   }
 
+  /// A direct thread without messages.
+  static func friendThread(id: String, counterpartUserId: String = "friend-1") -> FriendThread {
+    FriendThread(
+      id: id,
+      kind: .direct,
+      title: nil,
+      avatarUrl: nil,
+      metadataData: nil,
+      counterpartUserId: counterpartUserId,
+      counterpartDisplayName: "Friend",
+      counterpartProfilePictureUrl: nil,
+      counterpartOAuthAvatarUrl: nil,
+      lastMessageId: nil,
+      lastMessageSenderId: nil,
+      lastMessageAt: nil,
+      lastMessageBody: nil,
+      lastMessageHasImage: false,
+      unreadCount: 0,
+      muted: false,
+      createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+    )
+  }
+
   static func wageSnapshot(
     id: String = UUID().uuidString,
     fromDate: String? = nil,

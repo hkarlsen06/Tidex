@@ -179,13 +179,6 @@ struct TotalCardWidgetView: View {
   let entry: TotalCardWidgetEntry
   @Environment(\.widgetRenderingMode) var renderingMode
 
-  // MARK: - Colors (matching TotalCard.swift)
-
-  private var tidexBlue: Color { WidgetPalette.blueText }
-  private var tidexTextSecondary: Color { WidgetPalette.textSecondary }
-  private var tidexTextMuted: Color { WidgetPalette.textMuted }
-  private var tidexWidgetBackground: Color { WidgetPalette.background }
-
   /// Adaptive colors for widget rendering modes
   private var accentColor: Color {
     switch renderingMode {
@@ -193,7 +186,7 @@ struct TotalCardWidgetView: View {
       return .primary
 
     default:
-      return tidexBlue
+      return WidgetPalette.blueText
     }
   }
 
@@ -203,7 +196,7 @@ struct TotalCardWidgetView: View {
       return .secondary
 
     default:
-      return tidexTextSecondary
+      return WidgetPalette.textSecondary
     }
   }
 
@@ -213,7 +206,7 @@ struct TotalCardWidgetView: View {
       return .secondary
 
     default:
-      return tidexTextMuted
+      return WidgetPalette.textMuted
     }
   }
 
@@ -226,18 +219,8 @@ struct TotalCardWidgetView: View {
       return Color.black.opacity(0.4)
 
     default:
-      return tidexWidgetBackground
+      return WidgetPalette.background
     }
-  }
-
-  // MARK: - Localization (matching TotalCard.swift)
-
-  private var earnedToDateLabel: String {
-    String(localized: .widgetToDate)
-  }
-
-  private var beforeTaxLabel: String {
-    String(localized: .widgetBeforeTax)
   }
 
   // MARK: - Subtitle
@@ -248,14 +231,14 @@ struct TotalCardWidgetView: View {
 
     let hasRealEarned = entry.hasFutureShifts && entry.earnedToDateValue > 0
     if hasRealEarned {
-      return "\(formatCurrency(entry.earnedToDateValue)) \(earnedToDateLabel)"
+      return "\(formatCurrency(entry.earnedToDateValue)) \(String(localized: .widgetToDate))"
     }
 
     let hasGross =
       !entry.hasFutureShifts && entry.taxEnabled
       && entry.gross > 0 && entry.gross != entry.mainDisplayValue
     if hasGross {
-      return "\(formatCurrency(entry.gross)) \(beforeTaxLabel)"
+      return "\(formatCurrency(entry.gross)) \(String(localized: .widgetBeforeTax))"
     }
 
     // Future shifts but no real earnings yet

@@ -23,16 +23,6 @@ internal struct AcceptTermsView: View {
   private let linkIconWidth: CGFloat = 20
   private let iconBackgroundOpacity: Double = 0.1
 
-  /// Terms URL - uses locale-specific path for proper language display
-  private var termsURL: URL? {
-    URL(string: "\(TermsVersion.baseURL)/\(Locale.current.urlLanguageCode)/terms")
-  }
-
-  /// Privacy URL - uses locale-specific path for proper language display
-  private var privacyURL: URL? {
-    URL(string: "\(TermsVersion.baseURL)/\(Locale.current.urlLanguageCode)/privacy")
-  }
-
   internal var body: some View {
     GeometryReader { geometry in
       ScrollView {
@@ -131,7 +121,7 @@ internal struct AcceptTermsView: View {
       legalLinkButton(
         title: Text(.acceptTermsViewTerms),
         systemImage: "doc.text",
-        url: termsURL
+        url: TermsVersion.termsURL
       )
 
       Divider()
@@ -140,7 +130,7 @@ internal struct AcceptTermsView: View {
       legalLinkButton(
         title: Text(.acceptTermsViewPrivacy),
         systemImage: "shield",
-        url: privacyURL
+        url: TermsVersion.privacyURL
       )
     }
     .background(Color.tidexSurfacePrimary)

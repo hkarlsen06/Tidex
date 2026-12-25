@@ -260,11 +260,8 @@ extension View {
 }
 
 #if DEBUG
-  #Preview("Circular", as: .accessoryCircular) {
-    ShiftLockScreenWidget()
-  } timeline: {
-    ShiftWidgetEntry.placeholder()
-    ShiftWidgetEntry(
+  extension ShiftWidgetEntry {
+    fileprivate static let previewInProgress = ShiftWidgetEntry(
       date: Date(),
       shiftDate: "I dag",
       startTime: "07:00",
@@ -278,6 +275,13 @@ extension View {
       shiftHasEnded: false,
       deepLinkURL: nil
     )
+  }
+
+  #Preview("Circular", as: .accessoryCircular) {
+    ShiftLockScreenWidget()
+  } timeline: {
+    ShiftWidgetEntry.placeholder()
+    ShiftWidgetEntry.previewInProgress
     // Shift ended today
     ShiftWidgetEntry(
       date: Date(),
@@ -330,20 +334,7 @@ extension View {
   } timeline: {
     ShiftWidgetEntry.placeholder()
     ShiftWidgetEntry.placeholder()
-    ShiftWidgetEntry(
-      date: Date(),
-      shiftDate: "I dag",
-      startTime: "07:00",
-      endTime: "15:00",
-      netEarnings: "892 kr",
-      salute: "Du klarer det!",
-      hasShift: true,
-      daysRemaining: 0,
-      layoutState: .todayOrTomorrow,
-      shiftHasStarted: true,
-      shiftHasEnded: false,
-      deepLinkURL: nil
-    )
+    ShiftWidgetEntry.previewInProgress
     ShiftWidgetEntry.empty()
   }
 
@@ -351,20 +342,7 @@ extension View {
     ShiftLockScreenWidget()
   } timeline: {
     ShiftWidgetEntry.placeholder()
-    ShiftWidgetEntry(
-      date: Date(),
-      shiftDate: "I dag",
-      startTime: "07:00",
-      endTime: "15:00",
-      netEarnings: "892 kr",
-      salute: "Du klarer det!",
-      hasShift: true,
-      daysRemaining: 0,
-      layoutState: .todayOrTomorrow,
-      shiftHasStarted: true,
-      shiftHasEnded: false,
-      deepLinkURL: nil
-    )
+    ShiftWidgetEntry.previewInProgress
     ShiftWidgetEntry(
       date: Date(),
       shiftDate: "Mon. 20.",

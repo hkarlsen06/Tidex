@@ -16,7 +16,8 @@ internal final class ConvexAPIRetryIdentityTests: XCTestCase {
     let first = Self.jwt(subject: "user_a", expiry: 1_800_000_000)
     let other = Self.jwt(subject: "user_b", expiry: 1_800_003_600)
     XCTAssertFalse(
-      ConvexAPI.isSameUser(retryToken: other, firstTokenUser: SharedAuthToken.subject(ofJWT: first)))
+      ConvexAPI.isSameUser(retryToken: other, firstTokenUser: SharedAuthToken.subject(ofJWT: first))
+    )
   }
 
   internal func testSignInDuringAnUnsignedCallIsRefused() {
@@ -34,9 +35,5 @@ internal final class ConvexAPIRetryIdentityTests: XCTestCase {
     let header = base64URL(#"{"alg":"RS256","typ":"JWT"}"#)
     let payload = base64URL(#"{"sub":"\#(subject)","exp":\#(expiry)}"#)
     return "\(header).\(payload).signature"
-  }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
   }
 }

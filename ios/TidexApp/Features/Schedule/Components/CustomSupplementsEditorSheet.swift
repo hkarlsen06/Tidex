@@ -501,7 +501,7 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   }
 
   private func saveChanges() {
-    UINotificationFeedbackGenerator().notificationOccurred(.success)
+    Haptics.play(.success)
 
     // If all rules were explicitly removed, save empty object to mean "no supplements"
     // (distinct from nil which means "use tariff defaults")

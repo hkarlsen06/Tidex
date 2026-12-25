@@ -27,36 +27,28 @@ enum TidexGlassShape {
 }
 
 extension View {
-  /// Applies a Liquid Glass effect, or a solid fallback when `disabled` is set.
+  /// Applies a Liquid Glass effect.
   func tidexGlass(
     shape: TidexGlassShape,
     tint: Color? = nil,
     clear: Bool = false,
-    interactive: Bool = false,
-    disabled: Bool = false,
-    fallbackOpacity: Double = 0.94
+    interactive: Bool = false
   ) -> some View {
     modifier(
       TidexGlassModifier(
         shape: shape,
         tint: tint,
         clear: clear,
-        interactive: interactive,
-        disabled: disabled,
-        fallbackOpacity: fallbackOpacity
+        interactive: interactive
       ))
   }
 }
 
 private struct TidexGlassModifier: ViewModifier {
-  @Environment(\.colorScheme) private var colorScheme
-
   let shape: TidexGlassShape
   let tint: Color?
   let clear: Bool
   let interactive: Bool
-  let disabled: Bool
-  let fallbackOpacity: Double
 
   private var glassEffect: Glass {
     var effect: Glass = clear ? .clear : .regular
@@ -70,18 +62,6 @@ private struct TidexGlassModifier: ViewModifier {
   }
 
   func body(content: Content) -> some View {
-    if disabled {
-      let fallbackBase = Color.tidexGlassSurface.opacity(fallbackOpacity)
-      let fallbackTint = tint?.opacity(colorScheme == .dark ? 0.24 : 0.16) ?? .clear
-      content
-        .background(
-          shape.resolved
-            .fill(fallbackBase)
-            .overlay(shape.resolved.fill(fallbackTint))
-        )
-        .overlay(shape.resolved.stroke(Color.tidexBorderSubtle, lineWidth: 1))
-    } else {
-      content.glassEffect(glassEffect, in: shape.resolved)
-    }
+    content.glassEffect(glassEffect, in: shape.resolved)
   }
 }

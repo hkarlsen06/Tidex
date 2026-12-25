@@ -416,7 +416,7 @@ struct SupplementRuleEditorSheet: View {
     subtitle: String
   ) -> some View {
     Button {
-      UIImpactFeedbackGenerator(style: .light).impactOccurred()
+      Haptics.play(.light)
       withAnimation(reduceMotion ? nil : .default) {
         supplementType = type
         value = defaultValue(for: type)
@@ -479,7 +479,7 @@ struct SupplementRuleEditorSheet: View {
           step: 1,
           onEditingChanged: { isEditing in
             if isEditing {
-              UIImpactFeedbackGenerator(style: .light).impactOccurred()
+              Haptics.play(.light)
             }
           }
         )
@@ -520,7 +520,7 @@ struct SupplementRuleEditorSheet: View {
 
   private func quickValueButton(_ quickValue: Double) -> some View {
     Button {
-      UIImpactFeedbackGenerator(style: .light).impactOccurred()
+      Haptics.play(.light)
       withAnimation(reduceMotion ? nil : .default) {
         value = quickValue
       }
@@ -603,7 +603,7 @@ struct SupplementRuleEditorSheet: View {
   @ViewBuilder
   private var valueDisplayButton: some View {
     Button {
-      UIImpactFeedbackGenerator(style: .light).impactOccurred()
+      Haptics.play(.light)
       valueInputText = formatValueWithDecimals(value)
       showingValueInput = true
     } label: {
@@ -704,7 +704,7 @@ struct SupplementRuleEditorSheet: View {
 
   private func saveRule() {
     guard let fromTime, let toTime else { return }
-    UINotificationFeedbackGenerator().notificationOccurred(.success)
+    Haptics.play(.success)
 
     var newRule = CustomSupplementRuleWithId(
       id: rule?.id ?? UUID().uuidString,

@@ -330,11 +330,7 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
   }
 
   func setupCalendarSubscription(mode: CalendarSubscriptionContentMode = .shiftsAndEvents) async {
-    isUpdatingCalendarSubscription = true
-    errorMessage = nil
-    defer { isUpdatingCalendarSubscription = false }
-
-    do {
+    await performCalendarUpdate {
       if !calendarSubscriptionState.isActive {
         do {
           _ = try await calendarSubscriptionStore.create(mode: mode)
@@ -345,46 +341,37 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
 
       await calendarSubscriptionStore.openCalendarApp()
       errorMessage = calendarSubscriptionStore.errorMessage
-    } catch {
-      errorMessage = ErrorTranslations.translate(error)
     }
   }
 
   func updateCalendarSubscriptionMode(_ mode: CalendarSubscriptionContentMode) async {
-    isUpdatingCalendarSubscription = true
-    errorMessage = nil
-    defer { isUpdatingCalendarSubscription = false }
-
-    do {
+    await performCalendarUpdate {
       try await calendarSubscriptionStore.setContentMode(mode)
-    } catch {
-      errorMessage = ErrorTranslations.translate(error)
     }
   }
 
   func rotateCalendarSubscription() async {
-    isUpdatingCalendarSubscription = true
-    errorMessage = nil
-    defer { isUpdatingCalendarSubscription = false }
-
-    do {
+    await performCalendarUpdate {
       _ = try await calendarSubscriptionStore.rotate(
         mode: calendarSubscriptionState.metadata?.contentMode
       )
       await calendarSubscriptionStore.openCalendarApp()
       errorMessage = calendarSubscriptionStore.errorMessage
-    } catch {
-      errorMessage = ErrorTranslations.translate(error)
     }
   }
 
   func disableCalendarSubscription() async {
+    await performCalendarUpdate {
+      try await calendarSubscriptionStore.disable()
+    }
+  }
+
+  private func performCalendarUpdate(_ work: () async throws -> Void) async {
     isUpdatingCalendarSubscription = true
     errorMessage = nil
     defer { isUpdatingCalendarSubscription = false }
-
     do {
-      try await calendarSubscriptionStore.disable()
+      try await work()
     } catch {
       errorMessage = ErrorTranslations.translate(error)
     }

@@ -24,9 +24,7 @@ extension AddShiftViewModel {
     // is invalidated and cannot overwrite the latest incremental updates.
     scheduleConflictsAndPreviewsRecompute()
 
-    // Haptic feedback
-    let generator = UIImpactFeedbackGenerator(style: .light)
-    generator.impactOccurred()
+    Haptics.play(.light)
   }
 
   func clearSelectedDates() {
@@ -68,8 +66,7 @@ extension AddShiftViewModel {
       eventRangeAnchorDate = normalizedDate
     }
 
-    let generator = UIImpactFeedbackGenerator(style: .light)
-    generator.impactOccurred()
+    Haptics.play(.light)
   }
 
   /// A single optional offer. Multi-date selections and repeating shifts remain shifts.

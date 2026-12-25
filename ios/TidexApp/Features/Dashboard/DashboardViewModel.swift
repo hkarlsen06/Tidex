@@ -39,7 +39,7 @@ enum DashboardError: Error, LocalizedError {  // swiftlint:disable:this explicit
 
 @MainActor
 @Observable
-final class DashboardViewModel: MonthNavigable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl line_length
+final class DashboardViewModel {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
 
   // MARK: - Dependencies (Local-First Repositories)
 
@@ -204,44 +204,26 @@ final class DashboardViewModel: MonthNavigable {  // swiftlint:disable:this expl
 
   // MARK: - Initialization
 
-  init(  // swiftlint:disable:this explicit_acl function_body_length type_contents_order
-    shiftsRepository: ShiftsRepository? = nil,
-    eventsRepository: EventsRepository? = nil,
-    jobsRepository: JobsRepository? = nil,
-    settingsRepository: SettingsRepository? = nil,
-    snapshotsRepository: SnapshotsRepository? = nil,
-    jobPaySetupStatusService: JobPaySetupStatusService? = nil,
-    payrollAdjustmentsRepository: PayrollAdjustmentsRepository? = nil,
-    recurringShiftsRepository: RecurringShiftsRepository? = nil,
-    monthlyPayrollReadService: MonthlyPayrollReadService? = nil,
-    syncCoordinator: SyncCoordinator? = nil,
-    monthContext: SharedMonthContext? = nil,
-    clockSessionStore: TemporaryClockSessionStore? = nil
-  ) {
-    // Use provided repositories or default to shared instances
-    // Using optional parameters avoids Swift 6 MainActor isolation errors
-    self.shiftsRepository = shiftsRepository ?? ShiftsRepository.shared
-    self.eventsRepository = eventsRepository ?? EventsRepository.shared
-    self.jobsRepository = jobsRepository ?? JobsRepository.shared
-    self.settingsRepository = settingsRepository ?? SettingsRepository.shared
-    self.snapshotsRepository = snapshotsRepository ?? SnapshotsRepository.shared
-    self.jobPaySetupStatusService = jobPaySetupStatusService ?? JobPaySetupStatusService.shared
-    self.payrollAdjustmentsRepository =
-      payrollAdjustmentsRepository ?? PayrollAdjustmentsRepository.shared
-    self.recurringShiftsRepository = recurringShiftsRepository ?? RecurringShiftsRepository.shared
-    self.monthlyPayrollReadService =
-      monthlyPayrollReadService
-      ?? MonthlyPayrollReadService(
-        shiftsRepository: self.shiftsRepository,
-        eventsRepository: self.eventsRepository,
-        settingsRepository: self.settingsRepository,
-        snapshotsRepository: self.snapshotsRepository,
-        recurringShiftsRepository: self.recurringShiftsRepository,
-        jobsRepository: self.jobsRepository
-      )
-    self.syncCoordinator = syncCoordinator ?? SyncCoordinator.shared
-    self.monthContext = monthContext ?? SharedMonthContext.shared
-    self.clockSessionStore = clockSessionStore ?? TemporaryClockSessionStore.shared
+  init() {  // swiftlint:disable:this explicit_acl type_contents_order
+    self.shiftsRepository = .shared
+    self.eventsRepository = .shared
+    self.jobsRepository = .shared
+    self.settingsRepository = .shared
+    self.snapshotsRepository = .shared
+    self.jobPaySetupStatusService = .shared
+    self.payrollAdjustmentsRepository = .shared
+    self.recurringShiftsRepository = .shared
+    self.monthlyPayrollReadService = MonthlyPayrollReadService(
+      shiftsRepository: shiftsRepository,
+      eventsRepository: eventsRepository,
+      settingsRepository: settingsRepository,
+      snapshotsRepository: snapshotsRepository,
+      recurringShiftsRepository: recurringShiftsRepository,
+      jobsRepository: jobsRepository
+    )
+    self.syncCoordinator = .shared
+    self.monthContext = .shared
+    self.clockSessionStore = .shared
 
     self.lastObservedYear = self.monthContext.displayYear
     self.lastObservedMonth = self.monthContext.displayMonth

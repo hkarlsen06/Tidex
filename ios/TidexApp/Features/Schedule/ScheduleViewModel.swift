@@ -163,7 +163,7 @@ struct MonthComputationInput {
 @MainActor
 @Observable
 // swiftlint:disable:next explicit_acl explicit_top_level_acl type_body_length
-final class ShiftsViewModel: MonthNavigable {
+final class ShiftsViewModel {
 
   // MARK: - Dependencies (Local-First Repositories)
 

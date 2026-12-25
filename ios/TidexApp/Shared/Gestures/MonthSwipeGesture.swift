@@ -19,26 +19,6 @@ enum MonthNavigationDirection: Equatable {
   case next  // Swipe left → go to next month
 }
 
-// MARK: - Month Navigation Protocol
-
-/// Protocol for view models that support month navigation via swipe
-/// Must be @MainActor since it's typically used with @Observable view models
-/// Navigation functions are synchronous for instant UI response - data loading happens in background
-@MainActor
-protocol MonthNavigable: AnyObject {
-  /// Current year being displayed
-  var displayYear: Int { get }
-  /// Current month being displayed (1-12)
-  var displayMonth: Int { get }
-  /// Whether data is currently loading
-  var isLoading: Bool { get }
-
-  /// Navigate to previous month (non-blocking, data loads in background)
-  func goToPreviousMonth()
-  /// Navigate to next month (non-blocking, data loads in background)
-  func goToNextMonth()
-}
-
 // MARK: - View Extension
 
 extension View {

@@ -52,8 +52,7 @@ final class ShiftCompletionCelebrationManager {
     month: (year: Int, month: Int),
     shifts: [ShiftWithComputations],
     total: CelebrationTotal,
-    jobs: [Job],
-    includeVirtual: Bool = true
+    jobs: [Job]
   ) {
     guard !userId.isEmpty else { return }
     guard !isBusy else { return }
@@ -67,8 +66,7 @@ final class ShiftCompletionCelebrationManager {
       displayValue: total.value,
       displayTaxEnabled: total.taxEnabled,
       currency: total.currency,
-      jobs: jobs,
-      includeVirtual: includeVirtual
+      jobs: jobs
     )
 
     checkTask = Task.detached(priority: .utility) { [weak self] in
@@ -76,8 +74,7 @@ final class ShiftCompletionCelebrationManager {
       let result = CelebrationEvaluator.evaluate(input)
       let nextShiftEnd = CelebrationDetector.nextShiftEnd(
         shifts: input.shifts,
-        after: Date(),
-        includeVirtual: input.includeVirtual
+        after: Date()
       )
 
       guard !Task.isCancelled else { return }
@@ -161,8 +158,7 @@ final class ShiftCompletionCelebrationManager {
           total: CelebrationTotal(
             value: input.displayValue, taxEnabled: input.displayTaxEnabled,
             currency: input.currency),
-          jobs: input.jobs,
-          includeVirtual: input.includeVirtual
+          jobs: input.jobs
         )
       }
     }
@@ -223,7 +219,6 @@ private struct CelebrationInput {
   let displayTaxEnabled: Bool
   let currency: String
   let jobs: [Job]
-  let includeVirtual: Bool
 
   var stateKey: String {
     CelebrationPersistence.stateKey(userId: userId, year: month.year, month: month.month)
@@ -252,8 +247,7 @@ private enum CelebrationEvaluator {
     let now = Date()
     let completedIds = CelebrationDetector.completedShiftIds(
       shifts: input.shifts,
-      now: now,
-      includeVirtual: input.includeVirtual
+      now: now
     )
     let previousState = CelebrationPersistence.loadState(forKey: input.stateKey)
 
@@ -266,8 +260,7 @@ private enum CelebrationEvaluator {
     let newlyCompleted = CelebrationDetector.newlyCompletedShifts(
       shifts: input.shifts,
       previousCompletedIds: Set(previousState?.completedShiftIds ?? []),
-      now: now,
-      includeVirtual: input.includeVirtual
+      now: now
     )
 
     // No previous state means first run of the month, so establish the baseline.
@@ -358,8 +351,7 @@ private struct LocalCelebrationData {
       displayValue: earned.value,
       displayTaxEnabled: earned.taxEnabled,
       currency: earned.currency,
-      jobs: jobs,
-      includeVirtual: true
+      jobs: jobs
     )
   }
 }

@@ -81,26 +81,6 @@ internal final class PayPeriodTests: XCTestCase {
 
   private static let sixteenth = PayPeriod.monthly(startDay: 16, payoutMonthOffset: 0)
 
-  private func paid(_ schedule: PayoutSchedule, _ year: Int, _ month: Int) -> [String] {
-    schedule.windows(paidInYear: year, month: month).map {
-      "\($0.start)..\($0.end) -> \($0.payoutDate)"
-    }
-  }
-
-  private func assertEveryDayPaidOnce(
-    _ schedule: PayoutSchedule, file: StaticString = #filePath, line: UInt = #line
-  ) {
-    let months = (0..<10).map { (year: 2_026 + (5 + $0) / 12, month: (5 + $0) % 12 + 1) }
-    let windows = months.flatMap { schedule.windows(paidInYear: $0.year, month: $0.month) }
-    var day = "2026-07-01"
-    while day <= "2026-12-31" {
-      let owners = windows.filter { $0.contains(day) }
-      XCTAssertEqual(owners.count, 1, "windows paying \(day)", file: file, line: line)
-      XCTAssertEqual(owners.first, schedule.window(containing: day), day, file: file, line: line)
-      day = PayPeriodCalendar.adding(days: 1, to: day) ?? "9999-12-31"
-    }
-  }
-
   internal func testCalendarMonthPaysEarlierMonthsOnTheOldPayday() {
     let schedule = PayoutSchedule(
       periods: .always(.calendarMonth), payrollDay: 20,
@@ -110,7 +90,7 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(schedule.payoutDate(for: "2026-10-01"), "2026-11-20")
     XCTAssertEqual(paid(schedule, 2_026, 10), ["2026-09-01..2026-09-30 -> 2026-10-10"])
     XCTAssertEqual(paid(schedule, 2_026, 11), ["2026-10-01..2026-10-31 -> 2026-11-20"])
-    assertEveryDayPaidOnce(schedule)
+    assertEveryDayPaidOnce(schedule, from: "2026-07-01", through: "2026-12-31")
   }
 
   internal func testPaydayBeforeThePeriodEndsLeavesAMonthWithoutPayout() {
@@ -122,7 +102,7 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(paid(schedule, 2_026, 10), [])
     XCTAssertEqual(paid(schedule, 2_026, 11), ["2026-09-16..2026-10-15 -> 2026-11-10"])
     XCTAssertEqual(paid(schedule, 2_026, 12), ["2026-10-16..2026-11-15 -> 2026-12-10"])
-    assertEveryDayPaidOnce(schedule)
+    assertEveryDayPaidOnce(schedule, from: "2026-07-01", through: "2026-12-31")
   }
 
   internal func testPaydayAfterThePeriodEndsPaysTwoWindowsInOneMonth() throws {
@@ -135,7 +115,7 @@ internal final class PayPeriodTests: XCTestCase {
       paid(schedule, 2_026, 10),
       ["2026-08-16..2026-09-15 -> 2026-10-10", "2026-09-16..2026-10-15 -> 2026-10-25"])
     XCTAssertEqual(paid(schedule, 2_026, 11), ["2026-10-16..2026-11-15 -> 2026-11-25"])
-    assertEveryDayPaidOnce(schedule)
+    assertEveryDayPaidOnce(schedule, from: "2026-07-01", through: "2026-12-31")
 
     let october = try XCTUnwrap(schedule.window(containing: "2026-10-01"))
     XCTAssertEqual(schedule.previousWindow(before: october)?.payoutDate, "2026-10-10")

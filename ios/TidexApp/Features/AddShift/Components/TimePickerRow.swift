@@ -105,7 +105,8 @@ struct NumericTimeInput: View {
 
   private var hasInvalidInput: Bool {
     let digitCount = inputValue.filter(\.isNumber).count
-    return !inputValue.isEmpty && (digitCount == 4 || !isFocused) && parseTime(inputValue) == nil
+    return !inputValue.isEmpty && (digitCount == 4 || !isFocused)
+      && Self.parseTime(inputValue) == nil
   }
 
   var body: some View {
@@ -232,13 +233,11 @@ struct NumericTimeInput: View {
     }
 
     // Validate and set the time
-    if let date = parseTime(completed) {
+    if let date = Self.parseTime(completed) {
       inputValue = completed
       time = date
 
-      // Haptic feedback
-      let generator = UIImpactFeedbackGenerator(style: .light)
-      generator.impactOccurred()
+      Haptics.play(.light)
     }
   }
 
@@ -247,7 +246,7 @@ struct NumericTimeInput: View {
       change.didInsert,
       !change.insertedDigits.isEmpty,
       change.priorDigits.count == 4,
-      parseTime(formatTimeInput(change.priorDigits)) != nil,
+      Self.parseTime(formatTimeInput(change.priorDigits)) != nil,
       change.digits == change.priorDigits,
       change.caretAtEnd,
       focusController.focusAndInsert(change.insertedDigits, into: next)
@@ -265,11 +264,10 @@ struct NumericTimeInput: View {
 
     // The bound value must describe the text currently visible, including incomplete edits.
     // Keep the text in place so the user can correct it without saving an older valid time.
-    time = change.digits.count == 4 ? parseTime(change.formatted) : nil
+    time = change.digits.count == 4 ? Self.parseTime(change.formatted) : nil
     if time != nil {
 
-      let generator = UIImpactFeedbackGenerator(style: .light)
-      generator.impactOccurred()
+      Haptics.play(.light)
 
       if change.caretAtEnd {
         if let next = nextField {
@@ -282,7 +280,7 @@ struct NumericTimeInput: View {
     }
   }
 
-  private func parseTime(_ formatted: String) -> Date? {
+  fileprivate static func parseTime(_ formatted: String) -> Date? {
     let parts = formatted.split(separator: ":")
     guard parts.count == 2,
       let hours = Int(parts[0]),
@@ -302,15 +300,11 @@ struct NumericTimeInput: View {
 
   /// Format Date for display, showing "24:00" for midnight in the end field
   private func displayString(for date: Date) -> String {
-    let formatted = formatDateToHHMM(date)
+    let formatted = date.toHourMinuteString()
     if field == .end, formatted == "00:00" {
       return "24:00"
     }
     return formatted
-  }
-
-  private func formatDateToHHMM(_ date: Date) -> String {
-    date.toHourMinuteString()
   }
 }
 
@@ -339,16 +333,6 @@ struct TimeRangePicker: View {
   @State private var focusController = TimeInputFocusController()
   @ScaledMetric(relativeTo: .body) private var compactInputWidth: CGFloat = 156
   @ScaledMetric(relativeTo: .body) private var compactInputHeight: CGFloat = 58
-
-  /// Shortened label for start time field
-  private var startLabel: String {
-    String(localized: .commonStart)
-  }
-
-  /// Shortened label for end time field
-  private var endLabel: String {
-    String(localized: .commonEnd)
-  }
 
   var body: some View {
     VStack(spacing: Spacing.xs) {
@@ -397,7 +381,7 @@ struct TimeRangePicker: View {
 
   private var startInput: some View {
     NumericTimeInput(
-      time: $startTime, label: startLabel, focusController: focusController,
+      time: $startTime, label: String(localized: .commonStart), focusController: focusController,
       field: .start, nextField: .end, previousField: nil, onComplete: nil
     )
     .frame(minHeight: compactInputHeight)
@@ -406,7 +390,7 @@ struct TimeRangePicker: View {
 
   private var endInput: some View {
     NumericTimeInput(
-      time: $endTime, label: endLabel, focusController: focusController,
+      time: $endTime, label: String(localized: .commonEnd), focusController: focusController,
       field: .end, nextField: nil, previousField: .start, onComplete: nil
     )
     .frame(minHeight: compactInputHeight)
@@ -432,40 +416,19 @@ struct TimeRangePicker: View {
       startTime = nil
       endTime = nil
 
-      let generator = UIImpactFeedbackGenerator(style: .light)
-      generator.impactOccurred()
+      Haptics.play(.light)
       return
     }
 
-    if let start = parseTimeFromHHmm(timeRange.startTime) {
+    if let start = NumericTimeInput.parseTime(timeRange.startTime) {
       startTime = start
     }
     // Parse end time
-    if let end = parseTimeFromHHmm(timeRange.endTime) {
+    if let end = NumericTimeInput.parseTime(timeRange.endTime) {
       endTime = end
     }
 
-    // Haptic feedback
-    let generator = UIImpactFeedbackGenerator(style: .light)
-    generator.impactOccurred()
-  }
-
-  /// Parse HH:mm string to Date
-  private func parseTimeFromHHmm(_ timeString: String) -> Date? {
-    let parts = timeString.split(separator: ":")
-    guard parts.count == 2,
-      let hours = Int(parts[0]),
-      let minutes = Int(parts[1]),
-      hours >= 0, hours <= 24,
-      minutes >= 0, minutes <= 59
-    else {
-      return nil
-    }
-
-    // swiftlint:disable:next conditional_returns_on_newline no_magic_numbers
-    if hours == 24, minutes != 0 { return nil }
-
-    return Date.clockTime(hour: hours, minute: minutes)
+    Haptics.play(.light)
   }
 }
 

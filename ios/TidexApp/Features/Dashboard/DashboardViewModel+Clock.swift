@@ -164,8 +164,9 @@ extension DashboardViewModel {
       userId: session.userId,
       jobId: resolvedJobId,
       shiftDate: shiftDate,
-      startTime: Self.timeString(from: start),
-      endTime: ClockSessionRules.endTimeString(from: end, start: Self.timeString(from: start)),
+      startTime: ClockSessionRules.timeString(from: start),
+      endTime: ClockSessionRules.endTimeString(
+        from: end, start: ClockSessionRules.timeString(from: start)),
       customSupplements: nil,
       creationMethod: "clock"
     )
@@ -331,7 +332,7 @@ extension DashboardViewModel {
         }
         return lhs.shift_date < rhs.shift_date
       }
-      .first(where: { Self.isShiftOngoing($0, at: referenceDate) })
+      .first(where: { ClockSessionRules.isShiftOngoing($0, at: referenceDate) })
   }
 
   /// Fallback for ongoing recurring/virtual shifts that are visible in dashboard data
@@ -339,7 +340,8 @@ extension DashboardViewModel {
   private func findComputedOngoingShift(at referenceDate: Date) -> ShiftWithComputations? {  // swiftlint:disable:this line_length type_contents_order
     var best: ShiftWithComputations?
 
-    for shift in displayedMonthShifts where Self.isShiftOngoing(shift.shift, at: referenceDate) {
+    for shift in displayedMonthShifts
+    where ClockSessionRules.isShiftOngoing(shift.shift, at: referenceDate) {
       guard let currentBest = best else {
         best = shift
         continue

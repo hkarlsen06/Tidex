@@ -64,7 +64,7 @@ struct AdaptiveCalendarPicker<Value: Hashable>: View {
         .contentShape(Rectangle())
         .background(
           RoundedRectangle(cornerRadius: CornerRadius.lg)
-            .fill(isSelected ? Color.tidexGlassSurface : .clear))
+            .fill(isSelected ? Color.tidexSurfacePrimary : .clear))
     }
     .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -76,7 +76,7 @@ private enum CalendarPickerAppearance {
   static let apply: Void = {
     let control = UISegmentedControl.appearance()
     control.backgroundColor = UIColor(resource: .tidexSurfaceSecondary)
-    control.selectedSegmentTintColor = UIColor(Color.tidexGlassSurface)
+    control.selectedSegmentTintColor = UIColor(Color.tidexSurfacePrimary)
     let font = UIFont.systemFont(
       ofSize: UIFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .semibold)
     control.setTitleTextAttributes(

@@ -1130,10 +1130,6 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
         SyncError.localSaveFailed(table: .userShifts, message: "disk full")))
     XCTAssertFalse(SyncCoordinator.isUnreadableRowError(URLError(.notConnectedToInternet)))
   }
-
-  deinit {
-    // Required by SwiftLint for XCTestCase subclasses.
-  }
 }
 
 private actor EventOrder {
