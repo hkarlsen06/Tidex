@@ -219,7 +219,8 @@ extension SyncCoordinator {
     case .exists(let serverRow):
       // The row exists, usually because an earlier insert committed after the request timed
       // out locally or the server created it. Merge onto it.
-      syncCoordinatorLogger.warning("User settings for \(userId.prefix(8)) already exist on server, merging")
+      syncCoordinatorLogger.warning(
+        "User settings for \(userId.prefix(8)) already exist on server, merging")
       return try await handleUserSettingsPushConflict(
         settings: settings, serverRow: serverRow, userId: userId, storeActor: storeActor,
         isRetry: false)
@@ -257,7 +258,7 @@ extension SyncCoordinator {
       return .conflict
     }
 
-    await storeActor.rebaseUserSettings(
+    await storeActor.autoMergeUserSettings(
       userId: userId,
       serverRow: serverRow,
       serverUpdatedAt: serverUpdatedAt,

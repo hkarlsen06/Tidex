@@ -43,12 +43,7 @@ extension LocalStoreActor {
   }
 
   func upsertPayrollAdjustment(_ adjustment: LocalPayrollAdjustment) throws {
-    let adjustmentId = adjustment.id
-    let descriptor = FetchDescriptor<LocalPayrollAdjustment>(
-      predicate: #Predicate { $0.id == adjustmentId }
-    )
-
-    if let existing = try modelContext.fetch(descriptor).first {
+    if let existing = try getPayrollAdjustment(id: adjustment.id) {
       existing.userId = adjustment.userId
       existing.jobId = adjustment.jobId
       existing.amount = adjustment.amount

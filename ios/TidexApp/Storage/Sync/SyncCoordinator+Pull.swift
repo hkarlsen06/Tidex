@@ -495,7 +495,7 @@ extension SyncCoordinator {
       serverRevision: serverRow.revision,
       serverDeletedAt: serverDeletedAt,
       syncStatus: .clean,
-      dirtyFields: LocalUserShift.emptyDirtyFields(),
+      dirtyFields: kEmptyDirtyFields,
       lastSyncedSnapshot: try snapshot.encodedOrThrow(),
       localUpdatedAt: Date(),
       conflictServerSnapshot: nil
@@ -694,7 +694,7 @@ extension SyncCoordinator {
       serverRevision: serverRow.revision,
       serverDeletedAt: serverDeletedAt,
       syncStatus: .clean,
-      dirtyFields: LocalEvent.emptyDirtyFields(),
+      dirtyFields: kEmptyDirtyFields,
       lastSyncedSnapshot: try snapshot.encodedOrThrow(),
       localUpdatedAt: Date(),
       conflictServerSnapshot: nil
@@ -882,7 +882,7 @@ extension SyncCoordinator {
       serverRevision: serverRow.revision,
       serverDeletedAt: serverDeletedAt,
       syncStatus: .clean,
-      dirtyFields: LocalRecurringShift.emptyDirtyFields(),
+      dirtyFields: kEmptyDirtyFields,
       lastSyncedSnapshot: try snapshot.encodedOrThrow(),
       localUpdatedAt: Date(),
       conflictServerSnapshot: nil
@@ -1073,7 +1073,7 @@ extension SyncCoordinator {
       serverRevision: serverRow.revision,
       serverDeletedAt: serverDeletedAt,
       syncStatus: .clean,
-      dirtyFields: LocalWageSnapshot.emptyDirtyFields(),
+      dirtyFields: kEmptyDirtyFields,
       lastSyncedSnapshot: try snapshot.encodedOrThrow(),
       localUpdatedAt: Date(),
       conflictServerSnapshot: nil
@@ -1254,7 +1254,7 @@ extension SyncCoordinator {
       serverUpdatedAt: serverUpdatedAt,
       serverRevision: serverRow.revision,
       syncStatus: .clean,
-      dirtyFields: LocalUserSettings.emptyDirtyFields(),
+      dirtyFields: kEmptyDirtyFields,
       lastSyncedSnapshot: try snapshot.encodedOrThrow(),
       localUpdatedAt: Date(),
       conflictServerSnapshot: nil

@@ -557,7 +557,7 @@ extension SyncCoordinator {
 
     // Rebase onto the server row and retry once. Local values that still differ stay, and the
     // unacknowledged local values remain pending.
-    await storeActor.rebaseShift(
+    await storeActor.autoMergeShift(
       id: shiftId,
       serverRow: serverRow,
       serverUpdatedAt: serverUpdatedAt,

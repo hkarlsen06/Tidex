@@ -421,7 +421,7 @@ extension SyncCoordinator {
       return .conflict
     }
 
-    await storeActor.rebaseJob(
+    await storeActor.autoMergeJob(
       id: jobId,
       serverRow: serverRow,
       serverUpdatedAt: serverUpdatedAt,

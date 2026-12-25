@@ -360,7 +360,7 @@ extension SyncCoordinator {
       return .conflict
     }
 
-    await storeActor.rebaseWageSnapshot(
+    await storeActor.autoMergeWageSnapshot(
       id: snapshotId,
       serverRow: serverRow,
       serverUpdatedAt: serverUpdatedAt,

@@ -28,7 +28,7 @@ internal enum SyncOutcome: Equatable {
   case cancelled
   /// The sync ran past its time limit and was stopped.
   case timedOut
-  /// The sync stopped on an error. `message` is the text shown to the user.
+  /// The sync stopped on an error. `message` is for logs.
   case failed(message: String)
 }
 

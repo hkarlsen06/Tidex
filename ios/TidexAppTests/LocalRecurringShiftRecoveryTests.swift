@@ -40,7 +40,7 @@ final class LocalRecurringShiftRecoveryTests: XCTestCase {
       serverRevision: 7,
       serverDeletedAt: nil,
       syncStatus: .clean,
-      dirtyFields: LocalRecurringShift.emptyDirtyFields(),
+      dirtyFields: kEmptyDirtyFields,
       lastSyncedSnapshot: try snapshot.encodedOrThrow(),
       localUpdatedAt: timestamp,
       conflictServerSnapshot: nil
@@ -87,7 +87,7 @@ final class LocalRecurringShiftRecoveryTests: XCTestCase {
       serverRevision: 7,
       serverDeletedAt: nil,
       syncStatus: .clean,
-      dirtyFields: LocalRecurringShift.emptyDirtyFields(),
+      dirtyFields: kEmptyDirtyFields,
       lastSyncedSnapshot: try snapshot.encodedOrThrow(),
       localUpdatedAt: timestamp,
       conflictServerSnapshot: nil

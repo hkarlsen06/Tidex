@@ -387,7 +387,8 @@ extension SyncCoordinator {
     case .exists(let serverRow):
       // The row exists, usually because an earlier insert committed after the request timed
       // out locally. Merge onto it.
-      syncCoordinatorLogger.warning("Recurring shift \(shift.id.prefix(8)) already exists on server, merging")
+      syncCoordinatorLogger.warning(
+        "Recurring shift \(shift.id.prefix(8)) already exists on server, merging")
       return try await handleRecurringShiftPushConflict(
         shift: shift, serverRow: serverRow, userId: userId, storeActor: storeActor,
         isRetry: false)
@@ -440,7 +441,7 @@ extension SyncCoordinator {
       return .conflict
     }
 
-    await storeActor.rebaseRecurringShift(
+    await storeActor.autoMergeRecurringShift(
       id: shiftId,
       serverRow: serverRow,
       serverUpdatedAt: serverUpdatedAt,

@@ -49,22 +49,8 @@ final class LocalPayrollAdjustment {
   }
 
   var dirtyFieldKeys: Set<PayrollAdjustmentField> {
-    get {
-      guard !dirtyFields.isEmpty else { return [] }
-      do {
-        let keys = try kSyncJSONDecoder.decode([String].self, from: dirtyFields)
-        return Set(keys.compactMap { PayrollAdjustmentField(rawValue: $0) })
-      } catch {
-        SyncLogger.shared.log(
-          "Corrupted dirtyFields for payroll adjustment \(id), treating as fully dirty: \(error.localizedDescription)",
-          level: .error
-        )
-        return Set(PayrollAdjustmentField.allCases)
-      }
-    }
-    set {
-      dirtyFields = (try? kCanonicalJSONEncoder.encode(newValue.map(\.rawValue))) ?? Data()
-    }
+    get { decodeDirtyFields(dirtyFields, of: "payroll adjustment \(id)") }
+    set { dirtyFields = encodeDirtyFields(newValue) }
   }
 
   var payoutDateString: String {
@@ -131,9 +117,6 @@ final class LocalPayrollAdjustment {
     self.conflictServerSnapshot = conflictServerSnapshot
   }
 
-  static func emptyDirtyFields() -> Data {
-    (try? kCanonicalJSONEncoder.encode([String]())) ?? Data()
-  }
 }
 
 struct PayrollAdjustmentServerSnapshot: Codable, Equatable {
@@ -154,14 +137,6 @@ struct PayrollAdjustmentServerSnapshot: Codable, Equatable {
   let updatedAt: Date
   let revision: Int64
   let deletedAt: Date?
-
-  func encoded() -> Data {
-    (try? kCanonicalJSONEncoder.encode(self)) ?? Data()
-  }
-
-  static func decode(from data: Data) -> Self? {
-    try? kSyncJSONDecoder.decode(Self.self, from: data)
-  }
 
   static func from(
     row: SyncPayrollAdjustmentRow,
@@ -267,7 +242,7 @@ extension LocalPayrollAdjustment {
       serverRevision: serverRow.revision,
       serverDeletedAt: deletedAt,
       syncStatus: .clean,
-      dirtyFields: emptyDirtyFields(),
+      dirtyFields: kEmptyDirtyFields,
       lastSyncedSnapshot: snapshot.encoded(),
       localUpdatedAt: Date()
     )

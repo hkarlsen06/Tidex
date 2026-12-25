@@ -38,24 +38,8 @@ final class LocalEvent {
   }
 
   var dirtyFieldKeys: Set<EventField> {
-    get {
-      guard !dirtyFields.isEmpty else { return [] }
-
-      do {
-        let keys = try kSyncJSONDecoder.decode([String].self, from: dirtyFields)
-        return Set(keys.compactMap { EventField(rawValue: $0) })
-      } catch {
-        SyncLogger.shared.log(
-          "Corrupted dirtyFields for event \(id), treating as fully dirty: \(error.localizedDescription)",
-          level: .error
-        )
-        return Set(EventField.allCases)
-      }
-    }
-    set {
-      let keys = newValue.map(\.rawValue)
-      dirtyFields = (try? kCanonicalJSONEncoder.encode(keys)) ?? Data()
-    }
+    get { decodeDirtyFields(dirtyFields, of: "event \(id)") }
+    set { dirtyFields = encodeDirtyFields(newValue) }
   }
 
   var startDateString: String {
@@ -106,10 +90,6 @@ final class LocalEvent {
     self.conflictServerSnapshot = conflictServerSnapshot
   }
 
-  static func emptyDirtyFields() -> Data {
-    (try? kCanonicalJSONEncoder.encode([String]())) ?? Data()
-  }
-
   static func normalizedReminderMinutes(_ minutes: [Int]?) -> [Int] {
     Array(Set((minutes ?? []).filter { $0 >= 0 })).sorted(by: >)
   }
@@ -158,18 +138,6 @@ struct EventServerSnapshot: Codable, Equatable {
       revision: serverRow.revision,
       deletedAt: deletedAt
     )
-  }
-
-  func encodedOrThrow() throws -> Data {
-    try requireEncode(self, typeName: "EventServerSnapshot")
-  }
-
-  func encoded() -> Data {
-    (try? kCanonicalJSONEncoder.encode(self)) ?? Data()
-  }
-
-  static func decode(from data: Data) -> Self? {
-    try? kSyncJSONDecoder.decode(Self.self, from: data)
   }
 
   func changedFields(from other: Self) -> Set<EventField> {

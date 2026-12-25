@@ -7,12 +7,7 @@ extension LocalStoreActor {
   // MARK: - Event Operations
 
   internal func upsertEvent(_ event: LocalEvent) throws {
-    let eventId = event.id
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.id == eventId }
-    )
-
-    if let existing = try modelContext.fetch(descriptor).first {
+    if let existing = try getEvent(id: event.id) {
       existing.startDate = event.startDate
       existing.endDate = event.endDate
       existing.isAllDay = event.isAllDay
@@ -150,11 +145,7 @@ extension LocalStoreActor {
     notificationMinutesArray: [Int]? = nil,
     notificationAnchorTime: String? = nil
   ) throws -> EventRow {
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localEvent = try modelContext.fetch(descriptor).first else {
+    guard let localEvent = try getEvent(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -220,11 +211,7 @@ extension LocalStoreActor {
   }
 
   internal func markEventPendingDelete(id: String) throws -> String {
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localEvent = try modelContext.fetch(descriptor).first else {
+    guard let localEvent = try getEvent(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -236,11 +223,7 @@ extension LocalStoreActor {
   }
 
   internal func resolveStoredEventConflictKeepLocal(id: String) throws {
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localEvent = try modelContext.fetch(descriptor).first else {
+    guard let localEvent = try getEvent(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -266,11 +249,7 @@ extension LocalStoreActor {
   }
 
   internal func resolveStoredEventConflictKeepServer(id: String) throws {
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localEvent = try modelContext.fetch(descriptor).first else {
+    guard let localEvent = try getEvent(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 

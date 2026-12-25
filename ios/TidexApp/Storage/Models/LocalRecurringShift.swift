@@ -125,10 +125,6 @@ final class LocalRecurringShift {
     self.conflictServerSnapshot = conflictServerSnapshot
   }
 
-  /// Initialize empty dirty fields array
-  static func emptyDirtyFields() -> Data {
-    (try? kCanonicalJSONEncoder.encode([String]())) ?? Data()
-  }
 }
 
 // MARK: - Server Snapshot
@@ -177,23 +173,6 @@ struct RecurringShiftServerSnapshot: Codable, Equatable {
       revision: revision,
       deletedAt: deletedAt
     )
-  }
-
-  /// Encode to Data (throws on failure for critical paths)
-  /// Use this in insert/update paths where empty Data would corrupt sync state
-  func encodedOrThrow() throws -> Data {
-    try requireEncode(self, typeName: "RecurringShiftServerSnapshot")
-  }
-
-  /// Encode to Data (returns empty Data on failure - use only for non-critical paths)
-  /// DEPRECATED: Prefer encodedOrThrow() for new code
-  func encoded() -> Data {
-    (try? kCanonicalJSONEncoder.encode(self)) ?? Data()
-  }
-
-  /// Decode from Data
-  static func decode(from data: Data) -> Self? {
-    try? kSyncJSONDecoder.decode(Self.self, from: data)
   }
 
   /// Compute changed fields compared to another snapshot

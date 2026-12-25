@@ -83,29 +83,8 @@ final class LocalUserShift {
   /// Decoded dirty fields
   /// When decoding fails (corrupted data), treats record as fully dirty to prevent silent data loss
   var dirtyFieldKeys: Set<UserShiftField> {
-    get {
-      // Empty data means no dirty fields (common case for clean records)
-      guard !dirtyFields.isEmpty else {
-        return []
-      }
-
-      do {
-        let keys = try kSyncJSONDecoder.decode([String].self, from: dirtyFields)
-        return Set(keys.compactMap { UserShiftField(rawValue: $0) })
-      } catch {
-        // If decode fails, treat as fully dirty to ensure data is pushed to server
-        // This prevents silent data loss when dirty fields data is corrupted
-        SyncLogger.shared.log(
-          "Corrupted dirtyFields for shift \(id), treating as fully dirty: \(error.localizedDescription)",
-          level: .error
-        )
-        return Set(UserShiftField.allCases)
-      }
-    }
-    set {
-      let keys = newValue.map(\.rawValue)
-      dirtyFields = (try? kCanonicalJSONEncoder.encode(keys)) ?? Data()
-    }
+    get { decodeDirtyFields(dirtyFields, of: "shift \(id)") }
+    set { dirtyFields = encodeDirtyFields(newValue) }
   }
 
   /// Decoded custom supplements
@@ -171,10 +150,6 @@ final class LocalUserShift {
     self.conflictServerSnapshot = conflictServerSnapshot
   }
 
-  /// Initialize empty dirty fields array
-  static func emptyDirtyFields() -> Data {
-    (try? kCanonicalJSONEncoder.encode([String]())) ?? Data()
-  }
 }
 
 // MARK: - Server Snapshot
@@ -222,23 +197,6 @@ struct UserShiftServerSnapshot: Codable, Equatable {
       revision: revision,
       deletedAt: deletedAt
     )
-  }
-
-  /// Encode to Data (throws on failure for critical paths)
-  /// Use this in insert/update paths where empty Data would corrupt sync state
-  func encodedOrThrow() throws -> Data {
-    try requireEncode(self, typeName: "UserShiftServerSnapshot")
-  }
-
-  /// Encode to Data (returns empty Data on failure - use only for non-critical paths)
-  /// DEPRECATED: Prefer encodedOrThrow() for new code
-  func encoded() -> Data {
-    (try? kCanonicalJSONEncoder.encode(self)) ?? Data()
-  }
-
-  /// Decode from Data
-  static func decode(from data: Data) -> Self? {
-    try? kSyncJSONDecoder.decode(Self.self, from: data)
   }
 
   /// Compute changed fields compared to another snapshot

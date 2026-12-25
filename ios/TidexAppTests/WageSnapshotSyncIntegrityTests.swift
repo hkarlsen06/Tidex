@@ -432,7 +432,7 @@ extension WageSnapshotSyncIntegrityTests {
       serverUpdatedAt: updatedAt,
       serverRevision: row.revision,
       syncStatus: .clean,
-      dirtyFields: LocalWageSnapshot.emptyDirtyFields(),
+      dirtyFields: kEmptyDirtyFields,
       lastSyncedSnapshot: try snapshot.encodedOrThrow(),
       localUpdatedAt: localUpdatedAt
     )

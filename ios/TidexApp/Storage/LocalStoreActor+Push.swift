@@ -101,27 +101,6 @@ extension LocalStoreActor {
     existing.conflictServerSnapshot = nil
   }
 
-  // swiftlint:disable:next function_parameter_count
-  internal func rebaseJob(
-    id: String,
-    serverRow: SyncJobRow,
-    serverUpdatedAt: Date,
-    serverRevision: Int64,
-    archivedAt: Date?,
-    deletedAt: Date?,
-    newSnapshot: JobServerSnapshot
-  ) {
-    autoMergeJob(
-      id: id,
-      serverRow: serverRow,
-      serverUpdatedAt: serverUpdatedAt,
-      serverRevision: serverRevision,
-      archivedAt: archivedAt,
-      deletedAt: deletedAt,
-      newSnapshot: newSnapshot
-    )
-  }
-
   internal func resolveJobConflictKeepServer(id: String, serverSnapshot: JobServerSnapshot) {
     let descriptor = FetchDescriptor<LocalJob>(
       predicate: #Predicate { $0.id == id }
@@ -266,26 +245,6 @@ extension LocalStoreActor {
     existing.conflictServerSnapshot = nil
   }
 
-  /// Rebase a shift (update server metadata, keep local dirty fields)
-  internal func rebaseShift(  // swiftlint:disable:this function_parameter_count
-    id: String,
-    serverRow: SyncShiftRow,
-    serverUpdatedAt: Date,
-    serverRevision: Int64,
-    serverDeletedAt: Date?,
-    newSnapshot: UserShiftServerSnapshot
-  ) {
-    // Same as autoMergeShift - apply server changes for non-dirty fields
-    autoMergeShift(
-      id: id,
-      serverRow: serverRow,
-      serverUpdatedAt: serverUpdatedAt,
-      serverRevision: serverRevision,
-      serverDeletedAt: serverDeletedAt,
-      newSnapshot: newSnapshot
-    )
-  }
-
   /// Resolve shift conflict by keeping server version
   internal func resolveShiftConflictKeepServer(id: String, serverSnapshot: UserShiftServerSnapshot)
   {
@@ -428,25 +387,6 @@ extension LocalStoreActor {
     existing.syncStatus = .clean
     existing.dirtyFieldKeys = []
     existing.conflictServerSnapshot = nil
-  }
-
-  // swiftlint:disable:next function_parameter_count
-  internal func rebaseEvent(
-    id: String,
-    serverRow: SyncEventRow,
-    serverUpdatedAt: Date,
-    serverRevision: Int64,
-    serverDeletedAt: Date?,
-    newSnapshot: EventServerSnapshot
-  ) {
-    autoMergeEvent(
-      id: id,
-      serverRow: serverRow,
-      serverUpdatedAt: serverUpdatedAt,
-      serverRevision: serverRevision,
-      serverDeletedAt: serverDeletedAt,
-      newSnapshot: newSnapshot
-    )
   }
 
   internal func resolveEventConflictKeepServer(id: String, serverSnapshot: EventServerSnapshot) {
@@ -604,25 +544,6 @@ extension LocalStoreActor {
     existing.conflictServerSnapshot = nil
   }
 
-  // swiftlint:disable:next function_parameter_count
-  internal func rebaseRecurringShift(
-    id: String,
-    serverRow: SyncRecurringShiftRow,
-    serverUpdatedAt: Date,
-    serverRevision: Int64,
-    serverDeletedAt: Date?,
-    newSnapshot: RecurringShiftServerSnapshot
-  ) {
-    autoMergeRecurringShift(
-      id: id,
-      serverRow: serverRow,
-      serverUpdatedAt: serverUpdatedAt,
-      serverRevision: serverRevision,
-      serverDeletedAt: serverDeletedAt,
-      newSnapshot: newSnapshot
-    )
-  }
-
   internal func resolveRecurringShiftConflictKeepServer(
     id: String, serverSnapshot: RecurringShiftServerSnapshot
   ) {
@@ -770,25 +691,6 @@ extension LocalStoreActor {
     existing.conflictServerSnapshot = nil
   }
 
-  // swiftlint:disable:next function_parameter_count
-  internal func rebaseWageSnapshot(
-    id: String,
-    serverRow: SyncWageSnapshotRow,
-    serverUpdatedAt: Date,
-    serverRevision: Int64,
-    serverDeletedAt: Date?,
-    newSnapshot: WageSnapshotServerSnapshot
-  ) {
-    autoMergeWageSnapshot(
-      id: id,
-      serverRow: serverRow,
-      serverUpdatedAt: serverUpdatedAt,
-      serverRevision: serverRevision,
-      serverDeletedAt: serverDeletedAt,
-      newSnapshot: newSnapshot
-    )
-  }
-
   internal func resolveWageSnapshotConflictKeepServer(
     id: String, serverSnapshot: WageSnapshotServerSnapshot
   ) {
@@ -914,22 +816,6 @@ extension LocalStoreActor {
     existing.syncStatus = .clean
     existing.dirtyFieldKeys = []
     existing.conflictServerSnapshot = nil
-  }
-
-  internal func rebaseUserSettings(
-    userId: String,
-    serverRow: SyncUserSettingsRow,
-    serverUpdatedAt: Date,
-    serverRevision: Int64,
-    newSnapshot: UserSettingsServerSnapshot
-  ) {
-    autoMergeUserSettings(
-      userId: userId,
-      serverRow: serverRow,
-      serverUpdatedAt: serverUpdatedAt,
-      serverRevision: serverRevision,
-      newSnapshot: newSnapshot
-    )
   }
 
   internal func resolveUserSettingsConflictKeepServer(

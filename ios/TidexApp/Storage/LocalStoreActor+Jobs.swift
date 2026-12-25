@@ -37,11 +37,7 @@ extension LocalStoreActor {
   /// first insert's values when two unsaved inserts share a unique id in one context, so it
   /// silently drops the update instead of upserting. Fetch-then-copy avoids that.
   internal func upsertJob(_ job: LocalJob) throws {
-    let jobId = job.id
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == jobId }
-    )
-    let existing = try modelContext.fetch(descriptor).first
+    let existing = try getJob(id: job.id)
 
     if let existing {
       existing.userId = job.userId
@@ -201,11 +197,7 @@ extension LocalStoreActor {
     name: String,
     color: String?
   ) throws -> Job {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localJob = try modelContext.fetch(descriptor).first else {
+    guard let localJob = try getJob(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -242,11 +234,7 @@ extension LocalStoreActor {
     monthlyGoal: Int?,
     payPeriod: PayPeriod?
   ) throws -> Job {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localJob = try modelContext.fetch(descriptor).first else {
+    guard let localJob = try getJob(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -294,11 +282,7 @@ extension LocalStoreActor {
   internal func changeJobPayPeriod(
     id: String, to period: PayPeriod, afterWindowEnding lastWindowEnd: String?
   ) throws -> Job {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localJob = try modelContext.fetch(descriptor).first else {
+    guard let localJob = try getJob(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -321,10 +305,7 @@ extension LocalStoreActor {
   /// Makes `edit` over the paydays the job has now. A sheet keeps the paydays it opened with, and
   /// a sync may have brought another device's change since.
   internal func editJobPayday(id: String, fallbackPayrollDay: Int, edit: PaydayEdit) throws -> Job {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-    guard let localJob = try modelContext.fetch(descriptor).first else {
+    guard let localJob = try getJob(id: id) else {
       throw LocalStoreWriteError.notFound
     }
     let timeline = edit(
@@ -336,11 +317,7 @@ extension LocalStoreActor {
   }
 
   internal func updateJobPayday(id: String, timeline: PaydayTimeline) throws -> Job {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localJob = try modelContext.fetch(descriptor).first else {
+    guard let localJob = try getJob(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -389,10 +366,7 @@ extension LocalStoreActor {
   }
 
   internal func archiveJob(id: String, archivedAt: Date = Date()) throws -> String {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-    guard let localJob = try modelContext.fetch(descriptor).first else {
+    guard let localJob = try getJob(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -410,10 +384,7 @@ extension LocalStoreActor {
   }
 
   internal func restoreJob(id: String, sortOrder: Int) throws -> String {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-    guard let localJob = try modelContext.fetch(descriptor).first else {
+    guard let localJob = try getJob(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -457,11 +428,7 @@ extension LocalStoreActor {
 
   // Also used to roll back failed creation and discard incomplete onboarding jobs.
   internal func markJobPendingDelete(id: String) throws -> String {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localJob = try modelContext.fetch(descriptor).first else {
+    guard let localJob = try getJob(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -478,11 +445,7 @@ extension LocalStoreActor {
   }
 
   internal func resolveStoredJobConflictKeepLocal(id: String) throws {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localJob = try modelContext.fetch(descriptor).first else {
+    guard let localJob = try getJob(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -508,11 +471,7 @@ extension LocalStoreActor {
   }
 
   internal func resolveStoredJobConflictKeepServer(id: String) throws {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localJob = try modelContext.fetch(descriptor).first else {
+    guard let localJob = try getJob(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 

@@ -27,7 +27,8 @@ extension SyncCoordinator {
         result = try await pushEvent(
           event, userId: userId, storeActor: storeActor, isRetry: false)
       } catch let error where Self.isRowRejection(error) {
-        syncCoordinatorLogger.error("Server rejected event \(eventId.prefix(8)): \(error.localizedDescription)")
+        syncCoordinatorLogger.error(
+          "Server rejected event \(eventId.prefix(8)): \(error.localizedDescription)")
         await storeActor.markEventConflict(id: eventId, serverSnapshot: nil)
         result = .conflict
       } catch {
@@ -318,7 +319,8 @@ extension SyncCoordinator {
 
     guard let serverRow else {
       if event.serverRevision == 0 {
-        syncCoordinatorLogger.debug("Event \(eventId.prefix(8)) is new (serverRevision=0), attempting INSERT")
+        syncCoordinatorLogger.debug(
+          "Event \(eventId.prefix(8)) is new (serverRevision=0), attempting INSERT")
         return try await insertEvent(event, userId: userId, storeActor: storeActor)
       }
       syncCoordinatorLogger.debug("Event \(eventId.prefix(8)) was deleted on server")
@@ -349,7 +351,7 @@ extension SyncCoordinator {
       return .conflict
     }
 
-    await storeActor.rebaseEvent(
+    await storeActor.autoMergeEvent(
       id: eventId,
       serverRow: serverRow,
       serverUpdatedAt: serverUpdatedAt,

@@ -1,4 +1,5 @@
 import Foundation
+import os.log
 
 extension LocalRecurringShift {
   internal var syncStatus: SyncStatus {
@@ -9,26 +10,8 @@ extension LocalRecurringShift {
   /// Decoded dirty fields
   /// When decoding fails (corrupted data), treats record as fully dirty to prevent silent data loss
   internal var dirtyFieldKeys: Set<RecurringShiftField> {
-    get {
-      guard !dirtyFields.isEmpty else {
-        return []
-      }
-
-      do {
-        let keys: [String] = try kSyncJSONDecoder.decode([String].self, from: dirtyFields)
-        return Set(keys.compactMap { RecurringShiftField(rawValue: $0) })
-      } catch {
-        SyncLogger.shared.log(
-          "Corrupted dirtyFields for recurring shift \(id), treating as fully dirty: \(error.localizedDescription)",
-          level: .error
-        )
-        return Set(RecurringShiftField.allCases)
-      }
-    }
-    set {
-      let keys: [String] = newValue.map(\.rawValue)
-      dirtyFields = (try? kCanonicalJSONEncoder.encode(keys)) ?? Data()
-    }
+    get { decodeDirtyFields(dirtyFields, of: "recurring shift \(id)") }
+    set { dirtyFields = encodeDirtyFields(newValue) }
   }
 
   /// Decoded selected days
@@ -43,9 +26,8 @@ extension LocalRecurringShift {
       let fallback = try? kSyncJSONDecoder.decode(SelectedDays.self, from: snapshot.selectedDays),
       !fallback.isEmpty
     {
-      SyncLogger.shared.log(
-        "Recovered corrupt selectedDays for recurring shift \(id) from last synced snapshot",
-        level: .warning
+      syncLogger.warning(
+        "Recovered corrupt selectedDays for recurring shift \(self.id) from last synced snapshot"
       )
       return fallback
     }
@@ -67,9 +49,8 @@ extension LocalRecurringShift {
         try? kSyncJSONDecoder.decode(EndCondition.self, from: endCondition)
       })
     {
-      SyncLogger.shared.log(
-        "Recovered corrupt endCondition for recurring shift \(id) from last synced snapshot",
-        level: .warning
+      syncLogger.warning(
+        "Recovered corrupt endCondition for recurring shift \(self.id) from last synced snapshot"
       )
       return fallback
     }
@@ -92,9 +73,8 @@ extension LocalRecurringShift {
           try? kSyncJSONDecoder.decode([String].self, from: exclusions)
         })
       {
-        SyncLogger.shared.log(
-          "Recovered corrupt exclusions for recurring shift \(id) from last synced snapshot",
-          level: .warning
+        syncLogger.warning(
+          "Recovered corrupt exclusions for recurring shift \(self.id) from last synced snapshot"
         )
         return fallback
       }
@@ -124,11 +104,10 @@ extension LocalRecurringShift {
           try? kSyncJSONDecoder.decode([String: CustomSupplementsData].self, from: supplements)
         })
       {
-        SyncLogger.shared.log(
+        syncLogger.warning(
           """
-          Recovered corrupt dateSpecificSupplements for recurring shift \(id) from last synced snapshot
-          """,
-          level: .warning
+          Recovered corrupt dateSpecificSupplements for recurring shift \(self.id) from last synced snapshot
+          """
         )
         return fallback
       }
@@ -159,11 +138,10 @@ extension LocalRecurringShift {
         }),
         let normalized = PauseWindowSupport.normalize(fallback)
       {
-        SyncLogger.shared.log(
+        syncLogger.warning(
           """
-          Recovered corrupt dateSpecificPauseWindows for recurring shift \(id) from last synced snapshot
-          """,
-          level: .warning
+          Recovered corrupt dateSpecificPauseWindows for recurring shift \(self.id) from last synced snapshot
+          """
         )
         return normalized
       }
@@ -195,11 +173,10 @@ extension LocalRecurringShift {
         }),
         let normalized = ShiftNoteSupport.normalizeDateSpecificNotes(fallback)
       {
-        SyncLogger.shared.log(
+        syncLogger.warning(
           """
-          Recovered corrupt dateSpecificNotes for recurring shift \(id) from last synced snapshot
-          """,
-          level: .warning
+          Recovered corrupt dateSpecificNotes for recurring shift \(self.id) from last synced snapshot
+          """
         )
         return normalized
       }

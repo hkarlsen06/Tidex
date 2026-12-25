@@ -741,16 +741,6 @@ final class SyncCoordinator: Sendable {
     let technicalMessage = error.localizedDescription
     let isOffline = await Self.isNetworkError(error)
 
-    // Extract user-friendly message if available, otherwise use the localized generic message
-    let userFriendlyMessage: String
-    if let syncError = error as? SyncError {
-      userFriendlyMessage = syncError.userFriendlyMessage
-    } else if let encodingError = error as? SyncEncodingError {
-      userFriendlyMessage = encodingError.userFriendlyMessage
-    } else {
-      userFriendlyMessage = String(localized: .syncSyncFailed)
-    }
-
     // Log technical details for debugging
     syncCoordinatorLogger.error("Sync failed: \(technicalMessage)")
 
@@ -761,7 +751,7 @@ final class SyncCoordinator: Sendable {
 
     // Surface the failure to the UI
     await MainActor.run {
-      lastError = userFriendlyMessage
+      lastError = technicalMessage
       if let conflicts { conflictCount = conflicts }
       if let summary, summary.hasLocalReadModelChanges {
         SyncStatusManager.shared.syncSucceeded(summary: summary)
@@ -769,12 +759,12 @@ final class SyncCoordinator: Sendable {
       if isOffline {
         SyncStatusManager.shared.setOffline()
       } else {
-        SyncStatusManager.shared.syncFailed(message: userFriendlyMessage)
+        SyncStatusManager.shared.syncFailed(message: technicalMessage)
       }
     }
 
     return SyncResult(
-      outcome: .failed(message: userFriendlyMessage),
+      outcome: .failed(message: technicalMessage),
       tableResults: tableResults,
       pushResults: pushResults,
       totalRowsProcessed: tableResults.reduce(0) { $0 + $1.rowsProcessed },

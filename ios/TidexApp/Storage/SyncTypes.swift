@@ -131,6 +131,8 @@ internal enum NotificationPreferencesField: String, Codable, CaseIterable {
   case shiftRemindersEnabled = "shift_reminders_enabled"
 }
 
+internal let syncLogger = Logger(subsystem: "no.tidex.app", category: "Sync")
+
 // MARK: - JSON Coding Helpers
 
 /// Canonical JSON encoder for stable encoding (sorted keys, no extra whitespace)
@@ -169,17 +171,6 @@ internal enum SyncEncodingError: LocalizedError {
       return "Failed to encode \(type): \(error.localizedDescription)"
     }
   }
-
-  /// User-friendly message for UI display
-  internal var userFriendlyMessage: String {
-    switch self {
-    case .payloadDecodingFailed, .emptyUpdatePayload:
-      return "Sync failed: Unable to prepare local changes. Please try again."
-
-    case .snapshotEncodingFailed:
-      return "Sync failed: Unable to save local changes. Please try again."
-    }
-  }
 }
 
 /// Safely encode a value, logging and throwing on failure
@@ -188,44 +179,48 @@ internal func requireEncode<T: Encodable>(_ value: T, typeName: String) throws -
   do {
     return try kCanonicalJSONEncoder.encode(value)
   } catch {
-    let logger: SyncLoggerImpl = SyncLogger.shared
-    logger.log("Encoding failed for \(typeName): \(error.localizedDescription)", level: .error)
+    syncLogger.error("Encoding failed for \(typeName): \(error.localizedDescription)")
     throw SyncEncodingError.snapshotEncodingFailed(type: typeName, underlyingError: error)
   }
 }
 
-/// SyncLogger for encoding errors (minimal implementation)
-internal enum SyncLogger {
-  internal static let shared: SyncLoggerImpl = { () -> SyncLoggerImpl in
-    SyncLoggerImpl()
-  }()
-}
+/// The snapshot's columns as stored in `lastSyncedSnapshot` and `conflictServerSnapshot`.
+extension SyncFieldSnapshot where Self: Codable {
+  /// Use this in insert and update paths, where empty Data would corrupt the sync state.
+  internal func encodedOrThrow() throws -> Data {
+    try requireEncode(self, typeName: String(describing: Self.self))
+  }
 
-internal struct SyncLoggerImpl {
-  private let logger: Logger = { () -> Logger in
-    Logger(subsystem: "no.tidex.app", category: "Sync")
-  }()
+  /// Returns empty Data on failure.
+  internal func encoded() -> Data {
+    (try? kCanonicalJSONEncoder.encode(self)) ?? Data()
+  }
 
-  internal func log(_ message: String, level: SyncLogLevel) {
-    switch level {
-    case .debug:
-      logger.debug("\(message)")
-
-    case .info:
-      logger.info("\(message)")
-
-    case .warning:
-      logger.warning("\(message)")
-
-    case .error:
-      logger.error("\(message)")
-    }
+  internal static func decode(from data: Data) -> Self? {
+    try? kSyncJSONDecoder.decode(Self.self, from: data)
   }
 }
 
-internal enum SyncLogLevel: String {
-  case debug = "DEBUG"
-  case error = "ERROR"
-  case info = "INFO"
-  case warning = "WARN"
+// MARK: - Dirty Fields
+
+internal let kEmptyDirtyFields = encodeDirtyFields(Set<JobField>())
+
+internal func encodeDirtyFields<Field: RawRepresentable<String>>(_ fields: Set<Field>) -> Data {
+  (try? kCanonicalJSONEncoder.encode(fields.map(\.rawValue))) ?? Data()
+}
+
+/// Corrupted data counts as every field dirty, so the row is pushed instead of losing edits.
+internal func decodeDirtyFields<Field: RawRepresentable<String> & CaseIterable & Hashable>(
+  _ data: Data, of row: @autoclosure () -> String
+) -> Set<Field> {
+  guard !data.isEmpty else { return [] }
+  do {
+    let keys = try kSyncJSONDecoder.decode([String].self, from: data)
+    return Set(keys.compactMap(Field.init(rawValue:)))
+  } catch {
+    let row = row()
+    syncLogger.error(
+      "Corrupted dirtyFields for \(row), treating as fully dirty: \(error.localizedDescription)")
+    return Set(Field.allCases)
+  }
 }

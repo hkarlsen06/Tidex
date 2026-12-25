@@ -60,28 +60,4 @@ enum SyncError: LocalizedError {
       return "\(count) local changes could not be pushed and stay queued for the next sync"
     }
   }
-
-  /// User-friendly message for UI display
-  var userFriendlyMessage: String {
-    switch self {
-    case .notFound:
-      return "Sync failed: Record not found locally. Please refresh and try again."
-
-    case .notInConflict, .missingConflictSnapshot:
-      return "Sync failed: Conflict state mismatch. Please refresh and try again."
-
-    case .dateParsingFailed(let table, let id, _):
-      return
-        "Sync failed: Server returned invalid data for \(table.displayName) (ID: \(id.prefix(8))...). Please contact support."
-
-    case .localSaveFailed:
-      return "Sync failed: Local changes could not be saved. Please try again."
-
-    case .pullTimedOut:
-      return "Sync failed: Server changes took too long to load. Please try again."
-
-    case .rowsNotPushed:
-      return "Sync failed: Some changes could not be sent. They will be retried."
-    }
-  }
 }

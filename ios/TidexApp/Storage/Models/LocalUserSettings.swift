@@ -2,6 +2,7 @@
 // swiftlint:disable:previous blanket_disable_command
 import Foundation
 import SwiftData
+import os.log
 
 // MARK: - Local User Settings
 
@@ -95,29 +96,8 @@ final class LocalUserSettings {
   /// Decoded dirty fields
   /// When decoding fails (corrupted data), treats record as fully dirty to prevent silent data loss
   var dirtyFieldKeys: Set<UserSettingsField> {
-    get {
-      // Empty data means no dirty fields (common case for clean records)
-      guard !dirtyFields.isEmpty else {
-        return []
-      }
-
-      do {
-        let keys = try kSyncJSONDecoder.decode([String].self, from: dirtyFields)
-        return Set(keys.compactMap { UserSettingsField(rawValue: $0) })
-      } catch {
-        // If decode fails, treat as fully dirty to ensure data is pushed to server
-        // This prevents silent data loss when dirty fields data is corrupted
-        SyncLogger.shared.log(
-          "Corrupted dirtyFields for user settings \(userId), treating as fully dirty: \(error.localizedDescription)",
-          level: .error
-        )
-        return Set(UserSettingsField.allCases)
-      }
-    }
-    set {
-      let keys = newValue.map(\.rawValue)
-      dirtyFields = (try? kCanonicalJSONEncoder.encode(keys)) ?? Data()
-    }
+    get { decodeDirtyFields(dirtyFields, of: "user settings \(userId)") }
+    set { dirtyFields = encodeDirtyFields(newValue) }
   }
 
   /// Effective calendar content color style
@@ -158,9 +138,8 @@ final class LocalUserSettings {
       do {
         return try kSyncJSONDecoder.decode([String: Int].self, from: monthlyGoalsByMonthData)
       } catch {
-        SyncLogger.shared.log(
-          "Corrupted monthlyGoalsByMonthData for user settings \(userId): \(error.localizedDescription)",
-          level: .error
+        syncLogger.error(
+          "Corrupted monthlyGoalsByMonthData for user settings \(self.userId): \(error.localizedDescription)"
         )
         return [:]
       }
@@ -222,10 +201,6 @@ final class LocalUserSettings {
     self.conflictServerSnapshot = conflictServerSnapshot
   }
 
-  /// Initialize empty dirty fields array
-  static func emptyDirtyFields() -> Data {
-    (try? kCanonicalJSONEncoder.encode([String]())) ?? Data()
-  }
 }
 
 // MARK: - Server Snapshot
@@ -288,23 +263,6 @@ struct UserSettingsServerSnapshot: Codable, Equatable {
       updatedAt: updatedAt,
       revision: revision
     )
-  }
-
-  /// Encode to Data (throws on failure for critical paths)
-  /// Use this in insert/update paths where empty Data would corrupt sync state
-  func encodedOrThrow() throws -> Data {
-    try requireEncode(self, typeName: "UserSettingsServerSnapshot")
-  }
-
-  /// Encode to Data (returns empty Data on failure - use only for non-critical paths)
-  /// DEPRECATED: Prefer encodedOrThrow() for new code
-  func encoded() -> Data {
-    (try? kCanonicalJSONEncoder.encode(self)) ?? Data()
-  }
-
-  /// Decode from Data
-  static func decode(from data: Data) -> Self? {
-    try? kSyncJSONDecoder.decode(Self.self, from: data)
   }
 
   /// Compute changed fields compared to another snapshot

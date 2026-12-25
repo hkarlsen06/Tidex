@@ -73,26 +73,8 @@ final class LocalJob {
 
   /// Decoded dirty fields
   var dirtyFieldKeys: Set<JobField> {
-    get {
-      guard !dirtyFields.isEmpty else {
-        return []
-      }
-
-      do {
-        let keys = try kSyncJSONDecoder.decode([String].self, from: dirtyFields)
-        return Set(keys.compactMap { JobField(rawValue: $0) })
-      } catch {
-        SyncLogger.shared.log(
-          "Corrupted dirtyFields for job \(id), treating as fully dirty: \(error.localizedDescription)",
-          level: .error
-        )
-        return Set(JobField.allCases)
-      }
-    }
-    set {
-      let keys = newValue.map(\.rawValue)
-      dirtyFields = (try? kCanonicalJSONEncoder.encode(keys)) ?? Data()
-    }
+    get { decodeDirtyFields(dirtyFields, of: "job \(id)") }
+    set { dirtyFields = encodeDirtyFields(newValue) }
   }
 
   // MARK: - Initialization
@@ -147,10 +129,6 @@ final class LocalJob {
     self.conflictServerSnapshot = conflictServerSnapshot
   }
 
-  /// Initialize empty dirty fields array
-  static func emptyDirtyFields() -> Data {
-    (try? kCanonicalJSONEncoder.encode([String]())) ?? Data()
-  }
 }
 
 // MARK: - Server Snapshot
@@ -196,18 +174,6 @@ struct JobServerSnapshot: Codable, Equatable {
       updatedAt: updatedAt,
       revision: row.revision
     )
-  }
-
-  func encodedOrThrow() throws -> Data {
-    try requireEncode(self, typeName: "JobServerSnapshot")
-  }
-
-  func encoded() -> Data {
-    (try? kCanonicalJSONEncoder.encode(self)) ?? Data()
-  }
-
-  static func decode(from data: Data) -> Self? {
-    try? kSyncJSONDecoder.decode(Self.self, from: data)
   }
 
   func changedFields(from other: Self) -> Set<JobField> {
@@ -344,7 +310,7 @@ extension LocalJob {
       serverUpdatedAt: serverUpdatedAt,
       serverRevision: serverRow.revision,
       syncStatus: .clean,
-      dirtyFields: emptyDirtyFields(),
+      dirtyFields: kEmptyDirtyFields,
       lastSyncedSnapshot: (try? JobServerSnapshot.from(row: serverRow, updatedAt: serverUpdatedAt)
         .encodedOrThrow()) ?? Data(),
       localUpdatedAt: Date(),
