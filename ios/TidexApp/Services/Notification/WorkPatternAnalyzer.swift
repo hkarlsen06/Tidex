@@ -29,7 +29,7 @@ struct WorkPatternAnalyzer {
   /// Async variant that runs heavy analysis work off the main actor.
   @MainActor
   static func analyzeAsync(for userId: String) async -> WorkPattern? {
-    switch await analyzeDetailedAsync(for: userId) {
+    switch await analyzeDetailed(for: userId) {
     case .success(let pattern):
       return pattern
 
@@ -38,32 +38,12 @@ struct WorkPatternAnalyzer {
     }
   }
 
-  /// Analyze shift history with detailed result including diagnostics
+  /// Analyzes shift history off the main actor, with diagnostics.
   /// For each weekday (Mon-Sun), computes how often the user works that day
   /// across the analysis window. Any weekday above the frequency threshold
   /// is considered a typical work day.
   @MainActor
-  static func analyzeDetailed(for userId: String) -> AnalysisResult {
-    let calendar = Calendar.gregorianCurrent
-    let now = Date()
-    let endDate = calendar.startOfDay(for: now)
-    guard let startDate = calendar.date(byAdding: .weekOfYear, value: -analysisWeeks, to: endDate)
-    else {
-      return .noShifts
-    }
-
-    let shifts = combinedShifts(for: userId, startDate: startDate, endDate: endDate)
-    guard !shifts.isEmpty else {
-      logger.info("No shifts available for pattern analysis")
-      return .noShifts
-    }
-
-    return analyzeShiftTimes(shifts, now: now)
-  }
-
-  /// Async variant that keeps repository reads on main actor but runs loop-heavy analysis off-main.
-  @MainActor
-  static func analyzeDetailedAsync(for userId: String) async -> AnalysisResult {
+  static func analyzeDetailed(for userId: String) async -> AnalysisResult {
     let calendar = Calendar.gregorianCurrent
     let now = Date()
     let endDate = calendar.startOfDay(for: now)
@@ -101,23 +81,6 @@ struct WorkPatternAnalyzer {
     let dateISO: String
     let startMinutes: Int
     let endMinutes: Int
-  }
-
-  @MainActor
-  private static func combinedShifts(
-    for userId: String,
-    startDate: Date,
-    endDate: Date
-  ) -> [ShiftTime] {
-    let realShifts = ShiftsRepository.shared.getShifts(
-      for: userId, startDate: startDate, endDate: endDate)
-    let recurringPatterns = RecurringShiftsRepository.shared.getRecurringShifts(for: userId)
-    return combinedShifts(
-      realShifts: realShifts,
-      recurringPatterns: recurringPatterns,
-      startDate: startDate,
-      endDate: endDate
-    )
   }
 
   private nonisolated static func combinedShiftsOffMain(

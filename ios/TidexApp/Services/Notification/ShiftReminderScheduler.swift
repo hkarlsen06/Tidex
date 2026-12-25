@@ -279,7 +279,7 @@ final class ShiftReminderScheduler {
     content.title = "\(timeText) \(untilNextShift)"
 
     // Body: "Today/Tomorrow at {start}-{end}"
-    let dayText = formatDayText(for: shift.shiftDate, relativeTo: referenceDate)
+    let dayText = reminderDayText(for: shift.shiftDate, relativeTo: referenceDate)
     let atTime = String(localized: .notificationAtTime)
     content.body =
       "\(dayText) \(atTime) \(shift.startTime)-\(ShiftCardFormatter.closingTime(shift.endTime))"
@@ -302,38 +302,6 @@ final class ShiftReminderScheduler {
     content.categoryIdentifier = "SHIFT_REMINDER"
 
     return content
-  }
-
-  /// Format day text (Today/Tomorrow/Date)
-  private func formatDayText(for shiftDateString: String, relativeTo referenceDate: Date) -> String
-  {
-    guard let shiftDate = Date.fromISODateString(shiftDateString) else {
-      return shiftDateString
-    }
-
-    let calendar = Calendar.gregorianCurrent
-    let today = calendar.startOfDay(for: referenceDate)
-    let shiftDay = calendar.startOfDay(for: shiftDate)
-
-    if calendar.isDate(shiftDay, inSameDayAs: today) {
-      return String(localized: .commonToday)
-    }
-
-    if let tomorrow = calendar.date(byAdding: .day, value: 1, to: today),
-      calendar.isDate(shiftDay, inSameDayAs: tomorrow)
-    {
-      return String(localized: .commonTomorrow)
-    }
-
-    // Format as weekday + date
-    let displayFormatter = DateFormatter()
-    displayFormatter.locale = appLocale()
-    displayFormatter.setLocalizedDateFormatFromTemplate("EEEE d MMMM")
-
-    var text = displayFormatter.string(from: shiftDate)
-    // Capitalize first letter
-    text = text.prefix(1).uppercased() + text.dropFirst()
-    return text
   }
 
   /// Format time remaining for notification title
@@ -386,9 +354,29 @@ final class ShiftReminderScheduler {
   }
 }
 
-// MARK: - App Locale Helper
+/// "Today", "Tomorrow" or the weekday and date, for a reminder shown on `referenceDate`.
+func reminderDayText(for isoDate: String, relativeTo referenceDate: Date) -> String {
+  guard let date = Date.fromISODateString(isoDate) else { return isoDate }
 
-private func appLocale() -> Locale {
+  let calendar = Calendar.gregorianCurrent
+  if calendar.isDate(date, inSameDayAs: referenceDate) {
+    return String(localized: .commonToday)
+  }
+  if let tomorrow = calendar.date(byAdding: .day, value: 1, to: referenceDate),
+    calendar.isDate(date, inSameDayAs: tomorrow)
+  {
+    return String(localized: .commonTomorrow)
+  }
+
+  let formatter = DateFormatter()
+  formatter.locale = notificationLocale()
+  formatter.setLocalizedDateFormatFromTemplate("EEEE d MMMM")
+  let text = formatter.string(from: date)
+  return text.prefix(1).uppercased() + text.dropFirst()
+}
+
+/// The language iOS shows the app in, which can differ from the phone's locale.
+func notificationLocale() -> Locale {
   let identifier = Bundle.main.preferredLocalizations.first ?? Locale.autoupdatingCurrent.identifier
   return Locale(identifier: identifier)
 }

@@ -1,29 +1,6 @@
 import Foundation
 import os.log
 
-internal enum ScreenshotServiceError: Error, LocalizedError {
-  case httpError(statusCode: Int)
-  case networkError
-  case notAuthenticated
-
-  internal var errorDescription: String? {
-    switch self {
-    case .httpError(let code):
-      return "HTTP error \(code)"
-
-    case .networkError:
-      return "Network error"
-
-    case .notAuthenticated:
-      return "Not authenticated"
-    }
-  }
-}
-
-private struct ScreenshotRPCResponse: Decodable {
-  let success: Bool
-}
-
 /// Service for reporting screenshot events to the backend
 /// When a user takes a screenshot while viewing another user's shifts,
 /// this service notifies the shift owner via push notification
@@ -32,7 +9,6 @@ internal final class ScreenshotNotificationService {
   private enum Constants {
     static let cooldownMinutes: TimeInterval = 5
     static let secondsPerMinute: TimeInterval = 60
-    static let internalServerErrorStatusCode: Int = 500
   }
 
   private static let logger: Logger = Logger(
@@ -133,12 +109,7 @@ internal final class ScreenshotNotificationService {
     params: [String: AnyJSON]
   ) async throws {
     do {
-      let response: ScreenshotRPCResponse = try await ConvexAPI.app.mutation(path, params)
-
-      guard response.success else {
-        lastReportedTimestamps.removeValue(forKey: targetKey)
-        throw ScreenshotServiceError.httpError(statusCode: Constants.internalServerErrorStatusCode)
-      }
+      let _: ConvexAPI.Ignored = try await ConvexAPI.app.mutation(path, params)
     } catch {
       lastReportedTimestamps.removeValue(forKey: targetKey)
       throw error

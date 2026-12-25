@@ -148,26 +148,8 @@ final class EventReminderScheduler {
   }
 
   func scheduleReminder(for event: EventRow) async {
-    if let userId = event.user_id {
-      await scheduleAllReminders(for: userId)
-      return
-    }
-
-    await cancelReminders(forEventId: event.id)
-
-    let center = UNUserNotificationCenter.current()
-    let settings = await center.notificationSettings()
-
-    guard
-      settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
-        || settings.authorizationStatus == .ephemeral
-    else {
-      return
-    }
-
-    for schedule in EventReminderPlanner.reminderSchedules(for: event) {
-      _ = await scheduleNotification(for: event, schedule: schedule)
-    }
+    guard let userId = event.user_id else { return }
+    await scheduleAllReminders(for: userId)
   }
 
   func cancelAllReminders() async {
@@ -248,7 +230,7 @@ final class EventReminderScheduler {
   }
 
   private func buildBody(for event: EventRow, schedule: EventReminderSchedule) -> String {
-    let dayText = formatDayText(for: event.start_date, relativeTo: schedule.fireDate)
+    let dayText = reminderDayText(for: event.start_date, relativeTo: schedule.fireDate)
     let baseTime = event.is_all_day ? event.notification_anchor_time : event.start_time
 
     if let baseTime, !baseTime.isEmpty {
@@ -258,33 +240,4 @@ final class EventReminderScheduler {
     return dayText
   }
 
-  private func formatDayText(for isoDate: String, relativeTo referenceDate: Date) -> String {
-    guard let eventDate = Date.fromISODateString(isoDate) else { return isoDate }
-
-    let calendar = Calendar.gregorianCurrent
-    let today = calendar.startOfDay(for: referenceDate)
-    let reminderDay = calendar.startOfDay(for: eventDate)
-
-    if calendar.isDate(reminderDay, inSameDayAs: today) {
-      return String(localized: .commonToday)
-    }
-
-    if let tomorrow = calendar.date(byAdding: .day, value: 1, to: today),
-      calendar.isDate(reminderDay, inSameDayAs: tomorrow)
-    {
-      return String(localized: .commonTomorrow)
-    }
-
-    let formatter = DateFormatter()
-    formatter.locale = eventReminderAppLocale()
-    formatter.setLocalizedDateFormatFromTemplate("EEEE d MMMM")
-
-    let text = formatter.string(from: eventDate)
-    return text.prefix(1).uppercased() + text.dropFirst()
-  }
-}
-
-private func eventReminderAppLocale() -> Locale {
-  let identifier = Bundle.main.preferredLocalizations.first ?? Locale.autoupdatingCurrent.identifier
-  return Locale(identifier: identifier)
 }

@@ -48,7 +48,7 @@ final class SmartNotificationScheduler {
       return .disabled
     }
 
-    let analysisResult = await WorkPatternAnalyzer.analyzeDetailedAsync(for: userId)
+    let analysisResult = await WorkPatternAnalyzer.analyzeDetailed(for: userId)
 
     switch analysisResult {
     case .noShifts:
@@ -355,7 +355,7 @@ extension SmartNotificationScheduler {
   }
 
   private func localizedWeekdayName(for date: Date) -> String {
-    FormatterCache.weekdayFormatter(locale: appLocale()).string(from: date)
+    FormatterCache.weekdayFormatter(locale: notificationLocale()).string(from: date)
   }
 
   private func getUpcomingShiftDates(for userId: String, from startDate: Date) async -> Set<String>
@@ -450,11 +450,4 @@ extension SmartNotificationScheduler {
 
     return months
   }
-}
-
-// MARK: - App Locale Helper
-
-private func appLocale() -> Locale {
-  let identifier = Bundle.main.preferredLocalizations.first ?? Locale.autoupdatingCurrent.identifier
-  return Locale(identifier: identifier)
 }
