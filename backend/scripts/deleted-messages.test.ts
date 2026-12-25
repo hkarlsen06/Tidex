@@ -133,8 +133,11 @@ test("the admin report view still shows a reported message after its sender dele
 test("deleting a read message keeps the unread count after the read marker's message was purged", async () => {
   const { t, reader, sender, thread_id, send, remove } = await setup();
   const old = await send(sender, { body: "Read long ago" });
+  // Messages of the same millisecond sort by their random ids.
+  await Bun.sleep(2);
   const marker = await send(sender, { body: "Last one read" });
   await reader.as.mutation(api.threads.markRead, { thread_id, through_message_id: marker.id });
+  await Bun.sleep(2);
   await send(sender, { body: "New" });
   // maintenance.purgeSoftDeletes removes a message 30 days after its deletion.
   await t.run(async (ctx) => {
