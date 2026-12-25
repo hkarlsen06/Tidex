@@ -104,13 +104,12 @@ struct FriendProfileView: View {
       Button(removeButtonTitle, role: .destructive) {
         if let friend = friendToRemove, let action = removeAction {
           Task {
-            switch action {
-            case .stopSharingMyShifts:
-              await viewModel.removeShare(for: friend)
-
-            case .stopSeeingTheirShifts:
-              await viewModel.removeSharer(for: friend)
-            }
+            let removed =
+              switch action {
+              case .stopSharingMyShifts: await viewModel.removeShare(for: friend)
+              case .stopSeeingTheirShifts: await viewModel.removeSharer(for: friend)
+              }
+            guard removed else { return }
             onFriendRemoved?()
             dismiss()
           }
@@ -136,7 +135,7 @@ struct FriendProfileView: View {
       Button(String(localized: .friendsChatBlockUser), role: .destructive) {
         if let friend = friendToBlock {
           Task {
-            await viewModel.blockFriend(friend)
+            guard await viewModel.blockFriend(friend) else { return }
             onFriendRemoved?()
             dismiss()
           }

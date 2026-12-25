@@ -406,16 +406,19 @@ extension ManageSharingViewModel {
   // MARK: - Remove Share
 
   /// Remove my share with someone (revoke their access to my shifts)
-  func removeShare(for friend: Friend) async {
+  /// - Returns: Whether the server accepted it. A failure sets `errorMessage`.
+  @discardableResult
+  func removeShare(for friend: Friend) async -> Bool {
     // Prevent duplicate taps
-    guard actionInProgress == nil else { return }
-    guard friend.iShareWith != nil else { return }
+    guard actionInProgress == nil else { return false }
+    guard friend.iShareWith != nil else { return false }
 
     // Optimistic update: remove iShareWith
     let originalFriend = friend
     applyOptimisticRemoveShare(friendId: friend.id)
     actionInProgress = friend.id
 
+    var succeeded = false
     do {
       try await sharingService.removeShare(recipientId: friend.id)
       if friend.isOutgoingOnly {
@@ -427,6 +430,7 @@ extension ManageSharingViewModel {
       await reconcileAfterSuccessfulAction()
       logger.info("Removed share with \(friend.id)")
       Haptics.play(.success)
+      succeeded = true
     } catch {
       // Revert on failure
       revertOptimisticRemove(originalFriend: originalFriend)
@@ -439,6 +443,7 @@ extension ManageSharingViewModel {
     }
 
     actionInProgress = nil
+    return succeeded
   }
 
   private func applyOptimisticRemoveShare(friendId: String) {
@@ -458,21 +463,25 @@ extension ManageSharingViewModel {
   // MARK: - Remove Sharer
 
   /// Remove someone from my friends list (delete their share with me)
-  func removeSharer(for friend: Friend) async {
+  /// - Returns: Whether the server accepted it. A failure sets `errorMessage`.
+  @discardableResult
+  func removeSharer(for friend: Friend) async -> Bool {
     // Prevent duplicate taps
-    guard actionInProgress == nil else { return }
-    guard friend.sharesWithMe != nil else { return }
+    guard actionInProgress == nil else { return false }
+    guard friend.sharesWithMe != nil else { return false }
 
     // Optimistic update: remove sharesWithMe
     let originalFriend = friend
     applyOptimisticRemoveSharer(friendId: friend.id)
     actionInProgress = friend.id
 
+    var succeeded = false
     do {
       try await sharingService.removeSharer(ownerId: friend.id)
       await reconcileAfterSuccessfulAction()
       logger.info("Removed sharer \(friend.id)")
       Haptics.play(.success)
+      succeeded = true
     } catch {
       // Revert on failure
       revertOptimisticRemove(originalFriend: originalFriend)
@@ -485,6 +494,7 @@ extension ManageSharingViewModel {
     }
 
     actionInProgress = nil
+    return succeeded
   }
 
   private func applyOptimisticRemoveSharer(friendId: String) {
@@ -566,11 +576,14 @@ extension ManageSharingViewModel {
 
   // MARK: - Block
 
-  func blockFriend(_ friend: Friend) async {
-    guard actionInProgress == nil else { return }
+  /// - Returns: Whether the server accepted it. A failure sets `errorMessage`.
+  @discardableResult
+  func blockFriend(_ friend: Friend) async -> Bool {
+    guard actionInProgress == nil else { return false }
 
     actionInProgress = friend.id
 
+    var succeeded = false
     do {
       try await sharingService.blockFriend(userId: friend.id)
       await reconcileAfterSuccessfulAction()
@@ -581,6 +594,7 @@ extension ManageSharingViewModel {
       )
       logger.info("Blocked friend \(friend.id)")
       Haptics.play(.success)
+      succeeded = true
     } catch {
       logger.error("Failed to block friend: \(error.localizedDescription)")
       errorMessage = userFacingActionError(
@@ -591,6 +605,7 @@ extension ManageSharingViewModel {
     }
 
     actionInProgress = nil
+    return succeeded
   }
 
   // MARK: - Unblock
