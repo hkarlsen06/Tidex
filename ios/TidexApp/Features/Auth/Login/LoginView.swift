@@ -18,8 +18,7 @@ struct LoginView: View {
 
   init(
     viewModel: LoginViewModel,
-    currency: String = OnboardingCurrencyCarryoverStore.readValidPreferredCurrency()
-      ?? OnboardingCurrencyResolver.detectDefaultCurrency(),
+    currency: String = OnboardingCurrencyCarryoverStore.preferredOrDetected,
     onNavigateToSignup: (() -> Void)? = nil,
     onNavigateToResetPassword: (() -> Void)? = nil
   ) {
@@ -41,7 +40,7 @@ struct LoginView: View {
     // The same top-left spot as on the demo screen, so the button stays put between them.
     .overlay(alignment: .topLeading) {
       if viewModel.currentStep == .input {
-        PreAuthBackButton(action: restartOnboarding)
+        PreAuthBackButton()
           .padding(.horizontal, Spacing.sm)
           .transition(.opacity)
       }
@@ -112,12 +111,6 @@ struct LoginView: View {
           onForgotPassword: { onNavigateToResetPassword?() }
         )
       }
-    }
-  }
-
-  private var restartOnboarding: () -> Void {
-    {
-      NotificationCenter.default.post(name: .restartPreAuthOnboarding, object: nil)
     }
   }
 

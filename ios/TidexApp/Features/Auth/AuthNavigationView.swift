@@ -21,8 +21,7 @@ struct AuthNavigationView: View {
     self.demoShift = demoShift
     self._currentScreen = State(initialValue: initialScreen)
     self._authCurrency = State(
-      initialValue: OnboardingCurrencyCarryoverStore.readValidPreferredCurrency()
-        ?? OnboardingCurrencyResolver.detectDefaultCurrency()
+      initialValue: OnboardingCurrencyCarryoverStore.preferredOrDetected
     )
   }
 
@@ -78,8 +77,7 @@ struct AuthNavigationView: View {
 
   private func refreshAuthCurrency() {
     authCurrency =
-      OnboardingCurrencyCarryoverStore.readValidPreferredCurrency()
-      ?? OnboardingCurrencyResolver.detectDefaultCurrency()
+      OnboardingCurrencyCarryoverStore.preferredOrDetected
   }
 
   private func navigateToSignup() {

@@ -4,7 +4,12 @@ import Foundation
 internal enum OnboardingCurrencyCarryoverStore {
   private static let key: String = "preAuthPreferredCurrency"
 
-  internal static func readValidPreferredCurrency() -> String? {
+  /// The currency picked before sign-in, else the one the device's region suggests.
+  internal static var preferredOrDetected: String {
+    readValidPreferredCurrency() ?? OnboardingCurrencyResolver.detectDefaultCurrency()
+  }
+
+  private static func readValidPreferredCurrency() -> String? {
     guard let symbol = UserDefaults.standard.string(forKey: key) else {
       return nil
     }

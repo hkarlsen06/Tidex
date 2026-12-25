@@ -18,8 +18,7 @@ struct SignupView: View {
 
   init(
     viewModel: SignupViewModel,
-    currency: String = OnboardingCurrencyCarryoverStore.readValidPreferredCurrency()
-      ?? OnboardingCurrencyResolver.detectDefaultCurrency(),
+    currency: String = OnboardingCurrencyCarryoverStore.preferredOrDetected,
     demoShift: PreAuthDemoShift? = nil,
     onNavigateToLogin: (() -> Void)? = nil
   ) {
@@ -41,7 +40,7 @@ struct SignupView: View {
     // The same top-left spot as on the demo screen, so the button stays put between them.
     .overlay(alignment: .topLeading) {
       if viewModel.step == .form {
-        PreAuthBackButton(action: restartOnboarding)
+        PreAuthBackButton()
           .padding(.horizontal, Spacing.sm)
           .transition(.opacity)
       }
@@ -111,12 +110,6 @@ struct SignupView: View {
   private var subtitle: LocalizedStringResource {
     guard let demoShift else { return .signupSubtitle }
     return demoShift.dates.count > 1 ? .signupDemoShiftMany : .signupDemoShiftOne
-  }
-
-  private var restartOnboarding: () -> Void {
-    {
-      NotificationCenter.default.post(name: .restartPreAuthOnboarding, object: nil)
-    }
   }
 
   private func runEntranceAnimationIfNeeded() {

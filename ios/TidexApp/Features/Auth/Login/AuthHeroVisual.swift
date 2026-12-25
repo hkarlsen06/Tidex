@@ -116,7 +116,9 @@ struct PaycheckPreview: View {
 
 /// Back stays in the same place between the demo and the account screens.
 struct PreAuthBackButton: View {
-  let action: () -> Void
+  var action: () -> Void = {
+    NotificationCenter.default.post(name: .restartPreAuthOnboarding, object: nil)
+  }
   @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = Spacing.iconSizeSmall
 
   var body: some View {

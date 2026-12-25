@@ -28,8 +28,7 @@ struct OnboardingView: View {
   @State private var page = Page.welcome
   @State private var exit: Exit?
   @State private var currency: String =
-    OnboardingCurrencyCarryoverStore.readValidPreferredCurrency()
-    ?? OnboardingCurrencyResolver.detectDefaultCurrency()
+    OnboardingCurrencyCarryoverStore.preferredOrDetected
 
   var body: some View {
     ZStack {
@@ -60,7 +59,8 @@ struct OnboardingView: View {
           },
           onBack: { show(.welcome) }
         )
-        .transition(MotionTokens.mirroredMoveTransition(edge: .trailing, reduceMotion: reduceMotion))
+        .transition(
+          MotionTokens.mirroredMoveTransition(edge: .trailing, reduceMotion: reduceMotion))
       }
     }
     .opacity(exit == nil ? 1 : 0)

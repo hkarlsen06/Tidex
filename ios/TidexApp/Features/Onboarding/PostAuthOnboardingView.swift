@@ -82,8 +82,7 @@ struct PostAuthOnboardingView: View {
     }
 
     onboardingData.currency =
-      OnboardingCurrencyCarryoverStore.readValidPreferredCurrency()
-      ?? OnboardingCurrencyResolver.detectDefaultCurrency()
+      OnboardingCurrencyCarryoverStore.preferredOrDetected
     onboardingData.hasInitializedWageForLocale = false
 
     // Someone who opened a friend's invite link came to see that friend's shifts, so setup

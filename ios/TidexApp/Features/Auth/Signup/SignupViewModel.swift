@@ -120,7 +120,7 @@ final class SignupViewModel {
       )
       switch result {
       case .signedIn:
-        await handleSuccessfulSignup()
+        await onAuthenticated()
       case .needsVerification:
         showEmailVerification(email: trimmedEmail)
         startResendCooldown()
@@ -152,7 +152,7 @@ final class SignupViewModel {
 
     do {
       try await emailAuth.verifySignupCode(otpCode)
-      await handleSuccessfulSignup()
+      await onAuthenticated()
     } catch {
       otpCode = ""
       if AuthService.isInvalidVerificationCode(error) {
@@ -227,7 +227,7 @@ final class SignupViewModel {
 
     do {
       try await authService.signInWithGoogle()
-      await handleSuccessfulSignup()
+      await onAuthenticated()
     } catch  where AuthService.isCancellation(error) {
       // User cancelled - do nothing
     } catch {
@@ -249,7 +249,7 @@ final class SignupViewModel {
         idToken: result.idToken,
         fullName: result.fullName
       )
-      await handleSuccessfulSignup()
+      await onAuthenticated()
     } catch  where AuthService.isCancellation(error) {
       // User cancelled - do nothing
     } catch {
@@ -303,10 +303,6 @@ final class SignupViewModel {
     }
 
     return isValid
-  }
-
-  private func handleSuccessfulSignup() async {
-    await onAuthenticated()
   }
 
   private func startResendCooldown() {
