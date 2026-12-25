@@ -301,56 +301,6 @@ struct SharingRPCJobRow: Codable, Equatable, Sendable {
   }
 }
 
-struct SharingRPCSupplementRule: Codable, Equatable, Sendable {
-  var stackingGroup: String?
-  var dates: [String]?
-  var excludedDates: [String]?
-  var shiftStartDates: [String]?
-  var excludedShiftStartDates: [String]?
-  var shiftStartBefore: String?
-  var minimumRate: Double?
-  var percentageBaseRate: Double?
-  let days: [Int]
-  let from: String
-  let to: String
-  let rate: Double?
-  let percent: Double?
-}
-
-struct SharingRPCCustomSupplementRule: Codable, Equatable, Sendable {
-  var stackingGroup: String?
-  var dates: [String]?
-  var excludedDates: [String]?
-  var shiftStartDates: [String]?
-  var excludedShiftStartDates: [String]?
-  var shiftStartBefore: String?
-  var minimumRate: Double?
-  var percentageBaseRate: Double?
-  let from: String
-  let to: String
-  let rate: Double?
-  let percent: Double?
-  let isCustom: Bool?
-
-  private enum CodingKeys: String, CodingKey {
-    case from
-    case to
-    case rate
-    case percent
-    case isCustom = "is_custom"
-    case stackingGroup, dates, excludedDates, shiftStartDates, excludedShiftStartDates
-    case minimumRate, percentageBaseRate, shiftStartBefore
-  }
-}
-
-struct SharingRPCCustomSupplements: Codable, Equatable, Sendable {
-  let rules: [SharingRPCCustomSupplementRule]
-}
-
-struct SharingRPCSupplementRulesSnapshot: Codable, Equatable, Sendable {
-  let rules: [SharingRPCSupplementRule]
-}
-
 enum SharingRPCEndCondition: Codable, Equatable, Sendable {
   case months(value: Int)
   case years(value: Int)
@@ -422,7 +372,7 @@ struct SharingRPCShiftRow: Codable, Sendable {
   let startTime: String
   let endTime: String
   let customPauseWindows: CustomPauseWindows?
-  let customSupplements: SharingRPCCustomSupplements?
+  let customSupplements: CustomSupplementsData?
   let recurringId: String?
   let recurringAnchorWeekday: Int?
 
@@ -451,7 +401,7 @@ struct SharingRPCRecurringShiftRow: Codable, Sendable {
   let endCondition: SharingRPCEndCondition?
   let exclusions: [String]?
   let dateSpecificPauseWindows: DateSpecificPauseWindows?
-  let dateSpecificSupplements: [String: SharingRPCCustomSupplements]?
+  let dateSpecificSupplements: [String: CustomSupplementsData]?
 
   var cleanStartTime: String {
     WagePeriodBuilder.cleanTime(startTime) ?? startTime
@@ -493,7 +443,7 @@ struct SharingRPCOvertimeConfig: Codable, Equatable, Sendable {
   var retainSupplements: Bool?
   var premiumBaseMultiplier: Double?
   var baseRate: Double?
-  var retainedSupplements: [SharingRPCSupplementRule]?
+  var retainedSupplements: [SupplementRule]?
   /// Hours in one calendar day, per job, after which the rest of the day is overtime.
   var dailyThresholdHours: Double?
   /// The first day (YYYY-MM-DD) the daily threshold counts. Nil means every day.
@@ -506,7 +456,7 @@ struct SharingRPCWageSnapshot: Codable, Sendable {
   let jobId: String?
   let fromDate: String?
   let hourlyWage: Double
-  let supplements: SharingRPCSupplementRulesSnapshot
+  let supplements: SupplementRulesSnapshot
   let overtime: SharingRPCOvertimeConfig?
   let taxEnabled: Bool?
   let taxPercentage: Double?

@@ -34,7 +34,7 @@ struct SharingComputedShift: Identifiable, Equatable, Sendable {
   let startTime: String
   let endTime: String
   let customPauseWindows: CustomPauseWindows?
-  let customSupplements: SharingRPCCustomSupplements?
+  let customSupplements: CustomSupplementsData?
   let recurringId: String?
   let recurringAnchorWeekday: Int?
   var computed: SharingComputedShiftComputed
@@ -113,15 +113,15 @@ enum SharingComputeCore {
   private static let defaultBreakDeductionMinutes = 30
   private static let fallbackBaseRate = 184.54
 
-  static let presetSupplementRules: [SharingRPCSupplementRule] = [
-    SharingRPCSupplementRule(
+  static let presetSupplementRules: [SupplementRule] = [
+    SupplementRule(
       days: [1, 2, 3, 4, 5], from: "18:00", to: "21:00", rate: 22, percent: nil),
-    SharingRPCSupplementRule(
+    SupplementRule(
       days: [1, 2, 3, 4, 5], from: "21:00", to: "24:00", rate: 45, percent: nil),
-    SharingRPCSupplementRule(days: [6], from: "13:00", to: "15:00", rate: 45, percent: nil),
-    SharingRPCSupplementRule(days: [6], from: "15:00", to: "18:00", rate: 55, percent: nil),
-    SharingRPCSupplementRule(days: [6], from: "18:00", to: "24:00", rate: 110, percent: nil),
-    SharingRPCSupplementRule(days: [7], from: "00:00", to: "24:00", rate: 115, percent: nil),
+    SupplementRule(days: [6], from: "13:00", to: "15:00", rate: 45, percent: nil),
+    SupplementRule(days: [6], from: "15:00", to: "18:00", rate: 55, percent: nil),
+    SupplementRule(days: [6], from: "18:00", to: "24:00", rate: 110, percent: nil),
+    SupplementRule(days: [7], from: "00:00", to: "24:00", rate: 115, percent: nil),
   ]
 
   /// DateFormatter isn't safe to share across threads, so this caches one instance per
@@ -1104,27 +1104,18 @@ enum SharingComputeCore {
 
   private static func resolveSupplementRules(
     snapshot: SharingRPCWageSnapshot?,
-    customSupplements: SharingRPCCustomSupplements?,
+    customSupplements: CustomSupplementsData?,
     mode: SharingRPCMode
-  ) -> [SharingRPCSupplementRule] {
+  ) -> [SupplementRule] {
     if let customSupplements {
-      if customSupplements.rules.isEmpty {
-        return []
-      }
-
       return customSupplements.rules.map { rule in
-        SharingRPCSupplementRule(
+        SupplementRule(
+          days: Array(1...7), from: rule.from, to: rule.to, rate: rule.rate, percent: rule.percent,
           stackingGroup: rule.stackingGroup, dates: rule.dates, excludedDates: rule.excludedDates,
           shiftStartDates: rule.shiftStartDates,
           excludedShiftStartDates: rule.excludedShiftStartDates,
-          shiftStartBefore: rule.shiftStartBefore,
-          minimumRate: rule.minimumRate, percentageBaseRate: rule.percentageBaseRate,
-          days: Array(1...7),
-          from: rule.from,
-          to: rule.to,
-          rate: rule.rate,
-          percent: rule.percent
-        )
+          shiftStartBefore: rule.shiftStartBefore, minimumRate: rule.minimumRate,
+          percentageBaseRate: rule.percentageBaseRate)
       }
     }
 
@@ -1146,21 +1137,12 @@ enum SharingComputeCore {
     endTime: String,
     weekday: Int,
     baseRate: Double,
-    rules: [SharingRPCSupplementRule],
+    rules: [SupplementRule],
     shiftDate: String
   ) -> [WagePeriod] {
     WagePeriodBuilder.buildWagePeriods(
       startTime: startTime, endTime: endTime, weekday: weekday, baseRate: baseRate,
-      rules: rules.map(payrollRule), shiftDate: shiftDate)
-  }
-
-  private static func payrollRule(_ rule: SharingRPCSupplementRule) -> SupplementRule {
-    SupplementRule(
-      days: rule.days, from: rule.from, to: rule.to, rate: rule.rate, percent: rule.percent,
-      stackingGroup: rule.stackingGroup, dates: rule.dates, excludedDates: rule.excludedDates,
-      shiftStartDates: rule.shiftStartDates, excludedShiftStartDates: rule.excludedShiftStartDates,
-      shiftStartBefore: rule.shiftStartBefore, minimumRate: rule.minimumRate,
-      percentageBaseRate: rule.percentageBaseRate)
+      rules: rules, shiftDate: shiftDate)
   }
 
   // MARK: - Snapshot Helpers

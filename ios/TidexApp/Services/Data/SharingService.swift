@@ -399,30 +399,9 @@ final class SharingService {
       tax_enabled: shift.taxEnabled,
       tax_percentage: shift.taxPercentage,
       custom_pause_windows: shift.customPauseWindows,
-      custom_supplements: shift.customSupplements.map(mapCustomSupplements),
+      custom_supplements: shift.customSupplements,
       recurring_id: shift.recurringId,
       recurring_anchor_weekday: shift.recurringAnchorWeekday
-    )
-  }
-
-  private nonisolated static func mapCustomSupplements(_ supplements: SharingRPCCustomSupplements)
-    -> CustomSupplementsData
-  {
-    CustomSupplementsData(
-      rules: supplements.rules.map { rule in
-        CustomSupplementRule(
-          from: rule.from,
-          to: rule.to,
-          rate: rule.rate,
-          percent: rule.percent,
-          isCustom: rule.isCustom,
-          stackingGroup: rule.stackingGroup, dates: rule.dates, excludedDates: rule.excludedDates,
-          shiftStartDates: rule.shiftStartDates,
-          excludedShiftStartDates: rule.excludedShiftStartDates,
-          shiftStartBefore: rule.shiftStartBefore,
-          minimumRate: rule.minimumRate, percentageBaseRate: rule.percentageBaseRate
-        )
-      }
     )
   }
 
