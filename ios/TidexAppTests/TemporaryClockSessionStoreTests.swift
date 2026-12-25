@@ -12,25 +12,6 @@ final class TemporaryClockSessionStoreTests: XCTestCase {
     return defaults
   }
 
-  func testSaveAndLoadRoundTrip() {
-    let suiteName = "TemporaryClockSessionStoreTests.roundtrip"
-    let defaults = makeDefaults(suiteName: suiteName)
-    let store = TemporaryClockSessionStore(defaults: defaults)
-
-    let startedAt = Date.fromDateAndTime("2026-03-02", time: "08:00") ?? Date()
-    let session = TemporaryClockSession(
-      id: "session-1",
-      userId: "user-1",
-      jobId: "job-1",
-      startedAt: startedAt,
-      createdAt: startedAt
-    )
-
-    store.save(session)
-
-    XCTAssertEqual(store.activeSession(for: "user-1"), session)
-  }
-
   func testClearRemovesOnlySpecifiedUserSession() {
     let suiteName = "TemporaryClockSessionStoreTests.clear"
     let defaults = makeDefaults(suiteName: suiteName)

@@ -4,7 +4,6 @@ import XCTest
 @testable import Tidex
 
 internal final class DataExportTests: XCTestCase {
-
   internal func testPublicHolidayCountsAsSundayOrHoliday() {
     // 2026-05-17 is a Sunday; 2026-05-14 (Ascension Day) is a Thursday.
     XCTAssertEqual(DataSettingsViewModel.shiftType(dateISO: "2026-05-14"), 2)
@@ -54,6 +53,8 @@ internal final class DataExportTests: XCTestCase {
     XCTAssertEqual(Set(rows.map(\.count)), [10])
     XCTAssertEqual(rows[0].last, String(localized: .settingsPayGlobalCurrency))
     XCTAssertEqual(rows[0][8], String(localized: .dataExportTableTotal))
+    let job: Int = try XCTUnwrap(rows[0].firstIndex(of: String(localized: .dataExportTableJob)))
+    XCTAssertEqual(rows[1...3].map { $0[job] }, ["a", "b", "c"])
     XCTAssertEqual(rows[1...3].map { $0[9] }, ["kr", "$", "kr"])
     XCTAssertEqual(rows[4].suffix(2), ["2000.00", "kr"])
     XCTAssertEqual(rows[5].suffix(2), ["90.00", "$"])
@@ -63,40 +64,6 @@ internal final class DataExportTests: XCTestCase {
     let sum: String? = try String(contentsOf: norwegian, encoding: .utf8)
       .split(separator: "\n").last.map(String.init)
     XCTAssertEqual(sum?.components(separatedBy: ";").suffix(2), ["90,00", "$"])
-  }
-
-  internal func testCSVIncludesJobColumn() throws {
-    let shift: ExportedShift = ExportedShift(
-      id: "shift-1",
-      date: "2026-05-13",
-      startTime: "16:00",
-      endTime: "22:00",
-      type: 0,
-      jobName: "Rema Majorstuen",
-      recurringId: nil,
-      calc: ExportedShift.ShiftCalculation(hours: 6, baseWage: 1_200, supplement: 150, total: 1_350)
-    )
-    let data: ExportResponse = ExportResponse(
-      generatedAt: Date(),
-      currencySymbol: "kr",
-      shifts: [shift]
-    )
-
-    let url: URL = try DataSettingsViewModel.generateCSV(
-      from: data,
-      range: (from: "2026-05-01", to: "2026-05-31"),
-      localeIdentifier: "en"
-    )
-    let lines: [String] = try String(contentsOf: url, encoding: .utf8)
-      .split(separator: "\n")
-      .map(String.init)
-
-    let header: [String] = lines[0].components(separatedBy: ";")
-    let row: [String] = lines[1].components(separatedBy: ";")
-    let jobIndex: Int = try XCTUnwrap(header.firstIndex(of: String(localized: .dataExportTableJob)))
-    XCTAssertEqual(row[jobIndex], "Rema Majorstuen")
-    XCTAssertEqual(header.count, row.count)
-    XCTAssertEqual(header.count, lines[2].components(separatedBy: ";").count)
   }
 
   internal func testExportFileNameStartsWithUserName() throws {

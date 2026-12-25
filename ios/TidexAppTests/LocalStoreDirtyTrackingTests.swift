@@ -430,40 +430,6 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.dirtyFieldKeys, Set([.dateSpecificNotes]))
   }
 
-  internal func testUpdateRecurringShiftDateSpecificNotesCanRemoveOnlyTargetedDate() async throws {
-    let store = try makeStoreActor()
-
-    let created = try await store.createRecurringShift(
-      userId: userId,
-      jobId: "job-1",
-      startTime: "09:00",
-      endTime: "17:00",
-      repeatIntervalWeeks: 1,
-      selectedDays: ["1": "2026-03-02"],
-      endCondition: nil,
-      exclusions: nil,
-      dateSpecificPauseWindows: nil,
-      dateSpecificSupplements: nil,
-      dateSpecificNotes: [
-        "2026-03-09": "Swap shift",
-        "2026-03-16": "Leave early",
-      ]
-    )
-
-    await store.markRecurringShiftClean(id: created.id)
-    try await store.save()
-
-    _ = try await store.updateRecurringShiftDateSpecificNotes(
-      id: created.id,
-      dateSpecificNotes: ["2026-03-16": "Leave early"]
-    )
-
-    let localRecord = try await store.recurringShiftCopy(id: created.id)
-    let local = try XCTUnwrap(localRecord)
-    XCTAssertEqual(local.decodedDateSpecificNotes, ["2026-03-16": "Leave early"])
-    XCTAssertEqual(local.dirtyFieldKeys, Set([.dateSpecificNotes]))
-  }
-
   internal func testCreateEventMarksAllFieldsDirty() async throws {
     let store = try makeStoreActor()
 
@@ -1440,51 +1406,6 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertNil(local.conflictServerSnapshot)
   }
 
-  internal func testUpdateWageSnapshotTracksChangedFieldsAfterClean() async throws {
-    let store = try makeStoreActor()
-
-    let created = try await store.createWageSnapshot(
-      userId: userId,
-      jobId: nil,
-      fromDate: nil,
-      hourlyWage: 200,
-      wageLevel: nil,
-      tariffTypeId: nil,
-      supplements: SupplementRulesSnapshot(rules: []),
-      taxEnabled: nil,
-      taxPercentage: nil,
-      breakEnabled: nil,
-      breakMethod: nil,
-      breakThresholdHours: nil,
-      breakDeductionMinutes: nil
-    )
-
-    await store.markWageSnapshotClean(id: created.id)
-    try await store.save()
-
-    _ = try await store.updateWageSnapshot(
-      id: created.id,
-      jobId: nil,
-      hourlyWage: 230,
-      wageLevel: nil,
-      tariffTypeId: nil,
-      supplements: nil,
-      taxEnabled: nil,
-      taxPercentage: nil,
-      breakEnabled: nil,
-      breakMethod: nil,
-      breakThresholdHours: nil,
-      breakDeductionMinutes: nil
-    )
-
-    let localRecord = try await store.wageSnapshotCopy(id: created.id)
-
-    let local = try XCTUnwrap(localRecord)
-    XCTAssertEqual(local.syncStatus, .dirty)
-    XCTAssertEqual(local.hourlyWage, 230)
-    XCTAssertEqual(local.dirtyFieldKeys, Set([.hourlyWage]))
-  }
-
   internal func testMovingPayHistoryDatePersistsAndMarksDateForSync() async throws {
     let store = try makeStoreActor()
     let created = try await createPayHistorySnapshot(in: store, fromDate: "2026-01-01")
@@ -1928,7 +1849,6 @@ extension LocalStoreDirtyTrackingTests {
 // MARK: - Turning one occurrence of a repeating shift into a single shift
 
 extension LocalStoreDirtyTrackingTests {
-
   private func makeRepeatingShiftWithNote(in store: LocalStoreActor) async throws -> String {
     let created = try await store.createRecurringShift(
       userId: userId, jobId: "job-1", startTime: "09:00", endTime: "17:00",

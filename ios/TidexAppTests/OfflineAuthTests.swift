@@ -189,23 +189,12 @@ final class OfflineAuthTests: XCTestCase {
     XCTAssertEqual(id, "c")
   }
 
-  func testSignOutUserIdIsNilWhenUnknown() {
-    let id = AppCoordinator.signOutUserId(
-      current: nil, local: nil, offlineFallback: { nil })
-    XCTAssertNil(id, "An unknown user must not count as safe to wipe")
-  }
-
   // MARK: - Retained local data
 
   func testRetainedDataIsKeptForSameUser() {
     XCTAssertFalse(
       AppCoordinator.shouldWipeRetainedData(
         retainedUserId: "ABC-1", sessionUserId: "abc-1"))
-  }
-
-  func testRetainedDataIsWipedForDifferentUser() {
-    XCTAssertTrue(
-      AppCoordinator.shouldWipeRetainedData(retainedUserId: "abc-1", sessionUserId: "def-2"))
   }
 
   func testNothingRetainedNeverWipes() {

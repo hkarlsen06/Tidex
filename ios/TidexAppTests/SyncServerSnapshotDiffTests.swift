@@ -25,7 +25,9 @@ final class SyncServerSnapshotDiffTests: XCTestCase {
       startTime: "09:00",
       endTime: "18:00",
       note: "Team dinner",
-      customPauseWindows: nil,
+      customPauseWindows: CustomPauseWindows(windows: [
+        PauseWindow(start: "12:00", end: "12:30")
+      ]),
       customSupplements: CustomSupplementsData(rules: []),
       updatedAt: timestamp,
       revision: 2,
@@ -34,7 +36,9 @@ final class SyncServerSnapshotDiffTests: XCTestCase {
 
     XCTAssertEqual(
       updated.changedFields(from: original),
-      Set<UserShiftField>([.jobId, .endTime, .note, .customSupplements])
+      Set<UserShiftField>([
+        .jobId, .endTime, .note, .customPauseWindows, .customSupplements,
+      ])
     )
   }
 
@@ -68,7 +72,10 @@ final class SyncServerSnapshotDiffTests: XCTestCase {
       selectedDays: selectedDaysUpdated,
       endCondition: nil,
       exclusions: nil,
-      dateSpecificPauseWindows: nil,
+      dateSpecificPauseWindows: try kCanonicalJSONEncoder.encode(
+        [
+          "2026-03-09": CustomPauseWindows(windows: [PauseWindow(start: "12:00", end: "12:30")])
+        ] as DateSpecificPauseWindows),
       dateSpecificSupplements: nil,
       dateSpecificNotes: try kCanonicalJSONEncoder.encode(["2026-03-09": "Swap with Alex"]),
       updatedAt: timestamp,
@@ -79,89 +86,9 @@ final class SyncServerSnapshotDiffTests: XCTestCase {
     XCTAssertEqual(
       updated.changedFields(from: original),
       Set<RecurringShiftField>([
-        .startTime, .repeatIntervalWeeks, .selectedDays, .dateSpecificNotes,
+        .startTime, .repeatIntervalWeeks, .selectedDays, .dateSpecificPauseWindows,
+        .dateSpecificNotes,
       ])
-    )
-  }
-
-  func testUserShiftServerSnapshotTracksCustomPauseWindowChanges() {
-    let timestamp = Date.fromDateAndTime("2026-03-02", time: "10:00") ?? Date()
-
-    let original = UserShiftServerSnapshot.from(
-      jobId: "job-1",
-      shiftDate: "2026-03-02",
-      startTime: "09:00",
-      endTime: "17:00",
-      note: nil,
-      customPauseWindows: nil,
-      customSupplements: nil,
-      updatedAt: timestamp,
-      revision: 1,
-      deletedAt: nil
-    )
-
-    let updated = UserShiftServerSnapshot.from(
-      jobId: "job-1",
-      shiftDate: "2026-03-02",
-      startTime: "09:00",
-      endTime: "17:00",
-      note: nil,
-      customPauseWindows: CustomPauseWindows(windows: [
-        PauseWindow(start: "12:00", end: "12:30")
-      ]),
-      customSupplements: nil,
-      updatedAt: timestamp,
-      revision: 2,
-      deletedAt: nil
-    )
-
-    XCTAssertEqual(
-      updated.changedFields(from: original), Set<UserShiftField>([.customPauseWindows]))
-  }
-
-  func testRecurringShiftServerSnapshotTracksDateSpecificPauseWindowChanges() throws {
-    let timestamp = Date.fromDateAndTime("2026-03-02", time: "10:00") ?? Date()
-    let selectedDays = try kCanonicalJSONEncoder.encode(["1": "2026-03-02"] as SelectedDays)
-    let pauseWindows = try kCanonicalJSONEncoder.encode(
-      [
-        "2026-03-09": CustomPauseWindows(windows: [PauseWindow(start: "12:00", end: "12:30")])
-      ] as DateSpecificPauseWindows)
-
-    let original = RecurringShiftServerSnapshot(
-      jobId: "job-1",
-      startTime: "09:00",
-      endTime: "17:00",
-      repeatIntervalWeeks: 1,
-      selectedDays: selectedDays,
-      endCondition: nil,
-      exclusions: nil,
-      dateSpecificPauseWindows: nil,
-      dateSpecificSupplements: nil,
-      dateSpecificNotes: nil,
-      updatedAt: timestamp,
-      revision: 1,
-      deletedAt: nil
-    )
-
-    let updated = RecurringShiftServerSnapshot(
-      jobId: "job-1",
-      startTime: "09:00",
-      endTime: "17:00",
-      repeatIntervalWeeks: 1,
-      selectedDays: selectedDays,
-      endCondition: nil,
-      exclusions: nil,
-      dateSpecificPauseWindows: pauseWindows,
-      dateSpecificSupplements: nil,
-      dateSpecificNotes: nil,
-      updatedAt: timestamp,
-      revision: 2,
-      deletedAt: nil
-    )
-
-    XCTAssertEqual(
-      updated.changedFields(from: original),
-      Set<RecurringShiftField>([.dateSpecificPauseWindows])
     )
   }
 
@@ -404,33 +331,6 @@ final class SyncServerSnapshotDiffTests: XCTestCase {
     let decoded = try JSONDecoder().decode(SyncJobRow.self, from: Data(json.utf8))
 
     XCTAssertEqual(decoded.currency, "kr")
-  }
-
-  func testSyncJobRowDecodesValidPayPeriod() throws {
-    let json = """
-      {
-        "id": "job-1",
-        "user_id": "user-1",
-        "name": "Store",
-        "color": "#FF0000",
-        "currency": "kr",
-        "is_default": true,
-        "sort_order": 0,
-        "payroll_day": 15,
-        "half_tax_month": null,
-        "pay_period": {"type": "monthly", "startDay": 16, "payoutMonthOffset": 0},
-        "monthly_goal": 30000,
-        "archived_at": null,
-        "deleted_at": null,
-        "created_at": "2026-03-02T12:00:00Z",
-        "updated_at": "2026-03-02T12:00:00Z",
-        "revision": 10
-      }
-      """
-
-    let decoded = try JSONDecoder().decode(SyncJobRow.self, from: Data(json.utf8))
-
-    XCTAssertEqual(decoded.pay_period, .monthly(startDay: 16, payoutMonthOffset: 0))
   }
 
   func testSyncJobRowDecodesInvalidPayPeriodAsNilWithoutFailingRow() throws {

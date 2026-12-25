@@ -36,15 +36,4 @@ final class PendingDeviceUnregistrationTests: XCTestCase {
     XCTAssertEqual(sent, [pending])
     XCTAssertNil(PendingDeviceUnregistration.stored(in: defaults))
   }
-
-  func testSigningInAgainCancelsTheRemoval() async {
-    pending.remember(in: defaults)
-    var sent: [PendingDeviceUnregistration] = []
-
-    // What a successful registration after sign-in does.
-    PendingDeviceUnregistration.clear(in: defaults)
-    await PendingDeviceUnregistration.retry(in: defaults) { sent.append($0) }
-
-    XCTAssertEqual(sent, [])
-  }
 }

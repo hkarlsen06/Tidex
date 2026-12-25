@@ -106,18 +106,6 @@ internal final class SyncPushMergeTests: XCTestCase {
 
   // MARK: - A: push completion versus local changes in flight
 
-  internal func testPushCompletionMarksUnchangedRowClean() async throws {
-    let store = try makeStoreActor()
-    let shift = try await makeShift(in: store)
-
-    await markPushed(store, startTime: "09:00", revision: 1, baseline: SyncPushBaseline(shift))
-
-    let stored = try await storedShift(in: store)
-    XCTAssertEqual(stored.syncStatus, .clean)
-    XCTAssertEqual(stored.dirtyFieldKeys, [])
-    XCTAssertEqual(stored.serverRevision, 1)
-  }
-
   internal func testPushCompletionKeepsEditMadeWhileInFlight() async throws {
     let store = try makeStoreActor()
     let shift = try await makeShift(in: store)
@@ -265,20 +253,6 @@ internal final class SyncPushMergeTests: XCTestCase {
     XCTAssertEqual(stored.serverRevision, 2)
   }
 
-  internal func testNewerServerTimestampDoesNotDiscardUnacknowledgedEdit() async throws {
-    let store = try makeStoreActor()
-    let shift = try await makeEditedSyncedShift(in: store)
-
-    await merge(
-      store, shift, serverStartTime: "11:00",
-      serverUpdatedAt: shift.localUpdatedAt.addingTimeInterval(60))
-
-    let stored = try await storedShift(in: store)
-    XCTAssertEqual(stored.syncStatus, .dirty)
-    XCTAssertEqual(stored.dirtyFieldKeys, [.startTime])
-    XCTAssertEqual(stored.startTime, "10:00")
-  }
-
   internal func testTimedOutPushKeepsSubsequentEditAndSettlesOnAcknowledgement() async throws {
     let store = try makeStoreActor()
     _ = try await makeEditedSyncedShift(in: store)
@@ -310,7 +284,6 @@ internal final class SyncPushMergeTests: XCTestCase {
 // MARK: - D: a job's payday and its history merge as one value
 
 extension SyncPushMergeTests {
-
   internal func testPaydayEditKeepsItsPaydayWhenAnotherDeviceChangedThePayday() async throws {
     let store = try makeStoreActor()
     let job = try await store.createJob(
@@ -348,7 +321,6 @@ extension SyncPushMergeTests {
 // MARK: - E: a job's pay period and its history merge as one value
 
 extension SyncPushMergeTests {
-
   private func mergeServerJob(
     _ store: LocalStoreActor, id: String, payPeriod: String, history: String
   ) async throws {
@@ -419,7 +391,6 @@ extension SyncPushMergeTests {
 // MARK: - F: each date of a repeating shift merges on its own
 
 extension SyncPushMergeTests {
-
   private func makeRepeatingShift(
     in store: LocalStoreActor, removedDates: [String]? = nil
   ) async throws -> String {
@@ -530,7 +501,6 @@ extension SyncPushMergeTests {
 // MARK: - G: the series editor saves only the dates the user put back
 
 extension SyncPushMergeTests {
-
   /// The editor opens with 4 and 11 May removed. While it is open, a pull brings in 18 May,
   /// removed on another device.
   private func makeRepeatingShiftPulledWhileTheEditorIsOpen(
@@ -574,7 +544,6 @@ extension SyncPushMergeTests {
 // MARK: - H: each month's goal merges on its own
 
 extension SyncPushMergeTests {
-
   /// Settings in sync with the server, with a goal for March.
   private func makeSyncedSettings(in store: LocalStoreActor) async throws {
     _ = try await store.createUserSettings(

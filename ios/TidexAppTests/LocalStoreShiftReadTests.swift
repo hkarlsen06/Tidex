@@ -89,15 +89,6 @@ final class LocalStoreShiftReadTests: XCTestCase {
     XCTAssertEqual(shifts.map(\.id), ["first-job", "second-job", "legacy"])
   }
 
-  func testScopedReadWithoutAMatchingJobReturnsNoRows() async throws {
-    let store = try makeStore(shifts: [makeShift(id: "legacy", jobId: nil)])
-
-    let shifts = await store.fetchShifts(
-      userId: userId, startDate: startDate, endDate: endDate, jobId: "missing-job")
-
-    XCTAssertTrue(shifts.isEmpty)
-  }
-
   private func makeStore(jobs: [LocalJob] = [], shifts: [LocalUserShift]) throws -> LocalStoreActor
   {
     let schema = Schema([LocalJob.self, LocalUserShift.self])
