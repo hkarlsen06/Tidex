@@ -87,7 +87,7 @@ struct CalendarSubscriptionService: CalendarSubscriptionServicing {
     -> CalendarSubscriptionCreated
   {
     let row: CalendarSubscriptionTokenRow = try await api.mutation(
-      "calendarSubscriptions:rotate", RotateArgs(contentMode: mode))
+      "calendarSubscriptions:rotate", ContentModeArgs(contentMode: mode))
     return row.created
   }
 
@@ -120,13 +120,8 @@ struct CalendarSubscriptionService: CalendarSubscriptionServicing {
     return components?.url
   }
 
-  private struct ContentModeArgs: Encodable, Sendable {
-    let contentMode: CalendarSubscriptionContentMode
-    enum CodingKeys: String, CodingKey { case contentMode = "content_mode" }
-  }
-
   /// Leaves `content_mode` out when nil, so the server keeps the current mode.
-  private struct RotateArgs: Encodable, Sendable {
+  private struct ContentModeArgs: Encodable, Sendable {
     let contentMode: CalendarSubscriptionContentMode?
     enum CodingKeys: String, CodingKey { case contentMode = "content_mode" }
   }

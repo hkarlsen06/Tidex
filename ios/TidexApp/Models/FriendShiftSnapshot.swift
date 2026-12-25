@@ -168,16 +168,8 @@ internal enum SnapshotRichContentIdentifier {
   private static let uuidPattern: String =
     "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
 
-  internal static func normalizedUUIDString(primary: String, fallbackSeed: String) -> String {
-    if let valid = validUUIDString(from: primary) {
-      return valid
-    }
-
-    return deterministicUUID(seed: fallbackSeed)
-  }
-
   internal static func normalizedUUIDString(
-    primary: String?, secondary: String?, fallbackSeed: String
+    primary: String?, secondary: String? = nil, fallbackSeed: String
   )
     -> String
   {

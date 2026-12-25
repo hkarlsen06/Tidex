@@ -57,9 +57,4 @@ struct ConflictExclusion {
     let included = shifts.filter { !analysis.excludedIds.contains($0.id) }
     return ShiftPartition(includedShifts: included, analysis: analysis)
   }
-
-  /// Check same-date intervals, including shifts that finish after midnight.
-  static func shiftsOverlap(_ a: ShiftWithComputations, _ b: ShiftWithComputations) -> Bool {
-    conflictShift(a).overlaps(conflictShift(b))
-  }
 }

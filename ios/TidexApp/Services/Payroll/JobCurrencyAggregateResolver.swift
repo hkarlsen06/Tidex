@@ -33,7 +33,7 @@ enum JobCurrencyAggregateResolver {
   ) -> JobCurrencyAggregateResolution {
     let context = ResolutionContext(jobs: jobs, fallbackCurrency: fallbackCurrency)
     var buckets: [String: MutableBucket] = [:]
-    let todayISODate = isoDateString(referenceDate)
+    let todayISODate = referenceDate.toISODateString()
 
     for shift in shifts {
       guard let identity = identity(for: shift, context: context) else { continue }
@@ -212,10 +212,6 @@ enum JobCurrencyAggregateResolver {
       jobName: job?.name ?? context.defaultJobName,
       currency: currency
     )
-  }
-
-  private static func isoDateString(_ date: Date) -> String {
-    FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone).string(from: date)
   }
 
   private struct MutableBucket {

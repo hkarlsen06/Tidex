@@ -834,17 +834,12 @@ struct MessagingMessageRow: Decodable {
       createdAt: createdAt.date,
       editedAt: editedAt?.date,
       deletedAt: deletedAt?.date,
-      metadataData: Self.encode(metadata),
+      metadataData: MessagingThreadSummaryRow.encode(metadata),
       attachments: attachments.map { $0.toFriendAttachment() },
       reactions: (reactions ?? []).map { $0.toFriendReaction() },
       sendState: .sent,
       failureMessage: nil
     )
-  }
-
-  private static func encode(_ value: AnyJSON?) -> Data? {
-    guard let value else { return nil }
-    return try? JSONEncoder().encode(value)
   }
 }
 

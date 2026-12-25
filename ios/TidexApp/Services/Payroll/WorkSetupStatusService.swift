@@ -67,16 +67,8 @@ enum WorkSetupStatusResolver {
 final class WorkSetupStatusService {
   static let shared = WorkSetupStatusService()
 
-  private let jobsRepository: JobsRepository
-  private let snapshotsRepository: SnapshotsRepository
-
-  init(
-    jobsRepository: JobsRepository? = nil,
-    snapshotsRepository: SnapshotsRepository? = nil
-  ) {
-    self.jobsRepository = jobsRepository ?? JobsRepository.shared
-    self.snapshotsRepository = snapshotsRepository ?? SnapshotsRepository.shared
-  }
+  private let jobsRepository = JobsRepository.shared
+  private let snapshotsRepository = SnapshotsRepository.shared
 
   func status(for userId: String) -> WorkSetupStatus {
     let activeJobs = jobsRepository.getActiveJobs(for: userId)
@@ -102,11 +94,7 @@ final class WorkSetupStatusService {
 final class WorkSetupPresentationViewModel {
   private(set) var presentationState: WorkSetupPresentationState?
 
-  private let workSetupStatusService: WorkSetupStatusService
-
-  init(workSetupStatusService: WorkSetupStatusService? = nil) {
-    self.workSetupStatusService = workSetupStatusService ?? .shared
-  }
+  private let workSetupStatusService = WorkSetupStatusService.shared
 
   var shouldShowPlaceholder: Bool {
     presentationState?.shouldShowPlaceholder == true

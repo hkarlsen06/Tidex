@@ -166,17 +166,9 @@ final class MonthlyPayrollReadService {
     month: Int,
     jobId: String? = nil
   ) async -> [ShiftRow] {
-    let startDate = Date.firstDayOfMonthDate(year: year, month: month)
-    let endDate = Date.lastDayOfMonthDate(year: year, month: month)
-    let expandedWindow = PayrollReadWindow(startDate: startDate, endDate: endDate)
-      .expandedForOvertime
-
-    return await shiftsRepository.getShiftsOffMain(
-      for: userId,
-      startDate: expandedWindow.startDate,
-      endDate: expandedWindow.endDate,
-      jobId: jobId
-    )
+    await loadShiftRows(
+      for: userId, startDate: Date.firstDayOfMonthDate(year: year, month: month),
+      endDate: Date.lastDayOfMonthDate(year: year, month: month), jobId: jobId)
   }
 
   func loadShiftRows(

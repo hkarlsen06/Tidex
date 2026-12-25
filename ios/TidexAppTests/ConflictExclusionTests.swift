@@ -126,7 +126,7 @@ final class ConflictExclusionTests: XCTestCase {
     XCTAssertEqual(conflicts, ["2026-09-01"])
   }
 
-  func testShiftsOverlapReturnsFalseWhenIntervalsOnlyTouchBoundary() {
+  func testShiftsThatOnlyTouchDoNotConflict() {
     let first = TestFixtures.computedShift(
       id: "first",
       shiftDate: "2026-02-11",
@@ -142,6 +142,6 @@ final class ConflictExclusionTests: XCTestCase {
       gross: 500
     )
 
-    XCTAssertFalse(ConflictExclusion.shiftsOverlap(first, second))
+    XCTAssertTrue(ConflictExclusion.analyze(shifts: [first, second]).conflictingIds.isEmpty)
   }
 }
