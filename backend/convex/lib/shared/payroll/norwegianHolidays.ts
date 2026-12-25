@@ -4,15 +4,6 @@ export type NorwegianHoliday = {
   nameEN: string;
 };
 
-const easterDates: Record<number, { month: number; day: number }> = {
-  2025: { month: 4, day: 20 },
-  2026: { month: 4, day: 5 },
-  2027: { month: 3, day: 28 },
-  2028: { month: 4, day: 16 },
-  2029: { month: 4, day: 1 },
-  2030: { month: 4, day: 21 },
-};
-
 const cache = new Map<number, NorwegianHoliday[]>();
 
 export function isNorwegianPublicHoliday(date: Date): boolean {
@@ -91,11 +82,6 @@ export function getNorwegianHolidays(year: number): NorwegianHoliday[] {
 }
 
 function calculateEaster(year: number): Date {
-  const known = easterDates[year];
-  if (known) {
-    return new Date(Date.UTC(year, known.month - 1, known.day, 12));
-  }
-
   const a = year % 19;
   const b = Math.floor(year / 100);
   const c = year % 100;

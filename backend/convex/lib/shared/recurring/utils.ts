@@ -47,11 +47,6 @@ export function getISOWeek(date: Date): number {
  * @param anchorISO - Anchor date (YYYY-MM-DD)
  * @param interval - Repetition interval (0 = every week, 1 = every 2 weeks, etc.)
  * @returns true if date is in phase with anchor
- *
- * @example
- * isInPhase('2025-11-03', '2025-10-27', 0) // true (every week)
- * isInPhase('2025-11-03', '2025-10-27', 1) // true (every 2 weeks, 1 week apart)
- * isInPhase('2025-11-10', '2025-10-27', 1) // false (2 weeks apart, wrong phase)
  */
 export function isInPhase(dateISO: string, anchorISO: string, interval: number): boolean {
   // interval 0 means every week, always in phase
@@ -155,7 +150,6 @@ export function generateVirtualShiftsForMonth(
   const virtualShifts: RecurringVirtualShift[] = [];
   const exclusionSet = new Set(exclusions);
 
-  // For each selected weekday anchor
   for (const [weekdayKey, anchorISO] of Object.entries(selected_days)) {
     const weekday = Number(weekdayKey); // 0 (Sun) through 6 (Sat)
 
@@ -165,12 +159,6 @@ export function generateVirtualShiftsForMonth(
     const daysUntilTarget = (weekday - currentWeekday + 7) % 7;
     current.setUTCDate(current.getUTCDate() + daysUntilTarget);
 
-    // If we're before the month start, move to next week
-    if (current < monthStart) {
-      current.setUTCDate(current.getUTCDate() + 7);
-    }
-
-    // Generate occurrences for this weekday throughout the month
     while (current <= monthEnd) {
       const currentISO = toISODate(current);
 
@@ -181,13 +169,11 @@ export function generateVirtualShiftsForMonth(
         continue;
       }
 
-      // Check if this date is in phase with the anchor
       const inPhase = isInPhase(currentISO, anchorISO, repeat_interval_weeks);
 
       // Check if within the recurring shift window (only enforce if there's an end condition)
       const withinWindow = window === null || (current >= window.minMonth && current <= window.maxDate);
 
-      // Check if not excluded
       const notExcluded = !exclusionSet.has(currentISO);
 
       if (inPhase && withinWindow && notExcluded) {
@@ -197,7 +183,6 @@ export function generateVirtualShiftsForMonth(
         });
       }
 
-      // Move to next week
       current.setUTCDate(current.getUTCDate() + 7);
     }
   }

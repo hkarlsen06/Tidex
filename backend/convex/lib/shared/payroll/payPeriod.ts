@@ -73,8 +73,6 @@ function isStoredPayPeriod(value: unknown): value is StoredPayPeriod {
   return (
     p.type === "biweekly" &&
     keys === "anchorEnd,payoutDelayDays,type" &&
-    typeof p.anchorEnd === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(p.anchorEnd) &&
     isValidISODate(p.anchorEnd) &&
     int(p.payoutDelayDays, 0, 27)
   );
@@ -87,8 +85,6 @@ export function isPayPeriodHistory(value: unknown): value is PayPeriodChange[] {
     const e = entry as Record<string, unknown>;
     return (
       Object.keys(e).sort().join(",") === "pay_period,until" &&
-      typeof e.until === "string" &&
-      /^\d{4}-\d{2}-\d{2}$/.test(e.until) &&
       isValidISODate(e.until) &&
       isStoredPayPeriod(e.pay_period) &&
       (i === 0 || (value[i - 1] as PayPeriodChange).until < e.until)
@@ -122,8 +118,6 @@ export function isPaydayHistory(value: unknown): value is PaydayChange[] {
     const e = entry as Record<string, unknown>;
     return (
       Object.keys(e).sort().join(",") === "payroll_day,until" &&
-      typeof e.until === "string" &&
-      /^\d{4}-\d{2}-\d{2}$/.test(e.until) &&
       isValidISODate(e.until) &&
       Number.isInteger(e.payroll_day) &&
       (e.payroll_day as number) >= 1 &&

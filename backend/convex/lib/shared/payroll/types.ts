@@ -7,8 +7,6 @@ export type ShiftRow = {
   shift_date: string; // ISO date
   start_time: string; // "HH:mm"
   end_time: string; // "HH:mm"
-  hourly_wage_snapshot?: number | null; // Snapshot of hourly wage at creation time
-  supplement_rules_snapshot?: { rules: SupplementRule[] } | null; // Snapshot of supplement rules at creation time
   custom_pause_windows?: CustomPauseWindows | null; // Shift-specific pause overrides
   custom_supplements?: CustomSupplementsData | null; // Shift-specific supplement overrides
   recurring_id?: string; // Links to recurring_shifts if this is a virtual shift

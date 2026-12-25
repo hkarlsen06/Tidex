@@ -38,10 +38,7 @@ export type EndCondition =
  */
 export type SelectedDays = Partial<Record<'0' | '1' | '2' | '3' | '4' | '5' | '6', string>>;
 
-/**
- * Local draft state for recurring shift form
- * Persisted to localStorage as user builds their recurring shift
- */
+/** What the occurrences of a recurring shift are worked out from. */
 export type RecurringDraft = {
   /** Start time in HH:mm format (e.g., '08:00') - will be converted to timetz on server */
   start_time: string;

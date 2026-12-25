@@ -144,7 +144,7 @@ export function previousPayoutStartDate(
     const window = selection.windowsByJobId[job.id];
     if (window === undefined) return [];
     const previous = payWindowForDate(payoutScheduleFor(job, fallbackPayrollDay), addDays(window.start, -1));
-    return previous === undefined ? [] : [adjustedPayday(previous)];
+    return [adjustedPayday(previous)];
   });
   return dates.length === 0 ? null : dates.reduce((min, date) => (date < min ? date : min));
 }

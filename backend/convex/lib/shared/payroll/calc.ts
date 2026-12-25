@@ -42,29 +42,11 @@ const defaultBreakSettings = {
   break_deduction_minutes: DEFAULT_BREAK_MINUTES,
 };
 
-/**
- * Resolve the base hourly wage rate for a shift
- * Priority order:
- * 1. New wage snapshot system (if provided)
- * 2. Old per-shift snapshot (for backward compatibility)
- * 3. Fallback to default rate (should never happen if snapshots are properly set up)
- */
-function resolveBaseRate(
-  s: ShiftRow,
-  snapshot: WageSnapshot | null,
-): number {
-  // Priority 1: Use new snapshot system
+/** The snapshot's wage. The preset rate is a safety net: every user should have at least a baseline snapshot. */
+function resolveBaseRate(snapshot: WageSnapshot | null): number {
   if (snapshot?.hourly_wage && Number.isFinite(snapshot.hourly_wage) && snapshot.hourly_wage > 0) {
     return snapshot.hourly_wage;
   }
-
-  // Priority 2: Backward compatibility - old per-shift snapshot
-  if (s.hourly_wage_snapshot && Number.isFinite(s.hourly_wage_snapshot) && s.hourly_wage_snapshot > 0) {
-    return s.hourly_wage_snapshot;
-  }
-
-  // Priority 3: Fallback (should only happen if snapshot system is not configured)
-  // This is a safety net - all users should have at least a baseline snapshot
   return PRESET_WAGE_RATES["1"];
 }
 
@@ -87,12 +69,7 @@ function resolveSupplementRules(
     return predefinedRules;
   }
 
-  // Empty rules array means "explicitly no supplements" for this shift
-  if (customSupplements.rules.length === 0) {
-    return [];
-  }
-
-  // Custom supplements completely replace predefined rules
+  // Custom supplements completely replace predefined rules. An empty list means no supplements.
   // Convert custom supplement rules to full SupplementRule format (add days field)
   return customSupplements.rules.map((rule) => ({
     ...rule,
@@ -132,19 +109,13 @@ export function computeShift(
   const date = new Date(s.shift_date + "T00:00:00Z");
   const weekday = WEEKDAYS[date.getUTCDay()]; // 1-7
 
-  const baseRate = resolveBaseRate(s, snapshot);
+  const baseRate = resolveBaseRate(snapshot);
 
   // Supplement rules resolution priority:
-  // 1. New snapshot system (if provided) - use rules even if empty (user explicitly has no supplements)
-  // 2. Old per-shift snapshot (backward compatibility)
-  // 3. Fallback to preset rules (should never happen if snapshots are properly set up)
-  const predefinedRules: SupplementRule[] = snapshot?.supplements?.rules
-    ? snapshot.supplements.rules
-    : s.supplement_rules_snapshot?.rules
-    ? s.supplement_rules_snapshot.rules
-    : presetRules;
+  // 1. The snapshot, even with no rules (user explicitly has no supplements)
+  // 2. Fallback to preset rules (should never happen if snapshots are properly set up)
+  const predefinedRules: SupplementRule[] = snapshot?.supplements?.rules ?? presetRules;
 
-  // Apply custom supplements (merge or replace based on mode)
   const rules = resolveSupplementRules(
     predefinedRules,
     s.custom_supplements,
@@ -293,7 +264,6 @@ export function applyWeeklyOvertime(
   const compareShiftIds = options.compareShiftIds ?? ((a: string, b: string) => a.localeCompare(b));
 
   const grouped = new Map<string, OvertimeSegment[]>();
-  const fallbackPieces = new Map<string, OvertimePiece[]>();
 
   for (const shift of shifts) {
     const snapshot = options.snapshotForShift(shift);
@@ -330,12 +300,6 @@ export function applyWeeklyOvertime(
           config,
         };
         grouped.set(groupKey, [...(grouped.get(groupKey) ?? []), segment]);
-        pushPiece(fallbackPieces, {
-          shiftId: shift.id,
-          start: partStart,
-          period: partPeriod,
-          overtimeMinutes: 0,
-        });
       }
     }
   }
@@ -358,9 +322,8 @@ export function applyWeeklyOvertime(
   }
 
   return shifts.map((shift) => {
-    const shiftPieces = pieces.get(shift.id) ?? fallbackPieces.get(shift.id) ??
-      [];
-    if (!shiftPieces.length) return shift;
+    const shiftPieces = pieces.get(shift.id);
+    if (shiftPieces === undefined) return shift;
 
     const sortedPieces = [...shiftPieces].sort((a, b) => {
       const dateDiff = a.start - b.start;

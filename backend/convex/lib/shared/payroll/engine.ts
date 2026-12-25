@@ -16,7 +16,7 @@ import type { PayrollInput, PayRecurringRow, PayShiftRow } from "./rows";
 import type { RecurringDraft } from "../recurring/types";
 import { makePayrollContext, type PayrollContext, snapshotForDate, snapshotsForJob, toWageSnapshot } from "./snapshots";
 import { clampTaxPercentage, resolveHalfTaxMonth } from "./tax";
-import type { ShiftComputed, ShiftRow, WageSnapshot } from "./types";
+import type { ShiftComputed, ShiftRow } from "./types";
 import { withWageAdditionPart } from "./wageAddition";
 
 // The app's pay engine: SharingComputeCore.computeShiftsInRange in
@@ -222,7 +222,7 @@ function priceShift(shift: PayShiftRow, context: PayrollContext): PricedShift {
   return {
     shift,
     jobId,
-    computed: computeShift(pricingRow(shift), {}, PRESET_SUPPLEMENT_RULES, pricingSnapshot(wageSnapshot), null),
+    computed: computeShift(pricingRow(shift), {}, PRESET_SUPPLEMENT_RULES, wageSnapshot, null),
     ...payoutTax(jobId, shift.shift_date, context),
   };
 }
@@ -239,13 +239,6 @@ function pricingRow(shift: PayShiftRow): ShiftRow {
     custom_pause_windows: shift.custom_pause_windows ?? null,
     custom_supplements: shift.custom_supplements ?? null,
   };
-}
-
-/** A break threshold that is negative or not a number falls back to 5.5 hours. */
-function pricingSnapshot(snapshot: WageSnapshot | null): WageSnapshot | null {
-  if (snapshot === null) return null;
-  const threshold = snapshot.break_threshold_hours;
-  return Number.isFinite(threshold) && threshold >= 0 ? snapshot : { ...snapshot, break_threshold_hours: 5.5 };
 }
 
 /** Shows the shift's own-wage addition as a supplement, once overtime has read the whole wage. */
