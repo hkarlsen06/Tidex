@@ -57,6 +57,5 @@ WORKTREE_ROOT="${CODEX_WORKTREE_PATH:-$(pwd)}"
 rm -rf \
   "$WORKTREE_ROOT/node_modules" \
   "$WORKTREE_ROOT/marketing/.next" \
-  "$WORKTREE_ROOT/dev-site/.next" \
   "$WORKTREE_ROOT/ios/build"
 '''
