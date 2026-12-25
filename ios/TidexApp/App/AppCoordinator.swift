@@ -1250,6 +1250,7 @@ final class AppCoordinator {
 
     CalendarSubscriptionStore.shared.resetForUserChange()
     FriendsScheduleTimeZoneStore.shared.resetForUserChange()
+    SharingService.shared.clearPreviewCache()
     CalendarSubscriptionStore.clearStoredTokensForUserReset()
     ShiftCompletionCelebrationManager.shared.resetForUserChange()
     CelebrationManager.shared.resetForUserChange()
