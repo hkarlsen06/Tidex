@@ -34,10 +34,7 @@ final class SmartNotificationScheduler {
     let center = UNUserNotificationCenter.current()
     let settings = await center.notificationSettings()
 
-    guard
-      settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
-        || settings.authorizationStatus == .ephemeral
-    else {
+    guard settings.authorizationStatus.allowsNotifications else {
       return .permissionDenied
     }
 
@@ -80,10 +77,7 @@ final class SmartNotificationScheduler {
     let center = UNUserNotificationCenter.current()
     let settings = await center.notificationSettings()
 
-    guard
-      settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
-        || settings.authorizationStatus == .ephemeral
-    else {
+    guard settings.authorizationStatus.allowsNotifications else {
       logger.warning("Notification permission not granted, skipping smart notifications")
       return
     }
@@ -140,10 +134,8 @@ final class SmartNotificationScheduler {
       let weekday = calendar.component(.weekday, from: date) - 1
       guard let dayPattern = pattern.typicalWorkDays[weekday] else { continue }
 
-      if scheduledCount < maxToSchedule {
-        if await scheduleMorningPrompt(for: date, dateISO: dateISO, now: now) {
-          scheduledCount += 1
-        }
+      if await scheduleMorningPrompt(for: date, dateISO: dateISO, now: now) {
+        scheduledCount += 1
       }
 
       if scheduledCount < maxToSchedule {
@@ -330,10 +322,6 @@ extension SmartNotificationScheduler {
 
   private func eveningPromptTitle(for workDate: Date, fireDate: Date) -> String {
     let calendar = Calendar.gregorianCurrent
-
-    if calendar.isDate(workDate, inSameDayAs: fireDate) {
-      return String(localized: .notificationsSmartEveningTitle)
-    }
 
     if let yesterday = calendar.date(byAdding: .day, value: -1, to: fireDate),
       calendar.isDate(workDate, inSameDayAs: yesterday)

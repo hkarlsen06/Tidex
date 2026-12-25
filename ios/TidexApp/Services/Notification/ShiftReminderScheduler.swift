@@ -136,10 +136,7 @@ final class ShiftReminderScheduler {
     // notifications are still pending and may fire later if permission is re-enabled.
     await cancelAllReminders()
 
-    guard
-      settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
-        || settings.authorizationStatus == .ephemeral
-    else {
+    guard settings.authorizationStatus.allowsNotifications else {
       logger.warning("Notification permission not granted, skipping scheduling")
       return
     }

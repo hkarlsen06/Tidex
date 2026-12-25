@@ -56,7 +56,7 @@ final class NotificationService {
       await requestPermission(for: userId)
 
     case .authorized, .provisional, .ephemeral:
-      registerForRemoteNotifications()
+      registerForPush()
 
     case .denied:
       logger.info("Permission denied by user")
@@ -72,7 +72,7 @@ final class NotificationService {
   func registerIfPermissionAlreadyGranted() async {
     switch await authorizationStatus() {
     case .authorized, .provisional, .ephemeral:
-      registerForRemoteNotifications()
+      registerForPush()
 
     case .denied:
       PushNotificationManager.shared.permissionDenied()
@@ -91,7 +91,7 @@ final class NotificationService {
 
       if granted {
         logger.info("Permission granted")
-        registerForRemoteNotifications()
+        registerForPush()
         if let userId {
           NativeWidgetStorage.updateWidgetStorage(for: userId)
         }
@@ -103,12 +103,6 @@ final class NotificationService {
       logger.error("Permission request failed: \(error.localizedDescription)")
       PushNotificationManager.shared.apnsRegistrationFailed(error)
     }
-  }
-
-  /// Register with APNs to receive the device token
-  /// This triggers `didRegisterForRemoteNotificationsWithDeviceToken` in AppDelegate
-  private func registerForRemoteNotifications() {
-    registerForPush()
   }
 
   func registerNotificationCategories() {

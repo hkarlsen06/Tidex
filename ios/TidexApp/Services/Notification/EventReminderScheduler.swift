@@ -122,10 +122,7 @@ final class EventReminderScheduler {
 
     await cancelAllReminders()
 
-    guard
-      settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
-        || settings.authorizationStatus == .ephemeral
-    else {
+    guard settings.authorizationStatus.allowsNotifications else {
       logger.warning("Notification permission not granted, skipping event reminder scheduling")
       return
     }
@@ -234,5 +231,11 @@ extension UNUserNotificationCenter {
       .filter { identifier in prefixes.contains { identifier.hasPrefix($0) } }
     removePendingNotificationRequests(withIdentifiers: identifiers)
     return identifiers.count
+  }
+}
+
+extension UNAuthorizationStatus {
+  var allowsNotifications: Bool {
+    self == .authorized || self == .provisional || self == .ephemeral
   }
 }
