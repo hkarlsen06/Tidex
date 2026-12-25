@@ -59,7 +59,7 @@ export function LegalDocument({ content, headerAction }: LegalDocumentProps) {
           {section.listIntro ? <p>{section.listIntro}</p> : null}
 
           {section.list && (
-            <ul className="list-disc space-y-2 pl-5">
+            <ul className="list-disc space-y-2 pl-5 text-sm text-text-secondary">
               {section.list.map((item, index) => (
                 <li key={`${section.heading}-list-${index}`}>
                   {item.boldLabel && (
