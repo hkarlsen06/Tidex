@@ -100,7 +100,7 @@ internal struct ShiftHomeWidgetView: View {
 
       Spacer()
 
-      timeBlockView
+      ShiftTimeBlock(entry: entry, startTime: entry.startTime, endTime: entry.endTime)
 
       Spacer()
 
@@ -164,72 +164,6 @@ internal struct ShiftHomeWidgetView: View {
     }
   }
 
-  /// Time block: start and end times in equal sizes
-  /// Primary time (start before shift, end after shift starts) is emphasized via weight/color
-  /// After shift ends today: "Ferdig" / "Done"
-  /// Past shift (previous day): "X dager siden" countdown
-  private var timeBlockView: some View {
-    VStack(spacing: -6) {
-      if entry.layoutState == .pastShift {
-        // Past shift from previous day - show days ago countdown
-        pastShiftCountupView
-      } else if entry.shiftHasEnded {
-        // Shift ended today - show "Done"
-        Text(.widgetDoneCapitalized)
-          .font(.system(size: 36, weight: .bold, design: .default))
-          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
-          .lineLimit(1)
-          .minimumScaleFactor(0.7)
-      } else {
-        // Start time - emphasized when shift hasn't started
-        Text(entry.startTime)
-          .font(
-            .system(size: 32, weight: entry.shiftHasStarted ? .medium : .bold, design: .default)
-          )
-          .monospacedDigit()
-          .foregroundStyle(startTimeColor)
-          .lineLimit(1)
-
-        // End time - emphasized after shift starts
-        Text(entry.endTime)
-          .font(
-            .system(size: 32, weight: entry.shiftHasStarted ? .bold : .medium, design: .default)
-          )
-          .monospacedDigit()
-          .foregroundStyle(endTimeColor)
-          .lineLimit(1)
-      }
-    }
-  }
-
-  /// Past shift countup view - shows "X days ago"
-  private var pastShiftCountupView: some View {
-    let daysAgo = abs(entry.daysRemaining)
-    let daysText = daysAgo == 1 ? String(localized: .widgetDay) : String(localized: .widgetDays)
-    let agoText = String(localized: .widgetAgo)
-
-    return HStack(alignment: .center, spacing: 4) {
-      Text("\(daysAgo)")
-        .font(.system(size: 72, weight: .bold, design: .default))
-        .monospacedDigit()
-        .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
-
-      VStack(alignment: .leading, spacing: -4) {
-        Text(daysText)
-          .font(.system(size: 24, weight: .semibold, design: .default))
-          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
-          .lineLimit(1)
-
-        Text(agoText)
-          .font(.system(size: 24, weight: .semibold, design: .default))
-          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
-          .lineLimit(1)
-      }
-    }
-  }
-
   // MARK: - State B: Countdown Layout
 
   /// Layout for shifts more than 1 day away
@@ -239,7 +173,7 @@ internal struct ShiftHomeWidgetView: View {
 
       Spacer()
 
-      countdownHeroView
+      ShiftDaysLeft(days: entry.daysRemaining)
 
       Spacer()
 
@@ -251,32 +185,6 @@ internal struct ShiftHomeWidgetView: View {
     .padding(.horizontal, 16)
     .padding(.top, 14)
     .padding(.bottom, 14)
-  }
-
-  /// Countdown hero view: large number on left, two stacked lines on right
-  /// The number and labels are horizontally centered as a group
-  private var countdownHeroView: some View {
-    HStack(alignment: .center, spacing: 4) {
-      Text("\(entry.daysRemaining)")
-        .font(.system(size: 72, weight: .bold, design: .default))
-        .monospacedDigit()
-        .foregroundStyle(renderingMode.primaryText)
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
-
-      // Two stacked text lines: "days" / "dager" on top, "left" / "igjen" on bottom
-      VStack(alignment: .leading, spacing: -4) {
-        Text(daysLabel)
-          .font(.system(size: 24, weight: .semibold, design: .default))
-          .foregroundStyle(renderingMode.primaryText)
-          .lineLimit(1)
-
-        Text(leftLabel)
-          .font(.system(size: 24, weight: .semibold, design: .default))
-          .foregroundStyle(renderingMode.primaryText)
-          .lineLimit(1)
-      }
-    }
   }
 }
 

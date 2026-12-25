@@ -318,30 +318,8 @@ struct FriendShiftWidgetView: View {
   let entry: FriendShiftWidgetEntry
   @Environment(\.widgetRenderingMode) var renderingMode
 
-  private var daysLabel: String {
-    String(localized: .widgetDays)
-  }
-
-  private var leftLabel: String {
-    String(localized: .widgetLeft)
-  }
-
   private var firstName: String {
     entry.friendName.split(separator: " ").first.map(String.init) ?? entry.friendName
-  }
-
-  private var startTimeColor: Color {
-    if entry.shiftHasStarted {
-      return renderingMode.secondaryText
-    }
-    return entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText
-  }
-
-  private var endTimeColor: Color {
-    if entry.shiftHasStarted {
-      return entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText
-    }
-    return renderingMode.secondaryText
   }
 
   var body: some View {
@@ -419,7 +397,7 @@ struct FriendShiftWidgetView: View {
 
       Spacer()
 
-      timeBlockView
+      ShiftTimeBlock(entry: entry, startTime: entry.startTime, endTime: entry.endTime)
 
       Spacer()
 
@@ -480,59 +458,6 @@ struct FriendShiftWidgetView: View {
     }
   }
 
-  private var timeBlockView: some View {
-    VStack(spacing: -6) {
-      if entry.layoutState == .pastShift {
-        pastShiftCountupView
-      } else if entry.shiftHasEnded {
-        Text(.widgetDoneCapitalized)
-          .font(.system(size: 36, weight: .bold))
-          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
-          .lineLimit(1)
-          .minimumScaleFactor(0.7)
-      } else {
-        Text(entry.startTime)
-          .font(.system(size: 32, weight: entry.shiftHasStarted ? .medium : .bold))
-          .monospacedDigit()
-          .foregroundStyle(startTimeColor)
-          .lineLimit(1)
-
-        Text(entry.endTime)
-          .font(.system(size: 32, weight: entry.shiftHasStarted ? .bold : .medium))
-          .monospacedDigit()
-          .foregroundStyle(endTimeColor)
-          .lineLimit(1)
-      }
-    }
-  }
-
-  private var pastShiftCountupView: some View {
-    let daysAgo = abs(entry.daysRemaining)
-    let daysText = daysAgo == 1 ? String(localized: .widgetDay) : String(localized: .widgetDays)
-    let agoText = String(localized: .widgetAgo)
-
-    return HStack(alignment: .center, spacing: 4) {
-      Text("\(daysAgo)")
-        .font(.system(size: 72, weight: .bold))
-        .monospacedDigit()
-        .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
-
-      VStack(alignment: .leading, spacing: -4) {
-        Text(daysText)
-          .font(.system(size: 24, weight: .semibold))
-          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
-          .lineLimit(1)
-
-        Text(agoText)
-          .font(.system(size: 24, weight: .semibold))
-          .foregroundStyle(entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText)
-          .lineLimit(1)
-      }
-    }
-  }
-
   // MARK: - Countdown Layout
 
   private var countdownLayout: some View {
@@ -541,7 +466,7 @@ struct FriendShiftWidgetView: View {
 
       Spacer()
 
-      countdownHeroView
+      ShiftDaysLeft(days: entry.daysRemaining)
 
       Spacer()
 
@@ -550,29 +475,6 @@ struct FriendShiftWidgetView: View {
     .padding(.horizontal, 16)
     .padding(.top, 14)
     .padding(.bottom, 14)
-  }
-
-  private var countdownHeroView: some View {
-    HStack(alignment: .center, spacing: 4) {
-      Text("\(entry.daysRemaining)")
-        .font(.system(size: 72, weight: .bold))
-        .monospacedDigit()
-        .foregroundStyle(renderingMode.primaryText)
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
-
-      VStack(alignment: .leading, spacing: -4) {
-        Text(daysLabel)
-          .font(.system(size: 24, weight: .semibold))
-          .foregroundStyle(renderingMode.primaryText)
-          .lineLimit(1)
-
-        Text(leftLabel)
-          .font(.system(size: 24, weight: .semibold))
-          .foregroundStyle(renderingMode.primaryText)
-          .lineLimit(1)
-      }
-    }
   }
 }
 
