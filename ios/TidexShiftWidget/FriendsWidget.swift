@@ -241,9 +241,9 @@ struct FriendsWidgetProvider: TimelineProvider {
         return false
       }
 
-      // Upcoming by days remaining
+      // Upcoming by start, so two shifts on one day come in order
       if lhs.status == .upcoming, rhs.status == .upcoming {
-        return (lhs.daysRemaining ?? 999) < (rhs.daysRemaining ?? 999)
+        return (lhs.interval?.start ?? .distantFuture) < (rhs.interval?.start ?? .distantFuture)
       }
 
       // Upcoming before past/none
