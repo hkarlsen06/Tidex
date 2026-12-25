@@ -5,12 +5,6 @@ import Foundation
 internal struct TablePullResult {
   internal let table: SyncTable
   internal let rowsProcessed: Int
-  /// Not used since the pull moved to revision cursors. Always nil.
-  internal let lastUpdatedAt: Date?
-  /// Not used since the pull moved to revision cursors. Always nil.
-  internal let lastUpdatedAtTieId: String?
-  /// The table's revision cursor after the pull
-  internal let maxRevision: Int64
   internal let newConflicts: Int, autoMerged: Int
   internal let affectedMonths: Set<ShiftChangeAffectedMonth>
 }

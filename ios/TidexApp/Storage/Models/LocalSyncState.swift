@@ -286,11 +286,6 @@ enum SyncTable: String, CaseIterable, Sendable {
   case userSettings = "user_settings"
   case notificationPreferences = "notification_preferences"
 
-  /// Table name on the server
-  var tableName: String {
-    rawValue
-  }
-
   /// Display name for logging
   var displayName: String {
     switch self {

@@ -65,9 +65,6 @@ extension SyncCoordinator {
     return TablePullResult(
       table: table,
       rowsProcessed: totalRows,
-      lastUpdatedAt: nil,
-      lastUpdatedAtTieId: nil,
-      maxRevision: cursor,
       newConflicts: newConflicts,
       autoMerged: autoMerged,
       affectedMonths: affectedMonths

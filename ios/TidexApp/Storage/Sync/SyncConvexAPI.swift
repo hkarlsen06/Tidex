@@ -63,7 +63,7 @@ extension SyncTable {
   /// Whether the server has rows newer than `cursor`, given the reply of `sync:revisions`.
   /// A table missing from the reply counts as changed, so it still gets pulled.
   func hasChanges(in revisions: [String: Double], after cursor: Int64) -> Bool {
-    guard let newest = revisions[tableName] else { return true }
+    guard let newest = revisions[rawValue] else { return true }
     return newest > Double(cursor)
   }
 }

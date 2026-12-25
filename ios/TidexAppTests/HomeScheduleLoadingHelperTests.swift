@@ -203,9 +203,6 @@ final class HomeScheduleLoadingHelperTests: XCTestCase {
     TablePullResult(
       table: table,
       rowsProcessed: rowsProcessed,
-      lastUpdatedAt: nil,
-      lastUpdatedAtTieId: nil,
-      maxRevision: 0,
       newConflicts: 0,
       autoMerged: 0,
       affectedMonths: affectedMonths

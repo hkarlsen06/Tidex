@@ -142,7 +142,7 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
 
   internal func testTableMissingFromTheRevisionsIsPulled() async {
     let run = await runPull(revisions: {
-      Self.revisions().filter { $0.key != SyncTable.events.tableName }
+      Self.revisions().filter { $0.key != SyncTable.events.rawValue }
     })
     XCTAssertEqual(run.pulledTables, [.events])
   }
@@ -204,7 +204,7 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
         return try await revisions()
       },
       fetchPage: { table, after, _ in
-        await requests.record(table.tableName)
+        await requests.record(table.rawValue)
         return Self.emptyPage(table, cursor: after)
       })
     let outcome = await phase.snapshot(timedOut: false)
@@ -218,7 +218,7 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
   private nonisolated static func revisions(changed: [SyncTable] = []) -> [String: Double] {
     Dictionary(
       uniqueKeysWithValues: SyncTable.allCases.map {
-        ($0.tableName, changed.contains($0) ? 11 : 10)
+        ($0.rawValue, changed.contains($0) ? 11 : 10)
       })
   }
 
