@@ -2,6 +2,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { userByUuid } from "./auth";
 import { blocksOf, pairBlocked } from "./blocks";
+import { isValidISODate } from "./shared/payroll/dates";
 
 // Shared rules and payloads for messaging. Ports of can_access_thread,
 // can_post_to_thread, is_user_pair_abuse_blocked, is_objectionable_text,
@@ -97,7 +98,6 @@ export function richContentKind(metadata: unknown): "shift_snapshot" | null {
   if (typeof content.kind !== "string" || content.kind.trim() !== "shift_snapshot") return null;
   const s = content.shift_snapshot;
   if (!isObject(s)) return null;
-  const date = s.shift_date;
   const ok =
     String(s.schema_version) === "1" &&
     typeof s.owner_user_id === "string" &&
@@ -108,9 +108,7 @@ export function richContentKind(metadata: unknown): "shift_snapshot" | null {
     UUID.test(s.shift_id) &&
     stringOrNull(s.job_name) &&
     stringOrNull(s.job_color_hex) &&
-    typeof date === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-    new Date(`${date}T00:00:00Z`).toISOString().startsWith(date) &&
+    isValidISODate(s.shift_date) &&
     typeof s.start_time === "string" &&
     TIME.test(s.start_time) &&
     typeof s.end_time === "string" &&
