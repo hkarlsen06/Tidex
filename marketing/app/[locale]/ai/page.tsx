@@ -243,10 +243,6 @@ function aiCopy(locale: Locale) {
   };
 }
 
-export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
-}
-
 export async function generateMetadata({ params }: LocaleAIPageProps): Promise<Metadata> {
   const { locale } = await params;
 

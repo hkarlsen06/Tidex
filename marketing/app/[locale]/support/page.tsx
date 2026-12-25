@@ -40,10 +40,6 @@ function supportCopy(locale: Locale) {
   };
 }
 
-export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
-}
-
 export async function generateMetadata({ params }: LocaleSupportPageProps): Promise<Metadata> {
   const { locale } = await params;
 

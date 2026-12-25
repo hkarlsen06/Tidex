@@ -9,10 +9,6 @@ interface LocalePageProps {
   params: Promise<{ locale: string }>;
 }
 
-export async function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
-}
-
 export async function generateMetadata({ params }: LocalePageProps): Promise<Metadata> {
   const { locale } = await params;
 
