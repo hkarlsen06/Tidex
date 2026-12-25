@@ -1082,76 +1082,18 @@ final class SharingViewModel {
     ownerId: String,
     monthWindow: [YearMonthKey]
   ) async throws -> [YearMonthKey: SharedShiftsResponse] {
-    switch monthWindow.count {
-    case 0:
-      return [:]
-
-    case 1:
-      let key = monthWindow[0]
-      let response = try await sharingService.fetchSharedShifts(
-        ownerId: ownerId,
-        year: key.year,
-        month: key.month
-      )
-      return [key: response]
-
-    case 2:
-      let key0 = monthWindow[0]
-      let key1 = monthWindow[1]
-
-      async let response0 = sharingService.fetchSharedShifts(
-        ownerId: ownerId,
-        year: key0.year,
-        month: key0.month
-      )
-      async let response1 = sharingService.fetchSharedShifts(
-        ownerId: ownerId,
-        year: key1.year,
-        month: key1.month
-      )
-
-      return [
-        key0: try await response0,
-        key1: try await response1,
-      ]
-
-    default:
-      let key0 = monthWindow[0]
-      let key1 = monthWindow[1]
-      let key2 = monthWindow[2]
-
-      async let response0 = sharingService.fetchSharedShifts(
-        ownerId: ownerId,
-        year: key0.year,
-        month: key0.month
-      )
-      async let response1 = sharingService.fetchSharedShifts(
-        ownerId: ownerId,
-        year: key1.year,
-        month: key1.month
-      )
-      async let response2 = sharingService.fetchSharedShifts(
-        ownerId: ownerId,
-        year: key2.year,
-        month: key2.month
-      )
-
-      var responses: [YearMonthKey: SharedShiftsResponse] = [
-        key0: try await response0,
-        key1: try await response1,
-        key2: try await response2,
-      ]
-
-      if monthWindow.count > 3 {
-        for key in monthWindow.dropFirst(3) {
-          responses[key] = try await sharingService.fetchSharedShifts(
-            ownerId: ownerId,
-            year: key.year,
-            month: key.month
+    let service = sharingService
+    return try await withThrowingTaskGroup(of: (YearMonthKey, SharedShiftsResponse).self) { group in
+      for key in monthWindow {
+        group.addTask {
+          (
+            key,
+            try await service.fetchSharedShifts(ownerId: ownerId, year: key.year, month: key.month)
           )
         }
       }
-
+      var responses: [YearMonthKey: SharedShiftsResponse] = [:]
+      for try await (key, response) in group { responses[key] = response }
       return responses
     }
   }
