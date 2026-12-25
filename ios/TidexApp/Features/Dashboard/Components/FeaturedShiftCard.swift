@@ -211,9 +211,12 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
       }
       .clipShape(cardShape)
       .onChange(of: displayedProgress) { _, newValue in
-        // Animate to new progress value
-        withAnimation(reduceMotion ? nil : .linear(duration: 1.0)) {
-          animatedProgress = newValue ?? 0
+        let target = newValue ?? 0
+        // A shift moves the bar less than a pixel each second. Animating that would redraw the
+        // screen nonstop for as long as Home is open.
+        let isVisibleStep = abs(target - animatedProgress) >= 0.1  // swiftlint:disable:this no_magic_numbers explicit_type_interface line_length
+        withAnimation(reduceMotion || !isVisibleStep ? nil : .linear(duration: 1.0)) {
+          animatedProgress = target
         }
       }
       .onChange(of: displayAmount) { _, newValue in
