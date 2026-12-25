@@ -498,9 +498,10 @@ export function workedEarningsReport(input: {
     byJob.set(s.job_id, jEntry);
   }
 
+  const defaultJobId = input.jobs.find((j) => j.is_default)?.id;
   const adjustmentsInRange = input.adjustments
     .filter((a) => a.payout_date >= input.from && a.payout_date <= input.to)
-    .filter((a) => !input.filterJobId || a.job_id === input.filterJobId)
+    .filter((a) => !input.filterJobId || (a.job_id ?? defaultJobId) === input.filterJobId)
     .sort((a, b) => a.payout_date.localeCompare(b.payout_date))
     .map((a) => computeAdjustmentWithPay(a, input.jobs, input.snapshotForJobDate, input.fallbackHalfTaxMonth));
 
