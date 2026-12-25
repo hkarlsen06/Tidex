@@ -52,39 +52,6 @@ extension DashboardViewModel {
     NotificationCenter.default.postShiftsDidChange(object: self, context: context)
   }
 
-  func shiftChangeContext(  // swiftlint:disable:this type_contents_order
-    for editResult: ShiftEditResult,
-    existingShift: ShiftRow?
-  ) -> ShiftChangeContext {
-    var dates = [editResult.shiftDate, editResult.originalDate]  // swiftlint:disable:this explicit_type_interface
-
-    if let existingShift {
-      dates.append(existingShift.shift_date)
-    }
-
-    return .affecting(isoDates: dates)
-  }
-
-  func eventChangeContext(  // swiftlint:disable:this type_contents_order
-    for editResult: EventEditResult,
-    existingEvent: EventRow?
-  ) -> ShiftChangeContext {
-    var context = ShiftChangeContext.affecting(  // swiftlint:disable:this explicit_type_interface
-      isoDateRangeStart: editResult.startDate,
-      end: editResult.endDate
-    )
-
-    if let existingEvent {
-      context = context.merging(
-        .affecting(
-          isoDateRangeStart: existingEvent.start_date,
-          end: existingEvent.end_date
-        ))  // swiftlint:disable:this multiline_arguments_brackets
-    }
-
-    return context
-  }
-
   func applyDashboardData(_ data: DashboardData) {  // swiftlint:disable:this type_contents_order
     guard dashboardData != data else { return }  // swiftlint:disable:this conditional_returns_on_newline
     if dashboardData == nil {

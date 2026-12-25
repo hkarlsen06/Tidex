@@ -32,42 +32,21 @@ extension DashboardViewModel {
 
   // MARK: - Event Operations
 
-  func updateEvent(_ editResult: EventEditResult) async throws {  // swiftlint:disable:this explicit_acl line_length type_contents_order
-    guard !isUpdatingEvent else { return }  // swiftlint:disable:this conditional_returns_on_newline
+  func updateEvent(_ editResult: EventEditResult) async throws {
+    guard !isUpdatingEvent else { return }
 
     isUpdatingEvent = true
     defer { isUpdatingEvent = false }
-    let existingEvent = displayedMonthEvents.first(where: { $0.id == editResult.eventId })  // swiftlint:disable:this explicit_type_interface line_length
 
-    guard
-      let startDate = Date.fromISODateString(editResult.startDate),
-      let endDate = Date.fromISODateString(editResult.endDate)
-    else {
-      throw ShiftsError.invalidEventDateRange
+    do {
+      let changed = try await shiftEditing.updateEvent(
+        editResult, current: displayedMonthEvents.first(where: { $0.id == editResult.eventId }))
+      await reloadFromLocal()
+      notifyShiftsDidChange(context: changed)
+    } catch {
+      dashboardViewModelLogger.error("❌ Failed to update event: \(error.localizedDescription)")
+      throw error
     }
-
-    guard
-      try await eventsRepository.updateEvent(
-        id: editResult.eventId,
-        startDate: startDate,
-        endDate: endDate,
-        isAllDay: editResult.isAllDay,
-        startTime: editResult.startTime,
-        endTime: editResult.endTime,
-        note: editResult.note,
-        notificationMinutesArray: editResult.notificationMinutesArray,
-        notificationAnchorTime: editResult.notificationAnchorTime
-      ) != nil
-    else {
-      throw ShiftsError.eventNotFound
-    }
-
-    await reloadFromLocal()
-    notifyShiftsDidChange(
-      context: eventChangeContext(
-        for: editResult,
-        existingEvent: existingEvent
-      ))  // swiftlint:disable:this multiline_arguments_brackets
   }
 
   func deleteEvent(_ event: EventRow) async throws {  // swiftlint:disable:this explicit_acl type_contents_order
@@ -144,183 +123,52 @@ extension DashboardViewModel {
 
   /// Update a shift with new date/time values
   /// - Parameter editResult: The result from the shift edit form
-  func updateShift(_ editResult: ShiftEditResult) async throws {  // swiftlint:disable:this explicit_acl function_body_length line_length type_contents_order
+  func updateShift(_ editResult: ShiftEditResult) async throws {
     // Prevent duplicate taps
     guard !isUpdatingShift else { throw ShiftSaveError.alreadyInProgress }
 
     isUpdatingShift = true
     defer { isUpdatingShift = false }
-    dashboardViewModelLogger.info("📝 Updating shift \(editResult.shiftId)")
 
     do {
-      guard let newDate = Date.fromISODateString(editResult.shiftDate) else {
-        dashboardViewModelLogger.error("Invalid date format: \(editResult.shiftDate)")
-        throw ShiftSaveError.invalidDate
-      }
-
-      let currentShift = displayedMonthShifts.first(where: { $0.id == editResult.shiftId })?.shift  // swiftlint:disable:this explicit_type_interface line_length
-      let hasTimeOrDateChanges =  // swiftlint:disable:this explicit_type_interface
-        editResult.shiftDate != currentShift?.shift_date
-        || editResult.startTime != currentShift.map { String($0.start_time.prefix(5)) }  // swiftlint:disable:this line_length no_magic_numbers
-        || editResult.endTime != currentShift.map { String($0.end_time.prefix(5)) }  // swiftlint:disable:this line_length no_magic_numbers
-      let resolvedNote = editResult.noteWasEdited ? editResult.note : currentShift?.note  // swiftlint:disable:this explicit_type_interface line_length
-
-      if editResult.isVirtualShiftConversion {
-        // Virtual shift conversion:
-        // 1. Create a new regular shift with the edited values
-        // 2. Add exclusion to the recurring shift for the original date
-        dashboardViewModelLogger.info("🔄 Converting virtual shift to regular shift")
-
-        guard let recurringId = editResult.recurringId,
-          let userId = cachedUserId
-        else {
-          dashboardViewModelLogger.error(
-            "Missing recurringId or userId for virtual shift conversion")
-          throw ShiftSaveError.missingRecurringInfo
-        }
-
-        let recurringShift =  // swiftlint:disable:this explicit_type_interface
-          recurringShifts.first(where: { $0.id == recurringId })
-          ?? recurringShiftsRepository.getRecurringShift(id: recurringId)
-
-        if !hasTimeOrDateChanges, !editResult.supplements.isChanged, editResult.noteWasEdited {
-          var updatedNotes = recurringShift?.date_specific_notes ?? [:]  // swiftlint:disable:this explicit_type_interface line_length
-          if let resolvedNote {
-            updatedNotes[editResult.originalDate] = resolvedNote
-          } else {
-            updatedNotes.removeValue(forKey: editResult.originalDate)
-          }
-
-          _ = try await recurringShiftsRepository.updateDateSpecificNotes(
-            id: recurringId,
-            dateSpecificNotes: updatedNotes
-          )
-          dashboardViewModelLogger.info("✅ Updated recurring note for \(editResult.originalDate)")
-        } else {
-          let sourceJobId =  // swiftlint:disable:this explicit_type_interface
-            displayedMonthShifts.first(where: { $0.id == editResult.shiftId })?.shift.job_id
-            ?? recurringShifts.first(where: { $0.id == recurringId })?.job_id
-          let rules = editResult.replacementRules(from: recurringShift)
-
-          try await RecurringOccurrenceConversion.run(
-            createShift: {
-              _ = try await self.shiftsRepository.createShift(
-                userId: userId,
-                jobId: sourceJobId,
-                shiftDate: newDate,
-                startTime: editResult.startTime,
-                endTime: editResult.endTime,
-                note: resolvedNote,
-                customPauseWindows: rules.breaks,
-                customSupplements: rules.supplements
-              )
-              dashboardViewModelLogger.info("✅ Created new shift on \(editResult.shiftDate)")
-            },
-            removeOccurrence: {
-              try await RecurringShiftsRepository.shared.addExclusion(
-                id: recurringId,
-                date: editResult.originalDate
-              )
-              dashboardViewModelLogger.info("✅ Added exclusion for \(editResult.originalDate)")
-            },
-            clearNote: {
-              guard var updatedNotes = recurringShift?.date_specific_notes else { return }
-              updatedNotes.removeValue(forKey: editResult.originalDate)
-              _ = try await self.recurringShiftsRepository.updateDateSpecificNotes(
-                id: recurringId,
-                dateSpecificNotes: updatedNotes
-              )
-            })
-        }
-
-      } else {
-        // Regular shift update - just update the existing shift
-        _ = try await shiftsRepository.updateShift(
-          id: editResult.shiftId,
-          shiftDate: newDate,
-          startTime: editResult.startTime,
-          endTime: editResult.endTime,
-          note: editResult.note,
-          noteWasEdited: editResult.noteWasEdited,
-          supplements: editResult.supplements
-        )
-        dashboardViewModelLogger.info("✅ Updated shift \(editResult.shiftId)")
-      }
-
+      let changed = try await shiftEditing.updateShift(
+        editResult,
+        current: displayedMonthShifts.first(where: { $0.id == editResult.shiftId })?.shift,
+        userId: cachedUserId ?? AppCoordinator.shared.getCurrentUserId())
       await reloadFromLocal()
-
-      notifyShiftsDidChange(
-        context: shiftChangeContext(
-          for: editResult,
-          existingShift: currentShift
-        ))  // swiftlint:disable:this multiline_arguments_brackets
-
+      notifyShiftsDidChange(context: changed)
     } catch {
       dashboardViewModelLogger.error("❌ Failed to update shift: \(error.localizedDescription)")
       throw error
     }
   }
 
-  func updateShiftPause(_ editResult: ShiftPauseEditResult) async throws {  // swiftlint:disable:this cyclomatic_complexity explicit_acl function_body_length line_length type_contents_order
-    guard !isUpdatingShift else { return }  // swiftlint:disable:this conditional_returns_on_newline
+  func updateShiftPause(_ editResult: ShiftPauseEditResult) async throws {
+    guard !isUpdatingShift else { return }
 
     isUpdatingShift = true
     defer { isUpdatingShift = false }
 
-    dashboardViewModelLogger.info("⏸️ Updating shift pause windows")
-    let changeContext: ShiftChangeContext
-
-    switch editResult.target {
-    case .standalone(let shiftId):
-      if let shift = displayedMonthShifts.first(where: { $0.id == shiftId }) {
-        changeContext = .affecting(isoDate: shift.shiftDate)
-      } else {
-        changeContext = .fullReload
-      }
-
-    case .recurringOccurrence(_, let date):
-      changeContext = .affecting(isoDate: date)
+    var current: ShiftRow?
+    if case .standalone(let shiftId) = editResult.target {
+      current = displayedMonthShifts.first(where: { $0.id == shiftId })?.shift
     }
 
     do {
-      switch editResult.target {
-      case .standalone(let shiftId):
-        _ = try await shiftsRepository.updateCustomPauseWindows(
-          id: shiftId,
-          customPauseWindows: editResult.customPauseWindows
-        )
-
-      case .recurringOccurrence(let recurringId, let date):  // swiftlint:disable:this pattern_matching_keywords
-        guard
-          let recurringShift = recurringShifts.first(where: { $0.id == recurringId })
-            ?? recurringShiftsRepository.getRecurringShift(id: recurringId)
-        else {
-          dashboardViewModelLogger.error(
-            "Recurring shift not found for pause update: \(recurringId)")
-          throw LocalStoreWriteError.notFound
-        }
-
-        var updatedPauseWindows = recurringShift.date_specific_pause_windows ?? [:]  // swiftlint:disable:this explicit_type_interface line_length
-        if let normalized = PauseWindowSupport.normalize(editResult.customPauseWindows) {
-          updatedPauseWindows[date] = normalized
-        } else {
-          updatedPauseWindows.removeValue(forKey: date)
-        }
-
-        let saved = try await recurringShiftsRepository.updateDateSpecificPauseWindows(
-          id: recurringId,
-          dateSpecificPauseWindows: PauseWindowSupport.normalize(updatedPauseWindows)
-        )
-        guard saved != nil else { throw LocalStoreWriteError.notFound }
-      }
-
+      let changed = try await shiftEditing.updatePause(editResult, current: current)
       await reloadFromLocal()
-      notifyShiftsDidChange(context: changeContext)
+      notifyShiftsDidChange(context: changed)
     } catch {
       dashboardViewModelLogger.error(
         "❌ Failed to update shift pause windows: \(error.localizedDescription)")
       throw error
     }
+  }
+
+  private var shiftEditing: ShiftEditing {
+    ShiftEditing(
+      shiftsRepository: shiftsRepository, recurringShiftsRepository: recurringShiftsRepository,
+      eventsRepository: eventsRepository)
   }
 
   func ensureCachedUserId() async -> String? {  // swiftlint:disable:this type_contents_order

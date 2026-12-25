@@ -99,49 +99,16 @@ extension ShiftsViewModel {
   // MARK: - Event Editing
 
   func updateEvent(_ editResult: EventEditResult) async throws {
-    guard !isUpdatingEvent else {
-      return
-    }
+    guard !isUpdatingEvent else { return }
 
     isUpdatingEvent = true
     defer { isUpdatingEvent = false }
-    kScheduleLogger.info("📝 Updating event \(editResult.eventId)")
-    let existingEvent = events.first(where: { $0.id == editResult.eventId })
-
-    guard
-      let startDate = Date.fromISODateString(editResult.startDate),
-      let endDate = Date.fromISODateString(editResult.endDate)
-    else {
-      kScheduleLogger.error(
-        "Invalid event date range: \(editResult.startDate) - \(editResult.endDate)"
-      )
-      throw ShiftsError.invalidEventDateRange
-    }
 
     do {
-      guard
-        try await eventsRepository.updateEvent(
-          id: editResult.eventId,
-          startDate: startDate,
-          endDate: endDate,
-          isAllDay: editResult.isAllDay,
-          startTime: editResult.startTime,
-          endTime: editResult.endTime,
-          note: editResult.note,
-          notificationMinutesArray: editResult.notificationMinutesArray,
-          notificationAnchorTime: editResult.notificationAnchorTime
-        ) != nil
-      else {
-        kScheduleLogger.error("❌ Event missing during update: \(editResult.eventId)")
-        throw ShiftsError.eventNotFound
-      }
-
+      let changed = try await shiftEditing.updateEvent(
+        editResult, current: events.first(where: { $0.id == editResult.eventId }))
       await reloadFromLocal()
-      notifyShiftsDidChange(
-        context: eventChangeContext(
-          for: editResult,
-          existingEvent: existingEvent
-        ))
+      notifyShiftsDidChange(context: changed)
     } catch {
       kScheduleLogger.error("❌ Failed to update event: \(error.localizedDescription)")
       throw error
@@ -177,216 +144,45 @@ extension ShiftsViewModel {
 
     isUpdatingShift = true
     defer { isUpdatingShift = false }
-    kScheduleLogger.info("📝 Updating shift \(editResult.shiftId)")
 
     do {
-      guard let newDate = Date.fromISODateString(editResult.shiftDate) else {
-        kScheduleLogger.error("Invalid date format: \(editResult.shiftDate)")
-        throw ShiftSaveError.invalidDate
-      }
-
-      let currentShift = shifts.first(where: { $0.id == editResult.shiftId })?.shift
-      let hasTimeOrDateChanges =
-        editResult.shiftDate != currentShift?.shift_date
-        || editResult.startTime != currentShift.map { String($0.start_time.prefix(5)) }
-        || editResult.endTime != currentShift.map { String($0.end_time.prefix(5)) }
-      let resolvedNote = editResult.noteWasEdited ? editResult.note : currentShift?.note
-
-      if editResult.isVirtualShiftConversion {
-        try await convertVirtualShift(
-          editResult,
-          newDate: newDate,
-          hasTimeOrDateChanges: hasTimeOrDateChanges,
-          resolvedNote: resolvedNote
-        )
-
-      } else {
-        try await updateRegularShift(editResult, newDate: newDate)
-      }
-
+      let changed = try await shiftEditing.updateShift(
+        editResult,
+        current: shifts.first(where: { $0.id == editResult.shiftId })?.shift,
+        userId: cachedUserId ?? AppCoordinator.shared.getCurrentUserId())
       await reloadFromLocal()
-
-      notifyShiftsDidChange(
-        context: shiftChangeContext(
-          for: editResult,
-          existingShift: currentShift
-        ))
-
+      notifyShiftsDidChange(context: changed)
     } catch {
       kScheduleLogger.error("❌ Failed to update shift: \(error.localizedDescription)")
       throw error
     }
   }
 
-  /// Regular shift update - just update the existing shift
-  private func updateRegularShift(_ editResult: ShiftEditResult, newDate: Date) async throws {
-    _ = try await shiftsRepository.updateShift(
-      id: editResult.shiftId,
-      shiftDate: newDate,
-      startTime: editResult.startTime,
-      endTime: editResult.endTime,
-      note: editResult.note,
-      noteWasEdited: editResult.noteWasEdited,
-      supplements: editResult.supplements
-    )
-    kScheduleLogger.info("✅ Updated shift \(editResult.shiftId)")
-  }
-
-  /// Convert a virtual (recurring) shift into a regular shift, or store only a per-date note.
-  private func convertVirtualShift(
-    _ editResult: ShiftEditResult,
-    newDate: Date,
-    hasTimeOrDateChanges: Bool,
-    resolvedNote: String?
-  ) async throws {
-    kScheduleLogger.info("🔄 Converting virtual shift to regular shift")
-
-    // Get user ID - use cached value or fall back to AppCoordinator
-    // This guards against race conditions if user signs out mid-operation
-    let userId = cachedUserId ?? AppCoordinator.shared.getCurrentUserId()
-    guard let recurringId = editResult.recurringId,
-      let userId
-    else {
-      kScheduleLogger.error("Missing recurringId or userId for virtual shift conversion")
-      throw ShiftSaveError.missingRecurringInfo
-    }
-
-    let recurringShift =
-      recurringShifts.first(where: { $0.id == recurringId })
-      ?? recurringShiftsRepository.getRecurringShift(id: recurringId)
-
-    if !hasTimeOrDateChanges, !editResult.supplements.isChanged, editResult.noteWasEdited {
-      var updatedNotes = recurringShift?.date_specific_notes ?? [:]
-      if let resolvedNote {
-        updatedNotes[editResult.originalDate] = resolvedNote
-      } else {
-        updatedNotes.removeValue(forKey: editResult.originalDate)
-      }
-
-      _ = try await recurringShiftsRepository.updateDateSpecificNotes(
-        id: recurringId,
-        dateSpecificNotes: updatedNotes
-      )
-      kScheduleLogger.info("✅ Updated recurring note for \(editResult.originalDate)")
-    } else {
-      try await RecurringOccurrenceConversion.run(
-        createShift: {
-          try await self.createRegularShift(
-            from: editResult, recurringShift: recurringShift, userId: userId,
-            newDate: newDate, note: resolvedNote)
-        },
-        removeOccurrence: {
-          try await RecurringShiftsRepository.shared.addExclusion(
-            id: recurringId,
-            date: editResult.originalDate
-          )
-          kScheduleLogger.info("✅ Added exclusion for \(editResult.originalDate)")
-        },
-        clearNote: {
-          try await self.clearDateSpecificNote(
-            on: editResult.originalDate, recurringId: recurringId, recurringShift: recurringShift)
-        })
-    }
-  }
-
-  private func createRegularShift(
-    from editResult: ShiftEditResult,
-    recurringShift: RecurringShiftRow?,
-    userId: String,
-    newDate: Date,
-    note: String?
-  ) async throws {
-    let sourceJobId =
-      shifts.first(where: { $0.id == editResult.shiftId })?.shift.job_id
-      ?? recurringShift?.job_id
-    let rules = editResult.replacementRules(from: recurringShift)
-
-    _ = try await shiftsRepository.createShift(
-      userId: userId,
-      jobId: sourceJobId,
-      shiftDate: newDate,
-      startTime: editResult.startTime,
-      endTime: editResult.endTime,
-      note: note,
-      customPauseWindows: rules.breaks,
-      customSupplements: rules.supplements
-    )
-    kScheduleLogger.info("✅ Created new shift on \(editResult.shiftDate)")
-  }
-
-  private func clearDateSpecificNote(
-    on date: String,
-    recurringId: String,
-    recurringShift: RecurringShiftRow?
-  ) async throws {
-    guard var updatedNotes = recurringShift?.date_specific_notes else { return }
-    updatedNotes.removeValue(forKey: date)
-    _ = try await recurringShiftsRepository.updateDateSpecificNotes(
-      id: recurringId,
-      dateSpecificNotes: updatedNotes
-    )
-  }
-
   func updateShiftPause(_ editResult: ShiftPauseEditResult) async throws {
-    guard !isUpdatingShift else {
-      return
-    }
+    guard !isUpdatingShift else { return }
 
     isUpdatingShift = true
     defer { isUpdatingShift = false }
 
-    kScheduleLogger.info("⏸️ Updating shift pause windows")
-    let changeContext: ShiftChangeContext
-
-    switch editResult.target {
-    case .standalone(let shiftId):
-      if let shift = shifts.first(where: { $0.id == shiftId }) {
-        changeContext = .affecting(isoDate: shift.shiftDate)
-      } else {
-        changeContext = .fullReload
-      }
-
-    case .recurringOccurrence(_, let date):
-      changeContext = .affecting(isoDate: date)
+    var current: ShiftRow?
+    if case .standalone(let shiftId) = editResult.target {
+      current = shifts.first(where: { $0.id == shiftId })?.shift
     }
 
     do {
-      switch editResult.target {
-      case .standalone(let shiftId):
-        _ = try await shiftsRepository.updateCustomPauseWindows(
-          id: shiftId,
-          customPauseWindows: editResult.customPauseWindows
-        )
-
-      case .recurringOccurrence(let recurringId, let date):
-        guard
-          let recurringShift = recurringShifts.first(where: { $0.id == recurringId })
-            ?? recurringShiftsRepository.getRecurringShift(id: recurringId)
-        else {
-          kScheduleLogger.error("Recurring shift not found for pause update: \(recurringId)")
-          throw LocalStoreWriteError.notFound
-        }
-
-        var updatedPauseWindows = recurringShift.date_specific_pause_windows ?? [:]
-        if let normalized = PauseWindowSupport.normalize(editResult.customPauseWindows) {
-          updatedPauseWindows[date] = normalized
-        } else {
-          updatedPauseWindows.removeValue(forKey: date)
-        }
-
-        let saved = try await recurringShiftsRepository.updateDateSpecificPauseWindows(
-          id: recurringId,
-          dateSpecificPauseWindows: PauseWindowSupport.normalize(updatedPauseWindows)
-        )
-        guard saved != nil else { throw LocalStoreWriteError.notFound }
-      }
-
+      let changed = try await shiftEditing.updatePause(editResult, current: current)
       await reloadFromLocal()
-      notifyShiftsDidChange(context: changeContext)
+      notifyShiftsDidChange(context: changed)
     } catch {
       kScheduleLogger.error("❌ Failed to update shift pause windows: \(error.localizedDescription)")
       throw error
     }
+  }
+
+  private var shiftEditing: ShiftEditing {
+    ShiftEditing(
+      shiftsRepository: shiftsRepository, recurringShiftsRepository: recurringShiftsRepository,
+      eventsRepository: eventsRepository)
   }
 
   /// Commits the month, its shifts and its events in one step, so the screen never mixes months.
@@ -428,39 +224,6 @@ extension ShiftsViewModel {
 
   func notifyShiftsDidChange(context: ShiftChangeContext = .fullReload) {
     NotificationCenter.default.postShiftsDidChange(object: self, context: context)
-  }
-
-  func shiftChangeContext(
-    for editResult: ShiftEditResult,
-    existingShift: ShiftRow?
-  ) -> ShiftChangeContext {
-    var dates = [editResult.shiftDate, editResult.originalDate]
-
-    if let existingShift {
-      dates.append(existingShift.shift_date)
-    }
-
-    return .affecting(isoDates: dates)
-  }
-
-  private func eventChangeContext(
-    for editResult: EventEditResult,
-    existingEvent: EventRow?
-  ) -> ShiftChangeContext {
-    var context = ShiftChangeContext.affecting(
-      isoDateRangeStart: editResult.startDate,
-      end: editResult.endDate
-    )
-
-    if let existingEvent {
-      context = context.merging(
-        .affecting(
-          isoDateRangeStart: existingEvent.start_date,
-          end: existingEvent.end_date
-        ))
-    }
-
-    return context
   }
 
   @discardableResult
