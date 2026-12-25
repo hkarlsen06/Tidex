@@ -571,37 +571,22 @@ struct AnimatedMonthHeader: View {
   }
 
   private func showMonthPicker() {
-    guard !reduceMotion else {
-      monthScale = 1.0
-      showingMonthPicker = true
-      return
-    }
-    // Bounce animation on tap
-    withAnimation(
-      .spring(response: 0.15, dampingFraction: 0.5), completionCriteria: .logicallyComplete
-    ) {
-      monthScale = 0.95
-    } completion: {
-      withAnimation(.spring(response: 0.2, dampingFraction: 0.6)) {
-        monthScale = 1.0
-      }
-      // Show picker after bounce completes
-      showingMonthPicker = true
-    }
+    bounce { showingMonthPicker = true }
   }
 
   /// Jump to the current month on long press
   private func jumpToCurrentMonth() {
-    // Only navigate if not already on current month
     guard !isOnCurrentMonth else { return }
+    bounce { onNavigateToMonth?(currentMonth.year, currentMonth.month) }
+  }
 
+  /// Bounces the title, then runs `action`. Reduce Motion skips the bounce.
+  private func bounce(then action: @escaping () -> Void) {
     guard !reduceMotion else {
       monthScale = 1.0
-      onNavigateToMonth?(currentMonth.year, currentMonth.month)
+      action()
       return
     }
-
-    // Bounce animation
     withAnimation(
       .spring(response: 0.15, dampingFraction: 0.5), completionCriteria: .logicallyComplete
     ) {
@@ -610,7 +595,7 @@ struct AnimatedMonthHeader: View {
       withAnimation(.spring(response: 0.2, dampingFraction: 0.6)) {
         monthScale = 1.0
       }
-      onNavigateToMonth?(currentMonth.year, currentMonth.month)
+      action()
     }
   }
 
