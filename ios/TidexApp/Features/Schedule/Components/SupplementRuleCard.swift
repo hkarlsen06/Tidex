@@ -680,8 +680,7 @@ struct SupplementRuleEditorSheet: View {
   }
 
   private func useTypedValue() {
-    let normalized = valueInputText.replacingOccurrences(of: ",", with: ".")
-    if let parsed = Double(normalized) {
+    if let parsed = HourlyRateInputFormatter.parse(valueInputText) {
       let clamped = min(max(parsed, valueRange.lowerBound), valueRange.upperBound)
       let rounded = (clamped * 100).rounded() / 100
       value = rounded

@@ -33,6 +33,11 @@ final class OnboardingCurrencyResolverTests: XCTestCase {
 
   func testATaxRateOrHourCountTypedWithACommaKeepsItsDecimals() {
     // The decimal pad types a comma in Norway, also with the app in English.
+    // A supplement amount is shown with grouping and read back when the field closes.
+    XCTAssertEqual(HourlyRateInputFormatter.parse("5,000"), 5_000)
+    XCTAssertEqual(HourlyRateInputFormatter.parse("5.000"), 5_000)
+    XCTAssertEqual(HourlyRateInputFormatter.parse("12,5"), 12.5)
+
     XCTAssertEqual(TypedNumber.parse("37,5"), 37.5)
     XCTAssertEqual(TypedNumber.parse("33,33"), 33.33)
     XCTAssertEqual(TypedNumber.parse("37.5"), 37.5)

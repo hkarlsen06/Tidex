@@ -158,9 +158,7 @@ struct SupplementValueSection: View {
   }
 
   private func useTypedValue() {
-    // Parse the input, handling both comma and period as decimal separator
-    let normalized = valueInputText.replacingOccurrences(of: ",", with: ".")
-    if let parsed = Double(normalized) {
+    if let parsed = HourlyRateInputFormatter.parse(valueInputText) {
       // Clamp to valid range and round to 2 decimal places
       let clamped = min(max(parsed, valueRange.lowerBound), valueRange.upperBound)
       let rounded = (clamped * 100).rounded() / 100
