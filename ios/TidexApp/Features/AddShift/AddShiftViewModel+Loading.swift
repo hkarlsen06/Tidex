@@ -23,21 +23,7 @@ extension AddShiftViewModel {
     // Load any saved draft first (before other data to set mode correctly)
     loadDraft()
 
-    cachedSettings = settingsRepository.getSettings(for: userId)
-    currency = cachedSettings?.currency ?? "kr"
-
-    // Load active jobs before snapshots/preview computations.
-    activeJobs = jobsRepository.getActiveJobs(for: userId)
-    configuredJobIds = jobPaySetupStatusService.configuredJobIds(for: userId)
-    reconcileSelectedJob()
-
-    cachedSnapshots = snapshotsRepository.getSnapshots(for: userId)
-
-    cachedRecurringShifts = recurringRepository.getRecurringShifts(for: userId)
-
-    // Load the displayed month's shifts, its calendar and the previews
-    reloadShiftsForDisplayedMonth()
-    refreshDistinctShiftTimePairCount(for: userId)
+    reloadCaches(for: userId)
 
     // Check for pre-selected date from SharedMonthContext (e.g., tapping empty day in Shifts tab)
     applyPreselectedDate()
@@ -46,12 +32,32 @@ extension AddShiftViewModel {
 
     publishStateToCoordinator()
 
-    let shiftCount = cachedShifts.count
-    let recurringCount = cachedRecurringShifts.count
-    let snapshotCount = cachedSnapshots.count
-    let jobCount = activeJobs.count
+    logCounts("Loaded data")
+  }
+
+  /// Reads everything the tab shows from the repositories, without touching the form.
+  private func reloadCaches(for userId: String) {
+    cachedSettings = settingsRepository.getSettings(for: userId)
+    currency = cachedSettings?.currency ?? "kr"
+
+    // Active jobs come before the snapshots and previews that need them.
+    activeJobs = jobsRepository.getActiveJobs(for: userId)
+    configuredJobIds = jobPaySetupStatusService.configuredJobIds(for: userId)
+    reconcileSelectedJob()
+
+    cachedSnapshots = snapshotsRepository.getSnapshots(for: userId)
+    cachedRecurringShifts = recurringRepository.getRecurringShifts(for: userId)
+    reloadShiftsForDisplayedMonth()
+    refreshDistinctShiftTimePairCount(for: userId)
+  }
+
+  private func logCounts(_ event: String) {
+    let shifts = cachedShifts.count
+    let recurring = cachedRecurringShifts.count
+    let snapshots = cachedSnapshots.count
+    let jobs = activeJobs.count
     addShiftViewModelLogger.info(
-      "Loaded data: \(shiftCount) shifts, \(recurringCount) recurring, \(snapshotCount) snapshots, \(jobCount) jobs"
+      "\(event, privacy: .public): \(shifts) shifts, \(recurring) recurring, \(snapshots) snapshots, \(jobs) jobs"
     )
   }
 
@@ -62,26 +68,11 @@ extension AddShiftViewModel {
       return
     }
 
-    // Reload cache sources without touching draft-driven UI state.
-    cachedSettings = settingsRepository.getSettings(for: userId)
-    currency = cachedSettings?.currency ?? "kr"
-    activeJobs = jobsRepository.getActiveJobs(for: userId)
-    configuredJobIds = jobPaySetupStatusService.configuredJobIds(for: userId)
-    reconcileSelectedJob()
-    cachedSnapshots = snapshotsRepository.getSnapshots(for: userId)
-    cachedRecurringShifts = recurringRepository.getRecurringShifts(for: userId)
-    reloadShiftsForDisplayedMonth()
-    refreshDistinctShiftTimePairCount(for: userId)
+    reloadCaches(for: userId)
 
     publishStateToCoordinator()
 
-    let shifts = cachedShifts.count
-    let recurring = cachedRecurringShifts.count
-    let snapshots = cachedSnapshots.count
-    let jobs = activeJobs.count
-    addShiftViewModelLogger.info(
-      "Refreshed add tab data: \(shifts) shifts, \(recurring) recurring, \(snapshots) snapshots, \(jobs) jobs"
-    )
+    logCounts("Refreshed add tab data")
   }
 
   /// Check and apply any pre-selected date from SharedMonthContext

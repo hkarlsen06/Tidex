@@ -266,7 +266,6 @@ extension SnapshotsRepository {
   func updateSnapshot(
     id: String,
     jobId: String? = nil,
-    fromDate: Date? = nil,
     hourlyWage: Double? = nil,
     wageLevel: Int? = nil,
     updateWageLevel: Bool = false,
@@ -281,8 +280,6 @@ extension SnapshotsRepository {
     breakMethod: String? = nil,
     breakThresholdHours: Double? = nil,
     breakDeductionMinutes: Int? = nil,
-    breakOffsetMinutes: Int? = nil,
-    updateBreakOffset: Bool = false,
     wageAddition: Double? = nil,
     updateWageAddition: Bool = false
   ) async throws -> WageSnapshot? {
@@ -290,7 +287,6 @@ extension SnapshotsRepository {
       let updatedSnapshot = try await localStore.storeActor.updateWageSnapshot(
         id: id,
         jobId: jobId,
-        fromDate: fromDate,
         hourlyWage: hourlyWage,
         wageLevel: wageLevel,
         updateWageLevel: updateWageLevel,
@@ -305,8 +301,6 @@ extension SnapshotsRepository {
         breakMethod: breakMethod,
         breakThresholdHours: breakThresholdHours,
         breakDeductionMinutes: breakDeductionMinutes,
-        breakOffsetMinutes: breakOffsetMinutes,
-        updateBreakOffset: updateBreakOffset,
         wageAddition: wageAddition,
         updateWageAddition: updateWageAddition
       )

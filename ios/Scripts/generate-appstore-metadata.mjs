@@ -426,24 +426,6 @@ No markdown, no explanation, just the JSON object.`;
   }
 }
 
-/**
- * Validate character limits and throw error if exceeded
- */
-function enforceCharacterLimits(metadata, locale) {
-  const errors = [];
-
-  for (const [field, limit] of Object.entries(FIELD_LIMITS)) {
-    const length = metadata[field]?.length ?? 0;
-    if (length > limit) errors.push(`${field} is ${length}/${limit} chars`);
-  }
-
-  if (errors.length > 0) {
-    throw new Error(`[${locale}] Character limits exceeded:\n  - ${errors.join("\n  - ")}`);
-  }
-
-  return metadata;
-}
-
 async function processLocale(locale, folderName, sourceMetadata, norwegianMetadata) {
   if (isShuttingDown) return { status: "skipped", locale };
 
@@ -503,13 +485,8 @@ async function processLocale(locale, folderName, sourceMetadata, norwegianMetada
       translated.name = "Tidex";
     }
 
-    translated = enforceCharacterLimits(translated, locale);
-
-    // Validate (should pass now after enforcement)
     const errors = validateMetadata(translated, locale, TRANSLATED_FIELDS);
-    if (errors.length > 0) {
-      stats.errors.push(...errors.map((e) => `Warning: ${e}`));
-    }
+    if (errors.length > 0) throw new Error(errors.join("; "));
 
     await writeMetadataFiles(folderName, translated);
     stats.translated++;

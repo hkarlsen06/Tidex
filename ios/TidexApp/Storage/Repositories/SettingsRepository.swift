@@ -91,15 +91,11 @@ final class SettingsRepository {
   /// - Returns: Updated UserSettings if successful
   func updateSettings(
     for userId: String,
-    monthlyGoal: Int? = nil,
-    monthlyGoalsByMonth: [String: Int]? = nil,
-    defaultShiftsView: String? = nil,
     profilePictureUrl: String? = nil,
     payrollDay: Int? = nil,
     theme: String? = nil,
     calendarContentColorStyle: String? = nil,
     showDashboardClockButtons: Bool? = nil,
-    halfTaxMonth: Int? = nil,
     currency: String? = nil,
     defaultStartupTab: String? = nil,
     triggerSync: Bool = true
@@ -107,15 +103,15 @@ final class SettingsRepository {
     do {
       let updatedSettings = try await localStore.storeActor.updateUserSettings(
         userId: userId,
-        monthlyGoal: monthlyGoal,
-        monthlyGoalsByMonth: monthlyGoalsByMonth,
-        defaultShiftsView: defaultShiftsView,
+        monthlyGoal: nil,
+        monthlyGoalsByMonth: nil,
+        defaultShiftsView: nil,
         profilePictureUrl: profilePictureUrl,
         payrollDay: payrollDay,
         theme: theme,
         calendarContentColorStyle: calendarContentColorStyle,
         showDashboardClockButtons: showDashboardClockButtons,
-        halfTaxMonth: halfTaxMonth,
+        halfTaxMonth: nil,
         currency: currency,
         defaultStartupTab: defaultStartupTab
       )

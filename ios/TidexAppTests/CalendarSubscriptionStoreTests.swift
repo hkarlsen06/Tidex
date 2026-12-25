@@ -109,7 +109,7 @@ final class CalendarSubscriptionStoreTests: XCTestCase {
     let service = MockCalendarSubscriptionService(
       state: .inactive,
       activeAfterDuplicate: CalendarSubscriptionState(metadata: activeMetadata),
-      createError: MockCalendarSubscriptionError.activeAlreadyExists
+      createError: ConvexAPI.Failure.server(code: "already_exists", message: "")
     )
     let store = CalendarSubscriptionStore(
       service: service,
@@ -348,17 +348,6 @@ extension CalendarSubscriptionStoreTests {
       updatedAt: "2026-05-15T00:00:00Z",
       lastUsedAt: nil
     )
-  }
-}
-
-private enum MockCalendarSubscriptionError: Error, LocalizedError {
-  case activeAlreadyExists
-
-  var errorDescription: String? {
-    switch self {
-    case .activeAlreadyExists:
-      return "active calendar subscription already exists"
-    }
   }
 }
 

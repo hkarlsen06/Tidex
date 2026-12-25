@@ -162,8 +162,6 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
           CurrencyCountUpText(
             amount: displayAmount,
             duration: 0.8,  // swiftlint:disable:this no_magic_numbers
-            animateOnAppear: false,
-            animateChanges: true,
             animateFrom: ShiftCardAmountAnimationFallback.animateFrom(
               previousAmount: previousDisplayAmount,
               previousHasTrailingBottomContent: previousHasTrailingBottomContent,

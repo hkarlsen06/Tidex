@@ -195,9 +195,7 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
     } else {
       CurrencyCountUpText(
         amount: mainDisplayValue,
-        duration: amountAnimationDuration,
-        animateOnAppear: false,
-        animateChanges: true
+        duration: amountAnimationDuration
       )
       // At accessibility sizes the amount uses a smaller base font and wraps instead of shrinking.
       .font(usesFixedTypographyFrames ? .tidexHeroAmount : .tidexAmountLarge)
@@ -217,9 +215,7 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
     return layout {
       CurrencyCountUpText(
         amount: amount,
-        duration: amountAnimationDuration,
-        animateOnAppear: false,
-        animateChanges: true
+        duration: amountAnimationDuration
       )
       Text(label)
     }

@@ -13,7 +13,6 @@ import SwiftUI
 struct CurrencyCountUpText: View {
   let amount: Double
   let duration: Double
-  let animateChanges: Bool
 
   @Environment(\.userCurrency) private var currency
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -24,14 +23,11 @@ struct CurrencyCountUpText: View {
   init(
     amount: Double,
     duration: Double = 1.0,
-    animateOnAppear: Bool = true,
-    animateChanges: Bool = true,
     animateFrom: Double? = nil
   ) {
     self.amount = amount
     self.duration = duration
-    self.animateChanges = animateChanges
-    self._displayedAmount = State(initialValue: animateFrom ?? (animateOnAppear ? 0 : amount))
+    self._displayedAmount = State(initialValue: animateFrom ?? amount)
   }
 
   var body: some View {
@@ -50,7 +46,7 @@ struct CurrencyCountUpText: View {
         let changed =
           CurrencyConfig.format(displayedAmount, currency: currency)
           != CurrencyConfig.format(newValue, currency: currency)
-        let shouldAnimate = changed && animateChanges && !reduceMotion
+        let shouldAnimate = changed && !reduceMotion
         withAnimation(shouldAnimate ? .spring(duration: duration, bounce: 0) : nil) {
           displayedAmount = newValue
         }

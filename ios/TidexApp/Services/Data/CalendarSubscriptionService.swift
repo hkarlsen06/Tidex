@@ -324,11 +324,6 @@ private struct CalendarSubscriptionTokenRow: Decodable {
 
 extension CalendarSubscriptionService {
   static func isDuplicateActiveSubscriptionError(_ error: Error) -> Bool {
-    if let failure = error as? ConvexAPI.Failure, failure.code == "already_exists" {
-      return true
-    }
-
-    return error.localizedDescription.localizedCaseInsensitiveContains(
-      "active calendar subscription already exists")
+    (error as? ConvexAPI.Failure)?.code == "already_exists"
   }
 }

@@ -80,15 +80,13 @@ struct PurposeScreen: View {
 
       VStack(spacing: Spacing.sm) {
         PreviewSection(
-          title: String(localized: .onboardingPostAuthPurposePayPreviewTitle),
-          previewTopOffset: Spacing.xxs
+          title: String(localized: .onboardingPostAuthPurposePayPreviewTitle)
         ) {
           PayPreviewCard(currency: currency)
         }
 
         PreviewSection(
-          title: String(localized: .onboardingPostAuthPurposeFriendsPreviewTitle),
-          previewTopOffset: Spacing.xxs
+          title: String(localized: .onboardingPostAuthPurposeFriendsPreviewTitle)
         ) {
           FriendsPreviewCard()
         }
@@ -197,20 +195,9 @@ struct PurposeScreen: View {
 
 private struct PreviewSection<Content: View>: View {
   let title: String
-  let previewTopOffset: CGFloat
   @ViewBuilder let content: Content
 
   private let previewScale: CGFloat = 0.9
-
-  init(
-    title: String,
-    previewTopOffset: CGFloat,
-    @ViewBuilder content: () -> Content
-  ) {
-    self.title = title
-    self.previewTopOffset = previewTopOffset
-    self.content = content()
-  }
 
   var body: some View {
     VStack(spacing: Spacing.sm) {
@@ -224,7 +211,7 @@ private struct PreviewSection<Content: View>: View {
         .scaleEffect(previewScale, anchor: .top)
         .opacity(0.68)
         .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.top, -previewTopOffset)
+        .padding(.top, -Spacing.xxs)
         .accessibilityHidden(true)
     }
   }

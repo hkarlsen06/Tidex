@@ -66,30 +66,16 @@ final class ShiftsRepository {
   func getShifts(
     for userId: String,
     startDate: Date,
-    endDate: Date,
-    jobId: String? = nil
+    endDate: Date
   ) -> [ShiftRow] {
     let context = localStore.mainContext
-    let includeLegacyNil =
-      jobId.map {
-        shouldIncludeLegacyNilJobRows(for: userId, selectedJobId: $0)
-      } ?? false
 
     do {
-      let visibleShifts = #Predicate<LocalUserShift> { shift in
-        shift.userId == userId && shift.serverDeletedAt == nil
-          && shift.syncStatusRaw != "pendingDelete"
-      }
-      let matchingJob = #Predicate<LocalUserShift> { shift in
-        jobId == nil || shift.jobId == jobId || (includeLegacyNil && shift.jobId == nil)
-      }
-      let withinDates = #Predicate<LocalUserShift> { shift in
-        shift.shiftDate >= startDate && shift.shiftDate <= endDate
-      }
       let descriptor = FetchDescriptor<LocalUserShift>(
-        predicate: #Predicate<LocalUserShift> { shift in
-          visibleShifts.evaluate(shift) && matchingJob.evaluate(shift)
-            && withinDates.evaluate(shift)
+        predicate: #Predicate { shift in
+          shift.userId == userId && shift.serverDeletedAt == nil
+            && shift.syncStatusRaw != "pendingDelete"
+            && shift.shiftDate >= startDate && shift.shiftDate <= endDate
         },
         sortBy: [SortDescriptor(\LocalUserShift.shiftDate, order: .reverse)]
       )

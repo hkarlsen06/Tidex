@@ -123,8 +123,6 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
           CurrencyCountUpText(
             amount: primaryAmount,
             duration: 0.8,  // swiftlint:disable:this no_magic_numbers
-            animateOnAppear: false,
-            animateChanges: true,
             animateFrom: ShiftCardAmountAnimationFallback.animateFrom(
               previousAmount: previousPrimaryAmount,
               previousHasTrailingBottomContent: previousHasTrailingBottomContent,

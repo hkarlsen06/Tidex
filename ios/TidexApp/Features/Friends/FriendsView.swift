@@ -601,8 +601,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
     )
     navigateToChatRoute(
       route,
-      highlightedUserId: result.thread.counterpartUserId ?? result.recipient.id,
-      resetNavigationFirst: true
+      highlightedUserId: result.thread.counterpartUserId ?? result.recipient.id
     )
   }
 
@@ -684,8 +683,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
           : route.counterpartUserId
         navigateToChatRoute(
           route,
-          highlightedUserId: highlightedUserId,
-          resetNavigationFirst: true
+          highlightedUserId: highlightedUserId
         )
         return
       }
@@ -720,8 +718,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
 
       navigateToChatRoute(
         route,
-        highlightedUserId: snapshot.thread.counterpartUserId,
-        resetNavigationFirst: true
+        highlightedUserId: snapshot.thread.counterpartUserId
       )
     } catch is CancellationError {
       return
@@ -778,21 +775,11 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
 
   private func navigateToChatRoute(
     _ route: FriendChatRoute,
-    highlightedUserId: String?,
-    resetNavigationFirst: Bool
+    highlightedUserId: String?
   ) {
     pendingChatNavigationTask?.cancel()
 
     let normalizedHighlightUserId = Self.normalizedIdentifier(highlightedUserId)
-
-    guard resetNavigationFirst else {
-      viewModel.deselectSharer()
-      hasSelectedSharer = false
-      pendingChatRoute = nil
-      pendingChatHighlightUserId = nil
-      pushChatRoute(route, highlightedUserId: normalizedHighlightUserId)
-      return
-    }
 
     pendingChatRoute = route
     pendingChatHighlightUserId = normalizedHighlightUserId
