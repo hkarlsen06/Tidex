@@ -109,8 +109,7 @@ extension AddShiftViewModel {
         repeatIntervalWeeks: repeatInterval,
         selectedDays: selectedDays,
         endCondition: endCondition,
-        exclusions: Array(conflicts),
-        dateSpecificSupplements: nil
+        exclusions: Array(conflicts)
       )
 
       finishRecurringSubmission(conflicts: conflicts, userId: userId, isFirstShift: isFirstShift)

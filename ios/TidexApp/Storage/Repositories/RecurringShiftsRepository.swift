@@ -110,7 +110,6 @@ extension RecurringShiftsRepository {
   ///   - selectedDays: Selected days with anchor dates
   ///   - endCondition: End condition (optional)
   ///   - exclusions: Excluded dates (optional)
-  ///   - dateSpecificSupplements: Date-specific supplements (optional)
   /// - Returns: Created RecurringShiftRow
   func createRecurringShift(
     userId: String,
@@ -120,10 +119,7 @@ extension RecurringShiftsRepository {
     repeatIntervalWeeks: Int,
     selectedDays: SelectedDays,
     endCondition: EndCondition? = nil,
-    exclusions: [String]? = nil,
-    dateSpecificPauseWindows: DateSpecificPauseWindows? = nil,
-    dateSpecificSupplements: [String: CustomSupplementsData]? = nil,
-    dateSpecificNotes: [String: String]? = nil
+    exclusions: [String]? = nil
   ) async throws -> RecurringShiftRow {
     let configuredJob = try jobPaySetupStatusService.requireConfiguredActiveJob(
       userId: userId,
@@ -139,9 +135,9 @@ extension RecurringShiftsRepository {
       selectedDays: selectedDays,
       endCondition: endCondition,
       exclusions: exclusions,
-      dateSpecificPauseWindows: dateSpecificPauseWindows,
-      dateSpecificSupplements: dateSpecificSupplements,
-      dateSpecificNotes: dateSpecificNotes
+      dateSpecificPauseWindows: nil,
+      dateSpecificSupplements: nil,
+      dateSpecificNotes: nil
     )
 
     logger.info("Created new local recurring shift: \(createdShift.id)")
@@ -165,7 +161,6 @@ extension RecurringShiftsRepository {
   /// - Returns: Updated RecurringShiftRow if successful
   func updateRecurringShift(
     id: String,
-    jobId: String? = nil,
     startTime: String? = nil,
     endTime: String? = nil,
     repeatIntervalWeeks: Int? = nil,
@@ -176,7 +171,6 @@ extension RecurringShiftsRepository {
     do {
       let updatedShift = try await localStore.storeActor.updateRecurringShift(
         id: id,
-        jobId: jobId,
         startTime: startTime,
         endTime: endTime,
         repeatIntervalWeeks: repeatIntervalWeeks,
@@ -194,8 +188,6 @@ extension RecurringShiftsRepository {
     } catch LocalStoreWriteError.notFound {
       logger.warning("Recurring shift not found for update: \(id)")
       return nil
-    } catch {
-      throw error
     }
   }
 
@@ -216,8 +208,6 @@ extension RecurringShiftsRepository {
     } catch LocalStoreWriteError.notFound {
       logger.warning("Recurring shift not found for pause update: \(id)")
       return nil
-    } catch {
-      throw error
     }
   }
 
@@ -238,8 +228,6 @@ extension RecurringShiftsRepository {
     } catch LocalStoreWriteError.notFound {
       logger.warning("Recurring shift not found for note update: \(id)")
       return nil
-    } catch {
-      throw error
     }
   }
 
@@ -274,8 +262,6 @@ extension RecurringShiftsRepository {
       }
     } catch LocalStoreWriteError.notFound {
       logger.warning("Recurring shift not found for exclusion: \(id)")
-    } catch {
-      throw error
     }
   }
 
@@ -293,8 +279,6 @@ extension RecurringShiftsRepository {
       }
     } catch LocalStoreWriteError.notFound {
       logger.warning("Recurring shift not found for deletion: \(id)")
-    } catch {
-      throw error
     }
   }
 
