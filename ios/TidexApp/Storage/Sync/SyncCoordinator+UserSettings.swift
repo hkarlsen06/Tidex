@@ -141,44 +141,8 @@ extension SyncCoordinator {
     storeActor: LocalStoreActor
   ) async throws -> PushResult {
     let baseline = SyncPushBaseline(settings)
-    var insertData: [String: AnyJSON] = [
-      "user_id": .string(userId),
-      "theme": .string(settings.theme),
-      "calendar_content_color_style": .string(settings.effectiveCalendarContentColorStyle),
-      "show_dashboard_clock_buttons": .bool(settings.effectiveShowDashboardClockButtons),
-    ]
-
-    let monthlyGoalsByMonthEncoded = try requireEncode(
-      settings.monthlyGoalsByMonth,
-      typeName: "UserSettings.monthlyGoalsByMonth"
-    )
-    let monthlyGoalsByMonthDecoded = try requireAnyJSON(
-      monthlyGoalsByMonthEncoded,
-      table: .userSettings,
-      id: userId,
-      field: "monthly_goals_by_month"
-    )
-    insertData["monthly_goals_by_month"] = monthlyGoalsByMonthDecoded
-
-    if let goal = settings.monthlyGoal {
-      insertData["monthly_goal"] = .integer(goal)
-    }
-    if let view = settings.defaultShiftsView {
-      insertData["default_shifts_view"] = .string(view)
-    }
-    if let day = settings.payrollDay {
-      insertData["payroll_day"] = .integer(day)
-    }
-    if let month = settings.halfTaxMonth {
-      insertData["half_tax_month"] = .integer(month)
-    }
-    if let currency = settings.currency {
-      insertData["currency"] = .string(currency)
-    }
-    insertData["default_startup_tab"] = .string(settings.effectiveDefaultStartupTab)
-    if let lastActive = settings.lastActive {
-      insertData["last_active"] = .string(formatTimestamp(lastActive))
-    }
+    let insertData = try userSettingsUpdatePayload(
+      for: settings, userId: userId, dirtyFields: Set(UserSettingsField.allCases))
 
     let outcome: SyncInsertOutcome<SyncUserSettingsRow> = try await SyncConvex.insert(
       .userSettings, owner: settings.userId, row: insertData)

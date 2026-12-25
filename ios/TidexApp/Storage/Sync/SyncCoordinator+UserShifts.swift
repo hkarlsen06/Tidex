@@ -153,57 +153,7 @@ extension SyncCoordinator {
     }
 
     let baseline = SyncPushBaseline(shift)
-    var updateData: [String: AnyJSON] = [:]
-    if dirtyFields.contains(.jobId) {
-      if let jobId = shift.jobId {
-        updateData["job_id"] = .string(jobId)
-      } else {
-        updateData["job_id"] = .null
-      }
-    }
-    if dirtyFields.contains(.shiftDate) {
-      updateData["shift_date"] = .string(shift.shiftDateString)
-    }
-    if dirtyFields.contains(.startTime) {
-      updateData["start_time"] = .string(shift.startTime)
-    }
-    if dirtyFields.contains(.endTime) {
-      updateData["end_time"] = .string(shift.endTime)
-    }
-    if dirtyFields.contains(.customPauseWindows) {
-      if let data = shift.customPauseWindows {
-        let decoded = try requireAnyJSON(
-          data,
-          table: .userShifts,
-          id: shiftId,
-          field: "custom_pause_windows"
-        )
-        updateData["custom_pause_windows"] = decoded
-      } else {
-        updateData["custom_pause_windows"] = .null
-      }
-    }
-    if dirtyFields.contains(.customSupplements) {
-      if let data = shift.customSupplements {
-        let decoded = try requireAnyJSON(
-          data,
-          table: .userShifts,
-          id: shiftId,
-          field: "custom_supplements"
-        )
-        updateData["custom_supplements"] = decoded
-      } else {
-        updateData["custom_supplements"] = .null
-      }
-    }
-    if dirtyFields.contains(.note) {
-      if let note = shift.note {
-        updateData["note"] = .string(note)
-      } else {
-        updateData["note"] = .null
-      }
-    }
-
+    let updateData = try userShiftUpdatePayload(for: shift, dirtyFields: dirtyFields)
     try requireNonEmptyUpdate(updateData, table: .userShifts, id: shiftId)
 
     let outcome: SyncWriteOutcome<SyncShiftRow> = try await SyncConvex.update(
@@ -323,46 +273,39 @@ extension SyncCoordinator {
     }
   }
 
+  /// Columns of a partial shift UPDATE, limited to the fields marked dirty.
+  private func userShiftUpdatePayload(
+    for shift: LocalUserShift, dirtyFields: Set<UserShiftField>
+  ) throws -> [String: AnyJSON] {
+    var update = PartialUpdatePayload(dirtyFields: dirtyFields)
+    update.set(.jobId, "job_id", shift.jobId.jsonOrNull { .string($0) })
+    update.set(.shiftDate, "shift_date", .string(shift.shiftDateString))
+    update.set(.startTime, "start_time", .string(shift.startTime))
+    update.set(.endTime, "end_time", .string(shift.endTime))
+    try update.set(
+      .customPauseWindows, "custom_pause_windows",
+      try shift.customPauseWindows.jsonOrNull {
+        try requireAnyJSON(
+          $0, table: .userShifts, id: shift.id, field: "custom_pause_windows")
+      })
+    try update.set(
+      .customSupplements, "custom_supplements",
+      try shift.customSupplements.jsonOrNull {
+        try requireAnyJSON($0, table: .userShifts, id: shift.id, field: "custom_supplements")
+      })
+    update.set(.note, "note", shift.note.jsonOrNull { .string($0) })
+    return update.data
+  }
+
   /// Every column of a shift the server doesn't have.
   private func insertData(
     for shift: LocalUserShift, userId: String
   ) throws -> [String: AnyJSON] {
-    let shiftId = shift.id
-    var insertData: [String: AnyJSON] = [
-      "id": .string(shiftId),
-      "user_id": .string(userId),
-      "shift_date": .string(shift.shiftDateString),
-      "start_time": .string(shift.startTime),
-      "end_time": .string(shift.endTime),
-    ]
-    if let jobId = shift.jobId {
-      insertData["job_id"] = .string(jobId)
-    }
-
-    if let data = shift.customPauseWindows {
-      let decoded = try requireAnyJSON(
-        data,
-        table: .userShifts,
-        id: shiftId,
-        field: "custom_pause_windows"
-      )
-      insertData["custom_pause_windows"] = decoded
-    }
-
-    if let data = shift.customSupplements {
-      let decoded = try requireAnyJSON(
-        data,
-        table: .userShifts,
-        id: shiftId,
-        field: "custom_supplements"
-      )
-      insertData["custom_supplements"] = decoded
-    }
-    if let note = shift.note {
-      insertData["note"] = .string(note)
-    }
-
-    return insertData
+    var insert = try userShiftUpdatePayload(
+      for: shift, dirtyFields: Set(UserShiftField.allCases))
+    insert["id"] = .string(shift.id)
+    insert["user_id"] = .string(userId)
+    return insert
   }
 
   /// Marks a shift the server just saved as clean.

@@ -311,32 +311,8 @@ extension SyncCoordinator {
   ) async throws -> PushResult {
     let jobId = job.id
     let baseline = SyncPushBaseline(job)
-    var insertData: [String: AnyJSON] = [
-      "id": .string(jobId),
-      "user_id": .string(userId),
-      "name": .string(job.name),
-      "currency": .string(job.currency),
-      "is_default": .bool(job.isDefault),
-      "sort_order": .integer(job.sortOrder),
-    ]
-
-    let optionalColumns: [String: AnyJSON?] = [
-      "color": job.color.map { AnyJSON.string($0) },
-      "payroll_day": job.payrollDay.map { AnyJSON.integer($0) },
-      "half_tax_month": job.halfTaxMonth.map { AnyJSON.integer($0) },
-      "pay_period": try job.payPeriodJSON.flatMap { $0.data(using: .utf8) }.map {
-        try requireAnyJSON($0, table: .jobs, id: jobId, field: "pay_period")
-      },
-      "pay_period_history": try job.payPeriodHistoryJSON.flatMap { $0.data(using: .utf8) }.map {
-        try requireAnyJSON($0, table: .jobs, id: jobId, field: "pay_period_history")
-      },
-      "payday_history": try job.paydayHistoryJSON.flatMap { $0.data(using: .utf8) }.map {
-        try requireAnyJSON($0, table: .jobs, id: jobId, field: "payday_history")
-      },
-      "monthly_goal": job.monthlyGoal.map { AnyJSON.integer($0) },
-      "archived_at": job.archivedAt.map { AnyJSON.string(formatTimestamp($0)) },
-    ]
-    insertData.merge(optionalColumns.compactMapValues { $0 }) { _, new in new }
+    var insertData = try jobUpdatePayload(for: job, dirtyFields: Set(JobField.allCases))
+    insertData["id"] = .string(jobId)
 
     let outcome: SyncInsertOutcome<SyncJobRow> = try await SyncConvex.insert(
       .jobs, owner: job.userId, row: insertData)

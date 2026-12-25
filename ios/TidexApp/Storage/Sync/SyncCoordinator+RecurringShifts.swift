@@ -17,6 +17,39 @@ extension SyncCoordinator {
       })
   }
 
+  /// Columns of a partial recurring shift UPDATE, limited to the fields marked dirty.
+  private func recurringShiftUpdatePayload(
+    for shift: LocalRecurringShift, dirtyFields: Set<RecurringShiftField>
+  ) throws -> [String: AnyJSON] {
+    func json(_ data: Data, _ field: String) throws -> AnyJSON {
+      try requireAnyJSON(data, table: .recurringShifts, id: shift.id, field: field)
+    }
+
+    var update = PartialUpdatePayload(dirtyFields: dirtyFields)
+    update.set(.jobId, "job_id", shift.jobId.jsonOrNull { .string($0) })
+    update.set(.startTime, "start_time", .string(shift.startTime))
+    update.set(.endTime, "end_time", .string(shift.endTime))
+    update.set(
+      .repeatIntervalWeeks, "repeat_interval_weeks", .integer(shift.repeatIntervalWeeks))
+    try update.set(.selectedDays, "selected_days", try json(shift.selectedDays, "selected_days"))
+    try update.set(
+      .endCondition, "end_condition",
+      try shift.endCondition.jsonOrNull { try json($0, "end_condition") })
+    try update.set(
+      .exclusions, "exclusions",
+      try shift.exclusions.jsonOrNull { try json($0, "exclusions") })
+    try update.set(
+      .dateSpecificPauseWindows, "date_specific_pause_windows",
+      try shift.dateSpecificPauseWindows.jsonOrNull { try json($0, "date_specific_pause_windows") })
+    try update.set(
+      .dateSpecificSupplements, "date_specific_supplements",
+      try shift.dateSpecificSupplements.jsonOrNull { try json($0, "date_specific_supplements") })
+    try update.set(
+      .dateSpecificNotes, "date_specific_notes",
+      try shift.dateSpecificNotes.jsonOrNull { try json($0, "date_specific_notes") })
+    return update.data
+  }
+
   func pushRecurringShift(
     _ shift: LocalRecurringShift,
     userId: String,
@@ -41,98 +74,7 @@ extension SyncCoordinator {
     }
 
     let baseline = SyncPushBaseline(shift)
-    var updateData: [String: AnyJSON] = [:]
-    if dirtyFields.contains(.jobId) {
-      if let jobId = shift.jobId {
-        updateData["job_id"] = .string(jobId)
-      } else {
-        updateData["job_id"] = .null
-      }
-    }
-    if dirtyFields.contains(.startTime) {
-      updateData["start_time"] = .string(shift.startTime)
-    }
-    if dirtyFields.contains(.endTime) {
-      updateData["end_time"] = .string(shift.endTime)
-    }
-    if dirtyFields.contains(.repeatIntervalWeeks) {
-      updateData["repeat_interval_weeks"] = .integer(shift.repeatIntervalWeeks)
-    }
-    if dirtyFields.contains(.selectedDays) {
-      let decoded = try requireAnyJSON(
-        shift.selectedDays,
-        table: .recurringShifts,
-        id: shiftId,
-        field: "selected_days"
-      )
-      updateData["selected_days"] = decoded
-    }
-    if dirtyFields.contains(.endCondition) {
-      if let data = shift.endCondition {
-        let decoded = try requireAnyJSON(
-          data,
-          table: .recurringShifts,
-          id: shiftId,
-          field: "end_condition"
-        )
-        updateData["end_condition"] = decoded
-      } else {
-        updateData["end_condition"] = .null
-      }
-    }
-    if dirtyFields.contains(.exclusions) {
-      if let data = shift.exclusions {
-        let decoded = try requireAnyJSON(
-          data,
-          table: .recurringShifts,
-          id: shiftId,
-          field: "exclusions"
-        )
-        updateData["exclusions"] = decoded
-      } else {
-        updateData["exclusions"] = .null
-      }
-    }
-    if dirtyFields.contains(.dateSpecificPauseWindows) {
-      if let data = shift.dateSpecificPauseWindows {
-        let decoded = try requireAnyJSON(
-          data,
-          table: .recurringShifts,
-          id: shiftId,
-          field: "date_specific_pause_windows"
-        )
-        updateData["date_specific_pause_windows"] = decoded
-      } else {
-        updateData["date_specific_pause_windows"] = .null
-      }
-    }
-    if dirtyFields.contains(.dateSpecificSupplements) {
-      if let data = shift.dateSpecificSupplements {
-        let decoded = try requireAnyJSON(
-          data,
-          table: .recurringShifts,
-          id: shiftId,
-          field: "date_specific_supplements"
-        )
-        updateData["date_specific_supplements"] = decoded
-      } else {
-        updateData["date_specific_supplements"] = .null
-      }
-    }
-    if dirtyFields.contains(.dateSpecificNotes) {
-      if let data = shift.dateSpecificNotes {
-        let decoded = try requireAnyJSON(
-          data,
-          table: .recurringShifts,
-          id: shiftId,
-          field: "date_specific_notes"
-        )
-        updateData["date_specific_notes"] = decoded
-      } else {
-        updateData["date_specific_notes"] = .null
-      }
-    }
-
+    let updateData = try recurringShiftUpdatePayload(for: shift, dirtyFields: dirtyFields)
     try requireNonEmptyUpdate(updateData, table: .recurringShifts, id: shiftId)
 
     let outcome: SyncWriteOutcome<SyncRecurringShiftRow> = try await SyncConvex.update(
@@ -272,54 +214,9 @@ extension SyncCoordinator {
   ) async throws -> PushResult {
     let shiftId = shift.id
     let baseline = SyncPushBaseline(shift)
-
-    var insertData: [String: AnyJSON] = [
-      "id": .string(shiftId),
-      "user_id": .string(userId),
-      "start_time": .string(shift.startTime),
-      "end_time": .string(shift.endTime),
-      "repeat_interval_weeks": .integer(shift.repeatIntervalWeeks),
-    ]
-    if let jobId = shift.jobId {
-      insertData["job_id"] = .string(jobId)
-    }
-
-    let selectedDaysDecoded = try requireAnyJSON(
-      shift.selectedDays,
-      table: .recurringShifts,
-      id: shiftId,
-      field: "selected_days"
-    )
-    insertData["selected_days"] = selectedDaysDecoded
-
-    if let data = shift.endCondition {
-      let decoded = try requireAnyJSON(
-        data, table: .recurringShifts, id: shiftId, field: "end_condition")
-      insertData["end_condition"] = decoded
-    }
-
-    if let data = shift.exclusions {
-      let decoded = try requireAnyJSON(
-        data, table: .recurringShifts, id: shiftId, field: "exclusions")
-      insertData["exclusions"] = decoded
-    }
-
-    if let data = shift.dateSpecificPauseWindows {
-      let decoded = try requireAnyJSON(
-        data, table: .recurringShifts, id: shiftId, field: "date_specific_pause_windows")
-      insertData["date_specific_pause_windows"] = decoded
-    }
-
-    if let data = shift.dateSpecificSupplements {
-      let decoded = try requireAnyJSON(
-        data, table: .recurringShifts, id: shiftId, field: "date_specific_supplements")
-      insertData["date_specific_supplements"] = decoded
-    }
-    if let data = shift.dateSpecificNotes {
-      let decoded = try requireAnyJSON(
-        data, table: .recurringShifts, id: shiftId, field: "date_specific_notes")
-      insertData["date_specific_notes"] = decoded
-    }
+    var insertData = try recurringShiftUpdatePayload(
+      for: shift, dirtyFields: Set(RecurringShiftField.allCases))
+    insertData["id"] = .string(shiftId)
 
     let outcome: SyncInsertOutcome<SyncRecurringShiftRow> = try await SyncConvex.insert(
       .recurringShifts, owner: shift.userId, row: insertData)
