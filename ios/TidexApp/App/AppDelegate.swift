@@ -52,9 +52,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     guard let startMinutes = minutes(from: startTime),
       let endMinutes = minutes(from: endTime)
     else {
-      return endTime < startTime
+      return endTime <= startTime
     }
-    return endMinutes < startMinutes
+    return endMinutes <= startMinutes
   }
 
   private func isTemporaryClockActivity(_ attributes: ShiftActivityAttributes) -> Bool {
