@@ -186,12 +186,14 @@ final class NotificationPreferencesRepository {
   /// - Parameters:
   ///   - row: Server response row
   ///   - serverUpdatedAt: Server's updated_at timestamp
-  func saveFromServer(row: NotificationPreferencesRow, serverUpdatedAt: Date) {
+  /// - Throws: When the row can't be saved, so the sync pulls it again.
+  func saveFromServer(row: NotificationPreferencesRow, serverUpdatedAt: Date) throws {
     do {
       try Self.applyServerRow(row, serverUpdatedAt: serverUpdatedAt, in: localStore.mainContext)
     } catch {
       logger.error(
         "Failed to save notification preferences from server: \(error.localizedDescription)")
+      throw error
     }
   }
 

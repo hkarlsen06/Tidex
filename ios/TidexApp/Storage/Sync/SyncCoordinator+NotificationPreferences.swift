@@ -56,8 +56,8 @@ extension SyncCoordinator {
     for row in rows {
       let serverUpdatedAt = parseUpdatedAt(
         row.updated_at, table: .notificationPreferences, id: row.user_id)
-      await MainActor.run {
-        NotificationPreferencesRepository.shared
+      try await MainActor.run {
+        try NotificationPreferencesRepository.shared
           .saveFromServer(row: row.toNotificationPreferencesRow(), serverUpdatedAt: serverUpdatedAt)
       }
     }
