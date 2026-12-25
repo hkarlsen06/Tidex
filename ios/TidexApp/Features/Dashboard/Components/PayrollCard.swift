@@ -22,14 +22,12 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
   var isLoading: Bool = false  // swiftlint:disable:this explicit_acl
   /// Allows transition placeholders to use the loading layout without starting shimmer.
   var showsLoadingShimmer: Bool = true  // swiftlint:disable:this explicit_acl
-  var isElevated: Bool = true  // swiftlint:disable:this explicit_acl
   /// Payday only: whether the user has marked this payout as received.
   var isMarkedReceived: Bool = false  // swiftlint:disable:this explicit_acl
   /// Payday only: toggles the received state. The button is hidden when nil.
   var onToggleReceived: (() -> Void)?  // swiftlint:disable:this explicit_acl
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize  // swiftlint:disable:this explicit_type_interface
-  @Environment(\.colorScheme) private var colorScheme  // swiftlint:disable:this explicit_type_interface
   @Environment(\.accessibilityReduceMotion) private var reduceMotion  // swiftlint:disable:this explicit_type_interface
   @Environment(\.scenePhase) private var scenePhase
 
@@ -165,28 +163,15 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
         DashboardPlaceholder(width: 84, height: 17)
       }
     }
-    .padding(.horizontal, isElevated ? Spacing.mlg : 0)
     .padding(.vertical, ShiftCardMetrics.verticalPadding)
     .frame(minHeight: usesFixedCardHeight ? ShiftCardMetrics.regularCardMinHeight : nil)
-    .overlay(alignment: .leading) {
-      if isElevated {
-        ShiftCardProgress(percentage: animatedProgress)
-          .fill(progressFillColor)
-          .allowsHitTesting(false)
-      }
-    }
-    .tidexRowSurface(
-      cornerRadius: CornerRadius.card,
-      fillColor: isElevated ? .tidexSurfacePrimary : .clear
-    )
+    .tidexRowSurface(cornerRadius: CornerRadius.card, fillColor: .clear)
     .overlay(alignment: .bottomLeading) {
-      if !isElevated {
-        Rectangle()
-          .fill(Color.tidexSeparator)
-          .frame(height: 1)
-          .allowsHitTesting(false)
-      }
-      if !isElevated, !isLoading, hasProgress {
+      Rectangle()
+        .fill(Color.tidexSeparator)
+        .frame(height: 1)
+        .allowsHitTesting(false)
+      if !isLoading, hasProgress {
         ShiftCardProgress(percentage: animatedProgress)
           .fill(Color.tidexBlue)
           .frame(height: 3)  // swiftlint:disable:this no_magic_numbers
@@ -250,10 +235,6 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
     Calendar.gregorianCurrent.isDate(payrollDate, inSameDayAs: now)
       ? String(localized: .commonToday)
       : CountdownFormatter.formatRelativeCountdown(referenceDate: payrollDate, now: now)
-  }
-
-  private var progressFillColor: Color {
-    colorScheme == .light ? Color.tidexBlue.opacity(0.035) : Color.tidexBlue.opacity(0.1)  // swiftlint:disable:this line_length no_magic_numbers
   }
 
   @ViewBuilder

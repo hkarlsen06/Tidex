@@ -341,7 +341,7 @@
         computed: SharedShiftComputed(
           id: id, durationHours: duration / 60, paidHours: duration / 60, basePay: 1_200,
           supplementPay: 0, gross: 1_200,
-          breakAudit: SharedBreakAudit(
+          breakAudit: BreakAudit(
             method: .none, thresholdHours: 0, deductedHours: 0, source: .none,
             appliedPauseWindows: nil, notes: [])),
         tax_enabled: false, tax_percentage: nil, custom_pause_windows: nil,

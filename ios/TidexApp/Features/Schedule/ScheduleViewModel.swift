@@ -318,25 +318,10 @@ final class ShiftsViewModel: MonthNavigable {
   /// The shift being copied or moved (stored when entering copy/move mode)
   var shiftForOperation: ShiftWithComputations?
 
-  /// Computed earnings for selected dates (for header display)
-  /// Looks across ALL cached months, not just the currently displayed month
-  var selectedEarnings: (net: Double, gross: Double)? {
-    guard let summary = selectionSummary else {
-      return nil
-    }
-    return (net: summary.net, gross: summary.gross)
-  }
-
   /// The shifts on the selected days in every month visited, each once. Delete removes these, and
   /// its dialog counts them.
   var selectedShifts: [ShiftWithComputations] {
     selectionSummary?.shifts ?? []
-  }
-
-  /// Whether any selected shift has tax enabled (for header display)
-  /// Looks across ALL cached months, not just the currently displayed month
-  var selectedHasTaxEnabled: Bool {
-    selectionSummary?.hasTaxEnabled ?? false
   }
 
   var selectedCurrencyAggregate: JobCurrencyAggregateResolution? {

@@ -17,7 +17,6 @@ struct DashboardPlaceholder: View {
 struct EmptyShiftCard: View {
   var isLoading = false
   var onAddShift: (() -> Void)?
-  var isElevated = true
 
   var body: some View {
     Group {
@@ -41,12 +40,8 @@ struct EmptyShiftCard: View {
           .foregroundStyle(Color.tidexTextSecondary)
       }
     }
-    .padding(.horizontal, isElevated ? Spacing.mlg : 0)
     .frame(maxWidth: .infinity, minHeight: ShiftCardMetrics.regularCardMinHeight)
-    .tidexRowSurface(
-      cornerRadius: CornerRadius.card,
-      fillColor: isElevated ? .tidexSurfacePrimary : .clear
-    )
+    .tidexRowSurface(cornerRadius: CornerRadius.card, fillColor: .clear)
   }
 
   private var addShiftLabel: some View {

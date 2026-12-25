@@ -70,7 +70,7 @@ struct AddShiftView: View {
           .axisBehavior(.verticalPreferred)
         } else {
           ToolbarItem(placement: .topBarTrailing) {
-            ShiftModeToggle(mode: $viewModel.mode, style: .toolbar)
+            ShiftModeToggle(mode: $viewModel.mode)
               .fixedSize()
           }
         }

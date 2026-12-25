@@ -18,13 +18,12 @@
               gross: 28_000, net: 22_400, completedGross: 28_000, completedNet: 22_400,
               shiftCount: 14, plannedCount: 0, percentageChange: 16.67, taxEnabled: true,
               monthName: "September",
-              showsCurrencyBreakdownCue: true,
-              isElevated: false
+              showsCurrencyBreakdownCue: true
             )
             PayrollCard(
               payrollDate: .now, label: String(localized: .dashboardNextPayout),
               gross: 24_600, net: 19_680, tax: 4_920, taxEnabled: true,
-              hasPayrollAdjustments: true, isElevated: false,
+              hasPayrollAdjustments: true,
               isMarkedReceived: isMarkedReceived,
               onToggleReceived: { isMarkedReceived.toggle() }
             )

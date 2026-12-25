@@ -4,7 +4,7 @@ import SwiftUI
 /// - For current month: shows next upcoming shift with countdown
 /// - For other months: shows best shift (highest earnings)
 /// Design matches ShiftCard from the Next.js app
-struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl file_types_order line_length type_body_length
+struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl file_types_order line_length
   enum SurfaceStyle {  // swiftlint:disable:this explicit_acl
     case standard
     case example
@@ -18,8 +18,6 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
   var progress: Double?  // swiftlint:disable:this explicit_acl
   /// Remaining seconds in the final countdown window for active shifts.
   var finalCountdownSeconds: Int?  // swiftlint:disable:this explicit_acl
-  /// When true, the end time is rendered as a skeleton placeholder.
-  var showTimeRangeEndSkeleton: Bool = false  // swiftlint:disable:this explicit_acl
   /// When true, shows a "+" prefix and uses blue color for the amount (used in celebration overlay)
   var showIncreaseHighlight: Bool = false  // swiftlint:disable:this explicit_acl
   /// Whether the countdown/status badge should be shown below the amount.
@@ -32,7 +30,6 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
     countdownText: String?,
     progress: Double? = nil,
     finalCountdownSeconds: Int? = nil,
-    showTimeRangeEndSkeleton: Bool = false,
     showIncreaseHighlight: Bool = false,
     showFooter: Bool = true,
     surfaceStyle: SurfaceStyle = .standard
@@ -42,7 +39,6 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
     self.countdownText = countdownText
     self.progress = progress
     self.finalCountdownSeconds = finalCountdownSeconds
-    self.showTimeRangeEndSkeleton = showTimeRangeEndSkeleton
     self.showIncreaseHighlight = showIncreaseHighlight
     self.showFooter = showFooter
     self.surfaceStyle = surfaceStyle
@@ -116,7 +112,7 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
   }
 
   private var shouldShowLiveEndTimeIndicator: Bool {
-    hasProgress(progress) && !showTimeRangeEndSkeleton
+    hasProgress(progress)
   }
 
   private var cardShape: RoundedRectangle {
@@ -249,21 +245,12 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
   private var timeRangeLabel: some View {
     HStack(spacing: Spacing.xxs) {
       if isRTL {
-        timeRangeContent
+        timeRangeTextLabel
         clockIcon
       } else {
         clockIcon
-        timeRangeContent
+        timeRangeTextLabel
       }
-    }
-  }
-
-  @ViewBuilder
-  private var timeRangeContent: some View {
-    if showTimeRangeEndSkeleton {
-      timeRangeSkeletonLabel
-    } else {
-      timeRangeTextLabel
     }
   }
 
@@ -277,23 +264,6 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
     }
     .font(.tidexSubheadline)
     .foregroundStyle(Color.tidexTextPrimary)
-    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-    .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
-    .environment(\.layoutDirection, .leftToRight)
-  }
-
-  private var timeRangeSkeletonLabel: some View {
-    HStack(spacing: Spacing.xxxs) {
-      Text(startTimeText)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextPrimary)
-      Text(verbatim: "-")
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextMuted)
-      RoundedRectangle(cornerRadius: CornerRadius.xxs)
-        .fill(Color.tidexTextMuted.opacity(0.22))  // swiftlint:disable:this no_magic_numbers
-        .frame(width: 38, height: 12)  // swiftlint:disable:this no_magic_numbers
-    }
     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
     .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
     .environment(\.layoutDirection, .leftToRight)

@@ -42,12 +42,8 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   /// The shifts on every selected day, also outside the month shown. Nil counts this month's.
   let selectedShifts: [ShiftWithComputations]?
 
-  /// Selected earnings from ViewModel (computed across all months)
-  let selectedEarnings: (net: Double, gross: Double)?
+  /// Earnings on the selected days, across all months.
   let selectedCurrencyAggregate: JobCurrencyAggregateResolution?
-
-  /// Whether any selected shift has tax enabled
-  let selectedHasTaxEnabled: Bool
 
   // Action callbacks
   var onConfirmDelete: (() -> Void)?
@@ -101,8 +97,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   @State private var isSelectionTipAvailable = false
 
   @State private var viewMode = CalendarViewMode.load()  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
-  @State private var showSingleSelectionDeleteConfirm = false
-  @State private var showMultiSelectionDeleteConfirm = false
+  @State private var showsDeleteConfirm = false
   @State private var showMixedCurrencyBreakdownPopover = false
 
   private struct DayJobTimeColors {
@@ -139,9 +134,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     onSwipeRight: (() -> Void)? = nil,
     selectedDates: Binding<Set<String>>,
     isDeleting: Bool,
-    selectedEarnings: (net: Double, gross: Double)?,
     selectedCurrencyAggregate: JobCurrencyAggregateResolution?,
-    selectedHasTaxEnabled: Bool,
     selectedShifts: [ShiftWithComputations]? = nil,
     onConfirmDelete: (() -> Void)? = nil,
     onCopy: (() -> Void)? = nil,
@@ -185,9 +178,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     _selectedDates = selectedDates
     self.isDeleting = isDeleting
     self.selectedShifts = selectedShifts
-    self.selectedEarnings = selectedEarnings
     self.selectedCurrencyAggregate = selectedCurrencyAggregate
-    self.selectedHasTaxEnabled = selectedHasTaxEnabled
     self.onConfirmDelete = onConfirmDelete
     self.onCopy = onCopy
     self.onDetails = onDetails
@@ -216,45 +207,18 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
 
   // MARK: - Computed Data
 
-  /// Earnings by ISO date string (excludes conflicting shifts)
-  private var earningsByDate: [String: CalendarEarningsData] {
-    presentation.earningsByDate
-  }
-
-  /// Hours by ISO date string
-  private var hoursByDate: [String: HoursData] {
-    presentation.hoursByDate
-  }
-
-  /// Shifts grouped by ISO date string
-  private var shiftsByDate: [String: [ShiftWithComputations]] {
-    presentation.shiftsByDate
-  }
-
-  private var jobsById: [String: Job] {
-    presentation.jobsById
-  }
-
-  private var defaultJobId: String? {
-    presentation.defaultJobId
-  }
-
-  private var hasMultipleActiveJobs: Bool {
-    presentation.hasMultipleActiveJobs
-  }
-
   private var shouldUseWorkplaceCalendarColors: Bool {
     appearanceManager.calendarContentColorStyle.usesWorkplaceColors
   }
 
   private var dayJobTimeColorsByDate: [String: DayJobTimeColors] {
-    guard shouldUseWorkplaceCalendarColors, hasMultipleActiveJobs else {
+    guard shouldUseWorkplaceCalendarColors, presentation.hasMultipleActiveJobs else {
       return [:]
     }
 
     var result: [String: DayJobTimeColors] = [:]
 
-    for (dateISO, shiftsOnDay) in shiftsByDate {
+    for (dateISO, shiftsOnDay) in presentation.shiftsByDate {
       guard let span = DayShiftSpan(shiftsOnDay, start: { $0.startTime }, end: { $0.endTime }),
         let start = resolvedJobColor(for: span.opening)
       else {
@@ -269,22 +233,10 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     return result
   }
 
-  private var multiDeleteConfirmTitle: String {
-    String(localized: .shiftsMultiDeleteConfirmTitle(deleteTargetCount))
-  }
-
-  private var multiDeleteConfirmMessage: String {
-    deleteConfirmMessage
-  }
-
-  private var singleDeleteConfirmTitle: String {
+  private var deleteConfirmTitle: String {
     deleteTargetCount == 1
       ? String(localized: .shiftsDeleteConfirmTitle)
       : String(localized: .shiftsMultiDeleteConfirmTitle(deleteTargetCount))
-  }
-
-  private var singleDeleteConfirmMessage: String {
-    deleteConfirmMessage
   }
 
   private var deleteConfirmMessage: String {
@@ -379,7 +331,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
 
     // The month total stays on the leading side. While dates are selected, the trailing side
     // shows the selection total instead of the month's before-tax amount.
-    let aggregate = monthlyCurrencyAggregate
+    let aggregate = presentation.monthlyCurrencyAggregate
     let primaryAmount = aggregate.primary.displayAmount > 0 ? aggregate.primary.displayAmount : nil
     let secondaryAmount: Double?
 
@@ -401,15 +353,10 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
 
   /// Selection total after tax when tax is on, otherwise before tax.
   private var selectionTotal: Double? {
-    let amount: Double
-    if let aggregate = selectedCurrencyAggregate {
-      amount = aggregate.primary.displayAmount
-    } else if let earnings = selectedEarnings {
-      amount = selectedHasTaxEnabled ? earnings.net : earnings.gross
-    } else {
+    guard let amount = selectedCurrencyAggregate?.primary.displayAmount, amount > 0 else {
       return nil
     }
-    return amount > 0 ? amount : nil
+    return amount
   }
 
   private var headerSecondaryStyle: CalendarHeaderSecondaryStyle {
@@ -417,10 +364,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
       return .delta
     }
     return selectedDates.isEmpty ? .detail : .selection
-  }
-
-  private var monthlyCurrencyAggregate: JobCurrencyAggregateResolution {
-    presentation.monthlyCurrencyAggregate
   }
 
   private var canShowMixedCurrencyBreakdown: Bool {
@@ -433,7 +376,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     if isCopyMode, let currency = copyPreview?.totals.primaryCurrency {
       return currency
     }
-    return monthlyCurrencyAggregate.primary.currency
+    return presentation.monthlyCurrencyAggregate.primary.currency
   }
 
   private var headerSecondaryCurrency: String? {
@@ -445,7 +388,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
 
   private var activeCurrencyAggregate: JobCurrencyAggregateResolution? {
     if selectedDates.isEmpty {
-      return monthlyCurrencyAggregate
+      return presentation.monthlyCurrencyAggregate
     }
     return selectedCurrencyAggregate
   }
@@ -455,9 +398,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   @ViewBuilder
   private var calendarGrid: some View {
     let days = CalendarGridHelper.daysInMonth(year: year, month: monthNumber)
-    let shiftsByDate = self.shiftsByDate
-    let earningsByDate = self.earningsByDate
-    let hoursByDate = self.hoursByDate
     let dayJobTimeColorsByDate = self.dayJobTimeColorsByDate
     let currentTodayISO = todayISO()
 
@@ -465,9 +405,9 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
       calendarDayCell(
         dayInfo,
         lookups: CalendarDayLookups(
-          shiftsByDate: shiftsByDate,
-          earningsByDate: earningsByDate,
-          hoursByDate: hoursByDate,
+          shiftsByDate: presentation.shiftsByDate,
+          earningsByDate: presentation.earningsByDate,
+          hoursByDate: presentation.hoursByDate,
           dayJobTimeColorsByDate: dayJobTimeColorsByDate,
           todayISO: currentTodayISO
         )
@@ -533,7 +473,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     hasJobColors: Bool
   ) -> Bool {
     shouldUseWorkplaceCalendarColors
-      && hasMultipleActiveJobs
+      && presentation.hasMultipleActiveJobs
       && !dayInfo.isOutsideMonth
       && !state.isSelected
       && !state.isNewlyAdded
@@ -609,7 +549,8 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   }
 
   private func canToggleSelection(of dateISO: String) -> Bool {
-    onDragSelect != nil && !isCopyMode && !isMoveMode && shiftsByDate[dateISO]?.isEmpty == false
+    onDragSelect != nil && !isCopyMode && !isMoveMode
+      && presentation.shiftsByDate[dateISO]?.isEmpty == false
   }
 
   private func toggleSelection(of dateISO: String) {
@@ -665,7 +606,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
       parts.append(CalendarGridHelper.earningsAccessibilityText(earnings))
     }
     // Workplace colors carry no meaning for VoiceOver, so name the workplace in words.
-    let jobNames = hasMultipleActiveJobs ? workplaceNames(for: sortedShifts) : []
+    let jobNames = presentation.hasMultipleActiveJobs ? workplaceNames(for: sortedShifts) : []
     if !jobNames.isEmpty {
       parts.append(
         String(localized: .shiftsAccessibilityWorkplace(jobNames.joined(separator: ", "))))
@@ -680,8 +621,8 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   private func workplaceNames(for shifts: [ShiftWithComputations]) -> [String] {
     var names: [String] = []
     for shift in shifts {
-      guard let jobId = shift.shift.job_id ?? defaultJobId,
-        let name = jobsById[jobId]?.name, !name.isEmpty, !names.contains(name)
+      guard let jobId = shift.shift.job_id ?? presentation.defaultJobId,
+        let name = presentation.jobsById[jobId]?.name, !name.isEmpty, !names.contains(name)
       else { continue }
       names.append(name)
     }
@@ -799,10 +740,10 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   }
 
   private func resolvedJobColor(for shift: ShiftWithComputations) -> Color? {
-    let effectiveJobId = shift.shift.job_id ?? defaultJobId
+    let effectiveJobId = shift.shift.job_id ?? presentation.defaultJobId
     guard
       let effectiveJobId,
-      let job = jobsById[effectiveJobId],
+      let job = presentation.jobsById[effectiveJobId],
       let uiColor = WorkplaceColor.hexToUIColor(job.color)
     else {
       return nil
@@ -840,7 +781,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
       return
     }
 
-    let shiftsOnDay = shiftsByDate[dayISO] ?? []
+    let shiftsOnDay = presentation.shiftsByDate[dayISO] ?? []
     let eventsOnDay = eventCoverageByDate[dayISO] ?? []
 
     if isSelectionModeEnabled {
@@ -866,7 +807,8 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
       let selection = CalendarDragSelection.update(
         &dragSelection, state: state,
         dateISO: CalendarDragSelection.dateISO(at: location, gridSize: geometry.size, days: days),
-        days: days, current: selectedDates, isEligible: { shiftsByDate[$0]?.isEmpty == false })
+        days: days, current: selectedDates,
+        isEligible: { presentation.shiftsByDate[$0]?.isEmpty == false })
     else { return }
     Haptics.play(.selection)
     onDragSelect?(selection)
@@ -880,7 +822,8 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
       return false
     }
     return CalendarGridHelper.daysInMonth(year: year, month: monthNumber).contains { day in
-      !day.isOutsideMonth && day.dateISO.map { shiftsByDate[$0]?.isEmpty == false } == true
+      !day.isOutsideMonth
+        && day.dateISO.map { presentation.shiftsByDate[$0]?.isEmpty == false } == true
     }
   }
 
@@ -967,8 +910,8 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
       warningHaptic.prepare()
     }
     .alert(
-      singleDeleteConfirmTitle,
-      isPresented: $showSingleSelectionDeleteConfirm
+      deleteConfirmTitle,
+      isPresented: $showsDeleteConfirm
     ) {
       Button(String(localized: .commonCancel), role: .cancel) {
         // The cancel role dismisses the alert automatically.
@@ -978,18 +921,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
         onConfirmDelete?()
       }
     } message: {
-      Text(singleDeleteConfirmMessage)
-    }
-    .alert(multiDeleteConfirmTitle, isPresented: $showMultiSelectionDeleteConfirm) {
-      Button(String(localized: .commonCancel), role: .cancel) {
-        // The cancel role dismisses the alert automatically.
-      }
-      Button(String(localized: .shiftsDeleteButton), role: .destructive) {
-        warningHaptic.notificationOccurred(.warning)
-        onConfirmDelete?()
-      }
-    } message: {
-      Text(multiDeleteConfirmMessage)
+      Text(deleteConfirmMessage)
     }
   }
 
@@ -1128,7 +1060,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   private var singleSelectionDeleteButton: some View {
     Button {
       toggleHaptic.impactOccurred()
-      showSingleSelectionDeleteConfirm = true
+      showsDeleteConfirm = true
     } label: {
       deleteIcon
         .foregroundStyle(Color.tidexError)
@@ -1179,7 +1111,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
         if shiftsToDelete.isEmpty {
           onClearSelection?()
         } else {
-          showMultiSelectionDeleteConfirm = true
+          showsDeleteConfirm = true
         }
       } label: {
         HStack(spacing: Spacing.xxxs) {
@@ -1281,9 +1213,7 @@ struct CalendarDayAccessibilityModifier: ViewModifier {
           jobs: [],
           selectedDates: $selectedDates,
           isDeleting: false,
-          selectedEarnings: nil,
           selectedCurrencyAggregate: nil,
-          selectedHasTaxEnabled: false,
           isCopyMode: false,
           isMoveMode: false,
           isCopying: false,

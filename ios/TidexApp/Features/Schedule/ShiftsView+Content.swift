@@ -111,9 +111,7 @@ extension ShiftsView {
               },
               selectedDates: $viewModel.selectedDates,
               isDeleting: viewModel.isDeleting,
-              selectedEarnings: viewModel.selectedEarnings,
               selectedCurrencyAggregate: viewModel.selectedCurrencyAggregate,
-              selectedHasTaxEnabled: viewModel.selectedHasTaxEnabled,
               selectedShifts: viewModel.selectedShifts,
               onConfirmDelete: {
                 runScheduleOperation {
@@ -367,9 +365,7 @@ extension ShiftsView {
           },
           selectedDates: $viewModel.selectedDates,
           isDeleting: viewModel.isDeleting,
-          selectedEarnings: viewModel.selectedEarnings,
           selectedCurrencyAggregate: viewModel.selectedCurrencyAggregate,
-          selectedHasTaxEnabled: viewModel.selectedHasTaxEnabled,
           selectedShifts: viewModel.selectedShifts,
           onConfirmDelete: {
             runScheduleOperation {

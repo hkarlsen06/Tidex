@@ -114,57 +114,29 @@ extension DashboardView {
       return String(localized: .dashboardPayroll)
     }()
 
-    // Calculate progress from the previous payroll date to the selected payout.
-    let defaultPayrollProgress: Double? = {
-      guard shouldShowLivePayrollProgress, !effectivePayrollHasPassed else { return nil }  // swiftlint:disable:this conditional_returns_on_newline line_length
-
-      guard let progressStartDate = payrollProgressStartDate(payrollDayStart) else {
-        return nil
-      }
-
-      let totalDuration = payrollDayStart.timeIntervalSince(progressStartDate)  // swiftlint:disable:this explicit_type_interface line_length
-      let elapsed = now.timeIntervalSince(progressStartDate)  // swiftlint:disable:this explicit_type_interface
-
-      guard totalDuration > 0 else {
-        // Edge case: payroll is on the 1st
-        return 100
-      }
-
-      let progress = (elapsed / totalDuration) * 100  // swiftlint:disable:this explicit_type_interface
-      // Clamp to 1-100 (minimum 1% so users recognize it's a progress bar)
-      return max(1, min(100, progress))
-    }()
+    // How far the wait for a payout has come, from the payout before it. It starts at 1% so the
+    // card still reads as a progress bar.
+    let payrollProgress: (Date) -> Double? = { payoutDayStart in
+      guard let progressStartDate = payrollProgressStartDate(payoutDayStart) else { return nil }
+      let totalDuration = payoutDayStart.timeIntervalSince(progressStartDate)
+      guard totalDuration > 0 else { return 100 }
+      return max(1, min(100, now.timeIntervalSince(progressStartDate) / totalDuration * 100))
+    }
 
     let payrollVariants = viewModel.payrollCardVariants(fallback: data, defaultTitle: payrollLabel)  // swiftlint:disable:this explicit_type_interface line_length
     let isPayrollCardLoading = viewModel.payrollCardSnapshot == nil  // swiftlint:disable:this explicit_type_interface
     if let selectedPayrollVariant = payrollVariants.first {
       let showsMultiWorkplacePayroll = !selectedPayrollVariant.badges.isEmpty  // swiftlint:disable:this explicit_type_interface line_length
       let selectedPayrollProgress: Double? = {
-        if !showsMultiWorkplacePayroll {
-          return defaultPayrollProgress
+        guard shouldShowLivePayrollProgress else { return nil }
+        guard showsMultiWorkplacePayroll else {
+          return effectivePayrollHasPassed ? nil : payrollProgress(payrollDayStart)
         }
 
-        guard shouldShowLivePayrollProgress else {
-          return nil
-        }
-
-        let selectedPayrollDayStart: Date =
-          calendar.startOfDay(for: selectedPayrollVariant.payoutDate)
-        let selectedPayrollDayEnd =  // swiftlint:disable:this explicit_type_interface
-          calendar.date(byAdding: .day, value: 1, to: selectedPayrollDayStart)
-          ?? selectedPayrollDayStart
-        guard now < selectedPayrollDayEnd else { return nil }  // swiftlint:disable:this conditional_returns_on_newline
-
-        guard let progressStartDate = payrollProgressStartDate(selectedPayrollDayStart) else {
-          return nil
-        }
-
-        let totalDuration = selectedPayrollDayStart.timeIntervalSince(progressStartDate)  // swiftlint:disable:this explicit_type_interface line_length
-        let elapsed = now.timeIntervalSince(progressStartDate)  // swiftlint:disable:this explicit_type_interface
-        guard totalDuration > 0 else { return 100 }  // swiftlint:disable:this conditional_returns_on_newline
-
-        let progress = (elapsed / totalDuration) * 100  // swiftlint:disable:this explicit_type_interface
-        return max(1, min(100, progress))
+        let payoutDayStart = calendar.startOfDay(for: selectedPayrollVariant.payoutDate)
+        let payoutDayEnd =
+          calendar.date(byAdding: .day, value: 1, to: payoutDayStart) ?? payoutDayStart
+        return now < payoutDayEnd ? payrollProgress(payoutDayStart) : nil
       }()
 
       // Cards stay in place - only numbers animate on month change (like Next.js)
@@ -187,8 +159,7 @@ extension DashboardView {
           percentageChange: data.percentageChangeVsPrevious,
           taxEnabled: data.currentMonthTaxEnabled,
           monthName: data.currentMonthName,
-          showsCurrencyBreakdownCue: data.currentMonthCurrencyAggregate.hasMixedCurrency,
-          isElevated: false
+          showsCurrencyBreakdownCue: data.currentMonthCurrencyAggregate.hasMixedCurrency
         )
         .contentShape(Rectangle())
         .onTapGesture(perform: toggleMixedCurrencyBreakdown)
@@ -413,7 +384,6 @@ extension DashboardView {
       progress: payrollProgress,
       isLoading: isLoading,
       showsLoadingShimmer: showsLoadingShimmer,
-      isElevated: false,
       isMarkedReceived: payrollMarkedReceived,
       onToggleReceived: showsReceivedToggle ? toggleReceived : nil
     )
@@ -538,7 +508,6 @@ extension DashboardView {
           countdownText: String(localized: .commonInProgress),
           progress: 0,
           finalCountdownSeconds: nil,
-          showTimeRangeEndSkeleton: false,
           surfaceStyle: .flat
         )
         .userCurrency(shiftJob?.currency ?? data.currency)
@@ -614,8 +583,7 @@ extension DashboardView {
         EmptyShiftCard(
           onAddShift: {
             coordinator.pendingDeepLink = .addShift(mode: nil, date: nil)
-          },
-          isElevated: false
+          }
         )
       }
     }
@@ -718,7 +686,6 @@ extension DashboardView {
           plannedCount: 0,
           percentageChange: nil,
           taxEnabled: false,
-          isElevated: false,
           isLoading: true
         )
 
@@ -742,12 +709,11 @@ extension DashboardView {
         net: nil,
         tax: nil,
         taxEnabled: false,
-        isLoading: true,
-        isElevated: false
+        isLoading: true
       )
       .frame(minHeight: usesFixedCardHeights ? payrollSectionMinHeight : nil, alignment: .top)
 
-      EmptyShiftCard(isLoading: true, isElevated: false)
+      EmptyShiftCard(isLoading: true)
         .frame(minHeight: usesFixedCardHeights ? featuredSectionMinHeight : nil, alignment: .top)
     }
   }

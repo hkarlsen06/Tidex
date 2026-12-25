@@ -18,7 +18,6 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
   var monthName: String = ""  // swiftlint:disable:this explicit_acl type_contents_order
   /// Shows an info icon when tapping the card opens totals in other currencies.
   var showsCurrencyBreakdownCue: Bool = false  // swiftlint:disable:this explicit_acl type_contents_order
-  var isElevated: Bool = true  // swiftlint:disable:this explicit_acl type_contents_order
   /// When true, shows skeleton state with shimmer animation (for loading)
   var isLoading: Bool = false  // swiftlint:disable:this explicit_acl type_contents_order
 
@@ -122,13 +121,9 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
         .frame(minHeight: usesFixedTypographyFrames ? comparisonRowHeight : nil)
     }
     .frame(maxWidth: .infinity)
-    .padding(.horizontal, isElevated ? Spacing.lg : 0)
     .padding(.top, Spacing.mlg)
     .padding(.bottom, Spacing.md)
-    .tidexRowSurface(
-      cornerRadius: CornerRadius.card,
-      fillColor: isElevated ? .tidexSurfacePrimary : .clear
-    )
+    .tidexRowSurface(cornerRadius: CornerRadius.card, fillColor: .clear)
     .shimmer(isActive: isLoading)
   }
 

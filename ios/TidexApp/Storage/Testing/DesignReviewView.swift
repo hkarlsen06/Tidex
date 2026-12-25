@@ -229,12 +229,12 @@
         TotalCard(
           gross: 28_400, net: 22_720, completedGross: 12_200, completedNet: 9_760,
           shiftCount: 14, plannedCount: 8, percentageChange: 12, taxEnabled: true,
-          monthName: "September", isElevated: false
+          monthName: "September"
         )
         PayrollCard(
           payrollDate: month.addingTimeInterval(14 * 86_400),
           label: String(localized: .dashboardNextPayout), gross: 24_600,
-          net: 19_680, tax: 4_920, taxEnabled: true, isElevated: false
+          net: 19_680, tax: 4_920, taxEnabled: true
         )
         FeaturedShiftCard(
           shift: Self.shifts[0], isBestShift: false,
@@ -299,8 +299,8 @@
         ),
         year: 2_026, monthNumber: 9, currency: "kr",
         showEarnings: true, jobs: [], selectedDates: $selectedDates,
-        isDeleting: false, selectedEarnings: nil,
-        selectedCurrencyAggregate: nil, selectedHasTaxEnabled: true,
+        isDeleting: false,
+        selectedCurrencyAggregate: nil,
         isCopyMode: false, isMoveMode: false, isCopying: false, isMoving: false
       )
     }

@@ -4,41 +4,12 @@ import Foundation
 /// - single: Add one or more individual shifts on specific dates
 /// - recurring: Create a recurring shift pattern
 /// - events: Add a private calendar event
-internal enum AddShiftMode: CaseIterable, Identifiable, Codable, RawRepresentable {
+internal enum AddShiftMode: String, Identifiable, Codable {
   case events
   case recurring
   case single
 
-  internal init?(rawValue: String) {
-    switch rawValue {
-    case "events":
-      self = .events
-
-    case "recurring":
-      self = .recurring
-
-    case "single":
-      self = .single
-
-    default:
-      return nil
-    }
-  }
-
   internal static let displayOrder: [Self] = [.single, .events, .recurring]
-
-  internal var rawValue: String {
-    switch self {
-    case .events:
-      return "events"
-
-    case .recurring:
-      return "recurring"
-
-    case .single:
-      return "single"
-    }
-  }
 
   internal var id: String { rawValue }
 

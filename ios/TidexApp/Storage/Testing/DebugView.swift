@@ -255,7 +255,7 @@
         }
 
       if let userId {
-        workPatternResult = WorkPatternAnalyzer.analyzeDetailed(for: userId)
+        workPatternResult = await WorkPatternAnalyzer.analyzeDetailed(for: userId)
       }
     }
 
