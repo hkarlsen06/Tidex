@@ -1,3 +1,5 @@
+import { localDate } from "@/features/shifts/dates";
+import { addDays } from "@payroll";
 import { api } from "@convex/_generated/api";
 import type { OptimisticLocalStore } from "convex/browser";
 import { useMutation, useQuery } from "convex/react";
@@ -5,13 +7,12 @@ import { useMemo } from "react";
 import { PAYROLL_REVISION } from "@/data/writes";
 import { askForNotifications } from "@/features/push";
 import type { Bootstrap, Friend } from "./model";
-import { addDays, localToday } from "./schedule";
 
 const PREVIEW_DAYS = 30;
 
 /** friendsBootstrap's arguments: a preview window 30 days either side of today. */
 export function useBootstrapArgs() {
-  const today = localToday();
+  const today = localDate();
   return useMemo(() => {
     return {
       preview_start_date: addDays(today, -PREVIEW_DAYS),

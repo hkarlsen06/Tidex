@@ -9,7 +9,7 @@ import { AddJobSheet, JobPaySetupSheet } from "@/features/pay";
 import { t } from "@/i18n";
 import { buttonClass, cn } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
-import { useNow } from "./data";
+import { useNow } from "@/ui/useNow";
 import { activeJobs, hasBaselineWage } from "./useHomeData";
 
 /**

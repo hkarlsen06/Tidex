@@ -1,26 +1,25 @@
 // Date and day text for the payday and pay period screens: PaydayText in PaydayCorrectionSheet.swift
 // and WageTimelineProcessor.formatDate. Dates are yyyy-MM-dd strings, read as UTC so no day shifts.
-import { zonedISODate } from "@payroll";
+import { isValidISODate } from "@payroll";
+import { localDate } from "@/features/shifts/dates";
 import { currentLanguage, currentLocale, t } from "@/i18n";
 import type { PaydayTimelineChange, PayWindow } from "../model/schedule";
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const yearOf = (iso: string) => Number(iso.slice(0, 4));
 
-/** Today in the browser's zone. */
-export const today = () => zonedISODate(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
-
 const formatter = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(currentLocale(), { ...options, timeZone: "UTC", calendar: "gregory" });
 
 /** "4 Dec", with the year when it is not this year (WageTimelineProcessor.formatDate). */
-export function formatDate(iso: string, now: string = today()): string {
+export function formatDate(iso: string, now: string = localDate()): string {
+  if (!isValidISODate(iso)) return iso;
   const withYear = yearOf(iso) !== yearOf(now);
   return formatter({ day: "numeric", month: "short", ...(withYear && { year: "numeric" }) }).format(utc(iso));
 }
 
 /** "11 December", with the year when it is not this year (PaydayText.date). */
-export function formatLongDate(iso: string, now: string = today()): string {
+export function formatLongDate(iso: string, now: string = localDate()): string {
   const withYear = yearOf(iso) !== yearOf(now);
   return formatter({ day: "numeric", month: "long", ...(withYear && { year: "numeric" }) }).format(utc(iso));
 }
@@ -35,7 +34,7 @@ export const formatFullDate = (iso: string) => formatter({ day: "numeric", month
 export const formatMonth = (iso: string) => formatter({ month: "long", year: "numeric" }).format(utc(iso));
 
 /** "1–30 November" for a window, with the year when it ends in another year (PaydayText.work). */
-export function formatWindow(window: Pick<PayWindow, "start" | "end">, now: string = today()): string {
+export function formatWindow(window: Pick<PayWindow, "start" | "end">, now: string = localDate()): string {
   const withYear = yearOf(window.end) !== yearOf(now);
   const style = formatter({ day: "numeric", month: "long", ...(withYear && { year: "numeric" }) });
   return style.formatRange(utc(window.start), utc(window.end < window.start ? window.start : window.end));

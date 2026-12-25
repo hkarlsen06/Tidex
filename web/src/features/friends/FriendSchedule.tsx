@@ -1,11 +1,13 @@
+import { addDays, monthsInRange } from "@payroll";
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { CalendarDays, CalendarMinus, ChevronLeft, ChevronRight, Clock, List } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { BottomDock } from "@/app/BottomDock";
 import { MonthPager } from "@/features/month/MonthPager";
 import { createMonthStore, useSharedMonth } from "@/features/month/store";
 import { CELL_MODE_KEY, CELL_MODES, type CellMode, useStoredChoice, VIEW_MODE_KEY, VIEW_MODES, type ViewMode } from "@/features/schedule/prefs";
+import { isoWeekKey } from "@/features/schedule/model";
 import { ViewModeToggle } from "@/features/schedule/ViewModeToggle";
 import { currentLanguage, t, tx } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
@@ -21,7 +23,7 @@ import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Sheet } from "@/ui/Sheet";
 import { Skeleton } from "@/ui/Skeleton";
 import { useIsWide } from "@/ui/useMediaQuery";
-import { formatLongDate, monthGridDays } from "@/features/shifts/dates";
+import { formatLongDate, gridRange, localDate, monthGridDays } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
 import { MonthSlide } from "@/features/shifts/MonthSlide";
 import { earningsOf } from "./calendar";
@@ -29,63 +31,28 @@ import { FriendCalendar, MoneySum } from "./FriendCalendar";
 import { FriendShiftSheet, type TimeDisplay } from "./FriendShiftSheet";
 import { avatarUrl, displayName, firstNameOnly, type Friend } from "./model";
 import { priceFriendShifts } from "./pay";
-import {
-  addDays,
-  BOUNDARY_DAYS,
-  byDateStartId,
-  type FriendShift,
-  isoWeek,
-  localToday,
-  type MonthPayload,
-  monthsBetween,
-  timeControl,
-  viewerDated,
-  viewerZone,
-  visibleRange,
-} from "./schedule";
+import { BOUNDARY_DAYS, byDateStartId, type FriendShift, type MonthPayload, timeControl, viewerDated, viewerZone } from "./schedule";
 
 type YearMonth = { year: number; month: number };
 
 const HIGHLIGHT_MS = 3000;
 
-const DISPLAY_KEY = "sharedScheduleTimeDisplay";
-const displayListeners = new Set<() => void>();
-
-/** "Your time" or the friend's, one choice for every friend (SharedScheduleTimeDisplay). */
-function useTimeDisplay(): [TimeDisplay, (value: TimeDisplay) => void] {
-  const value = useSyncExternalStore(
-    (l) => (displayListeners.add(l), () => displayListeners.delete(l)),
-    () => {
-      try {
-        return localStorage.getItem(DISPLAY_KEY) === "schedule" ? "schedule" : "viewer";
-      } catch {
-        return "viewer";
-      }
-    },
-  );
-  const set = (next: TimeDisplay) => {
-    try {
-      localStorage.setItem(DISPLAY_KEY, next);
-    } catch {}
-    displayListeners.forEach((l) => l());
-  };
-  return [value, set];
-}
+const TIME_DISPLAYS = ["viewer", "schedule"] as const;
 
 /** The month a friend's schedule opens on (FriendInitialMonthResolver). */
 export function initialMonth(previewDate: string | null, latestShiftDate: string | null, hasRecurring: boolean): YearMonth {
-  const date = previewDate ?? (!hasRecurring ? latestShiftDate : null) ?? localToday();
+  const date = previewDate ?? (!hasRecurring ? latestShiftDate : null) ?? localDate();
   return { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) };
 }
 
 /** sharedMonth for every month the widened grid touches: one to three live queries. */
 function useMonthPayloads(ownerId: string, ym: YearMonth) {
-  const grid = visibleRange(ym.year, ym.month);
-  const months = monthsBetween(addDays(grid.start, -BOUNDARY_DAYS), addDays(grid.end, BOUNDARY_DAYS));
+  const grid = gridRange(monthGridDays(ym.year, ym.month));
+  const months = monthsInRange(addDays(grid.start, -BOUNDARY_DAYS), addDays(grid.end, BOUNDARY_DAYS));
   const slot = (i: number) =>
-    months[i] ? { owner_id: ownerId, year: months[i][0], month: months[i][1], payroll_revision: PAYROLL_REVISION } : ("skip" as const);
+    months[i] ? { owner_id: ownerId, ...months[i], payroll_revision: PAYROLL_REVISION } : ("skip" as const);
   const results = [useQuery(api.sharing.sharedMonth, slot(0)), useQuery(api.sharing.sharedMonth, slot(1)), useQuery(api.sharing.sharedMonth, slot(2))];
-  const current = results[months.findIndex(([y, m]) => y === ym.year && m === ym.month)];
+  const current = results[months.findIndex(({ year, month }) => year === ym.year && month === ym.month)];
   const loaded = results.slice(0, months.length);
   return { grid, current, loading: loaded.some((r) => r === undefined), payloads: loaded.filter((r): r is MonthPayload => !!r) };
 }
@@ -99,7 +66,8 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
   const ym = useSharedMonth(store);
   const docked = !useIsWide();
   const [lit, setLit] = useState<ReadonlySet<string>>(() => new Set(highlight));
-  const [display, setDisplay] = useTimeDisplay();
+  // "Your time" or the friend's, one choice for every friend (SharedScheduleTimeDisplay).
+  const [display, setDisplay] = useStoredChoice<TimeDisplay>("sharedScheduleTimeDisplay", TIME_DISPLAYS, "viewer");
   const [viewMode, setViewMode] = useStoredChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "calendar");
   const [cellMode, setCellMode] = useStoredChoice<CellMode>(CELL_MODE_KEY, CELL_MODES, "hours");
   const [superimposing, setSuperimposing] = useState(false);
@@ -146,8 +114,7 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
   const weeks = useMemo(() => {
     const groups = new Map<string, { week: number; shifts: FriendShift[] }>();
     for (const shift of shown) {
-      const { year, week } = isoWeek(shift.shiftDate);
-      const key = `${year}-W${String(week).padStart(2, "0")}`;
+      const { key, weekNumber: week } = isoWeekKey(shift.shiftDate);
       if (!groups.has(key)) groups.set(key, { week, shifts: [] });
       groups.get(key)!.shifts.push(shift);
     }
@@ -427,7 +394,7 @@ export function ShiftRow({
   const date = new Date(`${shift.shiftDate}T12:00:00Z`);
   const weekday = new Intl.DateTimeFormat(language, { weekday: "long", timeZone: "UTC" }).format(date);
   const dayMonth = new Intl.DateTimeFormat(language, { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
-  const today = shift.shiftDate === localToday();
+  const today = shift.shiftDate === localDate();
   const amount = shift.pay ? (shift.pay.taxEnabled ? shift.pay.net : shift.pay.gross) : null;
   return (
     <li>

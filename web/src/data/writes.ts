@@ -118,6 +118,16 @@ function settle<T extends IdTable>(result: WriteResult<T>): WriteResult<T> {
   return result;
 }
 
+/** Runs one write and returns its result. A throw becomes an error result. */
+async function send<T extends IdTable>(label: string, call: () => Promise<unknown>): Promise<WriteResult<T>> {
+  try {
+    return settle((await call()) as WriteResult<T>);
+  } catch (error) {
+    if (import.meta.env.DEV) console.error(`${label} failed`, error);
+    return { status: "error", code: errorCode(error), message: errorMessage(error) };
+  }
+}
+
 /**
  * Insert, update and remove for one of the six id-keyed tables. Every call sends the
  * viewer as expected_user_id and the payroll revision, and returns a result instead of
@@ -137,14 +147,7 @@ export function useWrites<T extends IdTable>(table: T) {
   const removeMutation = useMutation(mod.remove);
 
   return useMemo(() => {
-    const run = async (call: () => Promise<unknown>): Promise<WriteResult<T>> => {
-      try {
-        return settle((await call()) as WriteResult<T>);
-      } catch (error) {
-        if (import.meta.env.DEV) console.error(`write ${table} failed`, error);
-        return { status: "error", code: errorCode(error), message: errorMessage(error) };
-      }
-    };
+    const run = (call: () => Promise<unknown>) => send<T>(`write ${table}`, call);
     const update = (current: RowVersion, set: RowChanges<T>, clear?: ClearableColumn<T>[], rebase?: Rebase<T>) =>
       enqueue(current.id, async () =>
         settle(
@@ -213,9 +216,9 @@ export function useReplaceOccurrence() {
       row: NewRow<"user_shifts"> & { id: string },
       options: { noteFromPattern?: boolean; fromPattern?: PatternColumn[]; endNow?: boolean } = {},
     ) =>
-      enqueue(recurringId, async (): Promise<WriteResult<"user_shifts">> => {
-        try {
-          const result = await mutation({
+      enqueue(recurringId, () =>
+        send<"user_shifts">("replace occurrence", () =>
+          mutation({
             expected_user_id: viewer.id,
             payroll_revision: PAYROLL_REVISION,
             recurring_id: recurringId,
@@ -224,13 +227,9 @@ export function useReplaceOccurrence() {
             ...(options.noteFromPattern ? { note_from_pattern: true } : {}),
             ...(options.fromPattern?.length ? { from_pattern: options.fromPattern } : {}),
             ...(options.endNow ? { end_now: true } : {}),
-          });
-          return settle(result as WriteResult<"user_shifts">);
-        } catch (error) {
-          if (import.meta.env.DEV) console.error("replace occurrence failed", error);
-          return { status: "error", code: errorCode(error), message: errorMessage(error) };
-        }
-      }),
+          }),
+        ),
+      ),
     [viewer.id, mutation],
   );
 }

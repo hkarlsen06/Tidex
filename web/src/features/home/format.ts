@@ -1,3 +1,4 @@
+import { sentenceCase } from "@/ui/format";
 import { endTimeText } from "@/features/shifts/time";
 import { currentLocale, t } from "@/i18n";
 import type { RelativeCountdown } from "./model";
@@ -17,8 +18,6 @@ function dateFormat(options: Intl.DateTimeFormatOptions) {
 
 /** An ISO date as a UTC instant, so formatting never shifts it by the browser's zone. */
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);
-
-const sentenceCase = (text: string) => text.charAt(0).toLocaleUpperCase(currentLocale()) + text.slice(1);
 
 /** "Friday" and "4 Dec" for a card's date line. */
 export function dateParts(iso: string) {

@@ -1,35 +1,23 @@
 // Device state kept across reloads in localStorage, and per-tab state in sessionStorage.
 
-const local = {
+// The store is read inside the try, because the property itself throws where storage is blocked.
+const safeStorage = (store: () => Storage) => ({
   get: (key: string) => {
     try {
-      return localStorage.getItem(key);
+      return store().getItem(key);
     } catch {
       return null;
     }
   },
   set: (key: string, value: string | null) => {
     try {
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
+      if (value === null) store().removeItem(key);
+      else store().setItem(key, value);
     } catch {}
   },
-};
-const session = {
-  get: (key: string) => {
-    try {
-      return sessionStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set: (key: string, value: string | null) => {
-    try {
-      if (value === null) sessionStorage.removeItem(key);
-      else sessionStorage.setItem(key, value);
-    } catch {}
-  },
-};
+});
+const local = safeStorage(() => localStorage);
+const session = safeStorage(() => sessionStorage);
 
 const DESTINATION = "tidex.destination";
 const DESTINATION_OWNER = "tidex.destination.owner";

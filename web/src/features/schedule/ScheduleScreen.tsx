@@ -1,5 +1,5 @@
 import { ListFilter, Share, SquareCheckBig, TriangleAlert } from "lucide-react";
-import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BottomDock } from "@/app/BottomDock";
 import { useUserSettings } from "@/data/settings";
 import { useNeedsWorkSetup } from "@/features/home/useHomeData";
@@ -11,6 +11,7 @@ import { AddShiftButton, MonthPager } from "@/features/month/MonthPager";
 import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { currentLocale, t } from "@/i18n";
 import { monthGridDays } from "@/features/shifts/dates";
+import { LoadErrorBoundary } from "@/ui/LoadErrorBoundary";
 import { Button, cn, contrastText, Page, PageHeader, parseJobColor, Skeleton, useIsSplit } from "@/ui";
 import { useChangedOnce } from "@/ui/motion";
 import { Collapse } from "@/ui/Collapse";
@@ -39,14 +40,13 @@ import { EventDetailsSheet } from "./details/EventDetailsSheet";
 import { ShiftDetailsSheet } from "./details/ShiftDetailsSheet";
 import { scrollBehavior } from "@/ui/scrollBehavior";
 
-
 /** The Schedule tab (ShiftsView): the month as a calendar and a list, with day, selection, copy and move actions. */
 export function ScheduleScreen({ link }: { link: ScheduleLink }) {
   const [attempt, setAttempt] = useState(0);
   return (
-    <ScheduleErrorBoundary key={attempt} onRetry={() => setAttempt((n) => n + 1)}>
+    <LoadErrorBoundary key={attempt} fallback={<ScheduleError onRetry={() => setAttempt((n) => n + 1)} />}>
       <ScheduleContent link={link} />
-    </ScheduleErrorBoundary>
+    </LoadErrorBoundary>
   );
 }
 
@@ -65,19 +65,6 @@ function ScheduleError({ onRetry }: { onRetry: () => void }) {
       </div>
     </Page>
   );
-}
-
-class ScheduleErrorBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(error: unknown) {
-    console.error(error);
-  }
-  render() {
-    return this.state.failed ? <ScheduleError onRetry={this.props.onRetry} /> : this.props.children;
-  }
 }
 
 /**

@@ -14,7 +14,8 @@ import { Swap } from "@/ui/Swap";
 import { toast } from "@/ui/Toast";
 import { cn } from "@/ui/cn";
 import { type AdminReport, type AdminReportStatus, type AdminUser, adminError, blank, dateTimeText, ensureSuccess, humanize, relativeTime, useRead } from "./api";
-import { Badge, BackButton, type Column, CountLine, DataTable, Fact, FactGroup, LoadingRows, oneLine, Pane, Present, TextArea, type Tone, useLast } from "./components";
+import { Badge, BackButton, type Column, CountLine, DataTable, Fact, FactGroup, LoadingRows, oneLine, Pane, Present, TextArea, type Tone } from "./components";
+import { useLast } from "@/ui/useLast";
 import { canToggleBan, useUserActions } from "./userActions";
 
 const STATUSES: { value: AdminReportStatus; label: string; tone: Tone }[] = [

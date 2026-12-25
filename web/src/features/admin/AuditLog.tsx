@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import { Circle, ListChecks, Megaphone, ShieldHalf, UserRoundCog, UsersRound, UserRoundX, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
+import { localDate } from "@/features/shifts/dates";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
@@ -12,7 +13,8 @@ import { Sheet } from "@/ui/Sheet";
 import { Swap } from "@/ui/Swap";
 import { useRowMotion } from "@/ui/rowMotion";
 import { type AdminAuditEntry, blank, dateTimeText, humanize } from "./api";
-import { type Column, DataTable, fieldButton, GroupHeader, LoadingRows, oneLine, Present, SearchField, useLast, useSheet } from "./components";
+import { type Column, DataTable, fieldButton, GroupHeader, LoadingRows, oneLine, Present, SearchField, useSheet } from "./components";
+import { useLast } from "@/ui/useLast";
 
 const dayHeader = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -26,10 +28,7 @@ function iconFor(action: string): LucideIcon {
   return Circle;
 }
 
-const dayKey = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+const dayKey = (iso: string) => localDate(Date.parse(iso));
 
 /** Metadata as sorted key/value text, skipping nulls. */
 function details(entry: AdminAuditEntry) {

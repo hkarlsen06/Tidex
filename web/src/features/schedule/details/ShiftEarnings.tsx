@@ -1,11 +1,11 @@
-import type { PricedShift } from "@payroll";
+import { isWageAddition, type PricedShift, supplementSegmentTimeRange } from "@payroll";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { currentLocale, t } from "@/i18n";
 import { cn, formatMoney, formatRate } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { formatDate } from "@/features/shifts/dates";
-import { isWageAddition, type SupplementSegment, shiftBreakdown, supplementSegmentTimeRange } from "./breakdown";
+import { shiftBreakdown } from "./breakdown";
 
 const hoursText = (hours: number) =>
   `${new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(hours)} ${t("common.hours.short")}`;
@@ -61,8 +61,6 @@ function DetailCard({ title, detail, value, amount }: { title?: string; detail?:
   );
 }
 
-const segmentRange = (segment: SupplementSegment) => supplementSegmentTimeRange(segment);
-
 /** The rows that add up to the headline pay, then the tax date note. ShiftDetailsSheet.earningsSection. */
 export function ShiftEarnings({ priced, currency, customized }: { priced: PricedShift; currency: string; customized: boolean }) {
   const breakdown = shiftBreakdown(priced);
@@ -108,7 +106,7 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
                     <DetailCard
                       key={segment.id}
                       title={isWageAddition(segment) ? t("shifts.wageAddition") : undefined}
-                      detail={isWageAddition(segment) ? undefined : segmentRange(segment)}
+                      detail={isWageAddition(segment) ? undefined : supplementSegmentTimeRange(segment)}
                       value={`${hoursText(segment.hours)} × ${formatRate(segment.rate, currency)}`}
                       amount={money(segment.hours * segment.rate)}
                     />
@@ -121,7 +119,7 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
                     <DetailCard
                       key={segment.id}
                       title={t("shifts.overtimeLabel")}
-                      detail={segmentRange(segment)}
+                      detail={supplementSegmentTimeRange(segment)}
                       value={`${hoursText(segment.hours)} × ${formatRate(segment.rate, currency)}`}
                       amount={money(segment.hours * segment.rate)}
                     />
@@ -144,7 +142,7 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
                         <DetailCard
                           key={part.segment.id}
                           title={t(isWageAddition(part.segment) ? "shifts.wageAddition" : "shifts.breakDeduction.part.supplement")}
-                          detail={isWageAddition(part.segment) ? t("shifts.breakDeduction") : segmentRange(part.segment)}
+                          detail={isWageAddition(part.segment) ? t("shifts.breakDeduction") : supplementSegmentTimeRange(part.segment)}
                           value={`${hoursText(part.hours)} × ${formatRate(part.rate, currency)}`}
                           amount={`−${money(part.amount)}`}
                         />

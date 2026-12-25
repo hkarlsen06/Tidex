@@ -1,4 +1,4 @@
-import type { Amount, DaySummary } from "@/features/schedule/model";
+import { addAmount, type Amount, type DaySummary, daySpan } from "@/features/schedule/model";
 import { clock, clockMinutes } from "@/features/shifts/time";
 import type { FriendShift } from "./schedule";
 
@@ -57,42 +57,24 @@ export function selectionEarnings(
 
 /** A grid cell's summary for a friend's day (HoursData spanning the shifts, CalendarEarningsData for money). */
 export function friendDaySummary(shifts: readonly FriendShift[], currency: (shift: FriendShift) => string): DaySummary {
-  let opens: { start: string; minutes: number; jobId: string | null } | null = null;
-  let closes: { end: string; minutes: number; jobId: string | null } | null = null;
-  const net: { currency: string; amount: number }[] = [];
-  const gross: { currency: string; amount: number }[] = [];
-  const add = (list: { currency: string; amount: number }[], code: string, amount: number) => {
-    const existing = list.find((n) => n.currency === code);
-    if (existing) existing.amount += amount;
-    else list.push({ currency: code, amount });
-  };
+  const net: Amount[] = [];
+  const gross: Amount[] = [];
   let taxEnabled = false;
   for (const shift of shifts) {
-    const start = clock(shift.startTime);
-    const end = clock(shift.endTime);
-    const startMinutes = clockMinutes(start);
-    const endMinutes = clockMinutes(end);
-    const spanEnd = endMinutes <= startMinutes ? endMinutes + 1440 : endMinutes;
-    if (!opens || startMinutes < opens.minutes) opens = { start, minutes: startMinutes, jobId: shift.jobId };
-    if (!closes || spanEnd > closes.minutes) closes = { end, minutes: spanEnd, jobId: shift.jobId };
     if (shift.pay && !shift.excluded) {
       const code = currency(shift);
-      add(net, code, shownAmount(shift));
-      add(gross, code, shift.pay.gross);
+      addAmount(net, code, shownAmount(shift));
+      addAmount(gross, code, shift.pay.gross);
       taxEnabled ||= shift.pay.taxEnabled;
     }
   }
   return {
     shiftCount: shifts.length,
     eventCount: 0,
-    opens: opens?.start ?? null,
-    closes: closes ? (closes.minutes === 1440 ? "24:00" : closes.end) : null,
-    closesNextDay: (closes?.minutes ?? 0) > 1440,
+    ...daySpan(shifts.map((shift) => ({ start: clock(shift.startTime), end: clock(shift.endTime), jobId: shift.jobId }))),
     net,
     gross,
     taxEnabled,
-    openJobId: opens?.jobId ?? null,
-    closeJobId: closes?.jobId ?? null,
     hasConflict: false,
     // The friend calendar speaks its own label (FriendCalendar.labelOf).
     times: [],

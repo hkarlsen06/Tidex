@@ -1,3 +1,5 @@
+import { localDate } from "@/features/shifts/dates";
+import { addDays } from "@payroll";
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useMemo } from "react";
@@ -7,7 +9,7 @@ import { type PendingMessage, useLatestPendingByThread } from "@/features/chat/o
 import { useTypingThreadIds } from "@/features/chat/typing";
 import { isBottomed, usePlacements, useHiddenOutgoing } from "./localPrefs";
 import { type Bootstrap, displayName, type Friend, type Sharer } from "./model";
-import { addDays, type FriendShift, type Interval, localToday, selectPreview, shiftsInRange, statusAt } from "./schedule";
+import { type FriendShift, type Interval, selectPreview, shiftsInRange, statusAt } from "./schedule";
 
 /** How shifts flow, as the card shows it (FriendCard.Connection). */
 export type CardConnection = "mutual" | "theyShareOnly" | "userSharesOnly";
@@ -107,7 +109,7 @@ export function useFriendEntries(bootstrap: Bootstrap | undefined, now: number):
   const threads = useDirectThreads();
   const pendingByThread = useLatestPendingByThread(viewer.id);
   const typingThreads = useTypingThreadIds();
-  const day = localToday(now);
+  const day = localDate(now);
   // Previews only move between statuses as time passes; recompute them each minute.
   const minute = Math.floor(now / 60_000);
 

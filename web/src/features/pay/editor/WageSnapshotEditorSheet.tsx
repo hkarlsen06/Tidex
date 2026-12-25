@@ -1,7 +1,7 @@
 // Port of Features/Settings/Pay/Components/WageSnapshotEditorSheet.swift and WageEditorTimingSection.swift.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { WageSnapshotRow } from "@/data/reads";
-import { currentLocale, t } from "@/i18n";
+import { t } from "@/i18n";
 import { Button, DateField, ErrorBanner, SheetActions } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { itemTitleKey, type PayChangeItem, sectionsOfAll } from "../model/changeItems";
@@ -26,6 +26,7 @@ import { snapshotOn } from "../model/settings";
 import { endDateOf, entryTitle } from "../model/timeline";
 import { SNAPSHOT_SECTIONS, type SnapshotSection, type SnapshotSettings } from "../model/types";
 import { PayoutChangeSection } from "../payout";
+import { formatFullDate } from "../payout/format";
 import { BreakDeductionSection, HalfTaxMonthPicker, OvertimeEditorSection, SupplementsEditorSection, TaxDeductionSection } from "../sections";
 import { PaySheet } from "../PaySheet";
 import { PaySettingsSection } from "../settings/PaySettingsSection";
@@ -46,13 +47,6 @@ export type PayChange = {
   /** Absent when unchanged; null turns it off. */
   halfTaxMonth?: number | null;
 };
-
-/** A date with the full month name, like `date.formatted(.dateTime.day().month(.wide).year())`. */
-export function longDate(iso: string): string {
-  return new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(`${iso}T00:00:00Z`),
-  );
-}
 
 type Props = {
   open: boolean;
@@ -96,7 +90,6 @@ export function WageSnapshotEditorSheet(props: Props) {
   const [openingHalfTaxMonth] = useState(halfTaxMonth);
   const [selectedHalfTaxMonth, setSelectedHalfTaxMonth] = useState<number | null>(halfTaxMonth);
   const [saving, setSaving] = useState(false);
-  const updateDraft = useCallback((update: (d: WageDraft) => WageDraft) => setDraft(update), []);
 
   const entry = route.kind === "correct" ? route.snapshot : null;
   const changedSections = route.kind === "change" ? sectionsOfAll(route.items) : null;
@@ -189,7 +182,7 @@ export function WageSnapshotEditorSheet(props: Props) {
                 <Collapse open={taxOverride !== null} gap={8}>
                   {taxOverride && (
                     <p className="text-footnote text-text-2" data-testid="pay-editor.tax-later-change">
-                      {t("settings.pay.editor.taxLaterChangeOverrides", longDate(taxOverride.start), longDate(adjustedPayout(taxOverride.payout)))}
+                      {t("settings.pay.editor.taxLaterChangeOverrides", formatFullDate(taxOverride.start), formatFullDate(adjustedPayout(taxOverride.payout)))}
                     </p>
                   )}
                 </Collapse>
@@ -220,7 +213,7 @@ export function WageSnapshotEditorSheet(props: Props) {
         {!changesOnlyPayout &&
           editedSections.map((section) => (
             <div key={section} className="border-t border-separator pt-5">
-              {section === "wage" && <WageEditorWageSection draft={draft} onChange={updateDraft} date={date} currency={currency} />}
+              {section === "wage" && <WageEditorWageSection draft={draft} onChange={setDraft} date={date} currency={currency} />}
               {section === "supplements" && (
                 <SupplementsEditorSection
                   usePreset={onAgreementRates}
@@ -286,19 +279,19 @@ export function WageSnapshotEditorSheet(props: Props) {
 
 /** Work settings apply by shift date and tax by payout date, so a change with both says when each starts. */
 function newChangeHelp(sections: ReadonlySet<SnapshotSection>, date: string, firstTaxPayout: string): string {
-  if (sections.size === 1 && sections.has("tax")) return t("settings.pay.editor.taxChangeFirstPayout", longDate(date), longDate(firstTaxPayout));
-  const work = t("settings.pay.editor.changeHelp", longDate(date));
-  return sections.has("tax") ? `${work} ${t("settings.pay.editor.taxFirstPayout", longDate(firstTaxPayout))}` : work;
+  if (sections.size === 1 && sections.has("tax")) return t("settings.pay.editor.taxChangeFirstPayout", formatFullDate(date), formatFullDate(firstTaxPayout));
+  const work = t("settings.pay.editor.changeHelp", formatFullDate(date));
+  return sections.has("tax") ? `${work} ${t("settings.pay.editor.taxFirstPayout", formatFullDate(firstTaxPayout))}` : work;
 }
 
 function correctionImpact(entry: WageSnapshotRow, date: string, endDate: string | null, shiftCount: number): string {
   // The shift count describes the change as saved, so a moved start says only what moves.
-  if (entry.from_date != null && entry.from_date !== date) return t("settings.pay.correction.moved", longDate(date), longDate(entry.from_date));
+  if (entry.from_date != null && entry.from_date !== date) return t("settings.pay.correction.moved", formatFullDate(date), formatFullDate(entry.from_date));
   if (shiftCount === 0) return t("settings.pay.correction.noShifts");
   const shifts = t("common.shiftCount", shiftCount);
   const start = entry.from_date ?? null;
-  if (start !== null && endDate !== null) return t("settings.pay.correction.impactRange", shifts, longDate(start), longDate(endDate));
-  if (start !== null) return t("settings.pay.correction.impactFrom", shifts, longDate(start));
-  if (endDate !== null) return t("settings.pay.correction.impactUntil", shifts, longDate(endDate));
+  if (start !== null && endDate !== null) return t("settings.pay.correction.impactRange", shifts, formatFullDate(start), formatFullDate(endDate));
+  if (start !== null) return t("settings.pay.correction.impactFrom", shifts, formatFullDate(start));
+  if (endDate !== null) return t("settings.pay.correction.impactUntil", shifts, formatFullDate(endDate));
   return t("settings.pay.correction.impactAll", shifts);
 }

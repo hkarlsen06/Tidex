@@ -1,16 +1,16 @@
-import type { PricedShift } from "@payroll";
+import { isWageAddition, type PricedShift, supplementSegmentTimeRange } from "@payroll";
 import { currentLocale, t, textDirection } from "@/i18n";
 import { formatMoney } from "@/ui";
+import { downloadFile } from "@/features/data/deliver";
 import { formatDate } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
-import { isWageAddition, shareCardBreakdown, shiftBreakdown, supplementSegmentTimeRange } from "./breakdown";
+import { shareCardBreakdown, shiftBreakdown } from "./breakdown";
 
 // ShareableShiftCard.swift drawn on a canvas: the iOS card is rendered by SwiftUI's ImageRenderer,
 // which has no browser counterpart, so the same rows are laid out by hand at the same 360 pt width
 // and three-times scale. Colours come from the live theme tokens.
 
 const WIDTH = 360;
-const SCALE = 3;
 const PAD = 24;
 const GAP = 24;
 const CARD_PAD = 16;
@@ -87,13 +87,34 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.roundRect(x, y, w, h, r);
 }
 
-/** Renders the shift's card as a PNG. Without earnings only the date and time show. */
-export async function renderShiftCard(priced: PricedShift, currency: string, includeEarnings: boolean): Promise<Blob> {
-  const colors = palette();
+/** A canvas for a share card at three-times scale, laid out in the app's direction, once the fonts have loaded. */
+export async function cardCanvas(width: number, height: number) {
+  await document.fonts?.ready;
+  const scale = 3;
   const rtl = textDirection() === "rtl";
   const family = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
   const font = (size: number, weight: number) => `${weight} ${size}px ${family}`;
-  await document.fonts?.ready;
+  const canvas = document.createElement("canvas");
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(scale, scale);
+  ctx.direction = rtl ? "rtl" : "ltr";
+  const text = (value: string, x: number, y: number, size: number, weight: number, color: string, align: CanvasTextAlign) => {
+    ctx.font = font(size, weight);
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.textBaseline = "middle";
+    ctx.fillText(value, x, y);
+  };
+  const toPng = () =>
+    new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("render"))), "image/png"));
+  return { ctx, rtl, start: rtl ? "right" : "left", end: rtl ? "left" : "right", font, text, toPng } as const;
+}
+
+/** Renders the shift's card as a PNG. Without earnings only the date and time show. */
+export async function renderShiftCard(priced: PricedShift, currency: string, includeEarnings: boolean): Promise<Blob> {
+  const colors = palette();
 
   const row = priced.shift;
   const date = formatDate(row.shift_date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -109,23 +130,9 @@ export async function renderShiftCard(priced: PricedShift, currency: string, inc
   const sections = [titleHeight, sectionHeader + 16 + timeCard, ...(includeEarnings ? [sectionHeader + 16 + earningsCard] : []), footer];
   const height = PAD * 2 + sections.reduce((a, b) => a + b, 0) + GAP * (sections.length - 1);
 
-  const canvas = document.createElement("canvas");
-  canvas.width = WIDTH * SCALE;
-  canvas.height = height * SCALE;
-  const ctx = canvas.getContext("2d")!;
-  ctx.scale(SCALE, SCALE);
-  ctx.direction = rtl ? "rtl" : "ltr";
-  const start = rtl ? "right" : "left";
-  const end = rtl ? "left" : "right";
+  const { ctx, rtl, start, end, font, text, toPng } = await cardCanvas(WIDTH, height);
   const edge = (side: "start" | "end", x0: number, x1: number) => ((side === "start") !== rtl ? x0 : x1);
 
-  const text = (value: string, x: number, y: number, size: number, weight: number, color: string, align: CanvasTextAlign) => {
-    ctx.font = font(size, weight);
-    ctx.fillStyle = color;
-    ctx.textAlign = align;
-    ctx.textBaseline = "middle";
-    ctx.fillText(value, x, y);
-  };
 
   roundRect(ctx, 0, 0, WIDTH, height, RADIUS);
   ctx.fillStyle = colors.background;
@@ -213,7 +220,7 @@ export async function renderShiftCard(priced: PricedShift, currency: string, inc
 
   text("Tidex", WIDTH / 2, y + footer / 2, 12, 400, colors.text3, "center");
 
-  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("render"))), "image/png"));
+  return toPng();
 }
 
 /**
@@ -230,11 +237,6 @@ export async function shareImage(blob: Blob, filename: string, title: string): P
       if ((error as DOMException).name === "AbortError") return false;
     }
   }
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  downloadFile(file);
   return true;
 }

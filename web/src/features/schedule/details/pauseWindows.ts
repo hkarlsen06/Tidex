@@ -1,32 +1,19 @@
 import { type CustomPauseWindows, normalizeCustomPauseWindows, type PauseWindow } from "@payroll";
-import { storedEndTime } from "@/features/shifts/time";
+import { clockMinutes, storedEndTime } from "@/features/shifts/time";
 
 // CustomPauseWindowsEditorSheet's rules and PauseWindowSupport.isWithinShift.
 
 export type PauseDraft = { key: string; start: string | null; end: string | null };
 
-const minutesOf = (time: string) => {
-  const [hours, minutes] = time.slice(0, 5).split(":").map(Number);
-  return (hours ?? 0) * 60 + (minutes ?? 0);
-};
-
-/** Minutes a window lasts; one that ends at or before its start runs past midnight. */
-export function pauseMinutes(start: string, end: string): number {
-  const from = minutesOf(start);
-  let to = minutesOf(end);
-  if (to <= from) to += 24 * 60;
-  return to - from;
-}
-
 /** Whether a window lies inside the shift, also when the window is after midnight on an overnight shift. */
 export function isWithinShift(window: PauseWindow, shiftStart: string, shiftEnd: string): boolean {
   const normalized = normalizeCustomPauseWindows({ windows: [window] })?.windows[0];
   if (!normalized) return false;
-  const start = minutesOf(shiftStart);
-  let end = minutesOf(shiftEnd);
+  const start = clockMinutes(shiftStart);
+  let end = clockMinutes(shiftEnd);
   if (end <= start) end += 24 * 60;
-  const from = minutesOf(normalized.start);
-  let to = minutesOf(normalized.end);
+  const from = clockMinutes(normalized.start);
+  let to = clockMinutes(normalized.end);
   if (to <= from) to += 24 * 60;
   return [0, 24 * 60].some((base) => from + base >= start && to + base <= end);
 }

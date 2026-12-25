@@ -9,7 +9,7 @@ import { PaycheckPreview } from "@/features/onboarding/PaycheckPreview";
 import { preAuth, welcomeHandoff } from "@/features/onboarding/storage";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
-import { detectDefaultCurrency } from "@/ui/currency";
+import { startingCurrency } from "@/features/onboarding/storage";
 import { FieldShell, TextField } from "@/ui/Field";
 import { Logo } from "@/ui/Logo";
 
@@ -40,7 +40,7 @@ export function AuthScreen({ children }: { children: ReactNode }) {
 
 /** AuthHeroVisual shows the same sample pay as Welcome. */
 export function AuthHero({ title, subtitle }: { title: MessageKey; subtitle?: ReactNode }) {
-  const currency = localStorageCurrency() ?? detectDefaultCurrency();
+  const currency = startingCurrency();
   return (
     <div className="flex flex-col items-center gap-5 text-center">
       <Logo size={56} />
@@ -52,14 +52,6 @@ export function AuthHero({ title, subtitle }: { title: MessageKey; subtitle?: Re
     </div>
   );
 }
-
-const localStorageCurrency = () => {
-  try {
-    return localStorage.getItem("preAuthPreferredCurrency");
-  } catch {
-    return null;
-  }
-};
 
 export function AppleLogo({ className = "h-5 w-[17px]" }: { className?: string }) {
   return (

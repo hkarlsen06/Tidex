@@ -1,3 +1,5 @@
+import { addDays } from "@payroll";
+import { localDate } from "@/features/shifts/dates";
 import { useMemo } from "react";
 import { currentLanguage, t } from "@/i18n";
 import { cn } from "@/ui/cn";
@@ -8,20 +10,7 @@ import { formatMoney } from "@/ui/format";
 import { useFriendsBootstrap } from "./data";
 import { firstNameOnly } from "./model";
 import { priceShifts } from "./pay";
-import {
-  addDays,
-  clockIn,
-  dateIn,
-  differs,
-  endClock,
-  type FriendShift,
-  type Interval,
-  localToday,
-  selectPreview,
-  shiftsInRange,
-  statusAt,
-  viewerZone,
-} from "./schedule";
+import { clockIn, dateIn, differs, endClock, type FriendShift, type Interval, selectPreview, shiftsInRange, statusAt, viewerZone } from "./schedule";
 
 export type CounterpartPreview = {
   friendName: string;
@@ -44,7 +33,7 @@ export function useCounterpartPreview(friendId: string | null | undefined, now: 
     const friend = bootstrap.friends.find((f) => f.id === friendId);
     const payload = bootstrap.previewPayloads.find((p) => p.sharer_id === friendId);
     if (!friend?.sharesWithMe || !payload) return null;
-    const today = localToday(minute * 60_000);
+    const today = localDate(minute * 60_000);
     const found = selectPreview(shiftsInRange(payload, addDays(today, -30), addDays(today, 30)), payload.owner_time_zone, minute * 60_000);
     if (!found) return null;
     const priced = payload.show_earnings ? priceShifts(payload, [found.shift], found.shift.shiftDate, found.shift.shiftDate)[0] : found.shift;

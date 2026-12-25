@@ -1,7 +1,8 @@
 import { useRef } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
-import { hours, money, monthName, sentenceCase, shortMonthName } from "./format";
+import { hours, money, monthName, shortMonthName } from "./format";
+import { sentenceCase } from "@/ui/format";
 import { useTweened, useWidth } from "./motion";
 import { ChartTable, HEADER_TO_BODY, ROW_HEIGHT, RowTotal, SectionHeader } from "./parts";
 import type { MonthRow, Months, MonthsHeadline } from "./yearLattice";

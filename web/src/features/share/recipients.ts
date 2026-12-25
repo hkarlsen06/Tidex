@@ -1,8 +1,10 @@
+import { localDate } from "@/features/shifts/dates";
+import { addDays } from "@payroll";
 import { useMemo, useState } from "react";
 import { useInbox } from "@/features/chat";
 import { useFriendsBootstrap } from "@/features/friends/data";
 import { displayName, type Friend } from "@/features/friends/model";
-import { addDays, localToday, selectPreview, shiftsInRange, statusAt } from "@/features/friends/schedule";
+import { selectPreview, shiftsInRange, statusAt } from "@/features/friends/schedule";
 
 const statusRank = { active: 0, upcoming: 1, past: 2 } as const;
 
@@ -22,7 +24,7 @@ export function useShareRecipients(): Friend[] | undefined {
     for (const thread of inbox.threads) {
       if (thread.kind === "direct" && thread.counterpart_user_id) threads.set(thread.counterpart_user_id, { at: thread.last_message_at, unread: thread.unread_count > 0 });
     }
-    const today = localToday(now);
+    const today = localDate(now);
     const previews = new Map(
       bootstrap.previewPayloads.map((p) => [p.sharer_id, selectPreview(shiftsInRange(p, addDays(today, -30), addDays(today, 30)), p.owner_time_zone, now)]),
     );

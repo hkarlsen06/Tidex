@@ -4,6 +4,7 @@ import { useState } from "react";
 import { currentLocale, t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
+import { durationText } from "@/ui/format";
 import { Toggle } from "@/ui/List";
 import { radioNavigation } from "@/ui/radioNavigation";
 import { DEFAULT_BREAK_OFFSET_MINUTES } from "../model/draft";
@@ -34,14 +35,7 @@ function formatThreshold(hours: number): string {
 const formatDeduction = (minutes: number) => t("settings.pay.break.minutes", minutes);
 
 /** "2 hr, 30 min" in the app's language. */
-function formatOffset(totalMinutes: number): string {
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  const DurationFormat = (Intl as unknown as { DurationFormat?: new (locale: string, options: object) => { format(duration: object): string } }).DurationFormat;
-  if (DurationFormat) return new DurationFormat(currentLocale(), { style: "short" }).format({ hours, minutes });
-  const unit = (value: number, name: string) => new Intl.NumberFormat(currentLocale(), { style: "unit", unit: name, unitDisplay: "short" }).format(value);
-  return [hours ? unit(hours, "hour") : null, minutes || !hours ? unit(minutes, "minute") : null].filter(Boolean).join(", ");
-}
+const formatOffset = (minutes: number) => durationText(Math.floor(minutes / 60), minutes % 60);
 
 /** Port of BreakDeductionSection.swift. */
 export function BreakDeductionSection({ enabled, method, thresholdHours, deductionMinutes, offsetMinutes, onChange }: BreakDeductionSectionProps) {

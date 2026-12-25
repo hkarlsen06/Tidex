@@ -1,10 +1,10 @@
-import { t, textDirection } from "@/i18n";
+import { t } from "@/i18n";
 import { monthName } from "@/features/month/MonthPager";
 import type { GridDay } from "@/features/shifts/dates";
 import { formatClock } from "@/features/shifts/format";
 import { WEEKDAY_KEYS } from "@/features/shifts/WeekdayHeader";
 import { formatMoney } from "@/ui";
-import { palette } from "./details/shareCard";
+import { cardCanvas, palette } from "./details/shareCard";
 import type { HeaderTotals } from "./headerTotals";
 import type { DaySummary } from "./model";
 
@@ -13,7 +13,6 @@ import type { DaySummary } from "./model";
 // Colours come from the live theme tokens.
 
 const WIDTH = 402;
-const SCALE = 3;
 const PAD = 24;
 const GAP = 12;
 const CELL_HEIGHT = 56;
@@ -34,34 +33,16 @@ export type MonthCardInput = {
 /** Renders the month as a PNG. Without earnings the pay is replaced by bars. */
 export async function renderMonthCard(input: MonthCardInput, includeEarnings: boolean): Promise<Blob> {
   const colors = palette();
-  const rtl = textDirection() === "rtl";
-  const family = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
-  const font = (size: number, weight: number) => `${weight} ${size}px ${family}`;
-  await document.fonts?.ready;
 
   const weeks = input.days.length / 7;
   const gridHeight = weeks * CELL_HEIGHT + (weeks - 1) * CELL_GAP;
   const height = PAD * 2 + HEADER + WEEKDAYS + gridHeight + FOOTER + GAP * 3;
 
-  const canvas = document.createElement("canvas");
-  canvas.width = WIDTH * SCALE;
-  canvas.height = height * SCALE;
-  const ctx = canvas.getContext("2d")!;
-  ctx.scale(SCALE, SCALE);
-  ctx.direction = rtl ? "rtl" : "ltr";
-  const start = rtl ? "right" : "left";
-  const end = rtl ? "left" : "right";
+  const { ctx, rtl, start, end, font, text, toPng } = await cardCanvas(WIDTH, height);
   const inner = WIDTH - PAD * 2;
   const edgeStart = rtl ? WIDTH - PAD : PAD;
   const edgeEnd = rtl ? PAD : WIDTH - PAD;
 
-  const text = (value: string, x: number, y: number, size: number, weight: number, color: string, align: CanvasTextAlign) => {
-    ctx.font = font(size, weight);
-    ctx.fillStyle = color;
-    ctx.textAlign = align;
-    ctx.textBaseline = "middle";
-    ctx.fillText(value, x, y);
-  };
 
   ctx.fillStyle = colors.background;
   ctx.fillRect(0, 0, WIDTH, height);
@@ -126,5 +107,5 @@ export async function renderMonthCard(input: MonthCardInput, includeEarnings: bo
 
   text("Tidex", WIDTH / 2, y + FOOTER / 2, 12, 400, colors.text3, "center");
 
-  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("render"))), "image/png"));
+  return toPng();
 }

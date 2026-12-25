@@ -6,21 +6,19 @@ import {
   addDays,
   adjustedPayoutDate,
   canonicalPaydays,
-  changingPayday as engineChangingPayday,
-  changingPayPeriod as engineChangingPayPeriod,
   firstUnpaidWindow,
   paydayForWindowEnding,
   payWindowForDate,
   PAY_PERIOD_HISTORY_LIMIT,
   type PaydayChange,
   type PayoutSchedule,
-  type PayPeriodChange,
   type PayPeriods,
   type PayWindow,
   type StoredPayPeriod,
 } from "@payroll";
 
-export type { PaydayChange, PayoutSchedule, PayPeriodChange, PayPeriods, PayWindow, StoredPayPeriod };
+export type { PaydayChange, PayoutSchedule, PayPeriods, PayWindow, StoredPayPeriod };
+export { changingPayday, changingPayPeriod } from "@payroll";
 
 /** Payday with its history, canonical like PaydayTimeline.init. */
 export type PaydayTimeline = { payrollDay: number; paydayHistory: PaydayChange[] };
@@ -88,11 +86,6 @@ export function paydayChanges(schedule: PayoutSchedule): PaydayTimelineChange[] 
   });
 }
 
-/** PaydayTimeline.changingPayday: `newDay` from the window containing `firstWindowDate` (or the next one). */
-export function changingPayday(schedule: PayoutSchedule, newDay: number, firstWindowDate: string): PaydayTimeline {
-  return engineChangingPayday(schedule, newDay, firstWindowDate);
-}
-
 /** PaydayTimeline.correctingPayday: rewrites the payday of the stretch holding the window. */
 export function correctingPayday(t: PaydayTimeline, newDay: number, windowEnd: string): PaydayTimeline {
   const index = t.paydayHistory.findIndex((c) => c.until >= windowEnd);
@@ -131,11 +124,6 @@ export const samePeriod = (a: StoredPayPeriod, b: StoredPayPeriod): boolean =>
     : b.type === "biweekly" && a.anchorEnd === b.anchorEnd && a.payoutDelayDays === b.payoutDelayDays;
 
 export const isCalendarMonth = (p: StoredPayPeriod) => p.type === "monthly" && p.startDay === 1 && p.payoutMonthOffset === 1;
-
-/** PayPeriodTimeline.changingPayPeriod. */
-export function changingPayPeriod(periods: PayPeriods, period: StoredPayPeriod, lastWindowEnd: string | null): PayPeriods {
-  return engineChangingPayPeriod(periods, period, lastWindowEnd);
-}
 
 export const exceedsPeriodHistoryLimit = (periods: PayPeriods) => periods.periodHistory.length > PAY_PERIOD_HISTORY_LIMIT;
 

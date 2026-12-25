@@ -17,7 +17,7 @@ import { FriendCard } from "./FriendCard";
 import { copyInvite, shareInvite } from "./invite";
 import { useFriendEntries, visibleEntries } from "./list";
 import type { Bootstrap } from "./model";
-import { useNow } from "./useNow";
+import { useNow } from "@/ui/useNow";
 import { popupPanel } from "@/ui/popup";
 
 const menuItem =

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { type FriendShift, intervalOf, isoWeek, selectPreview, shiftsInRange, timeControl, viewerDated, visibleRange } from "./schedule";
+import { type FriendShift, intervalOf, selectPreview, shiftsInRange, timeControl, viewerDated } from "./schedule";
+import { gridRange, monthGridDays } from "@/features/shifts/dates";
 
 const OSLO = "Europe/Oslo";
 const NEW_YORK = "America/New_York";
@@ -114,13 +115,7 @@ describe("recurring occurrences", () => {
 });
 
 describe("calendar weeks", () => {
-  test("ISO week numbers at the turn of the year", () => {
-    expect(isoWeek("2026-01-01")).toEqual({ year: 2026, week: 1 });
-    expect(isoWeek("2027-01-01")).toEqual({ year: 2026, week: 53 });
-    expect(isoWeek("2024-12-30")).toEqual({ year: 2025, week: 1 });
-  });
-
   test("the month grid runs Monday to Sunday", () => {
-    expect(visibleRange(2026, 12)).toEqual({ start: "2026-11-30", end: "2027-01-03" });
+    expect(gridRange(monthGridDays(2026, 12))).toEqual({ start: "2026-11-30", end: "2027-01-03" });
   });
 });

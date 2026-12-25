@@ -101,15 +101,7 @@ export const draftCombination = (draft: SupplementRuleDraft) => combinationOf(dr
 /** The draft with another combination. It lives in `sourceRule`, which `supplementDraftToRule` saves. */
 export function setDraftCombination(draft: SupplementRuleDraft, combination: SupplementCombination): SupplementRuleDraft {
   if (sameCombination(combination, draftCombination(draft))) return draft;
-  const source: SupplementRule = draft.sourceRule
-    ? { ...draft.sourceRule }
-    : omitUndefined<SupplementRule>({
-        days: [...draft.days].sort((a, b) => a - b),
-        from: asHHMM(draft.fromTime),
-        to: endHHMM(draft.toTime),
-        rate: draft.type === "fixed" ? draft.value : undefined,
-        percent: draft.type === "percent" ? draft.value : undefined,
-      });
+  const source = draft.sourceRule ? { ...draft.sourceRule } : supplementDraftToRule(draft);
   const group = stackingGroupOf(combination);
   if (group === undefined) delete source.stackingGroup;
   else source.stackingGroup = group;

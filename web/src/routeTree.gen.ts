@@ -18,7 +18,6 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAddRouteImport } from './routes/_app/add'
 import { Route as AppFriendsRouteImport } from './routes/_app/friends'
 import { Route as AppScheduleRouteImport } from './routes/_app/schedule'
-import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppShareRouteImport } from './routes/_app/share'
 import { Route as AppStatsRouteImport } from './routes/_app/stats'
 import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-password'
@@ -95,11 +94,6 @@ const AppScheduleRoute = AppScheduleRouteImport.update({
   path: '/schedule',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppShareRoute = AppShareRouteImport.update({
   id: '/share',
   path: '/share',
@@ -141,66 +135,66 @@ const AppFriendsFriendIdRoute = AppFriendsFriendIdRouteImport.update({
   getParentRoute: () => AppFriendsRoute,
 } as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsAdminRoute = AppSettingsAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/admin',
+  path: '/settings/admin',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsAiRoute = AppSettingsAiRouteImport.update({
-  id: '/ai',
-  path: '/ai',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/ai',
+  path: '/settings/ai',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsAppearanceRoute = AppSettingsAppearanceRouteImport.update({
-  id: '/appearance',
-  path: '/appearance',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/appearance',
+  path: '/settings/appearance',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsCalendarImportRoute =
   AppSettingsCalendarImportRouteImport.update({
-    id: '/calendar-import',
-    path: '/calendar-import',
-    getParentRoute: () => AppSettingsRoute,
+    id: '/settings/calendar-import',
+    path: '/settings/calendar-import',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppSettingsCalendarSyncRoute = AppSettingsCalendarSyncRouteImport.update({
-  id: '/calendar-sync',
-  path: '/calendar-sync',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/calendar-sync',
+  path: '/settings/calendar-sync',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsDataRoute = AppSettingsDataRouteImport.update({
-  id: '/data',
-  path: '/data',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/data',
+  path: '/settings/data',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsFeedbackRoute = AppSettingsFeedbackRouteImport.update({
-  id: '/feedback',
-  path: '/feedback',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/feedback',
+  path: '/settings/feedback',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsNotificationsRoute =
   AppSettingsNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => AppSettingsRoute,
+    id: '/settings/notifications',
+    path: '/settings/notifications',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppSettingsProfileRoute = AppSettingsProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/profile',
+  path: '/settings/profile',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRecurringRoute = AppSettingsRecurringRouteImport.update({
-  id: '/recurring',
-  path: '/recurring',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/recurring',
+  path: '/settings/recurring',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsSecurityRoute = AppSettingsSecurityRouteImport.update({
-  id: '/security',
-  path: '/security',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/security',
+  path: '/settings/security',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppFriendsChatIndexRoute = AppFriendsChatIndexRouteImport.update({
   id: '/chat/',
@@ -255,14 +249,14 @@ const AppSettingsAdminUsersRoute = AppSettingsAdminUsersRouteImport.update({
   getParentRoute: () => AppSettingsAdminRoute,
 } as any)
 const AppSettingsJobsIndexRoute = AppSettingsJobsIndexRouteImport.update({
-  id: '/jobs/',
-  path: '/jobs/',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/jobs/',
+  path: '/settings/jobs/',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsJobsJobIdRoute = AppSettingsJobsJobIdRouteImport.update({
-  id: '/jobs/$jobId',
-  path: '/jobs/$jobId',
-  getParentRoute: () => AppSettingsRoute,
+  id: '/settings/jobs/$jobId',
+  path: '/settings/jobs/$jobId',
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -273,7 +267,6 @@ export interface FileRoutesByFullPath {
   '/add': typeof AppAddRoute
   '/friends': typeof AppFriendsRouteWithChildren
   '/schedule': typeof AppScheduleRoute
-  '/settings': typeof AppSettingsRouteWithChildren
   '/share': typeof AppShareRoute
   '/stats': typeof AppStatsRoute
   '/reset-password': typeof AuthResetPasswordRoute
@@ -356,7 +349,6 @@ export interface FileRoutesById {
   '/_app/add': typeof AppAddRoute
   '/_app/friends': typeof AppFriendsRouteWithChildren
   '/_app/schedule': typeof AppScheduleRoute
-  '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/share': typeof AppShareRoute
   '/_app/stats': typeof AppStatsRoute
   '/_auth/reset-password': typeof AuthResetPasswordRoute
@@ -401,7 +393,6 @@ export interface FileRouteTypes {
     | '/add'
     | '/friends'
     | '/schedule'
-    | '/settings'
     | '/share'
     | '/stats'
     | '/reset-password'
@@ -483,7 +474,6 @@ export interface FileRouteTypes {
     | '/_app/add'
     | '/_app/friends'
     | '/_app/schedule'
-    | '/_app/settings'
     | '/_app/share'
     | '/_app/stats'
     | '/_auth/reset-password'
@@ -593,13 +583,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppScheduleRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/settings': {
-      id: '/_app/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/share': {
       id: '/_app/share'
       path: '/share'
@@ -658,87 +641,87 @@ declare module '@tanstack/react-router' {
     }
     '/_app/settings/': {
       id: '/_app/settings/'
-      path: '/'
+      path: '/settings'
       fullPath: '/settings/'
       preLoaderRoute: typeof AppSettingsIndexRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/admin': {
       id: '/_app/settings/admin'
-      path: '/admin'
+      path: '/settings/admin'
       fullPath: '/settings/admin'
       preLoaderRoute: typeof AppSettingsAdminRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/ai': {
       id: '/_app/settings/ai'
-      path: '/ai'
+      path: '/settings/ai'
       fullPath: '/settings/ai'
       preLoaderRoute: typeof AppSettingsAiRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/appearance': {
       id: '/_app/settings/appearance'
-      path: '/appearance'
+      path: '/settings/appearance'
       fullPath: '/settings/appearance'
       preLoaderRoute: typeof AppSettingsAppearanceRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/calendar-import': {
       id: '/_app/settings/calendar-import'
-      path: '/calendar-import'
+      path: '/settings/calendar-import'
       fullPath: '/settings/calendar-import'
       preLoaderRoute: typeof AppSettingsCalendarImportRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/calendar-sync': {
       id: '/_app/settings/calendar-sync'
-      path: '/calendar-sync'
+      path: '/settings/calendar-sync'
       fullPath: '/settings/calendar-sync'
       preLoaderRoute: typeof AppSettingsCalendarSyncRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/data': {
       id: '/_app/settings/data'
-      path: '/data'
+      path: '/settings/data'
       fullPath: '/settings/data'
       preLoaderRoute: typeof AppSettingsDataRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/feedback': {
       id: '/_app/settings/feedback'
-      path: '/feedback'
+      path: '/settings/feedback'
       fullPath: '/settings/feedback'
       preLoaderRoute: typeof AppSettingsFeedbackRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/notifications': {
       id: '/_app/settings/notifications'
-      path: '/notifications'
+      path: '/settings/notifications'
       fullPath: '/settings/notifications'
       preLoaderRoute: typeof AppSettingsNotificationsRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/profile': {
       id: '/_app/settings/profile'
-      path: '/profile'
+      path: '/settings/profile'
       fullPath: '/settings/profile'
       preLoaderRoute: typeof AppSettingsProfileRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/recurring': {
       id: '/_app/settings/recurring'
-      path: '/recurring'
+      path: '/settings/recurring'
       fullPath: '/settings/recurring'
       preLoaderRoute: typeof AppSettingsRecurringRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/security': {
       id: '/_app/settings/security'
-      path: '/security'
+      path: '/settings/security'
       fullPath: '/settings/security'
       preLoaderRoute: typeof AppSettingsSecurityRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/friends/chat/': {
       id: '/_app/friends/chat/'
@@ -812,17 +795,17 @@ declare module '@tanstack/react-router' {
     }
     '/_app/settings/jobs/': {
       id: '/_app/settings/jobs/'
-      path: '/jobs'
+      path: '/settings/jobs'
       fullPath: '/settings/jobs/'
       preLoaderRoute: typeof AppSettingsJobsIndexRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/jobs/$jobId': {
       id: '/_app/settings/jobs/$jobId'
-      path: '/jobs/$jobId'
+      path: '/settings/jobs/$jobId'
       fullPath: '/settings/jobs/$jobId'
       preLoaderRoute: typeof AppSettingsJobsJobIdRouteImport
-      parentRoute: typeof AppSettingsRoute
+      parentRoute: typeof AppRoute
     }
   }
 }
@@ -870,7 +853,13 @@ const AppSettingsAdminRouteChildren: AppSettingsAdminRouteChildren = {
 const AppSettingsAdminRouteWithChildren =
   AppSettingsAdminRoute._addFileChildren(AppSettingsAdminRouteChildren)
 
-interface AppSettingsRouteChildren {
+interface AppRouteChildren {
+  AppAddRoute: typeof AppAddRoute
+  AppFriendsRoute: typeof AppFriendsRouteWithChildren
+  AppScheduleRoute: typeof AppScheduleRoute
+  AppShareRoute: typeof AppShareRoute
+  AppStatsRoute: typeof AppStatsRoute
+  AppIndexRoute: typeof AppIndexRoute
   AppSettingsAdminRoute: typeof AppSettingsAdminRouteWithChildren
   AppSettingsAiRoute: typeof AppSettingsAiRoute
   AppSettingsAppearanceRoute: typeof AppSettingsAppearanceRoute
@@ -887,7 +876,13 @@ interface AppSettingsRouteChildren {
   AppSettingsJobsIndexRoute: typeof AppSettingsJobsIndexRoute
 }
 
-const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+const AppRouteChildren: AppRouteChildren = {
+  AppAddRoute: AppAddRoute,
+  AppFriendsRoute: AppFriendsRouteWithChildren,
+  AppScheduleRoute: AppScheduleRoute,
+  AppShareRoute: AppShareRoute,
+  AppStatsRoute: AppStatsRoute,
+  AppIndexRoute: AppIndexRoute,
   AppSettingsAdminRoute: AppSettingsAdminRouteWithChildren,
   AppSettingsAiRoute: AppSettingsAiRoute,
   AppSettingsAppearanceRoute: AppSettingsAppearanceRoute,
@@ -902,30 +897,6 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsIndexRoute: AppSettingsIndexRoute,
   AppSettingsJobsJobIdRoute: AppSettingsJobsJobIdRoute,
   AppSettingsJobsIndexRoute: AppSettingsJobsIndexRoute,
-}
-
-const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
-  AppSettingsRouteChildren,
-)
-
-interface AppRouteChildren {
-  AppAddRoute: typeof AppAddRoute
-  AppFriendsRoute: typeof AppFriendsRouteWithChildren
-  AppScheduleRoute: typeof AppScheduleRoute
-  AppSettingsRoute: typeof AppSettingsRouteWithChildren
-  AppShareRoute: typeof AppShareRoute
-  AppStatsRoute: typeof AppStatsRoute
-  AppIndexRoute: typeof AppIndexRoute
-}
-
-const AppRouteChildren: AppRouteChildren = {
-  AppAddRoute: AppAddRoute,
-  AppFriendsRoute: AppFriendsRouteWithChildren,
-  AppScheduleRoute: AppScheduleRoute,
-  AppSettingsRoute: AppSettingsRouteWithChildren,
-  AppShareRoute: AppShareRoute,
-  AppStatsRoute: AppStatsRoute,
-  AppIndexRoute: AppIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

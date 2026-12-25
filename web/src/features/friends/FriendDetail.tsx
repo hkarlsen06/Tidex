@@ -1,3 +1,5 @@
+import { localDate } from "@/features/shifts/dates";
+import { addDays } from "@payroll";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowDownToLine, ArrowUpToLine, ChevronLeft, CornerUpLeft, Eye, EyeOff, Hand, MessageCircle, UserMinus } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
@@ -30,7 +32,7 @@ import {
   friendsSince,
   shareFailureMessage,
 } from "./model";
-import { addDays, localToday, selectPreview, shiftsInRange } from "./schedule";
+import { selectPreview, shiftsInRange } from "./schedule";
 
 /**
  * One friend. With a schedule to show, the page is that schedule (SharedShiftsListView), and a button
@@ -41,7 +43,7 @@ export function FriendDetail({ friend, bootstrap, date, dates, profile = false }
   const connection = connectionOf(friend);
   const sharer = bootstrap.sharers.find((s) => s.id === friend.id) ?? null;
   const preview = bootstrap.previewPayloads.find((p) => p.sharer_id === friend.id);
-  const today = localToday();
+  const today = localDate();
   const previewShift = preview ? selectPreview(shiftsInRange(preview, addDays(today, -30), addDays(today, 30)), preview.owner_time_zone, Date.now()) : null;
   const navigate = useNavigate();
   // `profile` in the URL opens the sheet on arrival, from a card's avatar or the chat header, or when

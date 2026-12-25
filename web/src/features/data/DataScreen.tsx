@@ -1,3 +1,4 @@
+import { localDate } from "@/features/shifts/dates";
 import { Check, Download, FileText, Share, Table } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 import { currentLocale, t } from "@/i18n";
@@ -18,7 +19,8 @@ export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
   const today = todayOf(new Date());
   const locale = currentLocale();
   const [preset, setPreset] = useState<PeriodPreset>(initialRange ? presetFor(initialRange, today) : "lastMonth");
-  const [custom, setCustom] = useState<OpenRange>(initialRange ?? todayRange());
+  // iOS starts Custom on today, as both ends.
+  const [custom, setCustom] = useState<OpenRange>(() => initialRange ?? { from: localDate(), to: localDate() });
 
   const range: DateRange | null =
     preset === "custom"
@@ -152,12 +154,4 @@ function DateRow({ label, ...field }: { label: string } & Omit<ComponentProps<ty
       <DateField label={label} hideLabel className="ms-auto" {...field} />
     </div>
   );
-}
-
-/** What iOS starts Custom on: today, as both ends. */
-function todayRange() {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const iso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  return { from: iso, to: iso };
 }

@@ -9,7 +9,8 @@ import { Collapse } from "@/ui/Collapse";
 import { Skeleton, SkeletonRows } from "@/ui/Skeleton";
 import { Swap } from "@/ui/Swap";
 import { useJobActions } from "../data/useJobActions";
-import { jobSchedule, type PayData, todayISO, usePayData } from "../data/usePayData";
+import { type PayData, usePayData } from "../data/usePayData";
+import { localDate } from "@/features/shifts/dates";
 import { type PayChange, WageSnapshotEditorSheet, type WageEditorRoute } from "../editor/WageSnapshotEditorSheet";
 import { changeItems, changing, type PayChangeItem, usesAgreement } from "../model/changeItems";
 import { type PaydayEdit, payPeriodEdit } from "../model/payout";
@@ -26,7 +27,7 @@ import {
   timeline as paydayTimeline,
 } from "../model/schedule";
 import { isBaseline, mergeHistory, paySettingsContext, processSnapshots, type WageTimelineEntry } from "../model/timeline";
-import { PAYDAY_HISTORY_LIMIT, PAY_PERIOD_HISTORY_LIMIT } from "@payroll";
+import { PAY_PERIOD_HISTORY_LIMIT, PAYDAY_HISTORY_LIMIT, payoutScheduleFor } from "@payroll";
 import { PaySheetHost } from "../PaySheet";
 import { PaydayChangeDetailSheet, PaydayCorrectionSheet } from "../payout";
 import {
@@ -118,7 +119,7 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
   const actions = useJobActions();
   const navigate = useNavigate();
   const allShifts = useShifts();
-  const today = todayISO();
+  const today = localDate();
   const [reviewDate, setReviewDate] = useState(workDate ?? today);
   const [error, setError] = useState<string | null>(null);
   const [jobSheet, setJobSheet] = useState<"edit" | "setup" | null>(null);
@@ -136,7 +137,7 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
 
   const snapshots = data.snapshotsFor(job.id);
   const currency = job.currency || data.defaultCurrency;
-  const schedule = useMemo(() => jobSchedule(job, data.fallbackPayrollDay), [job, data.fallbackPayrollDay]);
+  const schedule = useMemo(() => payoutScheduleFor(job, data.fallbackPayrollDay), [job, data.fallbackPayrollDay]);
   const currentTimeline = paydayTimeline(schedule.payrollDay, schedule.paydayHistory);
   const halfTaxMonth = job.half_tax_month ?? null;
   const isConfigured = data.isConfigured(job.id);
@@ -166,7 +167,7 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
   })();
 
   const startChange = (items: Set<PayChangeItem>) => {
-    sheet.present({ kind: "editor", route: { kind: "change", items, from: todayISO() } });
+    sheet.present({ kind: "editor", route: { kind: "change", items, from: localDate() } });
   };
 
   /** The payday to write, null when it is unchanged, or false after showing why it can't be saved. */
@@ -204,7 +205,7 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
     setError(null);
     const payday = paydayToWrite(edit(schedule));
     if (payday === false) return false;
-    const failed = payday && (await actions.updatePayday(job, payday, (row) => edit(jobSchedule(row, data.fallbackPayrollDay))));
+    const failed = payday && (await actions.updatePayday(job, payday, (row) => edit(payoutScheduleFor(row, data.fallbackPayrollDay))));
     if (failed) {
       setError(failed);
       return false;

@@ -2,6 +2,7 @@ import { Check, ChevronLeft, ChevronRight, Download, LoaderCircle, X } from "luc
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
+import { downloadFile } from "@/features/data/deliver";
 import { t, textDirection } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { fade, spring } from "@/ui/motion";
@@ -25,13 +26,8 @@ async function download(url: string, name: string) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(String(response.status));
   const blob = await response.blob();
-  const href = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = href;
   const extension = /^image\/(png|webp|heic|heif)$/.exec(blob.type)?.[1] ?? "jpg";
-  link.download = `${name}.${extension}`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+  downloadFile(new File([blob], `${name}.${extension}`, { type: blob.type }));
 }
 
 const galleryButton = "press-control grid size-11 place-items-center rounded-full bg-black/60 text-white hover:bg-black/75 focus-visible:outline-white";

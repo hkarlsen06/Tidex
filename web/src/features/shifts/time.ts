@@ -20,6 +20,10 @@ export function clockMinutes(time: string): number {
   return (hours ?? 0) * 60 + (minutes ?? 0);
 }
 
+/** Minutes after midnight as "HH:mm", 1440 as "24:00". */
+export const formatMinutes = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
 /** Length in minutes; an end at or before the start runs past midnight. */
 export function shiftLengthMinutes(start: string, end: string): number {
   const length = (clockMinutes(end) - clockMinutes(start)) % MINUTES_PER_DAY;

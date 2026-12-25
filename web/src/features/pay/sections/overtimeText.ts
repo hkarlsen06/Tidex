@@ -1,6 +1,7 @@
 // Port of OvertimeRateText in OvertimeRateRows.swift.
 import { currentLocale, t } from "@/i18n";
-import { DAY_MINUTES, formatMinutes, ALL_DAYS, type OvertimeRate } from "../model/overtime";
+import { DAY_MINUTES, ALL_DAYS, type OvertimeRate } from "../model/overtime";
+import { formatMinutes } from "@/features/shifts/time";
 import { weekdayName } from "../model/weekdays";
 
 const shortNames = () => [t("days.short.sun"), t("days.short.mon"), t("days.short.tue"), t("days.short.wed"), t("days.short.thu"), t("days.short.fri"), t("days.short.sat")];

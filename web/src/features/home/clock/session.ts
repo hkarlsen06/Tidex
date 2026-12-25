@@ -334,9 +334,17 @@ function isSession(value: unknown): value is ClockSession {
 
 /** TemporaryClockSessionStore over localStorage, keyed per user like iOS. */
 export const clockSessionStore = {
+  /** The stored text, which changes exactly when the session does. */
+  raw(userId: string): string | null {
+    try {
+      return localStorage.getItem(storageKey(userId));
+    } catch {
+      return null;
+    }
+  },
   get(userId: string): ClockSession | null {
     try {
-      const raw = localStorage.getItem(storageKey(userId));
+      const raw = clockSessionStore.raw(userId);
       if (!raw) return null;
       const parsed: unknown = JSON.parse(raw);
       return isSession(parsed) && parsed.userId === userId ? parsed : null;

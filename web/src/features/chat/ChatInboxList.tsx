@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { MessageCircle, Send } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
@@ -9,20 +8,11 @@ import { cn } from "@/ui/cn";
 import { fade, spring } from "@/ui/motion";
 import { Skeleton } from "@/ui/Skeleton";
 import { Swap } from "@/ui/Swap";
+import { useNow } from "@/ui/useNow";
 import { chatInitials, type PreviewKind, previewText, relativeTime } from "./format";
 import { type ThreadSummary, useInbox } from "./inbox";
 import { useTypingThreadIds } from "./typing";
 import { TypingDots } from "./TypingDots";
-
-/** Re-renders every 30 s so relative times stay current. */
-function useNow(intervalMs = 30_000) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
 
 /** Rows shaped like the loaded ones, so the list keeps its height when they arrive. */
 function LoadingRows() {
@@ -130,7 +120,8 @@ export function ChatInboxList() {
   const inbox = useInbox();
   const typing = useTypingThreadIds();
   const navigate = useNavigate();
-  const now = useNow();
+  // Ticks every 30 s so relative times stay current.
+  const now = new Date(useNow(30_000));
 
   const threads = inbox?.threads.filter((thread) => thread.kind === "direct");
   const select = (threadId: string) => void navigate({ to: "/friends/chat/$threadId", params: { threadId } });

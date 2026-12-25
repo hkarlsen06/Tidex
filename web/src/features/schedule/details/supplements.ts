@@ -1,3 +1,4 @@
+import { addDays, isoWeekday } from "@payroll";
 import type { CustomSupplementRuleSaved, CustomSupplementsData, SupplementRule } from "@payroll";
 import { ADD_ON_STACKING_GROUP_PREFIX } from "@payroll";
 
@@ -35,17 +36,11 @@ export function shiftMinutes(start: string, end: string): [number, number] | nul
   return [from, to <= from ? to + 1440 : to];
 }
 
-const isoAddDays = (date: string, days: number) => {
-  const value = new Date(`${date}T00:00:00Z`);
-  value.setUTCDate(value.getUTCDate() + days);
-  return value.toISOString().slice(0, 10);
-};
-
 function ruleMatchesDate(rule: RuleSource, shiftDate: string | undefined, dayOffset: number): boolean {
   if (rule.shiftStartDates && !rule.shiftStartDates.includes(shiftDate ?? "")) return false;
   if (shiftDate && rule.excludedShiftStartDates?.includes(shiftDate)) return false;
   if (!shiftDate) return rule.dates == null;
-  const iso = isoAddDays(shiftDate, dayOffset);
+  const iso = addDays(shiftDate, dayOffset);
   if (rule.dates && !rule.dates.includes(iso)) return false;
   return !(rule.excludedDates?.includes(iso) ?? false);
 }
@@ -81,12 +76,6 @@ const clockTime = (minutes: number, isEnd: boolean) => {
   return `${String(Math.floor(normalized / 60)).padStart(2, "0")}:${String(normalized % 60).padStart(2, "0")}`;
 };
 
-/** 1 = Monday ... 7 = Sunday. */
-export const isoWeekdayOf = (date: string) => {
-  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
-  return day === 0 ? 7 : day;
-};
-
 const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
 
 const stored = (rule: EditorRule): CustomSupplementRuleSaved => {
@@ -111,7 +100,7 @@ export function applicableTariffRules(
   const window = shiftMinutes(shift.start, shift.end);
   if (!window) return [];
   const [start, end] = window;
-  const rules = ruleWindows(isoWeekdayOf(shift.date), tariff as readonly Rule[], shift.date, shift.start)
+  const rules = ruleWindows(isoWeekday(shift.date), tariff as readonly Rule[], shift.date, shift.start)
     .filter((w) => w.to > start && w.from < end)
     .map((w): EditorRule => {
       // `origin` never reaches a shift's own rules: the server would treat the shift as needing the newest app.

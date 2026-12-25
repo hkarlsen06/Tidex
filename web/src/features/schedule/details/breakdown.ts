@@ -9,20 +9,13 @@ import {
   shiftNetPay,
   shiftTaxAmount,
   type SupplementSegment,
-  type WagePeriod,
 } from "@payroll";
 
 // How the details sheet splits a priced shift's pay into rows: ShiftBreakdown.swift and the
 // computed properties of ShiftDetailsSheet.swift. Every amount comes from the engine's wage
 // periods and `payTotals`; this file only groups them for display.
 
-export type { SupplementSegment };
-export { isWageAddition, supplementSegmentTimeRange } from "@payroll";
-
 const roundCents = (amount: number) => Math.round(amount * 100) / 100;
-
-/** SupplementSegment.grouped: one row per supplement, so overlapping ones never show as their sum. */
-export const groupSupplementSegments = (periods: readonly WagePeriod[]) => groupedSupplementSegments([...periods]);
 
 export type BreakDeductionPart =
   | { kind: "base"; hours: number; rate: number | null; amount: number }
@@ -57,14 +50,14 @@ export function shiftBreakdown(priced: PricedShift): ShiftBreakdown {
   const showsTax = priced.taxEnabled && taxAmount > 0;
   // The overtime premium alone. The supplements kept during overtime show with the others.
   const paidPeriods = classifiedWagePeriods(priced);
-  const overtimeSegments = groupSupplementSegments(paidPeriods).filter((segment) => segment.isOvertime);
+  const overtimeSegments = groupedSupplementSegments(paidPeriods).filter((segment) => segment.isOvertime);
 
   // With a break the rows show pay before it, at the rates overtime left the paid minutes with.
   const parts = breakDeductionParts(priced);
   const preBreakPeriods = parts ? preBreakWagePeriods(priced) : null;
   const preBreak = preBreakPeriods ? payTotals(preBreakPeriods) : null;
   const totalSupplement = preBreak ? preBreak.supplementPay : computed.supplementPay;
-  const supplementSegments = groupSupplementSegments(preBreakPeriods ?? paidPeriods)
+  const supplementSegments = groupedSupplementSegments(preBreakPeriods ?? paidPeriods)
     .filter((segment) => !segment.isOvertime);
   // Overtime premium with no other supplement is the whole supplement pay, already rounded.
   const overtimeAmount = overtimeSegments.length > 0 && supplementSegments.length === 0
@@ -90,7 +83,7 @@ export function shiftBreakdown(priced: PricedShift): ShiftBreakdown {
  * and supplement rows are what was paid after the break, and add up to the gross under them.
  */
 export function shareCardBreakdown(priced: PricedShift): { base: number; supplementTotal: number; segments: SupplementSegment[] } | null {
-  const segments = groupSupplementSegments(classifiedWagePeriods(priced));
+  const segments = groupedSupplementSegments(classifiedWagePeriods(priced));
   const { basePay, supplementPay } = priced.computed;
   return supplementPay > 0 && segments.length > 0 ? { base: basePay, supplementTotal: supplementPay, segments } : null;
 }

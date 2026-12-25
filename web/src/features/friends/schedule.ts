@@ -1,7 +1,7 @@
 import type { api } from "@convex/_generated/api";
 import { generateVirtualShiftsForMonth } from "@convex/lib/shared/recurring/utils";
 import type { EndCondition, SelectedDays } from "@convex/lib/shared/recurring/types";
-import { type PricedShift, zonedInstant } from "@payroll";
+import { addDays, monthsInRange, type PricedShift, zonedInstant } from "@payroll";
 import type { FunctionReturnType } from "convex/server";
 
 // A friend's shared schedule, as SharingComputeCore, SharedShiftInterval and
@@ -28,50 +28,14 @@ export type FriendShift = {
   priced?: PricedShift;
 };
 
-const DAY_MS = 86_400_000;
-
 /** "HH:mm" from "HH:mm", "HH:mm:ss" or a time with a zone suffix. */
 export function cleanClock(time: string): string {
   const match = /^(\d{1,2}):(\d{2})/.exec(time.trim());
   return match ? `${match[1].padStart(2, "0")}:${match[2]}` : time;
 }
 
-export const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-/** Today's date in the device's zone. */
-export function localToday(now = Date.now()): string {
-  const d = new Date(now);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-export const addDays = (date: string, days: number) => isoDate(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS);
-/** Monday is 0. */
-const isoWeekday = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
-
-/** The month grid's days: the Monday on or before the 1st to the Sunday on or after the last day. */
-export function visibleRange(year: number, month: number): { start: string; end: string } {
-  const first = isoDate(Date.UTC(year, month - 1, 1));
-  const last = isoDate(Date.UTC(year, month, 0));
-  return { start: addDays(first, -isoWeekday(first)), end: addDays(last, 6 - isoWeekday(last)) };
-}
-
 /** Days a shift can move between two zones (SharedScheduleProjection.boundaryDays). */
 export const BOUNDARY_DAYS = 2;
-
-/** The months a date range touches, as [year, month] pairs. */
-export function monthsBetween(start: string, end: string): [number, number][] {
-  const months: [number, number][] = [];
-  let y = Number(start.slice(0, 4));
-  let m = Number(start.slice(5, 7));
-  const endKey = end.slice(0, 7);
-  while (`${y}-${String(m).padStart(2, "0")}` <= endKey) {
-    months.push([y, m]);
-    m += 1;
-    if (m > 12) {
-      m = 1;
-      y += 1;
-    }
-  }
-  return months;
-}
 
 /**
  * The friend's shifts dated within [start, end]: recorded ones plus recurring occurrences
@@ -92,7 +56,7 @@ export function shiftsInRange(payload: SchedulePayload, start: string, end: stri
     }));
   const seen = new Set(shifts.map((s) => s.id));
   for (const recurring of payload.recurring_shifts) {
-    for (const [year, month] of monthsBetween(start, end)) {
+    for (const { year, month } of monthsInRange(start, end)) {
       const occurrences = generateVirtualShiftsForMonth(
         { year, month },
         {
@@ -260,12 +224,4 @@ export function viewerDated(shifts: FriendShift[], ownerZone: string | null, zon
       return [{ ...shift, shiftDate: date, startTime: clockIn(interval.start, zone), endTime: endClock(interval, zone) }];
     })
     .sort((a, b) => a.shiftDate.localeCompare(b.shiftDate) || a.startTime.localeCompare(b.startTime));
-}
-
-/** ISO 8601 week-year and week number. */
-export function isoWeek(date: string): { year: number; week: number } {
-  const thursday = addDays(date, 3 - isoWeekday(date));
-  const year = Number(thursday.slice(0, 4));
-  const week = Math.floor((Date.parse(`${thursday}T00:00:00Z`) - Date.UTC(year, 0, 1)) / (7 * DAY_MS)) + 1;
-  return { year, week };
 }

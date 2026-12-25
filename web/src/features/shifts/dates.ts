@@ -34,6 +34,12 @@ export function isoWeekNumber(date: string): number {
 /** 0 = Sunday ... 6 = Saturday, the keys recurring `selected_days` uses. */
 export const weekdayIndex = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 
+/** Local calendar date in the device's zone, today unless `at` is given. */
+export function localDate(at: number = Date.now()): string {
+  const date = new Date(at);
+  return formatYMD(date.getFullYear(), date.getMonth() + 1, date.getDate());
+}
+
 export const todayIn = (timeZone: string, now: Date) => zonedISODate(now, timeZone);
 
 const dayFormatters = new Map<string, Intl.DateTimeFormat>();

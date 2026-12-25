@@ -1,12 +1,11 @@
 import { computeShiftsForMonth, type PayrollInput, type PricedShift, zonedISODate } from "@payroll";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   type JobRow,
   type PayrollAdjustmentRow,
   type RecurringShiftRow,
   type ShiftRow,
   type WageSnapshotRow,
-  useEvents,
   useJobs,
   usePayrollAdjustments,
   useRecurringShifts,
@@ -17,16 +16,6 @@ import { type UserSettings, useUserSettings } from "@/data/settings";
 
 /** The browser's zone. iOS prices in the device zone the same way. */
 export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-/** The time now, ticking every `ms` while mounted. */
-export function useNow(ms = 1000): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), ms);
-    return () => window.clearInterval(timer);
-  }, [ms]);
-  return now;
-}
 
 export type PayrollRows = {
   settings: UserSettings | null;
@@ -50,8 +39,6 @@ export function usePayrollRows(): PayrollRows | undefined {
     return { settings, jobs, snapshots, shifts, recurring, adjustments };
   }, [settings, jobs, snapshots, shifts, recurring, adjustments]);
 }
-
-export { useEvents };
 
 export function payrollInput(rows: PayrollRows): PayrollInput {
   return {

@@ -24,16 +24,6 @@ export function clockJobs(jobs: readonly JobRow[]): JobRow[] {
     .sort((a, b) => Number(b.is_default) - Number(a.is_default) || a.sort_order - b.sort_order || collator.compare(a.name, b.name));
 }
 
-function useSession(userId: string) {
-  return useSyncExternalStore(
-    clockSessionStore.subscribe,
-    () => {
-      const raw = localStorage.getItem(`dashboard.clock.temporary-session.${userId}`);
-      return raw;
-    },
-  );
-}
-
 /**
  * Clock state and actions for Home (DashboardViewModel+Clock). The session lives in this browser;
  * a stored or recurring shift running now can be ended early instead.
@@ -52,7 +42,7 @@ export function useClock({
   now: number;
 }) {
   const viewer = useViewer();
-  const raw = useSession(viewer.id);
+  const raw = useSyncExternalStore(clockSessionStore.subscribe, () => clockSessionStore.raw(viewer.id));
   const session = useMemo(() => (raw ? clockSessionStore.get(viewer.id) : null), [raw, viewer.id]);
   const shiftWrites = useWrites("user_shifts");
   const replaceOccurrence = useReplaceOccurrence();
@@ -72,9 +62,8 @@ export function useClock({
   const minute = Math.floor(now / 60_000);
 
   const active = useMemo<ActiveClock>(() => {
-    const at = minute * 60_000 + (now % 60_000);
-    if (session && !exceedsMaxDuration(session.startedAt, at)) return { kind: "temporary", session };
-    return runningShift(shifts ?? [], displayedMonthShifts ?? [], at, timeZone) ?? { kind: "none" };
+    if (session && !exceedsMaxDuration(session.startedAt, now)) return { kind: "temporary", session };
+    return runningShift(shifts ?? [], displayedMonthShifts ?? [], now, timeZone) ?? { kind: "none" };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, shifts, displayedMonthShifts, timeZone, minute]);
 

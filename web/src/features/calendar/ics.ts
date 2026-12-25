@@ -1,3 +1,5 @@
+import { zonedInstant, zonedWallClock } from "@payroll";
+
 // Port of ios/TidexApp/Features/CalendarImport/ICSShiftParser.swift. Keep the two in step.
 // Only timed VEVENTs with a DTEND become shifts. RRULE and DURATION are ignored on purpose.
 
@@ -24,68 +26,19 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** The zone floating times and unknown TZIDs are read in, like `TimeZone.current` on iOS. */
 export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const formatters = new Map<string, Intl.DateTimeFormat | null>();
-
-function formatterFor(zone: string): Intl.DateTimeFormat | null {
-  let formatter = formatters.get(zone);
-  if (formatter === undefined) {
-    try {
-      formatter = new Intl.DateTimeFormat("en-US", {
-        timeZone: zone,
-        hourCycle: "h23",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      });
-    } catch {
-      formatter = null;
-    }
-    formatters.set(zone, formatter);
-  }
-  return formatter;
-}
-
-type Wall = { year: number; month: number; day: number; hour: number; minute: number; second: number };
-
-function wallClock(instant: number, zone: string): Wall {
-  const parts = formatterFor(zone)!.formatToParts(instant);
-  const n = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)!.value);
-  return { year: n("year"), month: n("month"), day: n("day"), hour: n("hour"), minute: n("minute"), second: n("second") };
-}
-
-const wallAsUtc = (w: Wall) => Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second);
-
-/** Milliseconds the zone is ahead of UTC at `instant`. */
-const offsetAt = (instant: number, zone: string) => wallAsUtc(wallClock(instant, zone)) - Math.floor(instant / 1000) * 1000;
-
-/**
- * The instant at which the zone's clock reads the given wall time. An hour that happens twice
- * (clocks go back) takes the first; an hour that never happens (clocks go forward) lands
- * after the gap, like Foundation's Calendar.date(from:).
- */
-function instantFromWall(wall: number, zone: string): number {
-  if (zone === "UTC") return wall;
-  const before = offsetAt(wall - DAY_MS, zone);
-  const after = offsetAt(wall + DAY_MS, zone);
-  const early = wall - before;
-  const late = wall - after;
-  // A candidate is right when the zone really has that offset at the candidate instant.
-  const earlyValid = offsetAt(early, zone) === before;
-  const lateValid = offsetAt(late, zone) === after;
-  if (earlyValid && lateValid) return Math.min(early, late);
-  if (earlyValid) return early;
-  if (lateValid) return late;
-  return early;
-}
-
 /** Olson names like "Europe/Oslo", also with a vendor path in front. Windows names are unknown. */
 function knownTimeZone(identifier: string): string | null {
-  if (formatterFor(identifier)) return identifier;
-  const tail = identifier.split("/").slice(-2).join("/");
-  return formatterFor(tail) ? tail : null;
+  const names = [identifier, identifier.split("/").slice(-2).join("/")];
+  return names.find(isTimeZone) ?? null;
+}
+
+function isTimeZone(zone: string): boolean {
+  try {
+    zonedWallClock(new Date(0), zone);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** RFC 5545 line unfolding. A line starting with a space or tab continues the previous one. */
@@ -138,14 +91,14 @@ function instantOf(prop: Property, defaultZone: string): number | null {
   const [day, time] = parts;
   if (day.length !== 8 || (time.length !== 4 && time.length !== 6)) return null;
   if (!/^\d+$/.test(day) || !/^\d+$/.test(time.slice(0, 4))) return null;
-  const wall = Date.UTC(
+  return zonedInstant(
+    zone,
     Number(day.slice(0, 4)),
-    Number(day.slice(4, 6)) - 1,
+    Number(day.slice(4, 6)),
     Number(day.slice(6, 8)),
     Number(time.slice(0, 2)),
     Number(time.slice(2, 4)),
-  );
-  return instantFromWall(wall, zone);
+  ).getTime();
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -171,8 +124,8 @@ function shiftFrom(event: Map<string, Property>, zone: string): CalendarImportSh
   const duration = end - start;
   if (!(duration > 0 && duration < DAY_MS)) return null;
 
-  const from = wallClock(start, zone);
-  const to = wallClock(end, zone);
+  const from = zonedWallClock(new Date(start), zone);
+  const to = zonedWallClock(new Date(end), zone);
   const startTime = `${pad(from.hour)}:${pad(from.minute)}`;
   let endTime = `${pad(to.hour)}:${pad(to.minute)}`;
   if (endTime === "00:00" && startTime !== "00:00") endTime = "24:00";

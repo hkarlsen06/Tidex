@@ -57,7 +57,7 @@ export const shiftsOf = (items: readonly DayItem[] | undefined) =>
 
 export type Amount = { currency: string; amount: number };
 
-function addAmount(totals: Amount[], currency: string, amount: number) {
+export function addAmount(totals: Amount[], currency: string, amount: number) {
   const existing = totals.find((total) => total.currency === currency);
   if (existing) existing.amount += amount;
   else totals.push({ currency, amount });
@@ -88,6 +88,26 @@ export type DaySummary = {
   hasExcluded: boolean;
 };
 
+/** Where a day's shifts open and close, and the job of the shift that does (HoursData(spanning:)). Times are "HH:mm". */
+export function daySpan(shifts: readonly { start: string; end: string; jobId: string | null }[]) {
+  let opens: { start: string; minutes: number; jobId: string | null } | null = null;
+  let closes: { end: string; minutes: number; jobId: string | null } | null = null;
+  for (const { start, end, jobId } of shifts) {
+    const startMinutes = clockMinutes(start);
+    const endMinutes = clockMinutes(end);
+    const spanEnd = endMinutes <= startMinutes ? endMinutes + 1440 : endMinutes;
+    if (!opens || startMinutes < opens.minutes) opens = { start, minutes: startMinutes, jobId };
+    if (!closes || spanEnd > closes.minutes) closes = { end, minutes: spanEnd, jobId };
+  }
+  return {
+    opens: opens?.start ?? null,
+    closes: closes ? (closes.minutes === 1440 ? "24:00" : closes.end) : null,
+    closesNextDay: (closes?.minutes ?? 0) > 1440,
+    openJobId: opens?.jobId ?? null,
+    closeJobId: closes?.jobId ?? null,
+  };
+}
+
 /** HoursData(spanning:) and CalendarEarningsData for one date. */
 export function summarizeDay(
   items: readonly DayItem[],
@@ -103,19 +123,10 @@ export function summarizeDay(
   const sorted = shifts
     .map((shift) => ({ start: clock(shift.shift.start_time), end: clock(shift.shift.end_time), jobId: shift.jobId }))
     .sort((a, b) => clockMinutes(a.start) - clockMinutes(b.start));
-  let opens: { start: string; minutes: number; jobId: string | null } | null = null;
-  let closes: { end: string; minutes: number; jobId: string | null } | null = null;
   const net: Amount[] = [];
   const gross: Amount[] = [];
   let taxEnabled = false;
   for (const shift of shifts) {
-    const start = clock(shift.shift.start_time);
-    const end = clock(shift.shift.end_time);
-    const startMinutes = clockMinutes(start);
-    const endMinutes = clockMinutes(end);
-    const spanEnd = endMinutes <= startMinutes ? endMinutes + 1440 : endMinutes;
-    if (!opens || startMinutes < opens.minutes) opens = { start, minutes: startMinutes, jobId: shift.jobId };
-    if (!closes || spanEnd > closes.minutes) closes = { end, minutes: spanEnd, jobId: shift.jobId };
     if (!rules.excluded.has(shift.shift.id)) {
       addAmount(net, rules.currencyOf(shift.jobId), shiftNetPay(shift));
       addAmount(gross, rules.currencyOf(shift.jobId), shiftGrossPay(shift));
@@ -125,14 +136,10 @@ export function summarizeDay(
   return {
     shiftCount: shifts.length,
     eventCount: items.length - shifts.length,
-    opens: opens?.start ?? null,
-    closes: closes ? (closes.minutes === 1440 ? "24:00" : closes.end) : null,
-    closesNextDay: (closes?.minutes ?? 0) > 1440,
+    ...daySpan(sorted),
     net,
     gross,
     taxEnabled,
-    openJobId: opens?.jobId ?? null,
-    closeJobId: closes?.jobId ?? null,
     hasConflict: shifts.some((shift) => rules.conflicting.has(shift.shift.id)),
     times: sorted.map(({ start, end }) => ({ start, end, nextDay: endsNextDay(start, end) })),
     workplaces: [...new Set(sorted.flatMap((shift) => rules.workplaceOf?.(shift.jobId) ?? []))],

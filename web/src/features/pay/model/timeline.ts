@@ -1,6 +1,7 @@
 // Ports of Models/WageTimelineEntry.swift (WageTimelineProcessor), Models/PayHistoryItem.swift and
 // Models/PaySettingsContext.swift. Every function that reads "today" takes it as yyyy-MM-dd.
-import { addDays, adjustPayoutTax, isValidISODate, payoutDateForDate } from "@payroll";
+import { addDays, adjustPayoutTax, payoutDateForDate } from "@payroll";
+import { formatDate } from "../payout/format";
 import type { WageSnapshotRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
 import { formatMoney } from "@/ui/format";
@@ -47,24 +48,9 @@ export function effectiveValues(row: WageSnapshotRow) {
 /** "kr 276.50/hr" or "$27.50/hr", like formatHourlyAmount. */
 export const hourlyAmount = (amount: number, currency: string) => formatMoney(amount, currency, { decimals: true }) + t("common.perHour.short");
 
-const yearOf = (iso: string) => Number(iso.slice(0, 4));
-
-/** "4 Dec", with the year when it is not the year of `today` (WageTimelineProcessor.formatDate). */
-export function formatTimelineDate(iso: string, today: string): string {
-  if (!isValidISODate(iso)) return iso;
-  const withYear = yearOf(iso) !== yearOf(today);
-  return new Intl.DateTimeFormat(currentLocale(), {
-    day: "numeric",
-    month: "short",
-    ...(withYear && { year: "numeric" }),
-    timeZone: "UTC",
-    calendar: "gregory",
-  }).format(new Date(`${iso}T00:00:00Z`));
-}
-
 export function entryTitle(snapshot: Pick<WageSnapshotRow, "from_date">, today: string): string {
   return snapshot.from_date != null
-    ? t("settings.pay.period.from", formatTimelineDate(snapshot.from_date, today))
+    ? t("settings.pay.period.from", formatDate(snapshot.from_date, today))
     : t("settings.pay.history.startingPay");
 }
 
@@ -81,10 +67,10 @@ export function endDateOf(snapshot: Pick<WageSnapshotRow, "from_date">, snapshot
 
 export function formatDateRange(fromDate: string | null, endDate: string | null, today: string): string {
   if (fromDate === null) {
-    return endDate !== null ? t("settings.pay.period.through", formatTimelineDate(endDate, today)) : t("settings.pay.period.allShifts");
+    return endDate !== null ? t("settings.pay.period.through", formatDate(endDate, today)) : t("settings.pay.period.allShifts");
   }
-  const from = formatTimelineDate(fromDate, today);
-  return endDate !== null ? `${from} – ${formatTimelineDate(endDate, today)}` : t("settings.pay.period.from", from);
+  const from = formatDate(fromDate, today);
+  return endDate !== null ? `${from} – ${formatDate(endDate, today)}` : t("settings.pay.period.from", from);
 }
 
 const percentPoints = (value: number) => new Intl.NumberFormat(currentLocale(), { style: "percent", maximumFractionDigits: 0 }).format(value / 100);

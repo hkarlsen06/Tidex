@@ -80,10 +80,6 @@ export function paySettingsSummary(currency: string) {
           return t("settings.pay.review.breakProportional", length, threshold);
       }
     },
-    /** The break sentence on the break setup sheet. */
-    breakSummary(snapshot: WageSnapshotRow) {
-      return this.breaks(snapshot);
-    },
     tax(snapshot: WageSnapshotRow) {
       const value = effectiveValues(snapshot);
       return value.taxEnabled ? percentText(value.taxPercentage) : t("settings.pay.review.off");

@@ -22,8 +22,6 @@ const date = (month: FocusMonth, day: number) => new Date(Date.UTC(month.year, m
 const dateFormat = (key: string, options: Intl.DateTimeFormatOptions) =>
   formatter(key, (locale) => new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC", calendar: "gregory" }));
 
-export const sentenceCase = (text: string) => text.charAt(0).toLocaleUpperCase(currentLocale()) + text.slice(1);
-
 /** 0 or 1 fraction digits, half-even like Swift. */
 export const hours = (value: number) =>
   formatter("one", (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1, roundingMode: "halfEven" })).format(value);

@@ -1,7 +1,7 @@
 import { type PricedShift, payoutTotalsByCurrency } from "@payroll";
 import { TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
-import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { BottomDock } from "@/app/BottomDock";
 import { type JobRow, useEvents } from "@/data/reads";
 import { useUserSettings } from "@/data/settings";
@@ -17,6 +17,7 @@ import { ShiftDetailsSheet } from "@/features/schedule/details/ShiftDetailsSheet
 import { useMonthSwipe } from "@/features/month/useMonthSwipe";
 import { useSharedMonth } from "@/features/month/store";
 import { t } from "@/i18n";
+import { LoadErrorBoundary } from "@/ui/LoadErrorBoundary";
 import { cn, LogoMark, Page, PageHeader, toast, useIsWide } from "@/ui";
 import { fade } from "@/ui/motion";
 import { FadeKey, FEATURED_SLOT } from "./CardParts";
@@ -25,7 +26,8 @@ import type { ClockOutReview } from "./clock/endSession";
 import type { ClockSession } from "./clock/session";
 import { sessionSoFar, shiftSoFar } from "./clock/soFar";
 import { clockJobs, useClock } from "./clock/useClock";
-import { browserTimeZone, type PayrollRows, todayIn, useNow, usePayrollRows } from "./data";
+import { browserTimeZone, type PayrollRows, todayIn, usePayrollRows } from "./data";
+import { useNow } from "@/ui/useNow";
 import { FeaturedShiftActionsSheet } from "./FeaturedShiftActionsSheet";
 import { EmptyShiftCard, FeaturedEventCard, FeaturedShiftCard, FirstShiftPrompt, type ShiftFooter } from "./FeaturedCards";
 import { relativeText } from "./format";
@@ -61,9 +63,9 @@ export function HomeScreen() {
           </h1>
         </header>
       )}
-      <HomeErrorBoundary key={attempt} onRetry={() => setAttempt((n) => n + 1)}>
+      <LoadErrorBoundary key={attempt} fallback={<HomeError onRetry={() => setAttempt((n) => n + 1)} />}>
         <HomeContent />
-      </HomeErrorBoundary>
+      </LoadErrorBoundary>
       {!wide && (
         <BottomDock>
           <div className="flex items-center gap-2">
@@ -511,17 +513,3 @@ function HomeError({ onRetry }: { onRetry: () => void }) {
     </div>
   );
 }
-
-class HomeErrorBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(error: unknown) {
-    console.error(error);
-  }
-  render() {
-    return this.state.failed ? <HomeError onRetry={this.props.onRetry} /> : this.props.children;
-  }
-}
-

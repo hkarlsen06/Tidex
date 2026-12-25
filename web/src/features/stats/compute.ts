@@ -1,22 +1,4 @@
-import {
-  computeShiftsForMonth,
-  formatYMD,
-  monthStats,
-  partitionConflicts,
-  payInBasis,
-  type PayrollInput,
-  payrollTaxSettingsFromShifts,
-  type PaySnapshotRow,
-  type PricedShift,
-  previousYearMonth,
-  resolveJobCurrencyAggregate,
-  shiftGrossPay,
-  shiftsInCurrency,
-  summarizeShiftTotals,
-  toWageSnapshot,
-  zonedWallClock,
-} from "@payroll";
-import { daysInMonthOf } from "./lattice";
+import { computeShiftsForMonth, daysInMonth, formatYMD, monthStats, partitionConflicts, payInBasis, type PayrollInput, payrollTaxSettingsFromShifts, type PaySnapshotRow, previousYearMonth, type PricedShift, resolveJobCurrencyAggregate, shiftGrossPay, shiftsInCurrency, summarizeShiftTotals, toWageSnapshot, zonedWallClock } from "@payroll";
 import type {
   DailyCumulative,
   DayStats,
@@ -166,9 +148,9 @@ export function buildCumulativeData(input: {
   pay: (shift: PricedShift) => number;
 }): DailyCumulative[] {
   const { targetYear, targetMonth, today, pay } = input;
-  const daysInCurrent = daysInMonthOf(targetYear, targetMonth);
+  const daysInCurrent = daysInMonth(targetYear, targetMonth);
   const previousYear = targetMonth === 1 ? targetYear - 1 : targetYear;
-  const daysInPrevious = daysInMonthOf(previousYear, input.previousMonth);
+  const daysInPrevious = daysInMonth(previousYear, input.previousMonth);
   const isCurrentSelection = targetYear === today.year && targetMonth === today.month;
   // Today's day number, or the end of the month when viewing another month.
   const todayDay = isCurrentSelection ? today.day : daysInCurrent;
@@ -205,7 +187,7 @@ export function buildDayStats(input: {
   month: number;
   pay: (shift: PricedShift) => number;
 }): DayStats[] {
-  const dayCount = daysInMonthOf(input.year, input.month);
+  const dayCount = daysInMonth(input.year, input.month);
   const earnings = Array<number>(dayCount).fill(0);
   const hours = Array<number>(dayCount).fill(0);
   const primaryCounts = Array<number>(dayCount).fill(0);
@@ -274,7 +256,7 @@ export function buildEmploymentData(focusYear: number, shifts: PricedShift[], sn
 
 function weekdaysIn(year: number, month: number): number {
   let count = 0;
-  for (let day = 1; day <= daysInMonthOf(year, month); day++) {
+  for (let day = 1; day <= daysInMonth(year, month); day++) {
     const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
     if (weekday !== 0 && weekday !== 6) count += 1;
   }

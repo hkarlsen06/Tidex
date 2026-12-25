@@ -1,12 +1,13 @@
 import { ChevronDown, Plus, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { overtimeHourlyPay, overtimePremiumBase, PAY_LIMITS } from "@payroll";
+import { localDate } from "@/features/shifts/dates";
 import { endTimeText } from "@/features/shifts/time";
-import { currentLanguage, currentLocale, t } from "@/i18n";
+import { currentLocale, t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
-import { parseDecimal } from "@/ui/Field";
+
 import { ListRow, Toggle, ToggleRow } from "@/ui/List";
 import { useRowMotion } from "@/ui/rowMotion";
 import { PaySettingsSection } from "../settings/PaySettingsSection";
@@ -33,7 +34,7 @@ import {
 import type { OvertimeDraft, OvertimeRuleDraft } from "../model/types";
 import { weekdayName } from "../model/weekdays";
 import { perHour } from "./controls";
-import { DailyOvertimeLimit } from "./DailyOvertimeLimit";
+import { DailyOvertimeLimit, formatHours, HoursRow } from "./DailyOvertimeLimit";
 import { OvertimeRateSheet } from "./OvertimeRateSheet";
 import { overtimeDays, overtimePercent, overtimeRateSubtitle, overtimeRateTitle, overtimeTimes } from "./overtimeText";
 
@@ -63,14 +64,6 @@ export function OvertimeEditorSection({ value, onChange, onEnabledChange, curren
   const rowMotion = useRowMotion();
   const patch = (next: Partial<OvertimeDraft>) => onChange({ ...value, ...next });
 
-  // The hours field keeps the person's text while typing, which the draft can only hold as 0 when empty.
-  const formatThreshold = (n: number) =>
-    new Intl.NumberFormat(currentLanguage(), { maximumFractionDigits: 2, useGrouping: false }).format(n);
-  const [thresholdText, setThresholdText] = useState(() => formatThreshold(value.thresholdHours));
-  useEffect(() => {
-    setThresholdText((current) => ((parseDecimal(current) ?? 0) === value.thresholdHours ? current : formatThreshold(value.thresholdHours)));
-  }, [value.thresholdHours]);
-
   const rules = value.rules.map(overtimeRuleFromDraft);
   const hourlyPay = (percent: number): string | null =>
     hourlyWage === undefined ? null : perHour(overtimeHourlyPay(percent, hourlyWage, value), currency);
@@ -81,7 +74,7 @@ export function OvertimeEditorSection({ value, onChange, onEnabledChange, curren
     if (!Number.isFinite(value.thresholdHours) || value.thresholdHours <= 0) return t("settings.pay.editor.overtime.thresholdMissing");
     if (value.dailyThresholdHours !== undefined && !isDailyThresholdInEditorRange(value.dailyThresholdHours)) {
       const { min, max } = PAY_LIMITS.dailyOvertimeHours;
-      return t("settings.pay.editor.overtime.dailyThresholdInvalid", formatThreshold(min), formatThreshold(max));
+      return t("settings.pay.editor.overtime.dailyThresholdInvalid", formatHours(min), formatHours(max));
     }
     if (!rules.every(isValidRule)) return t("settings.pay.editor.overtime.unreadable");
     const gap = firstOvertimeGap(rules);
@@ -112,27 +105,12 @@ export function OvertimeEditorSection({ value, onChange, onEnabledChange, curren
       <Collapse open={value.enabled} gap={16}>
         <div className="flex flex-col gap-6">
           <PaySettingsSection footer={t("settings.pay.editor.overtime.weekFooter")}>
-            <div className="flex min-h-13 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1.5">
-              <span className="text-body text-text" aria-hidden>
-                {t("settings.pay.editor.overtime.after")}
-              </span>
-              <div className="ms-auto flex items-center gap-1.5">
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  aria-label={t("settings.pay.editor.overtime.after")}
-                  value={thresholdText}
-                  onChange={(e) => {
-                    setThresholdText(e.target.value);
-                    const parsed = parseDecimal(e.target.value);
-                    patch({ thresholdHours: parsed === null ? 0 : Math.round(parsed * 100) / 100 });
-                  }}
-                  className="min-h-11 w-14 rounded-sm bg-surface-2 px-1.5 text-end text-body font-medium text-link tabular outline-hidden transition-[box-shadow] focus:shadow-[inset_0_0_0_2px_var(--tx-focus)]"
-                />
-                <span className="whitespace-nowrap text-subheadline text-text-2">{hoursPerWeek}</span>
-              </div>
-            </div>
+            <HoursRow
+              hours={value.thresholdHours}
+              onChange={(thresholdHours) => patch({ thresholdHours })}
+              label={t("settings.pay.editor.overtime.after")}
+              unit={hoursPerWeek}
+            />
           </PaySettingsSection>
 
           <DailyOvertimeLimit hours={value.dailyThresholdHours} onChange={(hours) => onChange(withDailyThreshold(value, hours))} />
@@ -221,10 +199,6 @@ function RateFigures({ percent, pay }: { percent: number; pay: string | null }) 
   );
 }
 
-const isoToday = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-};
 const formatDate = (iso: string, withYear: boolean) =>
   new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -232,7 +206,7 @@ const formatDate = (iso: string, withYear: boolean) =>
 function CalendarRow({ rule, pay }: { rule: OvertimeRuleDraft; pay: string | null }) {
   const [expanded, setExpanded] = useState(false);
   const dates = [...new Set(rule.dates ?? rule.excludedDates ?? [])].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
-  const upcoming = dates.filter((d) => d >= isoToday());
+  const upcoming = dates.filter((d) => d >= localDate());
   const shown = upcoming.length > 0 ? upcoming : dates;
   const time = overtimeTimes(timeToMinutes(rule.from) ?? 0, timeToMinutes(rule.to) ?? DAY_MINUTES);
   const title = rule.dates != null ? shown.slice(0, 3).map((d) => formatDate(d, false)).join(", ") + (shown.length > 3 ? " …" : "") : overtimeDays(rule.days);

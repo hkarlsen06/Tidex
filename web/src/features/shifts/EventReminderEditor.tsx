@@ -1,3 +1,4 @@
+import { reminderLabel as offsetLabel } from "@/features/settings/reminderFormat";
 import { Bell, BellOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -9,19 +10,6 @@ import { DEFAULT_REMINDER_ANCHOR, MAX_REMINDERS, MINUTES_PER_DAY, normalizeRemin
 
 /** Reminders as events store them: minutes before the event, and for all-day events the time of day they fire. */
 export type ReminderValue = { minutes: number[]; anchorTime: string | null };
-
-/** ReminderOffsetFormatter.localizedString: "30 minutes before", "2 hours before", "1 h 30 m before". */
-function offsetLabel(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return t("notification.reminder.minutesBefore", rest);
-  if (rest === 0) {
-    if (hours === 24) return t("notification.reminder.oneDayBefore");
-    if (hours === 48) return t("notification.reminder.twoDaysBefore");
-    return t("notification.reminder.hoursBefore", hours);
-  }
-  return `${hours} ${t("common.hours.short")} ${rest} ${t("common.minutes.short")} ${t("common.before")}`;
-}
 
 const dayLabel = (daysBefore: number) =>
   daysBefore === 0

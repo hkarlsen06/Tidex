@@ -37,7 +37,7 @@ import { RecurringPreviewSheet } from "./RecurringPreviewSheet";
 import { SingleMode } from "./SingleMode";
 import { usePaymentSuggestion } from "./paymentSuggestion";
 import { useAddData, useAddPricing } from "./useAddData";
-import { useLastNonNull } from "./useLastNonNull";
+import { useLast } from "@/ui/useLast";
 
 type PendingSetup = { jobId: string; then: "pick" | "add" };
 
@@ -309,8 +309,8 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
   // A form that is there on the first paint shows at once; one that comes after loading fades in, and its bar with it.
   const formAtFirstPaint = useRef(body === "form");
   const changedMode = useChangedOnce(draft.mode);
-  const shownSetup = useLastNonNull(paySetup);
-  const shownPreview = useLastNonNull(
+  const shownSetup = useLast(paySetup);
+  const shownPreview = useLast(
     preview && draft.start && draft.end ? { preview, start: draft.start, end: storedEndTime(draft.end, draft.start), indefinite: draft.endCondition === null } : null,
   );
 

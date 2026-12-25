@@ -6,6 +6,7 @@ import { currentLocale, t, textDirection } from "@/i18n";
 import { Button, cn, Sheet } from "@/ui";
 import { useFirstFit } from "@/ui/useFirstFit";
 import { useGridFocus } from "@/ui/useGridFocus";
+import { sentenceCase } from "@/ui/format";
 import { fade, spring } from "@/ui/motion";
 import { currentYearMonth, type MonthStore, sharedMonth, useSharedMonth } from "./store";
 
@@ -24,17 +25,13 @@ const labelSlide = {
   exit: (offset: number) => ({ opacity: 0, x: -offset, transition: { default: spring.page, opacity: fade.out } }),
 };
 
-function sentenceCase(text: string, locale: string) {
-  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
-}
-
 /** The month's name in the Gregorian calendar whatever the locale's own, sentence-cased (CalendarGridHelper.monthName). */
 export function monthName(year: number, month: number, style: "long" | "short") {
   const locale = currentLocale();
   const name = new Intl.DateTimeFormat(locale, { month: style, timeZone: "UTC", calendar: "gregory" }).format(
     new Date(Date.UTC(year, month - 1, 1)),
   );
-  return sentenceCase(name, locale);
+  return sentenceCase(name);
 }
 
 /** Uses the most descriptive month and year that fit, down to a numeric date for narrow controls. */

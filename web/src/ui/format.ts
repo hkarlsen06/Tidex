@@ -1,4 +1,4 @@
-import { currentLanguage } from "@/i18n";
+import { currentLanguage, currentLocale } from "@/i18n";
 import { currencyOption } from "./currency";
 
 const formatters = new Map<string, Intl.NumberFormat>();
@@ -42,4 +42,14 @@ export const formatRate = (rate: number, currency: string) =>
 export function formatEmptyMoney(currency: string): string {
   const { value, display } = currencyOption(currency);
   return display === "prefix" ? `${value}---` : `--- ${value}`;
+}
+
+export const sentenceCase = (text: string) => text.charAt(0).toLocaleUpperCase(currentLocale()) + text.slice(1);
+
+/** "7 hr, 30 min" in the app's language, like Duration.formatted(.units(width: .abbreviated)). */
+export function durationText(hours: number, minutes: number) {
+  const DurationFormat = (Intl as unknown as { DurationFormat?: new (l: string, o: object) => { format(d: object): string } }).DurationFormat;
+  if (DurationFormat) return new DurationFormat(currentLocale(), { style: "short" }).format({ hours, minutes });
+  const unit = (value: number, u: string) => new Intl.NumberFormat(currentLocale(), { style: "unit", unit: u, unitDisplay: "short" }).format(value);
+  return [hours ? unit(hours, "hour") : null, minutes || !hours ? unit(minutes, "minute") : null].filter(Boolean).join(", ");
 }

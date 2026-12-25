@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNow } from "@/features/home/data";
+import { useNow } from "@/ui/useNow";
 import { relativeText } from "@/features/home/format";
 import { relativeCountdown } from "@/features/home/model";
 import { clockIn } from "@/features/friends/schedule";

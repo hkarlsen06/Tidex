@@ -1,4 +1,4 @@
-import { payPerPaidHour, type JobCurrencyAggregate, type JobCurrencyAggregateEntry } from "@payroll";
+import { daysInMonth, type JobCurrencyAggregate, type JobCurrencyAggregateEntry, payPerPaidHour, previousYearMonth } from "@payroll";
 import type { DayStats, EmploymentData, EmploymentMonthly, FocusMonth, StatsData, Today } from "./types";
 
 // The Stats screen for one month, padded to slots that never change in number: 31 days, 6 week
@@ -185,11 +185,6 @@ export function bestIndex(totals: number[]): number | null {
 /** `year * 12 + month`, which orders months and gives each one a stable identity. */
 export const monthIndex = ({ year, month }: FocusMonth) => year * 12 + month;
 
-export const previousMonthOf = ({ year, month }: FocusMonth): FocusMonth =>
-  month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
-
-export const daysInMonthOf = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
-
 export function phaseOf(month: FocusMonth, today: Today): Phase {
   const todayIndex = today.year * 12 + today.month;
   if (monthIndex(month) < todayIndex) return { kind: "past" };
@@ -208,7 +203,7 @@ export function isoWeekOf(year: number, month: number, day: number): number {
 export function buildStatsLattice(stats: StatsData, today: Today): StatsLattice {
   const month = stats.focusMonth;
   const phase = phaseOf(month, today);
-  const dayCount = daysInMonthOf(month.year, month.month);
+  const dayCount = daysInMonth(month.year, month.month);
   const days = paddedDays(stats.days, dayCount);
   return {
     month,
@@ -283,7 +278,7 @@ function makePace(stats: StatsData, phase: Phase, dayCount: number, today: Today
       ? { kind: "today", day: Math.min(phase.today, dayCount) }
       : { kind: "monthEnd", day: dayCount };
   const peak = Math.max(Math.max(...focusValues), Math.max(...previousValues));
-  const previous = previousMonthOf(month);
+  const previous = previousYearMonth(month);
   return {
     month,
     previousMonth: previous,

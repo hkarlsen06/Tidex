@@ -8,7 +8,7 @@ import { NO_PREVIEW } from "@/features/schedule/copyPreview";
 import { IDLE, toggled, withDragged } from "@/features/schedule/interaction";
 import type { CellMode } from "@/features/schedule/prefs";
 import { useScheduleData } from "@/features/schedule/useScheduleData";
-import { formatDate, monthGridDays } from "@/features/shifts/dates";
+import { formatDate, localDate, monthGridDays } from "@/features/shifts/dates";
 import { formatClock, formatEndClock } from "@/features/shifts/format";
 import { clock } from "@/features/shifts/time";
 import type { Amount } from "@/features/schedule/model";
@@ -16,7 +16,7 @@ import { Button, cn, formatMoney, Money } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { Swap } from "@/ui/Swap";
 import { dayMarkers, earningsOf, friendDaySummary, groupByDate, headerAmounts, monthEarnings, selectionEarnings } from "./calendar";
-import { type FriendShift, localToday } from "./schedule";
+import { type FriendShift } from "./schedule";
 
 type Props = {
   year: number;
@@ -161,7 +161,7 @@ export function FriendCalendar({
       <CalendarGrid
         days={days}
         summaries={summaries}
-        today={localToday()}
+        today={localDate()}
         mode={mode}
         jobColors={jobColors}
         interaction={selecting ? { kind: "selecting", dates } : IDLE}

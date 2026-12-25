@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
-import { compact, dayAndMonth, money, monthName, sentenceCase, shortMonthName } from "./format";
+import { compact, dayAndMonth, money, monthName, shortMonthName } from "./format";
+import { sentenceCase } from "@/ui/format";
 import { DAY_SLOTS, type Pace, type PaceSeries } from "./lattice";
 import { useReveal, useTweened, useWidth } from "./motion";
 import { ChartTable, fadeHidden, HEADER_TO_BODY, ScaleLabel, SectionHeader } from "./parts";

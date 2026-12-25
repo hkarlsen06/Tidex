@@ -12,7 +12,8 @@ import { Sheet, SheetActions } from "@/ui/Sheet";
 import { Swap } from "@/ui/Swap";
 import { toast } from "@/ui/Toast";
 import { type AdminShare, type AdminUser, adminError, blank, ensureSuccess, number, relativeTime } from "./api";
-import { Badge, type Column, CountLine, DataTable, ErrorNote, Fact, LoadingRows, oneLine, Present, SearchField, UserLabel, useLast, useResetOn, useSheet } from "./components";
+import { Badge, type Column, CountLine, DataTable, ErrorNote, Fact, LoadingRows, oneLine, Present, SearchField, UserLabel, useResetOn, useSheet } from "./components";
+import { useLast } from "@/ui/useLast";
 import { UserSearch } from "./UserSearch";
 
 const ownerName = (s: AdminShare) => blank(s.ownerName) ?? s.ownerEmail ?? s.ownerId.slice(0, 8);

@@ -1,4 +1,5 @@
 // Port of OvertimeConfig (Models/WageSnapshot.swift) and Settings/Pay/Models/OvertimeRates.swift.
+import { formatMinutes } from "@/features/shifts/time";
 import { isValidDailyThreshold, isValidDailyThresholdFrom, normalizeOvertime, PAY_LIMITS } from "@payroll";
 import { newId } from "@/data/ids";
 import type { OvertimeConfig, OvertimeDraft, OvertimeRule, OvertimeRuleDraft } from "./types";
@@ -29,10 +30,6 @@ export function timeToMinutes(value: string): number | null {
   if (minutes < 0 || minutes >= 60 || hours < 0 || hours > 24 || (hours === 24 && minutes !== 0)) return null;
   return hours * 60 + minutes;
 }
-
-/** Minutes after midnight as "HH:mm", 1440 as "24:00". */
-export const formatMinutes = (minutes: number) =>
-  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 export function isValidRule(rule: OvertimeRule): boolean {
   if (rule.days.length === 0 || !rule.days.every((day) => ALL_DAYS.includes(day))) return false;

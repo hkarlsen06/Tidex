@@ -2,10 +2,11 @@ import { Check, ChevronsUpDown, Moon, Play, Square, Trash2 } from "lucide-react"
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import type { JobRow } from "@/data/reads";
-import { currentLocale, t } from "@/i18n";
+import { t } from "@/i18n";
 import { TimeRangeInput } from "@/features/shifts/TimeRangeInput";
 import { Button, cn, Sheet, SheetActions } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
+import { durationText } from "@/ui/format";
 import { fade, spring } from "@/ui/motion";
 import { WorkplaceName } from "../CardParts";
 import { longDate } from "../format";
@@ -107,14 +108,6 @@ const ERRORS: Record<ClockOutError, Parameters<typeof t>[0]> = {
   noActiveSession: "dashboard.clock.error.noActiveSession",
   sessionEnded: "web.clock.error.sessionEnded",
 };
-
-/** "7 hr, 30 min" in the app's language, like Duration.formatted(.units(width: .abbreviated)). */
-function durationText(hours: number, minutes: number) {
-  const DurationFormat = (Intl as unknown as { DurationFormat?: new (l: string, o: object) => { format(d: object): string } }).DurationFormat;
-  if (DurationFormat) return new DurationFormat(currentLocale(), { style: "short" }).format({ hours, minutes });
-  const unit = (value: number, u: string) => new Intl.NumberFormat(currentLocale(), { style: "unit", unit: u, unitDisplay: "short" }).format(value);
-  return [hours ? unit(hours, "hour") : null, minutes || !hours ? unit(minutes, "minute") : null].filter(Boolean).join(", ");
-}
 
 /**
  * Review a clocked shift before saving it (ClockOutReviewSheet): start and end (an end before
@@ -269,4 +262,3 @@ export function ClockOutReviewSheet({
 }
 
 export const clockErrorText = (error: ClockOutError) => t(ERRORS[error]);
-

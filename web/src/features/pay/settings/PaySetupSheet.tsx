@@ -63,7 +63,7 @@ export function PaySetupSheet({ open, item, date, today, snapshots, schedule, cu
       case "overtime":
         return overtime(snapshot);
       case "breaks":
-        return <PaySettingsText>{summary.breakSummary(snapshot)}</PaySettingsText>;
+        return <PaySettingsText>{summary.breaks(snapshot)}</PaySettingsText>;
       default:
         return <PaySettingsSummaryRow title={t("settings.pay.review.hourlyWage")} value={summary.hourlyWage(snapshot)} subtitle={summary.wageSource(snapshot)} />;
     }

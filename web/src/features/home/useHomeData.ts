@@ -2,7 +2,8 @@ import { computeShiftsForMonth, previousYearMonth, type PricedShift, type YearMo
 import { useMemo } from "react";
 import { type EventRow, type JobRow, useJobs, useWageSnapshots, type WageSnapshotRow } from "@/data/reads";
 import { monthBounds } from "@/features/month/store";
-import { payrollInput, type PayrollRows, useEvents, usePricedMonth } from "./data";
+import { payrollInput, type PayrollRows, usePricedMonth } from "./data";
+import { useEvents } from "@/data/reads";
 import { type FeaturedItem, type HomePay, homePay, laterMonths, selectFeatured } from "./model";
 
 export type HomeData = HomePay & {

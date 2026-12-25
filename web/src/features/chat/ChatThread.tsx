@@ -3,13 +3,14 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk
 import { ChevronLeft, MessageCircleOff, MoreHorizontal } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useCallback, useState } from "react";
+import { legalUrl } from "@/app/terms";
 import { errorCode } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { useBackToList } from "@/features/friends/backToList";
 import { useFriendsBootstrap } from "@/features/friends/data";
 import { seesMyEarnings } from "@/features/friends/model";
 import { CompactShiftPreview, useCounterpartPreview } from "@/features/friends/preview";
-import { useNow } from "@/features/friends/useNow";
+import { useNow } from "@/ui/useNow";
 import { sharedMonth } from "@/features/month/store";
 import { currentLanguage, type MessageKey, t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
@@ -59,12 +60,6 @@ const MESSAGE_REASONS: [ReportReason, MessageKey][] = [
   ["spam", "friends.chat.reason.spam"],
   ["other", "friends.chat.reason.other"],
 ];
-
-/** Localized.urlLanguageCode: Norwegian variants use "no", others their language code. */
-function siteLanguage(): string {
-  const base = currentLanguage().split("-")[0].toLowerCase();
-  return ["nb", "nn", "no"].includes(base) ? "no" : base || "en";
-}
 
 const HIGHLIGHT_MS = 1200;
 /** One side inset for the header, the shift card, the messages and the composer, so their edges and button columns share lines. */
@@ -370,8 +365,8 @@ export function ChatThread({ threadId }: { threadId: string }) {
         <ListSection className="mb-0">
           <ExternalRow href="https://tidex.no/support" label={t("friends.chat.supportOpenPage")} />
           <ExternalRow href="mailto:contact@tidex.no" label={t("friends.chat.supportEmail")} />
-          <ExternalRow href={`https://tidex.no/${siteLanguage()}/privacy`} label={t("acceptTerms.viewPrivacy")} />
-          <ExternalRow href={`https://tidex.no/${siteLanguage()}/terms`} label={t("acceptTerms.viewTerms")} />
+          <ExternalRow href={legalUrl("privacy", currentLanguage())} label={t("acceptTerms.viewPrivacy")} />
+          <ExternalRow href={legalUrl("terms", currentLanguage())} label={t("acceptTerms.viewTerms")} />
         </ListSection>
       </Sheet>
     </MessageMenuProvider>

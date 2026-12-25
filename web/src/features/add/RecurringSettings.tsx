@@ -11,7 +11,7 @@ import { t } from "@/i18n";
 import { EmptyState, ListRow, ListSection, Page, PageHeader, SkeletonRows } from "@/ui";
 import { fade, spring } from "@/ui/motion";
 import { Swap } from "@/ui/Swap";
-import { useLastNonNull } from "./useLastNonNull";
+import { useLast } from "@/ui/useLast";
 
 const WEEKDAY_ORDER = ["1", "2", "3", "4", "5", "6", "0"] as const;
 const anchors = (row: RecurringShiftRow) => Object.values((row.selected_days ?? {}) as Record<string, string>);
@@ -39,7 +39,7 @@ export function RecurringSettings() {
   const patterns = useMemo(() => rows?.filter((row) => row.deleted_at == null).sort(byAnchor), [rows]);
   const editing = patterns?.find((row) => row.id === editingId) ?? null;
   // The editor slides away with the pattern it showed, also one it just deleted.
-  const shown = useLastNonNull(editing);
+  const shown = useLast(editing);
   const height = useReducedMotion() ? { duration: 0 } : spring.size;
 
   return (

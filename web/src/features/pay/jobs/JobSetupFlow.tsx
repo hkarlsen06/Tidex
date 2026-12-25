@@ -2,7 +2,7 @@
 // pay steps the iOS onboarding screens do: wage, supplements (custom wage only), deductions.
 import { Building2, Check, ChevronLeft } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import type { JobRow } from "@/data/reads";
 import { CurrencyField } from "@/features/onboarding/parts";
 import { t } from "@/i18n";
@@ -13,7 +13,8 @@ import { fade, spring } from "@/ui/motion";
 import { radioNavigation } from "@/ui/radioNavigation";
 import { Swap } from "@/ui/Swap";
 import { type BaselineInput, useJobActions } from "../data/useJobActions";
-import { todayISO as todayISOForFlow, usePayData } from "../data/usePayData";
+import { localDate } from "@/features/shifts/dates";
+import { usePayData } from "../data/usePayData";
 import { canSaveDraft, draftSettings, newPayDraft, type WageDraft } from "../model/draft";
 import { DISABLED_OVERTIME } from "../model/overtime";
 import { AddJobPayDetailsCard, DayOfMonthGrid } from "../payout";
@@ -140,12 +141,6 @@ const stepTitle = (step: Step): string => {
   }
 };
 
-function useFlow(initialCurrency: string) {
-  const [draft, setDraftState] = useState<WageDraft>(() => newPayDraft(initialCurrency));
-  const setDraft = useCallback((update: (d: WageDraft) => WageDraft) => setDraftState(update), []);
-  return { draft, setDraft, setDraftState };
-}
-
 const nextPayStep = (step: Step, draft: WageDraft): Step | null => {
   if (step === "wage") return draft.canUseTariff && draft.usePreset ? "deductions" : "supplements";
   if (step === "supplements") return "deductions";
@@ -202,7 +197,7 @@ export function AddJobSheet({ open, onOpenChange, onDone }: { open: boolean; onO
 
 function AddJobFlow({ open, onOpenChange, onDone, initial, activeJobs }: { open: boolean; onOpenChange(open: boolean): void; onDone?(jobId: string): void; initial: { currency: string; payrollDay: number }; activeJobs: JobRow[] }) {
   const actions = useJobActions();
-  const today = useMemo(() => todayISOForFlow(), []);
+  const today = useMemo(() => localDate(), []);
   const [step, setStep] = useState<Step>("details");
   const [name, setName] = useState("");
   const [color, setColor] = useState(DEFAULT_JOB_COLOR);
@@ -211,12 +206,12 @@ function AddJobFlow({ open, onOpenChange, onDone, initial, activeJobs }: { open:
   const [job, setJob] = useState<JobRow | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const { draft, setDraft, setDraftState } = useFlow(currency);
+  const [draft, setDraft] = useState<WageDraft>(() => newPayDraft(currency));
 
   // Agreements exist only for kroner, so the draft restarts with the currency; the job takes it for good when it is created.
   const chooseCurrency = (next: string) => {
     setCurrency(next);
-    setDraftState(newPayDraft(next));
+    setDraft(newPayDraft(next));
   };
 
   async function next() {
@@ -350,7 +345,7 @@ export function JobPaySetupSheet({ jobId, open, onOpenChange, onDone }: { jobId:
 
 function PaySetupFlow({ job, hasBaseline, initialCurrency, open, onOpenChange, onDone }: { job: JobRow; hasBaseline: boolean; initialCurrency: string; open: boolean; onOpenChange(open: boolean): void; onDone?(): void }) {
   const actions = useJobActions();
-  const today = useMemo(() => todayISOForFlow(), []);
+  const today = useMemo(() => localDate(), []);
   const [step, setStep] = useState<Step>("schedule");
   const [payrollDay, setPayrollDay] = useState(job.payroll_day ?? 15);
   const [halfTaxMonth, setHalfTaxMonth] = useState<number | null>(job.half_tax_month ?? null);
@@ -360,7 +355,7 @@ function PaySetupFlow({ job, hasBaseline, initialCurrency, open, onOpenChange, o
   const [saving, setSaving] = useState(false);
   // The server keeps a job's first currency, so the setup shows it without offering a change.
   const currency = initialCurrency;
-  const { draft, setDraft } = useFlow(currency);
+  const [draft, setDraft] = useState<WageDraft>(() => newPayDraft(currency));
 
   async function next() {
     setError(null);

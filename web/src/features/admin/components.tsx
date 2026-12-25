@@ -564,13 +564,6 @@ export function usePop(scale: number, settle: Transition = spring.emphasis) {
   };
 }
 
-/** The last value that was not undefined, such as a page of results kept on screen while the next one loads. */
-export function useLast<T>(value: T | undefined): T | undefined {
-  const last = useRef(value);
-  if (value !== undefined) last.current = value;
-  return value !== undefined ? value : last.current;
-}
-
 /**
  * What a sheet shows, kept after it closes so the sheet plays its exit with its content. Render the
  * sheet always, with `open`: one that mounts already open skips its slide-in. `opens` counts the

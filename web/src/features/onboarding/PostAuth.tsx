@@ -1,4 +1,4 @@
-import { zonedISODate } from "@payroll";
+import { toWageSnapshot, zonedISODate } from "@payroll";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pendingInvite } from "@/app/storage";
@@ -7,8 +7,9 @@ import { useViewer } from "@/data/viewer";
 import { usePushSubscription, wantsShiftReminders } from "@/features/push";
 import { baselineInput } from "@/features/pay/jobs/JobSetupFlow";
 import { createDraft, offersAgreements, type WageDraft } from "@/features/pay/model/draft";
+import { snapshotColumns } from "@/features/pay/model/settings";
 import { t } from "@/i18n";
-import { currencyOption, defaultHourlyWage, Spinner, WAGE_TIERS } from "@/ui";
+import { currencyOption, DEFAULT_JOB_COLOR, defaultHourlyWage, Spinner, WAGE_TIERS } from "@/ui";
 import { fade, spring } from "@/ui/motion";
 import { carriedShiftPay, type CarriedShiftPay } from "./carriedPay";
 import { JobBasicsScreen } from "./JobBasics";
@@ -20,13 +21,11 @@ import { type CarriedShift, carriedShift, type OnboardingScreen, onboardingDraft
 import { useFunnel } from "./useFunnel";
 import { type SaveStatus, useOnboardingSetup } from "./useSetup";
 import { WageScreen } from "./Wage";
-import type { WageSnapshot } from "@payroll";
 import { DEMO_PAYROLL_DAY } from "./demoPay";
 
 type Screen = OnboardingScreen | "loading" | "result";
 const ORDER: Screen[] = ["loading", "purpose", "jobBasics", "wage", "result"];
 
-const DEFAULT_COLOR = "#3B82F6";
 const IDLE: SaveStatus = { kind: "idle" };
 
 /** OnboardingData's start: a custom wage in the carried or detected currency, break on, tax off. */
@@ -52,32 +51,12 @@ function initialState(viewerId: string) {
     screen,
     invited,
     jobName: saved?.jobName ?? "",
-    jobColor: saved?.jobColor ?? DEFAULT_COLOR,
+    jobColor: saved?.jobColor ?? DEFAULT_JOB_COLOR,
     currency,
     wageInitialized: saved?.wageInitialized ?? false,
     draft: newDraft(currency, saved),
   };
 }
-
-/** The baseline the job was saved with, as the engine reads a snapshot, for the carried shift's pay. */
-const snapshotOf = (baseline: ReturnType<typeof baselineInput>, jobId: string): WageSnapshot => ({
-  id: "onboarding-baseline",
-  user_id: "",
-  job_id: jobId,
-  from_date: null,
-  hourly_wage: baseline.hourlyWage,
-  wage_level: baseline.wageLevel,
-  tariff_type_id: baseline.tariffTypeId,
-  supplements: baseline.supplements,
-  overtime: baseline.overtime,
-  tax_enabled: baseline.taxEnabled,
-  tax_percentage: baseline.taxPercentage,
-  break_enabled: baseline.breakEnabled,
-  break_method: baseline.breakMethod,
-  break_threshold_hours: baseline.breakThresholdHours,
-  break_deduction_minutes: baseline.breakDeductionMinutes,
-  break_offset_minutes: baseline.breakOffsetMinutes,
-});
 
 /** PostAuthOnboardingView: purpose, job, wage, then the result of the save. */
 export function PostAuthOnboarding() {
@@ -216,7 +195,7 @@ export function PostAuthOnboarding() {
     const carried = carriedShift.read();
     setOutcome({
       jobId: result.job.id,
-      pay: carried ? carriedShiftPay(carried, [snapshotOf(baseline, result.job.id)], result.job.currency || accountCurrency) : null,
+      pay: carried ? carriedShiftPay(carried, [toWageSnapshot({ ...snapshotColumns(baseline), id: "onboarding-baseline", job_id: result.job.id })], result.job.currency || accountCurrency) : null,
       assumptions: payAssumptions({
         breakEnabled: baseline.breakEnabled,
         breakThresholdHours: baseline.breakThresholdHours,

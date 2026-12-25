@@ -1,3 +1,4 @@
+import { formatMinutes } from "@/features/shifts/time";
 import { useState } from "react";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
@@ -7,19 +8,7 @@ import { NumberField } from "@/ui/Field";
 import { ListSection, ToggleRow } from "@/ui/List";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Sheet, SheetActions } from "@/ui/Sheet";
-import {
-  ALL_DAYS,
-  DAY_MINUTES,
-  formatMinutes,
-  isAllDay,
-  isRateValid,
-  NEW_RATE,
-  type OvertimeRate,
-  PUBLIC_HOLIDAYS,
-  runsPastMidnight,
-  timeToMinutes,
-  weekRate,
-} from "../model/overtime";
+import { ALL_DAYS, DAY_MINUTES, isAllDay, isRateValid, NEW_RATE, type OvertimeRate, PUBLIC_HOLIDAYS, runsPastMidnight, timeToMinutes, weekRate } from "../model/overtime";
 import { Chip, DayPicker, Group, useOpenGeneration } from "./controls";
 import { overtimePercent } from "./overtimeText";
 

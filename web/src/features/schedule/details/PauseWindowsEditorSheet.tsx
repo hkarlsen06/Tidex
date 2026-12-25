@@ -5,11 +5,11 @@ import { useState } from "react";
 import { newId } from "@/data/ids";
 import { t } from "@/i18n";
 import { Button, Sheet, SheetActions } from "@/ui";
-import { clockMinutes, endTimeText } from "@/features/shifts/time";
+import { clockMinutes, endTimeText, formatMinutes, shiftLengthMinutes } from "@/features/shifts/time";
 import { TimeTextField } from "@/features/shifts/TimeTextField";
 import { Collapse } from "@/ui/Collapse";
 import { useRowMotion } from "@/ui/rowMotion";
-import { type PauseDraft, pauseMinutes, validatePauseDrafts } from "./pauseWindows";
+import { type PauseDraft, validatePauseDrafts } from "./pauseWindows";
 
 const reasonKeys = {
   setTimes: "addShift.submitRequirements.setTimes",
@@ -17,11 +17,6 @@ const reasonKeys = {
   uniqueWindows: "shifts.pause.editor.validation.uniqueWindows",
   withinShift: "shifts.pause.editor.validation.withinShift",
 } as const;
-
-const plusMinutes = (time: string, minutes: number) => {
-  const total = (clockMinutes(time) + minutes) % (24 * 60);
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-};
 
 /** CustomPauseWindowsEditorSheet: exact pause windows for one shift. */
 export function PauseWindowsEditorSheet({
@@ -104,7 +99,7 @@ export function PauseWindowsEditorSheet({
                 <div className="flex items-center justify-between">
                   <span className="text-footnote text-text-3">{t("shifts.pause.editor.durationLabel")}</span>
                   <span className="text-body font-medium text-text tabular">
-                    {draft.start && draft.end ? `${pauseMinutes(draft.start, draft.end)} ${t("common.min.short")}` : "—"}
+                    {draft.start && draft.end ? `${shiftLengthMinutes(draft.start, draft.end)} ${t("common.min.short")}` : "—"}
                   </span>
                 </div>
               </div>
@@ -116,7 +111,7 @@ export function PauseWindowsEditorSheet({
           className="pressable flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand/10 text-callout font-semibold text-link hover:bg-brand/15"
           onClick={() => {
             const start = shift.start.slice(0, 5) || "12:00";
-            setDrafts((all) => [...all, { key: newId(), start, end: plusMinutes(start, 30) }]);
+            setDrafts((all) => [...all, { key: newId(), start, end: formatMinutes((clockMinutes(start) + 30) % 1440) }]);
           }}
         >
           <Plus className="size-5" aria-hidden />

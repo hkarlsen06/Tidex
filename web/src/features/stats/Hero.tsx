@@ -1,3 +1,4 @@
+import { previousYearMonth } from "@payroll";
 import { ArrowDownRight, ArrowUpRight, Info, Minus } from "lucide-react";
 import { AnimateNumber } from "motion-plus/react";
 import { type ReactNode, useRef } from "react";
@@ -7,9 +8,9 @@ import { FittedNumber } from "@/ui/FittedNumber";
 import { useRollingNumbers } from "@/ui/motion";
 import { Collapse } from "@/ui/Collapse";
 import { MixedCurrencyPopover } from "@/features/home/MixedCurrencyPopover";
-import { count, hours, money, monthName, percentText, roundHalfAway, sentenceCase } from "./format";
+import { count, hours, money, monthName, percentText, roundHalfAway } from "./format";
+import { sentenceCase } from "@/ui/format";
 import type { Hero as HeroData, Metrics } from "./lattice";
-import { previousMonthOf } from "./lattice";
 import { FadeText, fadeHidden } from "./parts";
 
 /** How the hero's numbers roll to a new value, the same as Money's. */
@@ -19,7 +20,7 @@ const ROLL = { y: { type: "spring", visualDuration: 0.8, bounce: 0, delay: 0.05 
 export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Metrics; currency: string }) {
   const isEmpty = hero.qualifier.kind === "noShifts";
   const periodName = hero.period.kind === "month" ? monthName(hero.period.month, hero.period.showsYear) : String(hero.period.year);
-  const previousName = hero.period.kind === "month" ? monthName(previousMonthOf(hero.period.month)) : String(hero.period.year - 1);
+  const previousName = hero.period.kind === "month" ? monthName(previousYearMonth(hero.period.month)) : String(hero.period.year - 1);
   const caption = sentenceCase(t(hero.isAfterTax ? "stats.hero.captionAfterTax" : "stats.hero.captionBeforeTax", periodName));
   const hasOther = hero.otherCurrencies.kind !== "absent";
   const chipText =

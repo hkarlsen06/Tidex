@@ -1,3 +1,5 @@
+import { addDays, isoWeekMonday } from "@payroll";
+
 // The live friend list and the shared_shift_added push can both announce a friend's new shift.
 // Whichever reaches the app first announces it. The two meet on the shift's ID, because a
 // friend can add two shifts on one day.
@@ -9,8 +11,6 @@ export type ShareSnapshot<S> = {
   shifts: ReadonlyMap<string, ReadonlyMap<string, S>>;
   blocked: ReadonlySet<string>;
 };
-
-const DAY_MS = 86_400_000;
 
 /**
  * What the live list says is new about a sharer since `before`: that they started sharing, or the
@@ -24,13 +24,8 @@ export function shareChange<S extends { id: string; shift_date: string }>(
 ): "started" | S[] {
   const earlier = before.shifts.get(friendId);
   if (!earlier) return before.blocked.has(friendId) ? [] : "started";
-  const shifted = (date: string, toDay: number) => {
-    const time = Date.parse(`${date}T00:00:00Z`);
-    const weekday = (new Date(time).getUTCDay() + 6) % 7;
-    return new Date(time + (toDay - weekday) * DAY_MS).toISOString().slice(0, 10);
-  };
-  const from = shifted(before.from, 0);
-  const to = shifted(before.to, 6);
+  const from = isoWeekMonday(before.from);
+  const to = addDays(isoWeekMonday(before.to), 6);
   return [...now.values()].filter((s) => !earlier.has(s.id) && s.shift_date >= from && s.shift_date <= to);
 }
 
