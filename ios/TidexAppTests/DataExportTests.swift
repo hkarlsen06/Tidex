@@ -57,6 +57,12 @@ internal final class DataExportTests: XCTestCase {
     XCTAssertEqual(rows[1...3].map { $0[9] }, ["kr", "$", "kr"])
     XCTAssertEqual(rows[4].suffix(2), ["2000.00", "kr"])
     XCTAssertEqual(rows[5].suffix(2), ["90.00", "$"])
+
+    let norwegian: URL = try DataSettingsViewModel.generateCSV(
+      from: data, range: (from: "2026-05-01", to: "2026-05-31"), localeIdentifier: "nb_NO")
+    let sum: String? = try String(contentsOf: norwegian, encoding: .utf8)
+      .split(separator: "\n").last.map(String.init)
+    XCTAssertEqual(sum?.components(separatedBy: ";").suffix(2), ["90,00", "$"])
   }
 
   internal func testCSVIncludesJobColumn() throws {

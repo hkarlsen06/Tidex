@@ -1183,10 +1183,10 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
         shift.jobName,
         shift.startTime,
         shift.endTime,
-        String(format: "%.2f", shift.calc.hours),
-        String(format: "%.2f", shift.calc.baseWage),
-        String(format: "%.2f", shift.calc.supplement),
-        String(format: "%.2f", shift.calc.total),
+        csvNumber(shift.calc.hours, locale: locale),
+        csvNumber(shift.calc.baseWage, locale: locale),
+        csvNumber(shift.calc.supplement, locale: locale),
+        csvNumber(shift.calc.total, locale: locale),
         data.currency(of: shift),
       ]
 
@@ -1196,7 +1196,8 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     // One sum row per currency.
     for total in data.totalsByCurrency {
       csvContent +=
-        csvTotalsRow(for: total).map { Self.escapeCSV($0) }.joined(separator: ";") + "\n"
+        csvTotalsRow(for: total, locale: locale).map { Self.escapeCSV($0) }.joined(separator: ";")
+        + "\n"
     }
 
     // Save to temp file
@@ -1224,8 +1225,17 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     ]
   }
 
+  /// Two decimals after the locale's own comma or period. A spreadsheet reads "1200.00" as text
+  /// where numbers are written with a comma.
+  private nonisolated static func csvNumber(_ value: Double, locale: Locale) -> String {
+    let number = String(format: "%.2f", value)
+    return locale.decimalSeparator == "," ? number.replacing(".", with: ",") : number
+  }
+
   /// Totals row for the CSV export, aligned with the table columns.
-  private nonisolated static func csvTotalsRow(for total: ExportCurrencyTotal) -> [String] {
+  private nonisolated static func csvTotalsRow(
+    for total: ExportCurrencyTotal, locale: Locale
+  ) -> [String] {
     let sumLabel = String(localized: .dataExportPdfSumLabel).replacingOccurrences(of: ":", with: "")
     return [
       sumLabel,
@@ -1233,10 +1243,10 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
       "",
       "",
       "",
-      String(format: "%.2f", total.hours),
-      String(format: "%.2f", total.baseWage),
-      String(format: "%.2f", total.supplement),
-      String(format: "%.2f", total.total),
+      csvNumber(total.hours, locale: locale),
+      csvNumber(total.baseWage, locale: locale),
+      csvNumber(total.supplement, locale: locale),
+      csvNumber(total.total, locale: locale),
       total.currency,
     ]
   }
