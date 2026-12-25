@@ -11,10 +11,11 @@ enum UserFacingError {
     case let error as URLError where error.code == .userAuthenticationRequired:
       return String(localized: .commonErrorNotAuthenticated)
     case ConvexAPI.Failure.server(let code, _):
-      return serverMessage(code: code)
+      return serverMessage(code: code, fallback: fallback)
     case ConvexAPI.Failure.badResponse(let status):
       return responseMessage(status: status, fallback: fallback)
-    case let error as URLError where [
+    case let error as URLError
+    where [
       .notConnectedToInternet, .networkConnectionLost, .timedOut,
       .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed,
       .internationalRoamingOff, .dataNotAllowed, .secureConnectionFailed,
@@ -43,7 +44,7 @@ enum UserFacingError {
     }
   }
 
-  private static func serverMessage(code: String?) -> String {
+  private static func serverMessage(code: String?, fallback: LocalizedStringResource?) -> String {
     switch code {
     case "not_authorized", "wrong_user":
       return String(localized: .commonErrorNotAuthenticated)
@@ -58,7 +59,7 @@ enum UserFacingError {
     case "username_invalid":
       return String(localized: .profileErrorsUsernameInvalid)
     default:
-      return String(localized: .commonErrorGeneric)
+      return String(localized: fallback ?? .commonErrorGeneric)
     }
   }
 }
