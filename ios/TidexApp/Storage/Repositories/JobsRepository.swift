@@ -33,64 +33,6 @@ final class JobsRepository {
     snapshot.wageLevel != nil || snapshot.tariffTypeId != nil
   }
 
-  private func deletionDependencyCounts(
-    userId: String,
-    jobId: String
-  ) throws -> JobDeletionDependencyCounts {
-    let context = localStore.mainContext
-
-    do {
-      let userShiftDescriptor = FetchDescriptor<LocalUserShift>(
-        predicate: #Predicate { shift in
-          shift.userId == userId && shift.jobId == jobId && shift.serverDeletedAt == nil
-        }
-      )
-      let userShiftCount = try context.fetch(userShiftDescriptor).filter {
-        JobDeletionPolicy.shouldCountBlockingDependency(
-          syncStatusRaw: $0.syncStatusRaw,
-          serverRevision: $0.serverRevision,
-          serverDeletedAt: $0.serverDeletedAt
-        )
-      }.count
-
-      let recurringShiftDescriptor = FetchDescriptor<LocalRecurringShift>(
-        predicate: #Predicate { shift in
-          shift.userId == userId && shift.jobId == jobId && shift.serverDeletedAt == nil
-        }
-      )
-      let recurringShiftCount = try context.fetch(recurringShiftDescriptor).filter {
-        JobDeletionPolicy.shouldCountBlockingDependency(
-          syncStatusRaw: $0.syncStatusRaw,
-          serverRevision: $0.serverRevision,
-          serverDeletedAt: $0.serverDeletedAt
-        )
-      }.count
-
-      let payrollAdjustmentDescriptor = FetchDescriptor<LocalPayrollAdjustment>(
-        predicate: #Predicate { adjustment in
-          adjustment.userId == userId && adjustment.jobId == jobId
-            && adjustment.serverDeletedAt == nil
-        }
-      )
-      let payrollAdjustmentCount = try context.fetch(payrollAdjustmentDescriptor).filter {
-        JobDeletionPolicy.shouldCountBlockingDependency(
-          syncStatusRaw: $0.syncStatusRaw,
-          serverRevision: $0.serverRevision,
-          serverDeletedAt: $0.serverDeletedAt
-        )
-      }.count
-
-      return JobDeletionDependencyCounts(
-        userShifts: userShiftCount,
-        recurringShifts: recurringShiftCount,
-        payrollAdjustments: payrollAdjustmentCount
-      )
-    } catch {
-      logger.error("Failed to count job dependencies: \(error.localizedDescription)")
-      throw error
-    }
-  }
-
   func getAllJobs(
     for userId: String,
     includeArchived: Bool = false,
@@ -555,19 +497,5 @@ extension JobsRepository {
     try await localStore.storeActor.reorderJobs(userId: userId, orderedJobIds: orderedJobIds)
     logger.info("Reordered jobs for user \(userId.prefix(8))")
     triggerSync(userId: userId)
-  }
-
-  func discardIncompleteJob(userId: String, jobId: String) async throws {
-    guard snapshotsRepository.getSnapshots(for: userId, jobId: jobId).isEmpty else {
-      return
-    }
-    let dependencyCounts = try deletionDependencyCounts(userId: userId, jobId: jobId)
-    guard !JobDeletionPolicy.shouldBlockDeletion(dependencyCounts: dependencyCounts) else {
-      return
-    }
-
-    let affectedUserId = try await localStore.storeActor.markJobPendingDelete(id: jobId)
-    logger.info("Discarded incomplete job: \(jobId)")
-    triggerSync(userId: affectedUserId)
   }
 }

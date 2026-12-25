@@ -301,14 +301,13 @@ extension XCTestCase {
           isDefault: index == 0, sortOrder: index, halfTaxMonth: halfTaxMonth,
           serverUpdatedAt: now, serverRevision: 1, lastSyncedSnapshot: Data(), localUpdatedAt: now
         ))
-      let snapshot = LocalWageSnapshot.from(
-        serverRow: TestFixtures.wageSnapshot(
-          hourlyWage: 200, taxEnabled: taxPercent != nil, taxPercentage: taxPercent,
-          breakEnabled: false, jobId: jobId),
-        serverUpdatedAt: now, serverRevision: 1, serverDeletedAt: nil, context: context
-      )
-      snapshot.userId = userId
-      records.append(snapshot)
+      records.append(
+        LocalWageSnapshot(
+          id: UUID().uuidString, userId: userId, jobId: jobId, hourlyWage: 200,
+          supplements: try JSONEncoder().encode(SupplementRulesSnapshot(rules: [])),
+          taxEnabled: taxPercent != nil, taxPercentage: taxPercent, breakEnabled: false,
+          serverUpdatedAt: now, serverRevision: 1, lastSyncedSnapshot: Data(), localUpdatedAt: now
+        ))
     }
     for input in shifts {
       records.append(

@@ -160,28 +160,6 @@ struct EventServerSnapshot: Codable, Equatable {
     )
   }
 
-  static func from(
-    eventRow: EventRow,
-    updatedAt: Date,
-    revision: Int64,
-    deletedAt: Date?
-  ) -> Self {
-    Self(
-      startDate: eventRow.start_date,
-      endDate: eventRow.end_date,
-      isAllDay: eventRow.is_all_day,
-      startTime: eventRow.start_time,
-      endTime: eventRow.end_time,
-      note: eventRow.note,
-      notificationMinutesArray: LocalEvent.normalizedReminderMinutesOptional(
-        eventRow.notification_minutes_array),
-      notificationAnchorTime: LocalEvent.normalizedAnchorTime(eventRow.notification_anchor_time),
-      updatedAt: updatedAt,
-      revision: revision,
-      deletedAt: deletedAt
-    )
-  }
-
   func encodedOrThrow() throws -> Data {
     try requireEncode(self, typeName: "EventServerSnapshot")
   }
@@ -244,46 +222,6 @@ extension LocalEvent {
       notification_anchor_time: LocalEvent.normalizedAnchorTime(notificationAnchorTime),
       created_at: nil,
       updated_at: serverUpdatedAt
-    )
-  }
-
-  static func from(
-    serverRow: EventRow,
-    userId: String,
-    serverUpdatedAt: Date,
-    serverRevision: Int64,
-    serverDeletedAt: Date?
-  ) -> LocalEvent {
-    let dateFormatter = FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone)
-    let resolvedStartDate = dateFormatter.date(from: serverRow.start_date) ?? Date()
-    let resolvedEndDate = dateFormatter.date(from: serverRow.end_date) ?? resolvedStartDate
-
-    let snapshot = EventServerSnapshot.from(
-      eventRow: serverRow,
-      updatedAt: serverUpdatedAt,
-      revision: serverRevision,
-      deletedAt: serverDeletedAt
-    )
-
-    return LocalEvent(
-      id: serverRow.id,
-      userId: userId,
-      startDate: resolvedStartDate,
-      endDate: resolvedEndDate,
-      isAllDay: serverRow.is_all_day,
-      startTime: serverRow.start_time,
-      endTime: serverRow.end_time,
-      note: serverRow.note,
-      notificationMinutesArray: serverRow.notification_minutes_array ?? [],
-      notificationAnchorTime: serverRow.notification_anchor_time,
-      serverUpdatedAt: serverUpdatedAt,
-      serverRevision: serverRevision,
-      serverDeletedAt: serverDeletedAt,
-      syncStatus: .clean,
-      dirtyFields: emptyDirtyFields(),
-      lastSyncedSnapshot: snapshot.encoded(),
-      localUpdatedAt: Date(),
-      conflictServerSnapshot: nil
     )
   }
 }

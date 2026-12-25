@@ -1,6 +1,6 @@
 import Foundation
-import os.log
 import SwiftData
+import os.log
 
 private let logger = Logger(subsystem: "com.tidex.app", category: "EventsRepository")
 
@@ -29,33 +29,6 @@ final class EventsRepository {
     }
   }
 
-  func getEvents(
-    for userId: String,
-    startDate: Date,
-    endDate: Date
-  ) -> [EventRow] {
-    let context = localStore.mainContext
-
-    do {
-      let descriptor = FetchDescriptor<LocalEvent>(
-        predicate: #Predicate { event in
-          event.userId == userId && event.serverDeletedAt == nil
-            && event.syncStatusRaw != "pendingDelete"
-            && event.endDate >= startDate
-            && event.startDate <= endDate
-        },
-        sortBy: [
-          SortDescriptor(\LocalEvent.startDate, order: .forward),
-          SortDescriptor(\LocalEvent.endDate, order: .forward),
-        ]
-      )
-      return try context.fetch(descriptor).map { $0.toEventRow() }
-    } catch {
-      logger.error("Failed to fetch events: \(error.localizedDescription)")
-      return []
-    }
-  }
-
   func getEventsOffMain(
     for userId: String,
     startDate: Date,
@@ -66,36 +39,6 @@ final class EventsRepository {
 
   func getAllEventsOffMain(for userId: String) async -> [EventRow] {
     await localStore.storeActor.fetchAllEvents(userId: userId)
-  }
-
-  func getEvent(id: String) -> EventRow? {
-    let context = localStore.mainContext
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    do {
-      return try context.fetch(descriptor).first?.toEventRow()
-    } catch {
-      logger.error("Failed to fetch event by ID: \(error.localizedDescription)")
-      return nil
-    }
-  }
-
-  func getConflictingEvents(for userId: String) -> [LocalEvent] {
-    let context = localStore.mainContext
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { event in
-        event.userId == userId && event.syncStatusRaw == "conflict"
-      }
-    )
-
-    do {
-      return try context.fetch(descriptor)
-    } catch {
-      logger.error("Failed to fetch conflicting events: \(error.localizedDescription)")
-      return []
-    }
   }
 
   // swiftlint:disable:next function_parameter_count
@@ -179,37 +122,5 @@ final class EventsRepository {
       await eventReminderScheduler.scheduleAllReminders(for: userId)
     }
     triggerSync(userId: userId)
-  }
-
-  func resolveConflictKeepLocal(id: String) async throws {
-    do {
-      try await localStore.storeActor.resolveStoredEventConflictKeepLocal(id: id)
-      if let userId = try await localStore.storeActor.eventUserId(id: id) {
-        triggerSync(userId: userId)
-      }
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Event not found for local conflict resolution: \(id)")
-    } catch {
-      throw error
-    }
-  }
-
-  func resolveConflictKeepServer(id: String) async throws {
-    do {
-      try await localStore.storeActor.resolveStoredEventConflictKeepServer(id: id)
-      if let userId = try await localStore.storeActor.eventUserId(id: id) {
-        Task {
-          await eventReminderScheduler.scheduleAllReminders(for: userId)
-        }
-      } else {
-        Task {
-          await eventReminderScheduler.cancelReminders(forEventId: id)
-        }
-      }
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Event not found for server conflict resolution: \(id)")
-    } catch {
-      throw error
-    }
   }
 }

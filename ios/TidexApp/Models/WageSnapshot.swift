@@ -462,10 +462,4 @@ struct PayoutTaxSettings: Equatable {
     guard enabled else { return gross }
     return gross * (1 - percentage / 100)
   }
-
-  /// Calculate tax amount
-  func taxAmount(from gross: Double) -> Double {
-    guard enabled else { return 0 }
-    return gross * percentage / 100
-  }
 }

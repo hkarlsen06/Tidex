@@ -5,7 +5,6 @@ import SwiftData
 import os.log
 
 let kLocalStoreLogger = Logger(subsystem: "com.tidex.app", category: "LocalStore")
-let kLogIdentifierPrefixLength = 8
 
 internal enum LocalStoreWriteError: Error {
   case missingConflictSnapshot

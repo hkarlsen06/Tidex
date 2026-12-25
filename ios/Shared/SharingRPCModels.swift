@@ -287,64 +287,6 @@ enum PauseWindowSupport {
   }
 }
 
-struct SharingRPCSharerRow: Decodable, Sendable {
-  let id: String
-  let email: String?
-  let phone: String?
-  let username: String?
-  let firstName: String?
-  let profilePictureUrl: String?
-  let oauthAvatarUrl: String?
-  let sharedAt: String
-  let showEarnings: Bool
-  let hidden: Bool
-  let hasSharedCalendarContent: Bool
-  let latestSharedShiftDate: String?
-  let hasRecurringSharedShifts: Bool
-
-  private enum CodingKeys: String, CodingKey {
-    case id
-    case email
-    case phone
-    case username
-    case firstName = "first_name"
-    case profilePictureUrl = "profile_picture_url"
-    case oauthAvatarUrl = "oauth_avatar_url"
-    case sharedAt = "shared_at"
-    case showEarnings = "show_earnings"
-    case hidden
-    case hasSharedCalendarContent = "has_shared_calendar_content"
-    case latestSharedShiftDate = "latest_shared_shift_date"
-    case hasRecurringSharedShifts = "has_recurring_shared_shifts"
-    case blocked
-  }
-
-  init(from decoder: Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-    id = try container.decode(String.self, forKey: .id)
-    email = try container.decodeIfPresent(String.self, forKey: .email)
-    phone = try container.decodeIfPresent(String.self, forKey: .phone)
-    username = try container.decodeIfPresent(String.self, forKey: .username)
-    firstName = try container.decodeIfPresent(String.self, forKey: .firstName)
-    profilePictureUrl = try container.decodeIfPresent(String.self, forKey: .profilePictureUrl)
-    oauthAvatarUrl = try container.decodeIfPresent(String.self, forKey: .oauthAvatarUrl)
-    sharedAt = try container.decode(String.self, forKey: .sharedAt)
-    showEarnings = try container.decode(Bool.self, forKey: .showEarnings)
-    hidden =
-      try container.decodeIfPresent(Bool.self, forKey: .hidden)
-      ?? container.decodeIfPresent(Bool.self, forKey: .blocked)
-      ?? false
-    hasSharedCalendarContent =
-      try container.decodeIfPresent(Bool.self, forKey: .hasSharedCalendarContent)
-      ?? false
-    latestSharedShiftDate = try container.decodeIfPresent(
-      String.self, forKey: .latestSharedShiftDate)
-    hasRecurringSharedShifts =
-      try container.decodeIfPresent(Bool.self, forKey: .hasRecurringSharedShifts)
-      ?? false
-  }
-}
-
 struct SharingRPCUserSettings: Codable, Sendable {
   let userId: String?
   let monthlyGoal: Double?

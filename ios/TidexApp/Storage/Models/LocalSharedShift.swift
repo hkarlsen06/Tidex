@@ -117,23 +117,6 @@ final class LocalSharedShift {
 
   // MARK: - Computed Properties
 
-  /// Whether this is a virtual (recurring) shift
-  var isVirtual: Bool {
-    recurringId != nil
-  }
-
-  /// Net pay after tax
-  var netPay: Double {
-    guard taxEnabled else { return gross }
-    return gross * (1 - taxPercentage / 100)
-  }
-
-  /// Tax amount
-  var taxAmount: Double {
-    guard taxEnabled else { return 0 }
-    return gross * taxPercentage / 100
-  }
-
   /// Shift date as ISO string (YYYY-MM-DD)
   var shiftDateString: String {
     StoredDay.string(for: shiftDate)

@@ -52,22 +52,6 @@ internal struct SyncEventRow: Codable, Sendable {
   internal let updated_at: String
   internal let revision: Int64
   internal let deleted_at: String?
-
-  internal func toEventRow() -> EventRow {
-    EventRow(
-      id: id,
-      user_id: user_id,
-      start_date: start_date,
-      end_date: end_date,
-      is_all_day: is_all_day,
-      start_time: start_time,
-      end_time: end_time,
-      note: note,
-      notification_minutes_array: notification_minutes_array,
-      notification_anchor_time: notification_anchor_time,
-      created_at: created_at
-    )
-  }
 }
 
 /// Extended recurring shift row with sync metadata fields
@@ -237,27 +221,6 @@ internal struct SyncJobRow: Codable, Sendable {
   internal let created_at: String?
   internal let updated_at: String
   internal let revision: Int64
-
-  private enum CodingKeys: String, CodingKey {
-    case id
-    case user_id
-    case name
-    case color
-    case currency
-    case is_default
-    case sort_order
-    case payroll_day
-    case half_tax_month
-    case pay_period  // swiftlint:disable:this identifier_name
-    case pay_period_history  // swiftlint:disable:this identifier_name
-    case payday_history  // swiftlint:disable:this identifier_name
-    case monthly_goal
-    case archived_at
-    case deleted_at
-    case created_at
-    case updated_at
-    case revision
-  }
 
   internal init(from decoder: Decoder) throws {
     let container: KeyedDecodingContainer<CodingKeys> =

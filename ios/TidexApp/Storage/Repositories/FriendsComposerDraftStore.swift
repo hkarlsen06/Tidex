@@ -208,20 +208,6 @@ final class FriendsComposerDraftStore {
 
   func saveDraft(
     text: String,
-    attachment: FriendsComposerAttachmentDraft?,
-    threadId: String,
-    viewerUserId: String
-  ) async {
-    await saveDraft(
-      text: text,
-      attachments: attachment.map { [$0] } ?? [],
-      threadId: threadId,
-      viewerUserId: viewerUserId
-    )
-  }
-
-  func saveDraft(
-    text: String,
     attachments: [FriendsComposerAttachmentDraft],
     threadId: String,
     viewerUserId: String
@@ -508,7 +494,9 @@ extension FriendsComposerDraftStore {
     }
   }
 
-  nonisolated static func resolvedAttachmentsDirectory(appGroupURL: URL?, fallbackBaseURL: URL) -> URL {
+  nonisolated static func resolvedAttachmentsDirectory(appGroupURL: URL?, fallbackBaseURL: URL)
+    -> URL
+  {
     if let appGroupURL {
       return
         appGroupURL

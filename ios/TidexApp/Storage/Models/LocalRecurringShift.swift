@@ -257,47 +257,4 @@ extension LocalRecurringShift {
       date_specific_notes: decodedDateSpecificNotes.isEmpty ? nil : decodedDateSpecificNotes
     )
   }
-
-  /// Create from a server response row
-  static func from(
-    serverRow: RecurringShiftRow,
-    serverUpdatedAt: Date,
-    serverRevision: Int64,
-    serverDeletedAt: Date?,
-    context _: ModelContext
-  ) -> LocalRecurringShift {
-    let snapshot = RecurringShiftServerSnapshot.from(
-      row: serverRow,
-      updatedAt: serverUpdatedAt,
-      revision: serverRevision,
-      deletedAt: serverDeletedAt
-    )
-
-    return LocalRecurringShift(
-      id: serverRow.id,
-      userId: serverRow.user_id,
-      jobId: serverRow.job_id,
-      startTime: serverRow.cleanStartTime,
-      endTime: serverRow.cleanEndTime,
-      repeatIntervalWeeks: serverRow.repeat_interval_weeks,
-      selectedDays: (try? kCanonicalJSONEncoder.encode(serverRow.selected_days)) ?? Data(),
-      endCondition: serverRow.end_condition.flatMap { try? kCanonicalJSONEncoder.encode($0) },
-      exclusions: serverRow.exclusions.flatMap { try? kCanonicalJSONEncoder.encode($0) },
-      dateSpecificPauseWindows: PauseWindowSupport.normalize(serverRow.date_specific_pause_windows)
-        .flatMap { try? kCanonicalJSONEncoder.encode($0) },
-      dateSpecificSupplements: serverRow.date_specific_supplements.flatMap {
-        try? kCanonicalJSONEncoder.encode($0)
-      },
-      dateSpecificNotes: ShiftNoteSupport.normalizeDateSpecificNotes(serverRow.date_specific_notes)
-        .flatMap { try? kCanonicalJSONEncoder.encode($0) },
-      serverUpdatedAt: serverUpdatedAt,
-      serverRevision: serverRevision,
-      serverDeletedAt: serverDeletedAt,
-      syncStatus: .clean,
-      dirtyFields: emptyDirtyFields(),
-      lastSyncedSnapshot: snapshot.encoded(),
-      localUpdatedAt: Date(),
-      conflictServerSnapshot: nil
-    )
-  }
 }

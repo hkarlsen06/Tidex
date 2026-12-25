@@ -135,48 +135,6 @@ final class RecurringShiftsRepository {
       return nil
     }
   }
-
-  /// Get recurring shifts that have sync conflicts
-  /// - Parameter userId: User ID
-  /// - Returns: Array of local recurring shifts in conflict state
-  func getConflictingRecurringShifts(for userId: String) -> [LocalRecurringShift] {
-    let context = localStore.mainContext
-
-    let descriptor = FetchDescriptor<LocalRecurringShift>(
-      predicate: #Predicate { shift in
-        shift.userId == userId && shift.syncStatusRaw == "conflict"
-      }
-    )
-
-    do {
-      return try context.fetch(descriptor)
-    } catch {
-      logger.error("Failed to fetch conflicting recurring shifts: \(error.localizedDescription)")
-      return []
-    }
-  }
-
-  /// Get recurring shifts that have pending changes
-  /// - Parameter userId: User ID
-  /// - Returns: Array of local recurring shifts with dirty or pending delete status
-  func getPendingRecurringShifts(for userId: String) -> [LocalRecurringShift] {
-    let context = localStore.mainContext
-
-    let descriptor = FetchDescriptor<LocalRecurringShift>(
-      predicate: #Predicate { shift in
-        shift.userId == userId
-          && (shift.syncStatusRaw == "dirty" || shift.syncStatusRaw == "pendingDelete")
-      }
-    )
-
-    do {
-      return try context.fetch(descriptor)
-    } catch {
-      logger.error("Failed to fetch pending recurring shifts: \(error.localizedDescription)")
-      return []
-    }
-  }
-
 }
 
 extension RecurringShiftsRepository {

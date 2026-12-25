@@ -95,21 +95,6 @@ final class NotificationPreferencesRepository {
     return preferences
   }
 
-  /// Check if reminders are enabled for a user
-  /// - Parameter userId: User ID
-  /// - Returns: True if shift reminders are enabled (defaults to true if no preferences exist)
-  func areRemindersEnabled(for userId: String) -> Bool {
-    getPreferences(for: userId)?.shiftRemindersEnabled ?? true
-  }
-
-  /// Get reminder minutes array for a user
-  /// - Parameter userId: User ID
-  /// - Returns: Array of reminder times in minutes (defaults to [300] if no preferences exist)
-  func getReminderMinutes(for userId: String) -> [Int] {
-    getPreferences(for: userId)?.shiftReminderMinutesArray
-      ?? LocalNotificationPreferences.defaultReminderMinutes
-  }
-
   /// Check if preferences have pending changes to sync
   /// - Parameter userId: User ID
   /// - Returns: True if preferences need to be pushed to server
@@ -165,19 +150,6 @@ final class NotificationPreferencesRepository {
     }
 
     return preferences
-  }
-
-  /// Toggle shift reminders on/off
-  /// - Parameter userId: User ID
-  /// - Returns: New enabled state
-  @discardableResult
-  func toggleReminders(for userId: String) -> Bool {
-    let preferences = getOrCreatePreferences(for: userId)
-    let newState = !preferences.shiftRemindersEnabled
-
-    updatePreferences(for: userId, remindersEnabled: newState)
-
-    return newState
   }
 
   // MARK: - Sync Support
@@ -267,27 +239,4 @@ final class NotificationPreferencesRepository {
   }
 
   // MARK: - Cleanup
-
-  /// Delete all preferences for a user (on logout)
-  /// - Parameter userId: User ID
-  func deleteAll(for userId: String) {
-    guard let preferences = getPreferences(for: userId) else {
-      return
-    }
-
-    // Use the context that contains the preferences object
-    guard let context = preferences.modelContext else {
-      logger.error("Preferences object has no model context")
-      return
-    }
-
-    context.delete(preferences)
-
-    do {
-      try context.save()
-      logger.info("Deleted notification preferences for user: \(userId)")
-    } catch {
-      logger.error("Failed to delete notification preferences: \(error.localizedDescription)")
-    }
-  }
 }

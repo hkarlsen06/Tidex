@@ -44,8 +44,4 @@ struct EventRow: Codable, Identifiable, Equatable {
     self.created_at = created_at
     self.updated_at = updated_at
   }
-
-  var trimmedNote: String {
-    note.trimmingCharacters(in: .whitespacesAndNewlines)
-  }
 }

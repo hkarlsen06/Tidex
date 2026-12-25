@@ -125,11 +125,6 @@ final class LocalUserSettings {
     payrollDay ?? 1
   }
 
-  /// Effective default view
-  var effectiveDefaultView: String {
-    defaultShiftsView ?? "calendar"
-  }
-
   /// Effective calendar content color style
   var effectiveCalendarContentColorStyle: String {
     guard let style = calendarContentColorStyle else { return "workplace" }
@@ -410,51 +405,6 @@ extension LocalUserSettings {
       half_tax_month: halfTaxMonth,
       currency: currency,
       default_startup_tab: defaultStartupTab
-    )
-  }
-
-  /// Create from a server response row
-  static func from(
-    serverRow: UserSettings,
-    serverUpdatedAt: Date,
-    serverRevision: Int64,
-    context _: ModelContext
-  ) -> LocalUserSettings {
-    let dateFormatter = FormatterCache.iso8601Formatter()
-
-    let lastActive = serverRow.last_active.flatMap { dateFormatter.date(from: $0) }
-    let createdAt = serverRow.created_at.flatMap { dateFormatter.date(from: $0) }
-
-    let snapshot = UserSettingsServerSnapshot.from(
-      row: serverRow,
-      updatedAt: serverUpdatedAt,
-      revision: serverRevision
-    )
-
-    return LocalUserSettings(
-      userId: serverRow.user_id,
-      monthlyGoal: serverRow.monthly_goal,
-      monthlyGoalsByMonthData: (try? kCanonicalJSONEncoder.encode(
-        serverRow.monthly_goals_by_month ?? [:]))
-        ?? Data(),
-      defaultShiftsView: serverRow.default_shifts_view,
-      profilePictureUrl: serverRow.profile_picture_url,
-      payrollDay: serverRow.payroll_day,
-      theme: serverRow.theme,
-      calendarContentColorStyle: serverRow.effectiveCalendarContentColorStyle,
-      showDashboardClockButtons: serverRow.show_dashboard_clock_buttons ?? true,
-      halfTaxMonth: serverRow.half_tax_month,
-      currency: serverRow.currency,
-      defaultStartupTab: serverRow.default_startup_tab,
-      lastActive: lastActive,
-      createdAt: createdAt,
-      serverUpdatedAt: serverUpdatedAt,
-      serverRevision: serverRevision,
-      syncStatus: .clean,
-      dirtyFields: emptyDirtyFields(),
-      lastSyncedSnapshot: snapshot.encoded(),
-      localUpdatedAt: Date(),
-      conflictServerSnapshot: nil
     )
   }
 }

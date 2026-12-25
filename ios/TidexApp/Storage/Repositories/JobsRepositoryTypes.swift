@@ -80,30 +80,3 @@ enum JobsRepositoryError: LocalizedError {
     }
   }
 }
-
-struct JobDeletionDependencyCounts: Equatable {
-  let userShifts: Int
-  let recurringShifts: Int
-  let payrollAdjustments: Int
-
-  var total: Int {
-    userShifts + recurringShifts + payrollAdjustments
-  }
-}
-
-enum JobDeletionPolicy {
-  static func shouldBlockDeletion(dependencyCounts: JobDeletionDependencyCounts) -> Bool {
-    dependencyCounts.total > 0
-  }
-
-  static func shouldCountBlockingDependency(
-    syncStatusRaw: String,
-    serverRevision: Int64,
-    serverDeletedAt: Date?
-  ) -> Bool {
-    guard serverDeletedAt == nil else {
-      return false
-    }
-    return syncStatusRaw != SyncStatus.pendingDelete.rawValue || serverRevision > 0
-  }
-}

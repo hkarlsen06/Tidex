@@ -44,13 +44,6 @@ extension LocalStoreActor {
     try getEvent(id: id)?.userId
   }
 
-  internal func getAllEvents(userId: String) throws -> [LocalEvent] {
-    let descriptor = FetchDescriptor<LocalEvent>(
-      predicate: #Predicate { $0.userId == userId }
-    )
-    return try modelContext.fetch(descriptor)
-  }
-
   internal func getDirtyEvents(userId: String) throws -> [LocalEvent] {
     let descriptor = FetchDescriptor<LocalEvent>(
       predicate: #Predicate { event in

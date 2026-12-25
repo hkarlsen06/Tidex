@@ -205,48 +205,6 @@ final class ShiftsRepository {
       return nil
     }
   }
-
-  /// Get shifts that have sync conflicts
-  /// - Parameter userId: User ID
-  /// - Returns: Array of local shifts in conflict state
-  func getConflictingShifts(for userId: String) -> [LocalUserShift] {
-    let context = localStore.mainContext
-
-    let descriptor = FetchDescriptor<LocalUserShift>(
-      predicate: #Predicate { shift in
-        shift.userId == userId && shift.syncStatusRaw == "conflict"
-      }
-    )
-
-    do {
-      return try context.fetch(descriptor)
-    } catch {
-      logger.error("Failed to fetch conflicting shifts: \(error.localizedDescription)")
-      return []
-    }
-  }
-
-  /// Get shifts that have pending changes
-  /// - Parameter userId: User ID
-  /// - Returns: Array of local shifts with dirty or pending delete status
-  func getPendingShifts(for userId: String) -> [LocalUserShift] {
-    let context = localStore.mainContext
-
-    let descriptor = FetchDescriptor<LocalUserShift>(
-      predicate: #Predicate { shift in
-        shift.userId == userId
-          && (shift.syncStatusRaw == "dirty" || shift.syncStatusRaw == "pendingDelete")
-      }
-    )
-
-    do {
-      return try context.fetch(descriptor)
-    } catch {
-      logger.error("Failed to fetch pending shifts: \(error.localizedDescription)")
-      return []
-    }
-  }
-
 }
 
 extension ShiftsRepository {
@@ -461,21 +419,4 @@ extension ShiftsRepository {
   }
 
   // MARK: - Local Shift Access (For Sync)
-
-  /// Get the raw LocalUserShift object
-  /// Used by sync coordinator for advanced operations
-  func getLocalShift(id: String) -> LocalUserShift? {
-    let context = localStore.mainContext
-
-    let descriptor = FetchDescriptor<LocalUserShift>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    do {
-      return try context.fetch(descriptor).first
-    } catch {
-      logger.error("Failed to fetch local shift: \(error.localizedDescription)")
-      return nil
-    }
-  }
 }

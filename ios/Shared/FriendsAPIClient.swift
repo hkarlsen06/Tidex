@@ -796,7 +796,6 @@ enum FriendsAPIClient {
         id: UUID().uuidString.lowercased(),
         data: compressedData,
         mimeType: "image/jpeg",
-        fileExtension: "jpg",
         width: Int(resizedImage.size.width.rounded()),
         height: Int(resizedImage.size.height.rounded())
       )
@@ -849,7 +848,6 @@ enum FriendsAPIClient {
       let id: String
       let data: Data
       let mimeType: String
-      let fileExtension: String
       let width: Int?
       let height: Int?
     }

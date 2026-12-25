@@ -145,30 +145,6 @@ extension LocalStoreActor {
     try modelContext.save()
   }
 
-  /// Clear shared shifts for a specific owner
-  internal func clearSharedShifts(ownerId: String, viewerId: String) throws {
-    let descriptor = FetchDescriptor<LocalSharedShift>(
-      predicate: #Predicate { shift in
-        shift.ownerId == ownerId && shift.viewerId == viewerId
-      }
-    )
-    for shift in try modelContext.fetch(descriptor) {
-      modelContext.delete(shift)
-    }
-
-    // Clear fetch records for this owner
-    let fetchRecordDescriptor = FetchDescriptor<LocalSharedShiftFetchRecord>(
-      predicate: #Predicate { record in
-        record.ownerId == ownerId && record.viewerId == viewerId
-      }
-    )
-    for record in try modelContext.fetch(fetchRecordDescriptor) {
-      modelContext.delete(record)
-    }
-
-    try modelContext.save()
-  }
-
   // MARK: - Shift Preview Operations
 
   /// Save shift previews to cache, replacing existing entries for this viewer

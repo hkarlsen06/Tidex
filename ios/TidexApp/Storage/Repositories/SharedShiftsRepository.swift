@@ -97,30 +97,6 @@ final class SharedShiftsRepository {
     }
   }
 
-  /// Get a specific sharer by ID
-  /// - Parameters:
-  ///   - sharerId: The sharer's user ID
-  ///   - viewerId: The current user's ID
-  /// - Returns: SharedUser if found
-  func getSharer(sharerId: String, viewerId: String) -> SharedUser? {
-    let context = localStore.mainContext
-    let compositeKey = "\(viewerId):\(sharerId)"
-
-    let descriptor = FetchDescriptor<LocalSharer>(
-      predicate: #Predicate { $0.compositeKey == compositeKey }
-    )
-
-    do {
-      guard let localSharer = try context.fetch(descriptor).first else {
-        return nil
-      }
-      return localSharer.toSharedUser()
-    } catch {
-      logger.error("Failed to fetch sharer: \(error.localizedDescription)")
-      return nil
-    }
-  }
-
   private func calendarCacheIsCurrent(viewerId: String) -> Bool {
     let key = "friends.sharedCalendarCacheZone.\(viewerId)"
     let current = TimeZone.current.identifier
@@ -243,19 +219,6 @@ final class SharedShiftsRepository {
       logger.info("Cleared all shared data cache for viewer")
     } catch {
       logger.error("Failed to clear shared data cache: \(error.localizedDescription)")
-    }
-  }
-
-  /// Clear cached shared shifts for a specific owner
-  /// - Parameters:
-  ///   - ownerId: The owner's user ID
-  ///   - viewerId: The current user's ID
-  func clearCachedShifts(ownerId: String, viewerId: String) async {
-    do {
-      try await localStore.storeActor.clearSharedShifts(ownerId: ownerId, viewerId: viewerId)
-      logger.info("Cleared shared shifts cache for owner \(ownerId)")
-    } catch {
-      logger.error("Failed to clear shared shifts cache: \(error.localizedDescription)")
     }
   }
 

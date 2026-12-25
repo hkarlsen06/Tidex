@@ -31,10 +31,6 @@ struct SharedShiftData: Codable, Identifiable, Equatable {
   let recurring_id: String?
   let recurring_anchor_weekday: Int?
   var ownerTimeZone: String?
-
-  var isVirtual: Bool {
-    recurring_id != nil
-  }
 }
 
 /// Computed payroll data from the API

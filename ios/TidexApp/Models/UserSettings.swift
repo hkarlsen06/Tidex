@@ -75,11 +75,6 @@ struct UserSettings: Codable, Equatable {
     payroll_day ?? 1
   }
 
-  /// Effective default view
-  var effectiveDefaultView: String {
-    default_shifts_view ?? "calendar"
-  }
-
   /// Effective calendar content color style
   var effectiveCalendarContentColorStyle: String {
     guard let style = calendar_content_color_style else { return "workplace" }
@@ -107,20 +102,6 @@ struct UserSettings: Codable, Equatable {
     default:
       return "home"
     }
-  }
-
-  /// Resolve goal for a specific month with override-first fallback to baseline.
-  func effectiveMonthlyGoal(year: Int, month: Int) -> Int? {
-    let monthKey: String = Self.monthKey(year: year, month: month)
-    if let override = monthly_goals_by_month?[monthKey], override > 0 {
-      return override
-    }
-    guard let baseline = monthly_goal, baseline > 0 else { return nil }
-    return baseline
-  }
-
-  static func monthKey(year: Int, month: Int) -> String {
-    String(format: "%04d-%02d", year, month)
   }
 
   /// Static default settings for when user has no settings

@@ -17,8 +17,7 @@
   final class SyncTestHelper {
     static let shared = SyncTestHelper()
 
-    private let localStore: LocalStore
-    private let syncCoordinator: SyncCoordinator
+    private let localStore = LocalStore.shared
 
     // MARK: - Observed State
 
@@ -28,13 +27,7 @@
     /// Maximum number of log entries to keep
     private let maxLogEntries = 100
 
-    private init(
-      localStore: LocalStore? = nil,
-      syncCoordinator: SyncCoordinator? = nil
-    ) {
-      self.localStore = localStore ?? LocalStore.shared
-      self.syncCoordinator = syncCoordinator ?? SyncCoordinator.shared
-    }
+    private init() {}
 
     // MARK: - Test Log Entry
 
@@ -134,7 +127,6 @@
       let snapshotsByStatus = categorizeByStatus(wageSnapshots.map(\.syncStatus))
 
       return SyncStateSummary(
-        userId: userId,
         syncState: syncState,
         userSettings: userSettings,
         shiftCount: ShiftCounts(
@@ -455,7 +447,6 @@
 
   /// Summary of sync state for a user
   struct SyncStateSummary {
-    let userId: String
     let syncState: LocalSyncState?
     let userSettings: LocalUserSettings?
     let shiftCount: ShiftCounts

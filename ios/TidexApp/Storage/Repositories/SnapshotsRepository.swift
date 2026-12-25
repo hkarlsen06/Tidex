@@ -158,26 +158,6 @@ final class SnapshotsRepository {
     return SnapshotsService.snapshotForDate(date, from: snapshots)
   }
 
-  /// Batch lookup for multiple dates
-  /// - Parameters:
-  ///   - dates: Array of ISO date strings
-  ///   - userId: User ID
-  /// - Returns: Dictionary mapping dates to applicable snapshots
-  func snapshotsForDates(
-    _ dates: [String],
-    userId: String,
-    jobId: String? = nil
-  ) -> [String: WageSnapshot] {
-    let snapshots = getSnapshots(for: userId, jobId: jobId)
-    var map: [String: WageSnapshot] = [:]
-    for date in dates {
-      if let snapshot = SnapshotsService.snapshotForDate(date, from: snapshots) {
-        map[date] = snapshot
-      }
-    }
-    return map
-  }
-
   /// Get the baseline (undated) snapshot for a user
   /// - Parameter userId: User ID
   /// - Returns: Baseline WageSnapshot if found
@@ -222,48 +202,6 @@ final class SnapshotsRepository {
       return nil
     }
   }
-
-  /// Get snapshots that have sync conflicts
-  /// - Parameter userId: User ID
-  /// - Returns: Array of local snapshots in conflict state
-  func getConflictingSnapshots(for userId: String) -> [LocalWageSnapshot] {
-    let context = localStore.mainContext
-
-    let descriptor = FetchDescriptor<LocalWageSnapshot>(
-      predicate: #Predicate { snapshot in
-        snapshot.userId == userId && snapshot.syncStatusRaw == "conflict"
-      }
-    )
-
-    do {
-      return try context.fetch(descriptor)
-    } catch {
-      logger.error("Failed to fetch conflicting snapshots: \(error.localizedDescription)")
-      return []
-    }
-  }
-
-  /// Get snapshots that have pending changes
-  /// - Parameter userId: User ID
-  /// - Returns: Array of local snapshots with dirty or pending delete status
-  func getPendingSnapshots(for userId: String) -> [LocalWageSnapshot] {
-    let context = localStore.mainContext
-
-    let descriptor = FetchDescriptor<LocalWageSnapshot>(
-      predicate: #Predicate { snapshot in
-        snapshot.userId == userId
-          && (snapshot.syncStatusRaw == "dirty" || snapshot.syncStatusRaw == "pendingDelete")
-      }
-    )
-
-    do {
-      return try context.fetch(descriptor)
-    } catch {
-      logger.error("Failed to fetch pending snapshots: \(error.localizedDescription)")
-      return []
-    }
-  }
-
 }
 
 extension SnapshotsRepository {
