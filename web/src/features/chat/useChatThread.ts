@@ -51,7 +51,7 @@ export type ChatMessage = {
   server: Message | null;
 };
 
-const isShiftSnapshot = (m: Message) =>
+export const isShiftSnapshot = (m: Message) =>
   (m.metadata as { content?: { kind?: unknown } } | null)?.content?.kind === "shift_snapshot";
 
 function fromServer(m: Message, viewerId: string): ChatMessage {

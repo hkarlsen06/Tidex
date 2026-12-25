@@ -10,14 +10,14 @@ import { Collapse } from "@/ui/Collapse";
 import { fade, spring } from "@/ui/motion";
 import { Spinner } from "@/ui/Spinner";
 import { AttachmentImage } from "./AttachmentImage";
-import { chatInitials, firstName, menuTime, type PreviewKind, previewText } from "./format";
+import { chatInitials, firstName, menuTime, previewKind, previewText } from "./format";
 import { type GroupPosition, groupPosition, joinsNext, joinsPrevious } from "./grouping";
 import { Linkified } from "./Linkified";
 import type { ShiftSnapshot } from "./snapshot";
 import { SnapshotCard } from "./SnapshotCard";
 import { MenuArea, type MenuTarget, MoreButton, useOpenMenu } from "./MessageMenu";
 import { TypingDots } from "./TypingDots";
-import type { ChatAttachment, ChatMessage } from "./useChatThread";
+import { type ChatAttachment, type ChatMessage, isShiftSnapshot } from "./useChatThread";
 import type { Message, Reaction } from "./useThreadMessages";
 
 export type RowStatus = "sending" | "failed" | "read" | "delivered" | null;
@@ -106,7 +106,7 @@ function QuotedPreview({
   const quoted = local ?? fetched ?? null;
   if (!quoted || quoted.deleted_at !== null) return null;
   const images = [...quoted.attachments].sort((a, b) => a.attachment_index - b.attachment_index);
-  const kind: PreviewKind = (quoted.body ?? "").trim() ? "text" : images.length ? "image" : "unknown";
+  const kind = previewKind(quoted, isShiftSnapshot(quoted));
   const sender = quoted.sender_user_id === viewerId ? firstName(viewerName) : firstName(counterpartName);
   return (
     <div

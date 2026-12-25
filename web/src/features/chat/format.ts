@@ -87,6 +87,13 @@ export function chatInitials(name: string | null | undefined): string {
 
 export type PreviewKind = "text" | "image" | "shift_snapshot" | "unknown";
 
+/** What a message's preview shows, in the order iOS picks it: text, a shared shift, then images. */
+export function previewKind(message: { body: string | null; attachments: readonly unknown[] }, isShiftSnapshot: boolean): PreviewKind {
+  if ((message.body ?? "").trim()) return "text";
+  if (isShiftSnapshot) return "shift_snapshot";
+  return message.attachments.length > 0 ? "image" : "unknown";
+}
+
 /** A one-line preview of a message for the inbox and toasts (FriendMessagePreviewPolicy). */
 export function previewText(body: string | null | undefined, kind: PreviewKind): string {
   const text = (body ?? "").trim();

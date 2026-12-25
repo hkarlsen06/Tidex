@@ -6,7 +6,7 @@ import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
 import { Spinner } from "@/ui/Spinner";
 import { useMediaQuery } from "@/ui/useMediaQuery";
-import { firstName, type PreviewKind, previewText } from "./format";
+import { firstName, previewKind, previewText } from "./format";
 import { encodeImage, MAX_IMAGES_PER_MESSAGE } from "./images";
 import type { PendingImage } from "./outbox";
 import { bodyLength, containsBlockedText, MAX_BODY } from "./safety";
@@ -232,13 +232,6 @@ export function Composer(props: ComposerProps) {
     }
   };
 
-  const replyKind: PreviewKind | null = replyTo
-    ? (replyTo.body ?? "").trim()
-      ? "text"
-      : replyTo.attachments.length
-        ? "image"
-        : "unknown"
-    : null;
   const replySender = replyTo ? (replyTo.sender_user_id === viewerId ? firstName(props.viewerName) : firstName(props.counterpartName)) : "";
   const message = error ?? validation;
 
@@ -264,7 +257,7 @@ export function Composer(props: ComposerProps) {
                   <span className="block truncate text-caption font-semibold text-link">
                     {t("friends.chat.replyTo")} <bdi>{replySender}</bdi>
                   </span>
-                  <span className="user-label block truncate text-footnote text-text-2">{previewText(replyTo.body, replyKind ?? "unknown")}</span>
+                  <span className="user-label block truncate text-footnote text-text-2">{previewText(replyTo.body, previewKind(replyTo, replyTo.isShiftSnapshot))}</span>
                 </Banner>
               )}
             </Collapse>

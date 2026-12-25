@@ -9,7 +9,7 @@ import { scrollBehavior } from "@/ui/scrollBehavior";
 import { Spinner } from "@/ui/Spinner";
 import { Swap } from "@/ui/Swap";
 import { noteNewest } from "./arrival";
-import { dayKey, dayLabel, firstName, type PreviewKind, previewText } from "./format";
+import { dayKey, dayLabel, firstName, previewKind, previewText } from "./format";
 import { type GroupPosition, groupPosition, joinsNext, shouldGroup } from "./grouping";
 import { MessageRow, type RowStatus, TypingRow } from "./MessageRow";
 import type { ShiftSnapshot } from "./snapshot";
@@ -84,8 +84,7 @@ export function MessageList(props: MessageListProps) {
     const { arrived, seen } = noteNewest(newestSeen.current, newestSent?.created_at ?? "");
     newestSeen.current = seen;
     if (arrived && newest && newest.sender_user_id !== viewerId) {
-      const kind: PreviewKind = (newest.body ?? "").trim() ? "text" : newest.isShiftSnapshot ? "shift_snapshot" : newest.attachments.length ? "image" : "unknown";
-      setArrival(`${firstName(props.counterpartName)}: ${previewText(newest.body, kind)}`);
+      setArrival(`${firstName(props.counterpartName)}: ${previewText(newest.body, previewKind(newest, newest.isShiftSnapshot))}`);
     }
   }, [props.status, newest, newestSent, viewerId, props.counterpartName]);
 
