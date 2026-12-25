@@ -111,6 +111,24 @@ struct SharedShiftsListView: View {
       visibleDates: visibleRange.start.toISODateString()...visibleRange.end.toISODateString())
   }
 
+  private func currency(of shift: ShiftWithComputations) -> String {
+    shift.shift.job_id.flatMap { jobsById[$0]?.currency } ?? currency
+  }
+
+  /// A total can only add up one currency: the friend's default job's when they worked in it,
+  /// otherwise the one the first shift is paid in.
+  private var totalsCurrency: String {
+    let used = shifts.map { currency(of: $0) }
+    let preferred = jobs.first { $0.is_default == true }?.currency ?? currency
+    return used.contains(preferred) ? preferred : used.first ?? preferred
+  }
+
+  private var leftOutOfTotalIds: Set<String> {
+    let totalsCurrency = totalsCurrency
+    let otherCurrency = (shifts + boundaryShifts).filter { currency(of: $0) != totalsCurrency }
+    return excludedFromTotalIds.union(otherCurrency.map(\.id))
+  }
+
   /// Overlapping shifts count once, as in the friend's own totals. Without pay there is no
   /// total to leave a shift out of.
   private var excludedFromTotalIds: Set<String> {
@@ -259,11 +277,11 @@ extension SharedShiftsListView {
       year: year,
       month: month,
       phase: phase,
-      currency: currency,
+      currency: totalsCurrency,
       showEarnings: sharer.showEarnings,
       friendFirstName: sharer.firstNameOnly,
       recordedShifts: shifts + boundaryShifts,
-      excludedFromTotalIds: excludedFromTotalIds,
+      excludedFromTotalIds: leftOutOfTotalIds,
       canMarkOverlap: timeControl == .none
         || (timeControl == .choice && effectiveTimeDisplay == .viewer),
       timeControl: timeControl,
@@ -334,7 +352,7 @@ extension SharedShiftsListView {
 
     var weekMap: [String: (weekNumber: Int, total: Double, shifts: [ShiftWithComputations])] =
       [:]
-    let excludedIds = excludedFromTotalIds
+    let excludedIds = leftOutOfTotalIds
 
     for shift in shownShifts {
       guard let date = Date.fromISODateString(shift.shiftDate) else { continue }
@@ -401,8 +419,9 @@ extension SharedShiftsListView {
               total: weekGroup.total,
               totalTextOverride: sharer.showEarnings
                 ? nil
-                : CurrencyConfig.formatEmpty(currency: currency)
+                : CurrencyConfig.formatEmpty(currency: totalsCurrency)
             )
+            .userCurrency(totalsCurrency)
             .listRowInsets(.top, 8)
             .listRowInsets(.bottom, 4)
             .listRowBackground(Color.clear)
