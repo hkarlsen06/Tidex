@@ -5,7 +5,6 @@ import {
   daysInMonth,
   earningsTotals,
   formatYMD,
-  hasShiftEnded,
   type JobCurrencyAggregate,
   laterPayoutSelections,
   monthlyEarningsChange,
@@ -212,19 +211,9 @@ export function eventCountdown(event: EventLike, now: number, timeZone: string):
   return { countdown, status };
 }
 
-/** The badge colour of a featured shift: running, ended or ahead. */
-export function shiftStatus(shift: { shift_date: string; start_time: string; end_time: string }, now: number, timeZone: string) {
-  const countdown = shiftCountdown(shift, now, timeZone);
-  if (countdown?.status === "active") return "active" as const;
-  return hasShiftEnded(shift, new Date(now), timeZone) ? ("past" as const) : ("upcoming" as const);
-}
-
 // MARK: Payout card
 
-export type HomePayout = PayoutCardCurrencyVariant & {
-  /** The card shows the default title ("Next payout", ...) instead of workplace badges. */
-  usesDefaultTitle: boolean;
-};
+export type HomePayout = PayoutCardCurrencyVariant;
 
 /** The payday of the displayed month on the account's payroll day, moved off weekends and holidays. */
 export function nominalPayrollDate(ym: YearMonth, settings: PaySettingsRow | null): string {
@@ -279,7 +268,6 @@ export function fallbackPayout(input: {
     taxEnabled,
     hasPayrollAdjustments: adjustments.length > 0,
     breakdowns: [],
-    usesDefaultTitle: true,
   };
 }
 
@@ -293,7 +281,6 @@ export type PayoutContext = {
   showsReceivedToggle: boolean;
   /** The month's payout can be marked received or not (long press menu), until payday ends. */
   canSetReceived: boolean;
-  isPayday: boolean;
 };
 
 /**
@@ -368,7 +355,6 @@ export function payoutContext(input: {
     canSetReceived,
     // Like the card's amount, any currency with pay counts; 1000 kr and -$1000 don't cancel out.
     showsReceivedToggle: canSetReceived && isPayday && payoutTotalsByCurrency(payout).some((total) => total.gross > 0),
-    isPayday,
   };
 }
 
@@ -429,11 +415,6 @@ export type HomePay = {
   /** The shifts a payout on this page can pay, without excluded overlaps. */
   payoutShifts: PricedShift[];
 };
-
-const withTitle = (variant: PayoutCardCurrencyVariant): HomePayout => ({
-  ...variant,
-  usesDefaultTitle: variant.jobName === null,
-});
 
 /**
  * The months after the displayed one whose shifts Home prices. The current month's card searches
@@ -499,8 +480,8 @@ export function homePay(input: {
   const passed = payoutCardVariantsByCurrency(payoutInput, "previousPassed")[0];
   return {
     total,
-    payout: upcoming ? withTitle(upcoming) : fallbackPayout({ displayYM, previousMonthShifts: previous, adjustments, snapshots, settings, jobs, now, timeZone }),
-    previousPayout: passed ? withTitle(passed) : null,
+    payout: upcoming ? upcoming : fallbackPayout({ displayYM, previousMonthShifts: previous, adjustments, snapshots, settings, jobs, now, timeZone }),
+    previousPayout: passed ?? null,
     payoutShifts,
   };
 }

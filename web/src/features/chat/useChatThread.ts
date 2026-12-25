@@ -12,7 +12,7 @@ import { outbox, type PendingImage, type PendingMessage, usePendingMessages } fr
 import { toggled } from "./reactions";
 import { type ShiftSnapshot, snapshotMetadata, snapshotOf } from "./snapshot";
 import { UploadRejected, useUploadImage } from "./upload";
-import { byTime, type Message, type Reaction, useThreadMessages } from "./useThreadMessages";
+import { type Message, type Reaction, useThreadMessages } from "./useThreadMessages";
 
 const MAX_UNCLASSIFIED_ATTEMPTS = 3;
 
@@ -467,6 +467,3 @@ export function useChatThread(threadId: string) {
     report,
   };
 }
-
-export type ChatThreadModel = ReturnType<typeof useChatThread>;
-export { byTime };

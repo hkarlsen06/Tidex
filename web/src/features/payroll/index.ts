@@ -1,7 +1,2 @@
-export { PayrollAdjustmentFormSheet, type PayrollAdjustmentFormSheetProps } from "./PayrollAdjustmentFormSheet";
-export {
-  type PayrollAdjustmentCategory,
-  type PayrollAdjustmentFormContext,
-  type PayrollAdjustmentFormJob,
-  type PayrollAdjustmentFormPrefill,
-} from "./form";
+export { PayrollAdjustmentFormSheet } from "./PayrollAdjustmentFormSheet";
+export type { PayrollAdjustmentFormContext } from "./form";

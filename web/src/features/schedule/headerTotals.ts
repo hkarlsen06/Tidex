@@ -14,8 +14,6 @@ export type HeaderTotals = {
   selectionCount: number | null;
   /** Whether `primary` is after tax; labels the amount a copy adds. */
   primaryIsAfterTax: boolean;
-  /** The month holds more than one currency, so the amounts are the primary currency's. */
-  mixedCurrency: boolean;
   /** The other currencies' totals the header opens on tap: the selection's while days are selected, else the month's. */
   breakdown: readonly JobCurrencyAggregateEntry[];
 };
@@ -56,7 +54,7 @@ export function headerTotals(input: Input): HeaderTotals {
   const { jobs, fallbackCurrency, now, timeZone } = input;
   const aggregate = (shifts: readonly PricedShift[]) => resolveJobCurrencyAggregate([...shifts], [...jobs], fallbackCurrency, now, timeZone);
   const month = aggregate(input.monthShifts);
-  const base = { currency: month.primary.currency, secondaryCurrency: month.primary.currency, mixedCurrency: month.hasMixedCurrency, selectionCount: null, breakdown: month.hasMixedCurrency ? month.secondary : [] };
+  const base = { currency: month.primary.currency, secondaryCurrency: month.primary.currency, selectionCount: null, breakdown: month.hasMixedCurrency ? month.secondary : [] };
 
   if (input.copyPreview) {
     const copies = [...input.copyPreview.values()].filter((day) => !day.conflict).map((day) => day.shift);
@@ -74,7 +72,6 @@ export function headerTotals(input: Input): HeaderTotals {
         style: "delta",
         selectionCount: null,
         primaryIsAfterTax: added.hasTaxEnabled,
-        mixedCurrency: after.hasMixedCurrency,
         breakdown: after.hasMixedCurrency ? after.secondary : [],
       };
     }

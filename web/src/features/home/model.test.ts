@@ -38,7 +38,7 @@ describe("a payout with pay in one currency and a correction in another", () => 
   test("is the payout on payday and can be marked received", () => {
     expect(payout?.payoutDate).toBe("2026-11-20");
     const context = payoutContext({
-      payout: { ...payout!, usesDefaultTitle: true },
+      payout: payout!,
       displayYM: { year: 2026, month: 11 },
       jobs,
       settings: input.settings,

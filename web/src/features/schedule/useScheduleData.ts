@@ -6,7 +6,7 @@ import { notesOf } from "@/features/shifts/occurrences";
 import { type PricedShift, useClock, usePricedRange } from "@/features/shifts/pricing";
 import { DEFAULT_CURRENCY } from "@/ui/currency";
 import type { ShiftRowFlags } from "./rows";
-import { buildDayItems, type DayItem, summarizeDay, type DaySummary } from "./model";
+import { buildDayItems, summarizeDay, type DaySummary } from "./model";
 
 /** Everything the schedule shows for one displayed month, built once from the engine's priced grid range. */
 export function useScheduleData(year: number, month: number) {
@@ -63,7 +63,6 @@ export function useScheduleData(year: number, month: number) {
 }
 
 export type ScheduleData = NonNullable<ReturnType<typeof useScheduleData>>;
-export type { DayItem };
 
 /** The flags a shift row shows, from the engine's overlap analysis and the job list. */
 export function shiftFlags(data: ScheduleData, shift: PricedShift): ShiftRowFlags {

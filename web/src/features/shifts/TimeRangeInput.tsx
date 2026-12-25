@@ -2,7 +2,7 @@ import { type Ref, useId, useRef } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
-import { clock, endTimeText, storedEndTime } from "./time";
+import { clock, endTimeText } from "./time";
 import { type Hhmm, isPairActive, pairTimes, type TimePair } from "./timeInput";
 import { useTimeText } from "./useTimeText";
 
@@ -129,6 +129,3 @@ export function TimeRangeInput({ start, end, onChange, chips = [], disabled, cla
     </div>
   );
 }
-
-/** How a start and end are saved: a midnight end is 24:00. */
-export const savedTimes = (start: Hhmm, end: Hhmm) => ({ start_time: start, end_time: storedEndTime(end, start) });

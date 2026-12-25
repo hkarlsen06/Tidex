@@ -211,9 +211,6 @@ export function useJobActions() {
 
       deleteSnapshot: async (row: WageSnapshotRow) =>
         messageFor(await snapshots.remove({ id: row.id, revision: row.revision as number }), "settings.pay.error.deleteFailed"),
-
-      /** Removes a job made in the Add job flow that the user abandoned (discardIncompleteJob). */
-      discardJob: async (job: JobRow) => messageFor(await jobs.remove({ id: job.id, revision: job.revision as number })),
     };
   }, [viewer.id, jobs, snapshots, deleteArchived, applyChange, setDefaultJob]);
 }

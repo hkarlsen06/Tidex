@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export type ThreadSnapshot = FunctionReturnType<typeof api.messages.thread>;
 export type Message = ThreadSnapshot["messages"][number];
-export type Attachment = Message["attachments"][number];
+
 export type Reaction = Message["reactions"][number];
 
 const HEAD_LIMIT = 50;

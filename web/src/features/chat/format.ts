@@ -27,10 +27,6 @@ export function dayLabel(day: Date, now = new Date()): string {
   return dateFormat("dayYear", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(day);
 }
 
-/** HH:mm in 24-hour time, as the iOS time reveal shows it. */
-export const clockTime = (date: Date) =>
-  `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-
 /** The message menu's time: day, short month, hour and minute in the user's locale. */
 export const menuTime = (date: Date) =>
   dateFormat("menu", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(date);

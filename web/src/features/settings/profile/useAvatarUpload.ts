@@ -58,5 +58,5 @@ export function useAvatarUpload() {
       return true;
     });
 
-  return { busy, error, clearError: () => setError(null), setError, upload, remove };
+  return { busy, error, clearError: () => setError(null), upload, remove };
 }

@@ -98,7 +98,6 @@ export function friendDaySummary(shifts: readonly FriendShift[], currency: (shif
     times: [],
     workplaces: [],
     hasExcluded: shifts.some((shift) => shift.excluded),
-    recurringOnly: false,
   };
 }
 

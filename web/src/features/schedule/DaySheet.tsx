@@ -14,7 +14,6 @@ export function DaySheet({
   items,
   data,
   heading,
-  description,
   onShift,
   onEvent,
   onOpenChange,
@@ -23,14 +22,13 @@ export function DaySheet({
   items: readonly DayItem[];
   data: ScheduleData;
   heading?: string;
-  description?: string;
   onShift: (shift: PricedShift) => void;
   onEvent: (event: EventData) => void;
   onOpenChange: (open: boolean) => void;
 }) {
   const rowMotion = useRowMotion();
   return (
-    <Sheet open={date !== null} onOpenChange={onOpenChange} title={heading ?? (date ? formatLongDate(date) : "")} description={description}>
+    <Sheet open={date !== null} onOpenChange={onOpenChange} title={heading ?? (date ? formatLongDate(date) : "")}>
       {/* Rows that come or go while the sheet is open, as a sync lands, open or close their place. The gap
           is each row's top padding, so a closing row takes its gap with it. */}
       <ul className="flex flex-col" data-testid="day-sheet">

@@ -6,7 +6,7 @@ import { cn, Sheet } from "@/ui";
 import { useCompactLabels } from "@/ui/useCompactLabels";
 import { FittedNumber } from "@/ui/FittedNumber";
 import { fade } from "@/ui/motion";
-import { compact, count, monthLetters, percent, shortMonthName } from "./format";
+import { count, monthLetters, percent, shortMonthName } from "./format";
 import type { Employment, EmploymentAverage } from "./lattice";
 
 // Pieces the Stats sections share.
@@ -118,8 +118,6 @@ export function ScaleLabel({ x, y, text, className, anchor = "start" }: { x: num
     </text>
   );
 }
-
-export const scaleText = compact;
 
 /** The month letters under a year's columns. The focus month is bold and the real current month has a blue mark. */
 export function MonthLetters({ focus, currentMonth }: { focus: number | null; currentMonth: number | null }) {

@@ -86,8 +86,6 @@ export type DaySummary = {
   workplaces: string[];
   /** Any shift on the day is left out of the totals. */
   hasExcluded: boolean;
-  /** Every shift on the day is an occurrence of a recurring shift. */
-  recurringOnly: boolean;
 };
 
 /** HoursData(spanning:) and CalendarEarningsData for one date. */
@@ -139,7 +137,6 @@ export function summarizeDay(
     times: sorted.map(({ start, end }) => ({ start, end, nextDay: endsNextDay(start, end) })),
     workplaces: [...new Set(sorted.flatMap((shift) => rules.workplaceOf?.(shift.jobId) ?? []))],
     hasExcluded: shifts.some((shift) => rules.excluded.has(shift.shift.id)),
-    recurringOnly: shifts.length > 0 && shifts.every((shift) => shift.shift.recurring_id),
   };
 }
 

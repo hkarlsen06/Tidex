@@ -215,15 +215,15 @@ export function PostAuthOnboarding() {
     void funnel.record(onAgreement ? "wage_tariff" : "wage_hourly", viewer.id);
     const carried = carriedShift.read();
     setOutcome({
-      jobId: result.saved.job.id,
-      pay: carried ? carriedShiftPay(carried, [snapshotOf(baseline, result.saved.job.id)], result.saved.job.currency || accountCurrency) : null,
+      jobId: result.job.id,
+      pay: carried ? carriedShiftPay(carried, [snapshotOf(baseline, result.job.id)], result.job.currency || accountCurrency) : null,
       assumptions: payAssumptions({
         breakEnabled: baseline.breakEnabled,
         breakThresholdHours: baseline.breakThresholdHours,
         breakDeductionMinutes: baseline.breakDeductionMinutes,
         taxEnabled: baseline.taxEnabled,
         taxPercentage: baseline.taxPercentage,
-        payrollDay: result.saved.job.payroll_day ?? DEMO_PAYROLL_DAY,
+        payrollDay: result.job.payroll_day ?? DEMO_PAYROLL_DAY,
       }),
     });
     setStatus({ kind: "success" });

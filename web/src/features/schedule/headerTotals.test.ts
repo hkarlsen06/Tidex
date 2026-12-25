@@ -67,7 +67,6 @@ describe("calendar header totals", () => {
     ] as never;
     const a = shift("a", 1000);
     const month = headerTotals({ ...base, jobs, monthShifts: [a, abroad] });
-    expect(month.mixedCurrency).toBe(true);
     expect(month.breakdown.map((e) => [e.jobName, e.currency, e.displayAmount])).toEqual([["Bar", "$", 20]]);
     // Only the selected day is considered: a selection in one currency has nothing to list.
     expect(headerTotals({ ...base, jobs, monthShifts: [a, abroad], selectedShifts: [a], selectedCount: 1 }).breakdown).toEqual([]);

@@ -1,6 +1,6 @@
 import { ImageUp, MessageCircle } from "lucide-react";
 import { t } from "@/i18n";
-import { Sheet } from "@/ui";
+
 import { shareRow } from "./ShareImageSheet";
 
 type Destinations = { onSendToChat: () => void; onShareAsImage: () => void };
@@ -18,14 +18,5 @@ export function ShareDestinationOptions({ onSendToChat, onShareAsImage }: Destin
         <span className="flex-1 text-body font-medium text-text">{t("shifts.share_as_image")}</span>
       </button>
     </div>
-  );
-}
-
-/** The destinations as a sheet of their own. */
-export function ShareDestinationSheet({ open, onOpenChange, title, ...destinations }: Destinations & { open: boolean; onOpenChange: (open: boolean) => void; title: string }) {
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange} size="sm" title={title}>
-      <ShareDestinationOptions {...destinations} />
-    </Sheet>
   );
 }

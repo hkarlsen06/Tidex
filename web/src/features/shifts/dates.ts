@@ -3,7 +3,7 @@ import { currentLocale } from "@/i18n";
 
 // Calendar days are ISO "YYYY-MM-DD" strings throughout, the format shift rows store.
 
-export { addDays, isoWeekMonday };
+export { addDays };
 
 export type GridDay = { date: string; inMonth: boolean };
 

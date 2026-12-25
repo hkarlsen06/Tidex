@@ -24,9 +24,6 @@ export function clockJobs(jobs: readonly JobRow[]): JobRow[] {
     .sort((a, b) => Number(b.is_default) - Number(a.is_default) || a.sort_order - b.sort_order || collator.compare(a.name, b.name));
 }
 
-/** The default active job, else the first active one. */
-export const defaultClockJobId = (jobs: readonly JobRow[]) => clockJobs(jobs)[0]?.id ?? null;
-
 function useSession(userId: string) {
   return useSyncExternalStore(
     clockSessionStore.subscribe,

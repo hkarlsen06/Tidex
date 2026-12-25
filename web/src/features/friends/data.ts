@@ -1,6 +1,6 @@
 import { api } from "@convex/_generated/api";
 import type { OptimisticLocalStore } from "convex/browser";
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { PAYROLL_REVISION } from "@/data/writes";
 import { askForNotifications } from "@/features/push";
@@ -55,7 +55,6 @@ const orNull = (friend: Friend) => (friend.sharesWithMe || friend.iShareWith ? f
  * call fails, like ManageSharingViewModel's optimistic updates.
  */
 export function useFriendWrites() {
-  const convex = useConvex();
   const updateMyShare = useMutation(api.sharing.updateMyShare).withOptimisticUpdate((store, args) =>
     patchFriend(store, args.viewer_id, (f) =>
       f.iShareWith
@@ -103,7 +102,6 @@ export function useFriendWrites() {
 
   return useMemo(
     () => ({
-      convex,
       setShowEarnings: (friendId: string, show: boolean) => updateMyShare({ viewer_id: friendId, show_earnings: show }),
       setOwnerMuted: (friendId: string, muted: boolean) => updateMyShare({ viewer_id: friendId, owner_muted: muted }),
       setMuted: (friendId: string, muted: boolean) => updateSharer({ owner_id: friendId, muted }),
@@ -123,6 +121,6 @@ export function useFriendWrites() {
         return thread.thread_id;
       },
     }),
-    [convex, updateMyShare, updateSharer, removeShare, removeSharer, shareBack, blockUser, unblockUser, getOrCreateDirect],
+    [updateMyShare, updateSharer, removeShare, removeSharer, shareBack, blockUser, unblockUser, getOrCreateDirect],
   );
 }

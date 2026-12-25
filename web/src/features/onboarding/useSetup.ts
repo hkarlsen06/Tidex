@@ -31,9 +31,6 @@ export type SetupInput = {
   baseline: BaselineInput;
 };
 
-/** The job the setup saved the wage to, and what the pay assumptions note needs. */
-export type SavedSetup = { job: JobRow; baseline: BaselineInput };
-
 /**
  * OnboardingSaveManager: the job and its baseline wage, the settings row, the friends-only
  * shortcut, the carried demo shift, and finishing onboarding. Every call returns the message
@@ -61,7 +58,7 @@ export function useOnboardingSetup() {
   const savedDates = useRef(new Set<string>());
 
   const saveSetup = useCallback(
-    async (input: SetupInput): Promise<{ error: string } | { saved: SavedSetup }> => {
+    async (input: SetupInput): Promise<{ error: string } | { job: JobRow }> => {
       const fallback = t("onboarding.success.errorMessage");
       const data = latest.current.pay;
       if (!data) return { error: fallback };
@@ -98,7 +95,7 @@ export function useOnboardingSetup() {
         const result = await settingsWrites.update({ currency: input.currency, payroll_day: DEMO_PAYROLL_DAY });
         if (result.status !== "ok") return { error: result.status === "error" ? result.message : fallback };
       }
-      return { saved: { job, baseline: input.baseline } };
+      return { job };
     },
     [actions, snapshots, settingsWrites],
   );

@@ -1,31 +1,10 @@
 // Port of Features/Settings/Pay/WageSnapshotEditorInput.swift: one snapshot's settings, compared
 // and copied per section, so a dated change only touches the parts the user edited. The comparing and
 // copying is in @payroll, which the MCP server's set_pay shares.
-import { DISABLED_OVERTIME, PRESET_SUPPLEMENT_RULES } from "@payroll";
 import type { NewRow, RowChanges, ClearableColumn } from "@/data/writes";
 import type { SnapshotSettings } from "./types";
 
 export { copySettings, hasSameSettings, rowBreakMethod, sameValue, sectionsDiffering, settingsFromRow, snapshotOn } from "@payroll";
-
-/** `WageSnapshotEditorInput(prefillFrom: nil)`: what a brand-new snapshot starts with. */
-export function defaultSettings(fromDate: string | null): SnapshotSettings {
-  return {
-    fromDate,
-    hourlyWage: 184.54,
-    wageLevel: 1,
-    wageAddition: null,
-    supplements: { rules: PRESET_SUPPLEMENT_RULES },
-    overtime: DISABLED_OVERTIME,
-    taxEnabled: false,
-    taxPercentage: 0,
-    breakEnabled: true,
-    breakMethod: "proportional",
-    breakThresholdHours: 5.5,
-    breakDeductionMinutes: 30,
-    breakOffsetMinutes: null,
-    tariffTypeId: null,
-  };
-}
 
 /** The snapshot row a write sends, without id and job. Nil columns are left out (insert) or cleared (update). */
 export function snapshotColumns(settings: SnapshotSettings) {

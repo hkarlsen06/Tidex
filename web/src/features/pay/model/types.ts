@@ -1,4 +1,4 @@
-import type { BreakMethod, OvertimeConfig, SupplementRule } from "@payroll";
+import type { OvertimeConfig, SupplementRule } from "@payroll";
 
 export { SNAPSHOT_SECTIONS } from "@payroll";
 export type { BreakMethod, OvertimeConfig, OvertimeRule, SnapshotSection, SnapshotSettings, SupplementRule } from "@payroll";

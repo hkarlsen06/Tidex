@@ -94,5 +94,5 @@ export function useShiftExport(range: DateRange | null, jobId: string | null = n
   );
 
   const clearError = useCallback(() => setState((s) => ({ ...s, error: null })), []);
-  return { ...state, canExport, loaded, run, clearError };
+  return { ...state, canExport, run, clearError };
 }

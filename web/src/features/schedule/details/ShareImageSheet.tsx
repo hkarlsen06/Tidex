@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t } from "@/i18n";
-import { Button, ErrorBanner, Sheet, Spinner } from "@/ui";
+import { Button, ErrorBanner, Spinner } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { shareImage } from "./shareCard";
 
@@ -68,19 +68,5 @@ export function ShareImageOptions({ title, filename, render, withEarnings = true
         </ErrorBanner>
       </Collapse>
     </div>
-  );
-}
-
-/** The image options as a sheet of their own. */
-export function ShareImageSheet({
-  open,
-  onOpenChange,
-  title,
-  ...options
-}: Omit<OptionsProps, "onShared"> & { open: boolean; onOpenChange: (open: boolean) => void }) {
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange} size="sm" title={title}>
-      {open && <ShareImageOptions title={title} {...options} onShared={() => onOpenChange(false)} />}
-    </Sheet>
   );
 }

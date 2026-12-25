@@ -42,13 +42,8 @@ const SECTIONS: Record<PayChangeItem, SnapshotSection[]> = {
   payPeriod: [],
 };
 
-/** The editor sections an item edits. */
-export const sectionsOf = (item: PayChangeItem): ReadonlySet<SnapshotSection> => new Set(SECTIONS[item]);
-
 /** The editor sections every item in the set edits. */
 export const sectionsOfAll = (items: Iterable<PayChangeItem>): Set<SnapshotSection> => new Set([...items].flatMap((item) => SECTIONS[item]));
-
-export const changesPayout = (item: PayChangeItem) => item === "payday" || item === "payPeriod";
 
 export const itemTitleKey = {
   wage: "settings.pay.review.hourlyWage",

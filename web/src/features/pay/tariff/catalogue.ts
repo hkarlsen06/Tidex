@@ -5,15 +5,13 @@ import { api } from "@convex/_generated/api";
 import { useConvex } from "convex/react";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { currentLanguage, t } from "@/i18n";
-import type { TariffCategory, TariffType, TariffVersion } from "../model/types";
+import type { TariffType, TariffVersion } from "../model/types";
 import {
   CATALOGUE_REVISION,
-  categoryText,
   coverageNoteOf,
   isNorwegianLanguage,
   type TariffLevel,
   levelsOf,
-  typeDisplayName,
   versionForDate,
 } from "./catalogueModel";
 
@@ -25,8 +23,6 @@ const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 /** Whether the app language is Norwegian (Locale.appLocale.isNorwegian). */
 export const isNorwegian = () => isNorwegianLanguage(currentLanguage());
 
-export const tariffTypeDisplayName = (type: TariffType) => typeDisplayName(type, isNorwegian());
-export const categoryLabel = (category: TariffCategory) => categoryText(category, isNorwegian());
 export const coverageNote = (version: TariffVersion) => coverageNoteOf(version, isNorwegian());
 /** TariffLevel.displayName: the catalogue's category name, else "Level n". */
 export const levelDisplayName = (level: TariffLevel) => level.label ?? t("onboarding.wage.level", level.level);
@@ -125,12 +121,6 @@ function loadVersions(client: Client, typeId: string, force = false) {
       commit({ ...now, versionsFailed: { ...now.versionsFailed, [typeId]: !now.versions[typeId] } });
     }
   });
-}
-
-/** Drops every saved tariff list, like TariffVersionService.clearCache. Call on sign-out. */
-export function clearTariffCache() {
-  inFlight.clear();
-  commit({ types: null, versions: {}, typesFailed: false, versionsFailed: {} });
 }
 
 /**
