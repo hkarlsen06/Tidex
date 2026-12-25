@@ -78,12 +78,6 @@ struct OvertimeConfig: Codable, Equatable {
       baseRate: baseRate, retainedSupplements: retainedSupplements, followsAgreement: follows)
   }
 
-  private enum CodingKeys: String, CodingKey {
-    case enabled, weeklyThresholdHours, dailyThresholdHours, dailyThresholdFrom, rules,
-      retainSupplements
-    case premiumBaseMultiplier, baseRate, retainedSupplements, followsAgreement
-  }
-
   init(from decoder: Decoder) throws {
     let values = try decoder.container(keyedBy: CodingKeys.self)
     enabled = try values.decode(Bool.self, forKey: .enabled)
@@ -314,72 +308,29 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
     self.created_at = createdAt
   }
 
-  private enum CodingKeys: String, CodingKey {
-    case id
-    case userId = "user_id"
-    case jobId = "job_id"
-    case fromDate = "from_date"
-    case hourlyWage = "hourly_wage"
-    case wageLevel = "wage_level"
-    case tariffTypeId = "tariff_type_id"
-    case supplements
-    case overtime
-    case taxEnabled = "tax_enabled"
-    case taxPercentage = "tax_percentage"
-    case breakEnabled = "break_enabled"
-    case breakMethod = "break_method"
-    case breakThresholdHours = "break_threshold_hours"
-    case breakDeductionMinutes = "break_deduction_minutes"
-    case breakOffsetMinutes = "break_offset_minutes"
-    case wageAddition = "wage_addition"
-    case createdAt = "created_at"
-  }
-
   init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     id = try container.decode(String.self, forKey: .id)
-    user_id = try container.decode(String.self, forKey: .userId)
-    job_id = try container.decodeIfPresent(String.self, forKey: .jobId)
-    from_date = try container.decodeIfPresent(String.self, forKey: .fromDate)
-    hourly_wage = try container.decode(Double.self, forKey: .hourlyWage)
-    wage_level = try container.decodeIfPresent(Int.self, forKey: .wageLevel)
-    tariff_type_id = try container.decodeIfPresent(String.self, forKey: .tariffTypeId)
+    user_id = try container.decode(String.self, forKey: .user_id)
+    job_id = try container.decodeIfPresent(String.self, forKey: .job_id)
+    from_date = try container.decodeIfPresent(String.self, forKey: .from_date)
+    hourly_wage = try container.decode(Double.self, forKey: .hourly_wage)
+    wage_level = try container.decodeIfPresent(Int.self, forKey: .wage_level)
+    tariff_type_id = try container.decodeIfPresent(String.self, forKey: .tariff_type_id)
     supplements = try container.decode(SupplementRulesSnapshot.self, forKey: .supplements)
     overtime =
       (try? container.decodeIfPresent(OvertimeConfig.self, forKey: .overtime)) ?? .disabled
-    tax_enabled = try container.decodeIfPresent(Bool.self, forKey: .taxEnabled)
-    tax_percentage = try container.decodeIfPresent(Double.self, forKey: .taxPercentage)
-    break_enabled = try container.decodeIfPresent(Bool.self, forKey: .breakEnabled)
-    break_method = try container.decodeIfPresent(String.self, forKey: .breakMethod)
+    tax_enabled = try container.decodeIfPresent(Bool.self, forKey: .tax_enabled)
+    tax_percentage = try container.decodeIfPresent(Double.self, forKey: .tax_percentage)
+    break_enabled = try container.decodeIfPresent(Bool.self, forKey: .break_enabled)
+    break_method = try container.decodeIfPresent(String.self, forKey: .break_method)
     break_threshold_hours = try container.decodeIfPresent(
-      Double.self, forKey: .breakThresholdHours)
+      Double.self, forKey: .break_threshold_hours)
     break_deduction_minutes = try container.decodeIfPresent(
-      Int.self, forKey: .breakDeductionMinutes)
-    break_offset_minutes = try container.decodeIfPresent(Int.self, forKey: .breakOffsetMinutes)
-    wage_addition = try container.decodeIfPresent(Double.self, forKey: .wageAddition)
-    created_at = try container.decodeIfPresent(String.self, forKey: .createdAt)
-  }
-
-  func encode(to encoder: Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
-    try container.encode(id, forKey: .id)
-    try container.encode(user_id, forKey: .userId)
-    try container.encodeIfPresent(job_id, forKey: .jobId)
-    try container.encodeIfPresent(from_date, forKey: .fromDate)
-    try container.encode(hourly_wage, forKey: .hourlyWage)
-    try container.encodeIfPresent(wage_level, forKey: .wageLevel)
-    try container.encodeIfPresent(tariff_type_id, forKey: .tariffTypeId)
-    try container.encode(supplements, forKey: .supplements)
-    try container.encode(overtime, forKey: .overtime)
-    try container.encodeIfPresent(tax_enabled, forKey: .taxEnabled)
-    try container.encodeIfPresent(tax_percentage, forKey: .taxPercentage)
-    try container.encodeIfPresent(break_enabled, forKey: .breakEnabled)
-    try container.encodeIfPresent(break_method, forKey: .breakMethod)
-    try container.encodeIfPresent(break_threshold_hours, forKey: .breakThresholdHours)
-    try container.encodeIfPresent(break_deduction_minutes, forKey: .breakDeductionMinutes)
-    try container.encodeIfPresent(break_offset_minutes, forKey: .breakOffsetMinutes)
-    try container.encodeIfPresent(wage_addition, forKey: .wageAddition)
-    try container.encodeIfPresent(created_at, forKey: .createdAt)
+      Int.self, forKey: .break_deduction_minutes)
+    break_offset_minutes = try container.decodeIfPresent(Int.self, forKey: .break_offset_minutes)
+    wage_addition = try container.decodeIfPresent(Double.self, forKey: .wage_addition)
+    created_at = try container.decodeIfPresent(String.self, forKey: .created_at)
   }
 
   var effectiveTaxEnabled: Bool {
