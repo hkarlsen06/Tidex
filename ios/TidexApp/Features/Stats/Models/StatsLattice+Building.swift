@@ -117,7 +117,7 @@ extension StatsLattice {
       yMax: niceCeiling(max(peak, 1_000)),
       dayCount: dayCount,
       reference: reference,
-      headline: stats.lastMonth.totalEarnings > 0 ? .versus(previous: month.previous) : .alone
+      headline: stats.previousEarnings > 0 ? .versus(previous: month.previous) : .alone
     )
   }
 

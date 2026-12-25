@@ -177,9 +177,7 @@ final class StatsLatticeTests: XCTestCase {
         shiftCount: shiftCount ?? pay.count),
       earnedSoFar: nil,
       currentMonthCurrencyAggregate: nil,
-      lastMonth: MonthStats(
-        totalEarnings: previousPay, totalEarningsNet: previousPay, totalHours: 0,
-        shiftCount: previousPay > 0 ? 1 : 0),
+      previousEarnings: previousPay,
       percentageChange: nil,
       thisMonthCumulative: cumulative,
       days: days,

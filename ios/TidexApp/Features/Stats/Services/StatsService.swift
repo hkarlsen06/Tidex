@@ -260,7 +260,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
         )
 
         let currentHours = currentMonthIncluded.reduce(0) { $0 + $1.paidHours }  // swiftlint:disable:this explicit_type_interface line_length
-        let previousHours = previousMonthIncluded.reduce(0) { $0 + $1.paidHours }  // swiftlint:disable:this explicit_type_interface line_length
 
         let primaryYearShifts = JobCurrencyAggregateResolver.shifts(  // swiftlint:disable:this explicit_type_interface line_length
           in: scopedYearData.includedShifts,
@@ -335,12 +334,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
             currentTotals, afterTax: tax.enabled,
             plannedShiftCount: currentMonthAggregate.primary.plannedShiftCount),
           currentMonthCurrencyAggregate: currentMonthAggregate,
-          lastMonth: MonthStats(
-            totalEarnings: previousTotals.gross,
-            totalEarningsNet: previousTotals.net,
-            totalHours: previousHours,
-            shiftCount: previousMonthIncluded.count
-          ),
+          previousEarnings: previousTotals.gross,
           percentageChange: percentageChange,
           thisMonthCumulative: cumulativeData,
           days: dayStats,

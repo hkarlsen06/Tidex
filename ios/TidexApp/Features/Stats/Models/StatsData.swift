@@ -4,7 +4,7 @@ import Foundation
 
 /// One month of Stats. When `tax.enabled` is true, the day amounts, both pace lines and the
 /// year's monthly income are after tax, each month with its own deduction. Otherwise they are
-/// before tax. `currentMonth` and `lastMonth` carry both.
+/// before tax. `currentMonth` carries both.
 struct StatsData: Codable, Equatable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl file_types_order
   let focusMonth: FocusMonth  // swiftlint:disable:this explicit_acl
   let tax: TaxSettings  // swiftlint:disable:this explicit_acl
@@ -12,7 +12,8 @@ struct StatsData: Codable, Equatable {  // swiftlint:disable:this explicit_acl e
   /// Pay for the shifts already worked, by Home's rule for "hittil", in the basis `tax` names.
   let earnedSoFar: Double?  // swiftlint:disable:this explicit_acl
   let currentMonthCurrencyAggregate: JobCurrencyAggregateResolution?  // swiftlint:disable:this explicit_acl
-  let lastMonth: MonthStats  // swiftlint:disable:this explicit_acl
+  /// Pay before tax for the month before the focus month.
+  let previousEarnings: Double
   let percentageChange: Double?  // swiftlint:disable:this explicit_acl
   let thisMonthCumulative: [DailyCumulativeData]  // swiftlint:disable:this explicit_acl
   /// One entry per day of the focus month, days without shifts included.
@@ -227,12 +228,7 @@ extension StatsData {  // swiftlint:disable:this no_grouping_extension
       ),
       earnedSoFar: nil,
       currentMonthCurrencyAggregate: nil,
-      lastMonth: MonthStats(
-        totalEarnings: 0,
-        totalEarningsNet: 0,
-        totalHours: 0,
-        shiftCount: 0
-      ),
+      previousEarnings: 0,
       percentageChange: nil,
       thisMonthCumulative: [],
       days: [],

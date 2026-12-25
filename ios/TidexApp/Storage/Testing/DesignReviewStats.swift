@@ -162,10 +162,7 @@
           shiftCount: days.reduce(0) { $0 + $1.shifts + $1.otherCurrencyShifts }),
         earnedSoFar: earned,
         currentMonthCurrencyAggregate: aggregate,
-        lastMonth: MonthStats(
-          totalEarnings: previousGross, totalEarningsNet: previousGross * share,
-          totalHours: previous.reduce(0) { $0 + $1.hours },
-          shiftCount: previous.reduce(0) { $0 + $1.shifts }),
+        previousEarnings: previousGross,
         percentageChange: previousGross > 0 ? (gross - previousGross) / previousGross * 100 : nil,
         thisMonthCumulative: cumulative(month, days: days, previous: previous),
         days: days,
