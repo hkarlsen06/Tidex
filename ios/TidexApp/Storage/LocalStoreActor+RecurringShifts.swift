@@ -25,26 +25,12 @@ extension LocalStoreActor {
   }
 
   internal func getDirtyRecurringShifts(userId: String) throws -> [LocalRecurringShift] {
-    let descriptor = FetchDescriptor<LocalRecurringShift>(
-      predicate: #Predicate { shift in
-        shift.userId == userId
-          && (shift.syncStatusRaw == "dirty" || shift.syncStatusRaw == "pendingDelete"
-            // Include conflict records that were never synced (serverRevision=0)
-            // These are new local records that failed initial sync and need INSERT
-            || (shift.syncStatusRaw == "conflict" && shift.serverRevision == 0))
-      }
-    )
-    return try modelContext.fetch(descriptor)
+    try modelContext.fetch(
+      FetchDescriptor(predicate: LocalRecurringShift.needsPush(userId: userId)))
   }
 
   internal func hasDirtyRecurringShifts(userId: String) throws -> Bool {
-    var descriptor = FetchDescriptor<LocalRecurringShift>(
-      predicate: #Predicate { shift in
-        shift.userId == userId
-          && (shift.syncStatusRaw == "dirty" || shift.syncStatusRaw == "pendingDelete"
-            || (shift.syncStatusRaw == "conflict" && shift.serverRevision == 0))
-      }
-    )
+    var descriptor = FetchDescriptor(predicate: LocalRecurringShift.needsPush(userId: userId))
     descriptor.fetchLimit = 1
     return try !modelContext.fetch(descriptor).isEmpty
   }
@@ -313,5 +299,18 @@ extension LocalStoreActor {
     localShift.localUpdatedAt = Date()
 
     try modelContext.save()
+  }
+}
+
+extension LocalRecurringShift {
+  /// Rows with changes the server doesn't have yet.
+  fileprivate static func needsPush(userId: String) -> Predicate<LocalRecurringShift> {
+    #Predicate { shift in
+      shift.userId == userId
+        && (shift.syncStatusRaw == "dirty" || shift.syncStatusRaw == "pendingDelete"
+          // Include conflict records that were never synced (serverRevision=0)
+          // These are new local records that failed initial sync and need INSERT
+          || (shift.syncStatusRaw == "conflict" && shift.serverRevision == 0))
+    }
   }
 }

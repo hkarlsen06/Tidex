@@ -24,26 +24,11 @@ extension LocalStoreActor {
   }
 
   internal func getDirtyUserShifts(userId: String) throws -> [LocalUserShift] {
-    let descriptor = FetchDescriptor<LocalUserShift>(
-      predicate: #Predicate { shift in
-        shift.userId == userId
-          && (shift.syncStatusRaw == "dirty" || shift.syncStatusRaw == "pendingDelete"
-            // Include conflict records that were never synced (serverRevision=0)
-            // These are new local records that failed initial sync and need INSERT
-            || (shift.syncStatusRaw == "conflict" && shift.serverRevision == 0))
-      }
-    )
-    return try modelContext.fetch(descriptor)
+    try modelContext.fetch(FetchDescriptor(predicate: LocalUserShift.needsPush(userId: userId)))
   }
 
   internal func hasDirtyUserShifts(userId: String) throws -> Bool {
-    var descriptor = FetchDescriptor<LocalUserShift>(
-      predicate: #Predicate { shift in
-        shift.userId == userId
-          && (shift.syncStatusRaw == "dirty" || shift.syncStatusRaw == "pendingDelete"
-            || (shift.syncStatusRaw == "conflict" && shift.serverRevision == 0))
-      }
-    )
+    var descriptor = FetchDescriptor(predicate: LocalUserShift.needsPush(userId: userId))
     descriptor.fetchLimit = 1
     return try !modelContext.fetch(descriptor).isEmpty
   }
@@ -267,5 +252,18 @@ extension LocalStoreActor {
     }
 
     return affectedUserIds
+  }
+}
+
+extension LocalUserShift {
+  /// Rows with changes the server doesn't have yet.
+  fileprivate static func needsPush(userId: String) -> Predicate<LocalUserShift> {
+    #Predicate { shift in
+      shift.userId == userId
+        && (shift.syncStatusRaw == "dirty" || shift.syncStatusRaw == "pendingDelete"
+          // Include conflict records that were never synced (serverRevision=0)
+          // These are new local records that failed initial sync and need INSERT
+          || (shift.syncStatusRaw == "conflict" && shift.serverRevision == 0))
+    }
   }
 }
