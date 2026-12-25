@@ -22,7 +22,7 @@ In a thread that runs helpers (subagents or delegates), one agent builds and run
 - If a wrapper hangs, investigate within scope and report a concrete blocker. Never fall back to raw `xcodebuild`.
 - If a run fails with `build.db: database is locked`, Hjalmar is probably building in Xcode, which the lock cannot see. Wait a minute and retry.
 - Run the smallest set of tests that proves the change, filtered with `-only-testing:<Target>/<Class>`. The test wrapper builds the app itself, so do not run the build wrapper first. The `tidex-tests` skill says when to write a test.
-- Run only the UI test classes (`TidexAppUITests`) that walk through the screens you changed. Unfiltered runs skip them, so name the class. The full UI suite runs once before each App Store release, on a quiet Mac.
+- Run UI tests (`TidexAppUITests`) sparingly: once, when the change is finished, and only the classes that walk through a screen whose behavior you changed. Changes to copy, color or spacing need no UI test run. Unfiltered runs skip them, so name the class. The full UI suite runs once before each App Store release, on a quiet Mac.
 - A test that runs for more than five minutes fails. Give a test that needs longer its own `executionTimeAllowance`, as `testAppStoreScreenshots` has.
 - `XCODE_AGENT_NICE`, `XCODE_AGENT_JOBS` and `IOS_AGENT_SIMULATORS` are for the user to set.
 

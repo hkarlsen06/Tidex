@@ -27,6 +27,8 @@ Pick the first kind that can see the behavior:
 
 **UI test budget: 10 to 15 long journeys for the whole iOS app.** Each one launches the app once and walks through several screens, because launches and waits are what make UI tests slow. They cover what must never break: signing in, adding and editing a shift, pay, sending a message, buying, and the like. Extend a journey that already passes through the screen before you add one. A bug on any other screen is fixed and checked in the running app, without a new test.
 
+**Keep unit tests lean.** Before writing one, name the real mistake it would catch and check that no existing test catches it. Add a case to an existing test when one fits. Pick the few inputs where the logic can go wrong, such as a boundary, a clock change or a conflict, and work out the expected result by hand instead of copying the code's output. Then break the code on purpose and see the test fail. A test that stays green is worthless, so delete it.
+
 A test earns its place by checking an outcome a user would notice. Assertions on constants, enum raw values, mapping tables copied from the code, localized copy, mock call counts, layout, focus, gesture thresholds or animation restate the implementation, so leave those out.
 
 ## iOS test targets
