@@ -5,16 +5,15 @@ import {
   type EmploymentYear,
   type Hero,
   makeEmploymentYear,
-  MONTH_SLOTS,
   type Metrics,
   monthIndex,
   niceCeiling,
   otherCurrencies,
   otherCurrencyEntries,
 } from "./lattice";
-import { emptyYearMonth, type Today, type YearMonthStats, type YearStatsData, type YearToDate } from "./types";
+import { type Today, type YearMonthStats, type YearStatsData, type YearToDate } from "./types";
 
-// The Stats screen for one year, padded to exactly 12 month slots. Port of StatsYearLattice.swift.
+// The Stats screen for one year, with exactly 12 month slots. Port of StatsYearLattice.swift.
 // Every amount is in the hero's basis, each month with its own deduction.
 
 export type MonthRow = {
@@ -60,8 +59,7 @@ export type YearLattice = {
 export const payOf = (month: YearMonthStats, afterTax: boolean) => (afterTax ? month.earningsNet : month.earnings);
 
 export function buildYearLattice(stats: YearStatsData, today: Today): YearLattice {
-  const months = padded(stats.months);
-  const previousMonths = padded(stats.previousMonths);
+  const { months, previousMonths } = stats;
   const afterTax = stats.tax.enabled;
   return {
     year: stats.year,
@@ -81,12 +79,6 @@ export function buildYearLattice(stats: YearStatsData, today: Today): YearLattic
     employment: makeEmploymentYear(stats.year, stats.employment, today),
     currentMonth: stats.year === today.year ? today.month : null,
   };
-}
-
-function padded(months: YearMonthStats[]): YearMonthStats[] {
-  const byMonth = new Map<number, YearMonthStats>();
-  for (const month of months) if (!byMonth.has(month.month)) byMonth.set(month.month, month);
-  return Array.from({ length: MONTH_SLOTS }, (_, i) => byMonth.get(i + 1) ?? emptyYearMonth(i + 1));
 }
 
 /** Pay per paid hour in the primary currency, the rule the month page uses. */

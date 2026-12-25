@@ -1,7 +1,7 @@
 import { daysInMonth, type JobCurrencyAggregate, type JobCurrencyAggregateEntry, payPerPaidHour, previousYearMonth } from "@payroll";
 import type { DayStats, EmploymentData, EmploymentMonthly, FocusMonth, StatsData, Today } from "./types";
 
-// The Stats screen for one month, padded to slots that never change in number: 31 days, 6 week
+// The Stats screen for one month, with slots that never change in number: 31 days, 6 week
 // rows of 7 days and 12 months. Port of StatsLattice.swift and StatsLattice+Building.swift. Every
 // amount is in the hero's basis: after tax when `hero.isAfterTax`, before tax otherwise.
 
@@ -204,7 +204,7 @@ export function buildStatsLattice(stats: StatsData, today: Today): StatsLattice 
   const month = stats.focusMonth;
   const phase = phaseOf(month, today);
   const dayCount = daysInMonth(month.year, month.month);
-  const days = paddedDays(stats.days, dayCount);
+  const days = stats.days;
   return {
     month,
     phase,
@@ -214,15 +214,6 @@ export function buildStatsLattice(stats: StatsData, today: Today): StatsLattice 
     weeks: makeWeeks(stats, days, phase, month.year !== today.year),
     year: makeYear(stats, today),
   };
-}
-
-function paddedDays(days: DayStats[], dayCount: number): DayStats[] {
-  const byDay = new Map<number, DayStats>();
-  for (const day of days) if (!byDay.has(day.day)) byDay.set(day.day, day);
-  return Array.from(
-    { length: dayCount },
-    (_, i) => byDay.get(i + 1) ?? { day: i + 1, earnings: 0, hours: 0, shifts: 0, otherCurrencyShifts: 0 },
-  );
 }
 
 function makeHero(stats: StatsData, phase: Phase, today: Today): Hero {
