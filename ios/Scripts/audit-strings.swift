@@ -582,7 +582,6 @@ private func findOrphanedKeys(
         OrphanedKey(
           catalogPath: catalogPath,
           key: key,
-          symbolName: symbolName,
           reason: "stale"
         ))
       continue
