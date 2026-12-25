@@ -79,10 +79,7 @@ export const subscribe = mutation({
       });
     }
 
-    const mine = await ctx.db
-      .query("web_push_subscriptions")
-      .withIndex("by_user", (q) => q.eq("user_id", user.id))
-      .collect();
+    const mine = await subscriptionsOf(ctx, user.id);
     const oldestFirst = mine.sort((a, b) => a.created_at.localeCompare(b.created_at));
     for (const old of oldestFirst.slice(0, Math.max(0, mine.length - MAX_SUBSCRIPTIONS_PER_USER))) {
       if (old.endpoint !== args.endpoint) await ctx.db.delete(old._id);

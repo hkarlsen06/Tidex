@@ -34,6 +34,25 @@ export async function blockedCounterpartIds(ctx: QueryCtx, userId: string): Prom
   return new Set((await blocksOf(ctx, userId)).keys());
 }
 
+/** A user's memberships and read states, also in threads they left, and everyone they have a block with. */
+export async function threadsOf(ctx: QueryCtx, userId: string) {
+  return await Promise.all([
+    ctx.db
+      .query("thread_memberships")
+      .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
+      .collect(),
+    ctx.db
+      .query("thread_user_state")
+      .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
+      .collect(),
+    blockedCounterpartIds(ctx, userId),
+  ]);
+}
+
+/** Whether `a` comes after `b`. The id decides between two of one millisecond. */
+export const newer = (a: { created_at: string; id: string }, b: { created_at: string; id: string }) =>
+  a.created_at > b.created_at || (a.created_at === b.created_at && a.id > b.id);
+
 /** The other user of a direct thread, or null for other kinds. */
 export async function counterpartOf(ctx: QueryCtx, threadId: string, userId: string) {
   const direct = await ctx.db

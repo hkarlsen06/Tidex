@@ -1,24 +1,15 @@
+import { live } from "./lib/syncWrite";
 import { addDays } from "./lib/shared/payroll/dates";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, type QueryCtx } from "./_generated/server";
 import { eventWrites } from "./events";
-import { checked, fail, jobForShift, jobsOf, live, requireUser } from "./lib/mcp/db";
+import { checked, fail, jobForShift, jobsOf, requireUser } from "./lib/mcp/db";
 import { computeAdjustmentWithPay } from "./lib/mcp/earnings";
 import { adjustmentFields, changedEvent, type EventFields, eventFields, eventView } from "./lib/mcp/plans";
 import * as specs from "./lib/mcp/plans";
-import {
-  firstDate,
-  overlappingDates,
-  previewEnd,
-  recurringView,
-  sameSeries,
-  type Series,
-  seriesDates,
-  seriesUpdate,
-  storedEndCondition,
-} from "./lib/mcp/recurring";
+import { asSeries, firstDate, overlappingDates, previewEnd, recurringView, sameSeries, seriesDates, seriesUpdate } from "./lib/mcp/recurring";
 import * as recurring from "./lib/mcp/recurring";
 import { type McpTool, tool } from "./lib/mcp/registry";
 import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
@@ -72,13 +63,6 @@ const nothingChanged = (change: { set: Record<string, unknown>; clear: string[] 
 const jobName = (jobs: Doc<"jobs">[], jobId: string | undefined) => jobs.find((j) => j.id === jobId)?.name ?? null;
 
 // ---------- Recurring shifts ----------
-
-const asSeries = (r: Row<"recurring_shifts">): Series => ({
-  selected_days: r.selected_days as Record<string, string>,
-  repeat_interval_weeks: r.repeat_interval_weeks,
-  end_condition: storedEndCondition(r.end_condition),
-  exclusions: (r.exclusions as string[] | undefined) ?? [],
-});
 
 const recurringOf = async (ctx: QueryCtx, userId: string) =>
   live(await ctx.db.query("recurring_shifts").withIndex("by_user_revision", (q) => q.eq("user_id", userId)).collect());

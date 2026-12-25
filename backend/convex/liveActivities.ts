@@ -1,3 +1,4 @@
+import { live } from "./lib/syncWrite";
 import { addDays } from "./lib/shared/payroll/dates";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -24,7 +25,7 @@ import { forgetDeadToken } from "./lib/pushDevices";
 import { computeLiveActivityShift, overtimeWeekStart } from "./lib/shared/liveActivityPay";
 import { type JobPayMeta, shiftPayoutTax } from "./lib/mcp/earnings";
 import type { UserSettings, WageSnapshot } from "./lib/shared/payroll/types";
-import { allowedRecipients, apnsConfigured, mayPush, sendToApns } from "./push";
+import { allowedRecipients, apnsConfigured, mayPush, type SendResult, sendToApns } from "./push";
 
 // A cron pass every 15 minutes starts a Live Activity on each device for the
 // shift in progress in the device's time zone, and ends the one for a shift that is
@@ -232,7 +233,6 @@ export const inputs = internalQuery({
       });
       if (!isBanned) owners.set(d.user_id, owners.get(d.user_id) === true || open !== undefined);
     }
-    const live = <T extends { deleted_at?: string }>(rows: T[]) => rows.filter((r) => r.deleted_at === undefined);
     for (const [userId, hasOpenDelivery] of owners) {
       const regular = live(
         await ctx.db
@@ -282,10 +282,10 @@ export const inputs = internalQuery({
   },
 });
 
-async function deliveryById(ctx: { db: any }, id: string): Promise<Doc<"live_activity_deliveries"> | null> {
+async function deliveryById(ctx: QueryCtx, id: string): Promise<Doc<"live_activity_deliveries"> | null> {
   return await ctx.db
     .query("live_activity_deliveries")
-    .withIndex("by_uuid", (q: any) => q.eq("id", id))
+    .withIndex("by_uuid", (q) => q.eq("id", id))
     .unique();
 }
 
@@ -501,6 +501,12 @@ function shiftStillRunning(shiftId: string, now: Date, timeZone: string, person:
   return [...person.regular, ...projected].some((s) => s.id === shiftId && isShiftOngoingAtLocalClock(s, clock));
 }
 
+/** One device whose send throws, for example on a network error, must not stop the others. */
+function sendFailed(error: unknown): SendResult {
+  console.error("Live Activity send failed", error);
+  return { success: false };
+}
+
 /** One pass of process-live-activities. crons.ts runs it at :01, :16, :31 and :46. */
 export const run = internalAction({
   args: {},
@@ -551,7 +557,7 @@ export const run = internalAction({
             buildLiveActivityEndPayload(presentation, now) as unknown as Record<string, unknown>,
             headers(new Date(now.getTime() + 5 * 60_000), device.id),
             device.apns_environment,
-          ).catch(() => ({ success: false as const }));
+          ).catch(sendFailed);
           if (result.success) {
             await ctx.runMutation(internal.liveActivities.completeEnd, { delivery_id: delivery.id });
             summary.ended += 1;
@@ -559,7 +565,7 @@ export const run = internalAction({
             await ctx.runMutation(internal.liveActivities.failEnd, {
               delivery_id: delivery.id,
               error: "APNs rejected Live Activity end",
-              invalidate_token: "invalidToken" in result && result.invalidToken === true,
+              invalidate_token: result.invalidToken === true,
             });
             summary.failed += 1;
           }
@@ -582,8 +588,8 @@ export const run = internalAction({
           buildLiveActivityStartPayload(presentation, now) as unknown as Record<string, unknown>,
           headers(presentation.endDate, device.id),
           device.apns_environment,
-        ).catch(() => ({ success: false as const }));
-        if (result.success && "environment" in result && result.environment !== undefined) {
+        ).catch(sendFailed);
+        if (result.success && result.environment !== undefined) {
           await ctx.runMutation(internal.liveActivities.completeStart, {
             delivery_id: deliveryId,
             apns_environment: result.environment,
@@ -593,7 +599,7 @@ export const run = internalAction({
           await ctx.runMutation(internal.liveActivities.failStart, {
             delivery_id: deliveryId,
             error: "APNs rejected Live Activity start",
-            invalidate_token: "invalidToken" in result && result.invalidToken === true,
+            invalidate_token: result.invalidToken === true,
             push_to_start_token: device.token,
           });
           summary.failed += 1;

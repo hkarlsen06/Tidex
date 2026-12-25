@@ -2,40 +2,6 @@ import * as shared from "../shared/payroll/payPeriod";
 import { daysInMonth, formatYMD } from "../shared/payroll/dates";
 import { ToolError } from "./shiftTimes";
 
-export {
-  adjustedPayoutDate,
-  CALENDAR_MONTH_PERIOD,
-  canonicalPaydays,
-  canonicalPayPeriodHistoryFix,
-  canonicalPayPeriods,
-  changingPayday,
-  changingPayPeriod,
-  firstUnpaidWindow,
-  isPaydayHistory,
-  isPayPeriodHistory,
-  PAY_PERIOD_HISTORY_LIMIT,
-  PAYDAY_HISTORY_LIMIT,
-  paydayForWindowEnding,
-  parsePaydayHistory,
-  parseStoredPayPeriod,
-  payoutDateForDate,
-  payoutScheduleFor,
-  payPeriodsFor,
-  payWindowForDate,
-  payWindowsPaidInMonth,
-  samePayPeriod,
-} from "../shared/payroll/payPeriod";
-export type {
-  PaydayChange,
-  PayoutSchedule,
-  PayPeriodChange,
-  PayPeriods,
-  PayWindow,
-  StoredPayPeriod,
-} from "../shared/payroll/payPeriod";
-
-export { daysInMonth };
-
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -48,12 +14,6 @@ function asToolError<T>(run: () => T): T {
     throw error;
   }
 }
-
-export const paydayChangedOn: typeof shared.paydayChangedOn = (...args) =>
-  asToolError(() => shared.paydayChangedOn(...args));
-
-export const payPeriodChangedOn: typeof shared.payPeriodChangedOn = (...args) =>
-  asToolError(() => shared.payPeriodChangedOn(...args));
 
 export const payChangedOn: typeof shared.payChangedOn = (...args) => asToolError(() => shared.payChangedOn(...args));
 

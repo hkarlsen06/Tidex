@@ -1,3 +1,4 @@
+import { live } from "./lib/syncWrite";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -16,7 +17,7 @@ import {
 import { type ReminderInput, type ReminderKey, reminderMessage, remindersInWindow, sameReminder, shiftDateRange } from "./lib/webReminders";
 import { asRecurringShift } from "./liveActivities";
 import { allowedRecipients, mayPush } from "./push";
-import { recordWebPushResults, sendableSubscriptions, webPushResult } from "./webPush";
+import { recordWebPushResults, sendableSubscriptions, subscriptionsOf, webPushResult } from "./webPush";
 
 // Shift and event reminders for users with a browser subscription. On iPhone the app
 // schedules these as local notifications, so they never go through notifications_outbox
@@ -59,12 +60,8 @@ async function plannerInput(ctx: QueryCtx, userId: string, from: number, to: num
   if (timeZone === null) return null;
   // A ban can leave the browser's subscription in place, so their reminders stop here.
   if ((await userByUuid(ctx, userId))?.banned_at !== undefined) return null;
-  const subscriptions = await ctx.db
-    .query("web_push_subscriptions")
-    .withIndex("by_user", (q) => q.eq("user_id", userId))
-    .collect();
+  const subscriptions = await subscriptionsOf(ctx, userId);
   if (subscriptions.length === 0) return null;
-  const live = <T extends { deleted_at?: string }>(rows: T[]) => rows.filter((r) => r.deleted_at === undefined);
   const { first, last } = shiftDateRange(from, to, timeZone);
   const prefs = await ctx.db
     .query("notification_preferences")

@@ -1,10 +1,11 @@
+import { live } from "./lib/syncWrite";
 import { addDays } from "./lib/shared/payroll/dates";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { resolveDateQuery } from "./lib/mcp/args";
-import { checked, fail, jobForShift, jobsOf, live, matchJob, requireUser } from "./lib/mcp/db";
+import { checked, fail, jobForShift, jobsOf, matchJob, requireUser } from "./lib/mcp/db";
 import {
   type ComputedShiftPay,
   computeShiftsWithPay,
@@ -12,15 +13,10 @@ import {
   summarizeShiftsByCurrency,
   workedEarningsReport,
 } from "./lib/mcp/earnings";
-import {
-  localNowInTimeZone,
-  parseMonth,
-  payoutScheduleFor,
-  payWindowsPaidInMonth,
-  weekdayName,
-} from "./lib/mcp/payPeriod";
+import { localNowInTimeZone, parseMonth, weekdayName } from "./lib/mcp/payPeriod";
+import { payoutScheduleFor, payWindowsPaidInMonth } from "./lib/shared/payroll/payPeriod";
 import { eventView } from "./lib/mcp/plans";
-import { planOccurrence, type Series, seriesDates, storedEndCondition } from "./lib/mcp/recurring";
+import { asSeries, planOccurrence, seriesDates } from "./lib/mcp/recurring";
 import { type McpTool, tool } from "./lib/mcp/registry";
 import {
   clockTime,
@@ -62,6 +58,12 @@ function basicShiftOut(shift: ShiftFields, jobs: Doc<"jobs">[]) {
     currency: job?.currency ?? "kr",
     ...(shift.note ? { note: shift.note } : {}),
   };
+}
+
+/** One date of a recurring shift. */
+function recurringShiftOut(id: string, series: Doc<"recurring_shifts">, date: string, jobs: Doc<"jobs">[], note?: string) {
+  const { start_time, end_time, job_id } = series;
+  return { ...basicShiftOut({ id, shift_date: date, start_time, end_time, job_id, note }, jobs), recurring_id: series.id };
 }
 
 function scheduleShiftOut(
@@ -114,13 +116,6 @@ async function userSettingsOf(ctx: QueryCtx, userId: string) {
     .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
     .unique();
 }
-
-const asSeries = (r: Doc<"recurring_shifts">): Series => ({
-  selected_days: r.selected_days as Record<string, string>,
-  repeat_interval_weeks: r.repeat_interval_weeks,
-  end_condition: storedEndCondition(r.end_condition),
-  exclusions: (r.exclusions as string[] | undefined) ?? [],
-});
 
 const recurringNotesOf = (r: Doc<"recurring_shifts">) =>
   (r.date_specific_notes as Record<string, string> | undefined) ?? {};
@@ -235,20 +230,14 @@ export const getEarnings = internalQuery({
     job: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const timeZone = await scheduleTimeZone(ctx, args.user_id);
-    const { today } = localNowInTimeZone(timeZone);
-
-    const [jobs, settings, rawSnapshots, rawRecurring, rawAdjustments] = await Promise.all([
-      jobsOf(ctx, args.user_id),
-      userSettingsOf(ctx, args.user_id),
-      ctx.db.query("wage_snapshots").withIndex("by_user_revision", (q) => q.eq("user_id", args.user_id)).collect(),
-      ctx.db.query("recurring_shifts").withIndex("by_user_revision", (q) => q.eq("user_id", args.user_id)).collect(),
+    const [{ timeZone, jobs, settings, snapshots, recurring: series }, rawAdjustments] = await Promise.all([
+      payInputsOf(ctx, args.user_id),
       ctx.db.query("payroll_adjustments").withIndex("by_user_revision", (q) => q.eq("user_id", args.user_id)).collect(),
     ]);
+    const { today } = localNowInTimeZone(timeZone);
 
     const filterJobId = args.job !== undefined ? matchJob(jobs, args.job, { includeArchived: true }).id : undefined;
-    const snapshots = live(rawSnapshots).map(asSnapshot);
-    const recurring = live(rawRecurring).map(asRecurringShift);
+    const recurring = series.map(asRecurringShift);
     const adjustments = live(rawAdjustments);
 
     const snapshotFor = (shift: LiveActivityRegularShift) => applicableWageSnapshot(shift, snapshots);
@@ -541,24 +530,7 @@ export const updateShift = internalMutation({
     // null means the last note is gone, and undefined that the notes are unchanged.
     const notes = plan.date_specific_notes === undefined ? recurringNotesOf(seriesRow) : (plan.date_specific_notes ?? {});
     const updatedNote = notes[parsedId.date];
-    const seriesJob = jobs.find((j) => j.id === seriesRow.job_id);
-    const start = clockTime(seriesRow.start_time);
-    const end = clockTime(seriesRow.end_time);
-    return {
-      shift: {
-        id: args.id,
-        date: parsedId.date,
-        weekday: weekdayName(parsedId.date),
-        start,
-        end,
-        ...(endsNextDay(start, end) ? { ends_next_day: true } : {}),
-        job_id: seriesRow.job_id,
-        job_name: seriesJob?.name ?? null,
-        currency: seriesJob?.currency ?? "kr",
-        recurring_id: seriesRow.id,
-        ...(updatedNote ? { note: updatedNote } : {}),
-      },
-    };
+    return { shift: recurringShiftOut(args.id, seriesRow, parsedId.date, jobs, updatedNote) };
   },
 });
 
@@ -626,21 +598,8 @@ export const deleteShifts = internalMutation({
         payroll_revision: PAYROLL_REVISION,
       });
       if (updated.status !== "ok") fail("A recurring shift changed during deletion. Try again.");
-      const job = jobs.find((j) => j.id === seriesRow.job_id);
-      const start = clockTime(seriesRow.start_time);
-      const end = clockTime(seriesRow.end_time);
       for (const date of dates) {
-        deleted.push({
-          id: recurringOccurrenceId(seriesRow.id, date),
-          date,
-          weekday: weekdayName(date),
-          start,
-          end,
-          job_id: seriesRow.job_id,
-          job_name: job?.name ?? null,
-          recurring_id: seriesRow.id,
-          skipped: true,
-        });
+        deleted.push({ ...recurringShiftOut(recurringOccurrenceId(seriesRow.id, date), seriesRow, date, jobs), skipped: true });
       }
     }
 

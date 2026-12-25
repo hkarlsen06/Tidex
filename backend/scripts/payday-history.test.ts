@@ -7,15 +7,16 @@ import {
   isPaydayHistory,
   PAYDAY_HISTORY_LIMIT,
   type PaydayChange,
-  type PayPeriodChange,
   paydayChangedOn,
-  type PayoutSchedule,
   payoutDateForDate,
+  type PayoutSchedule,
   payoutScheduleFor,
+  type PayPeriodChange,
   payWindowForDate,
   payWindowsPaidInMonth,
   type StoredPayPeriod,
-} from "../convex/lib/mcp/payPeriod";
+} from "../convex/lib/shared/payroll/payPeriod";
+import { payChangedOn } from "../convex/lib/mcp/payPeriod";
 import { ToolError } from "../convex/lib/mcp/shiftTimes";
 
 type Vectors = {
@@ -255,7 +256,7 @@ describe("save_job payroll_day", () => {
       until: `${1970 + i}-01-31`,
       payroll_day: 10 + (i % 2),
     }));
-    expect(() => paydayChangedOn(schedule(calendarMonth, 12, full), 20, "2026-12-15")).toThrow(ToolError);
+    expect(() => payChangedOn(schedule(calendarMonth, 12, full), { period: calendarMonth, payrollDay: 20 }, "2026-12-15")).toThrow(ToolError);
     expect(paydayChangedOn(schedule(calendarMonth, 12, full), 12, "2026-12-15").paydayHistory).toHaveLength(PAYDAY_HISTORY_LIMIT);
   });
 });

@@ -59,6 +59,9 @@ export type Hooks<T extends IdTable> = {
   removePatch?: Partial<SyncedRow<T>>;
 };
 
+/** The rows that aren't deleted. */
+export const live = <T extends { deleted_at?: string }>(rows: T[]) => rows.filter((r) => r.deleted_at === undefined);
+
 export function reject(code: string, message?: string): never {
   throw new ConvexError(message === undefined ? { code } : { code, message });
 }

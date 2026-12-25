@@ -1,3 +1,4 @@
+import { DEFAULT_SHIFT_REMINDER_MINUTES } from "./lib/webReminders";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getViewer, requireViewer } from "./lib/auth";
@@ -39,7 +40,7 @@ export const upsert = mutation({
       user_id: user.id,
       shared_shifts_enabled: true,
       shift_reminders_enabled: true,
-      shift_reminder_minutes_array: [300],
+      shift_reminder_minutes_array: DEFAULT_SHIFT_REMINDER_MINUTES,
       ...fields,
     });
     return publicRow((await ctx.db.get(id))!);

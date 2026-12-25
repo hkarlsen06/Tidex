@@ -3,14 +3,7 @@ import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
 import { pairBlocked, shareBetween } from "./lib/blocks";
-import {
-  blockedCounterpartIds,
-  canAccessThread,
-  counterpartOf,
-  membership,
-  threadAccess,
-  threadSummary,
-} from "./lib/messaging";
+import { blockedCounterpartIds, canAccessThread, counterpartOf, membership, newer, threadAccess, threadsOf, threadSummary } from "./lib/messaging";
 import { queueAbuseReport, queueScreenshot, queueTyping } from "./lib/notify";
 import { nextRevision } from "./lib/revision";
 import { reject } from "./lib/syncWrite";
@@ -38,17 +31,7 @@ const inboxArgs = {
  * Subscribe to threads.inbox to keep the list current.
  */
 export async function inboxFor(ctx: QueryCtx, userId: string, args: ObjectType<typeof inboxArgs>) {
-  const [memberships, viewerStates, blockedIds] = await Promise.all([
-    ctx.db
-      .query("thread_memberships")
-      .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
-      .collect(),
-    ctx.db
-      .query("thread_user_state")
-      .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
-      .collect(),
-    blockedCounterpartIds(ctx, userId),
-  ]);
+  const [memberships, viewerStates, blockedIds] = await threadsOf(ctx, userId);
   const statesByThread = new Map(viewerStates.map((s) => [s.thread_id, s]));
   const summaries = (
     await Promise.all(
@@ -243,9 +226,7 @@ export async function markReadFor(
           .query("messages")
           .withIndex("by_uuid", (q) => q.eq("id", state.last_read_message_id!))
           .unique();
-  const after = (m: Doc<"messages">, than: Doc<"messages">) =>
-    m.created_at > than.created_at || (m.created_at === than.created_at && m.id > than.id);
-  if (current === null || after(target, current)) {
+  if (current === null || newer(target, current)) {
     const newlyRead = (
       await ctx.db
         .query("messages")
@@ -260,8 +241,8 @@ export async function markReadFor(
       (m) =>
         m.sender_user_id !== userId &&
         m.deleted_at === undefined &&
-        !after(m, target) &&
-        (current === null || after(m, current)),
+        !newer(m, target) &&
+        (current === null || newer(m, current)),
     ).length;
     await ctx.db.patch(state._id, {
       last_read_message_id: target.id,
@@ -325,6 +306,10 @@ export const typing = query({
   args: { thread_id: v.optional(v.string()) },
   handler: async (ctx, { thread_id }) => {
     const { user } = await requireViewer(ctx);
+    const othersTyping = (rows: Doc<"typing_indicators">[]) =>
+      rows
+        .filter((t) => t.user_id !== user.id)
+        .map((t) => ({ thread_id: t.thread_id, user_id: t.user_id, sent_at_ms: Date.parse(t.updated_at) }));
     if (thread_id !== undefined) {
       const access = await threadAccess(ctx, thread_id, user.id);
       if (!access.canAccess) return [];
@@ -332,9 +317,7 @@ export const typing = query({
         .query("typing_indicators")
         .withIndex("by_thread_user", (q) => q.eq("thread_id", thread_id))
         .collect();
-      return rows
-        .filter((t) => t.user_id !== user.id)
-        .map((t) => ({ thread_id: t.thread_id, user_id: t.user_id, sent_at_ms: Date.parse(t.updated_at) }));
+      return othersTyping(rows);
     }
     const [memberships, blockedIds] = await Promise.all([
       ctx.db
@@ -354,9 +337,7 @@ export const typing = query({
             .collect(),
         ]);
         if (otherId !== null && blockedIds.has(otherId)) return [];
-        return typingRows
-          .filter((t) => t.user_id !== user.id)
-          .map((t) => ({ thread_id: t.thread_id, user_id: t.user_id, sent_at_ms: Date.parse(t.updated_at) }));
+        return othersTyping(typingRows);
       }),
     );
     return perThread.flat();

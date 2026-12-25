@@ -4,7 +4,7 @@ import type {
   ShiftRow,
 } from "./payroll/types";
 import { zonedInstant } from "./payroll/dates";
-import type { EndCondition, SelectedDays } from "./recurring/types";
+import type { EndCondition, RecurringDraft, SelectedDays } from "./recurring/types";
 import { generateVirtualShiftsForMonth } from "./recurring/utils";
 
 export interface LiveActivityRegularShift extends ShiftRow {
@@ -109,16 +109,7 @@ export function projectedRecurringShifts(
       generateVirtualShiftsForMonth(month, {
         start_time: normalizeStoredTime(recurring.start_time),
         end_time: normalizeStoredTime(recurring.end_time),
-        repeat_interval_weeks: recurring.repeat_interval_weeks as
-          | 0
-          | 1
-          | 2
-          | 3
-          | 4
-          | 5
-          | 6
-          | 7
-          | 8,
+        repeat_interval_weeks: recurring.repeat_interval_weeks as RecurringDraft["repeat_interval_weeks"],
         selected_days: recurring.selected_days,
         end_condition: recurring.end_condition,
         exclusions: recurring.exclusions ?? [],

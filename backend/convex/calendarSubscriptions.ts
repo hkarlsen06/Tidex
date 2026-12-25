@@ -1,3 +1,4 @@
+import { sha256Hex } from "./lib/calendarFeed/ics";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
@@ -15,10 +16,6 @@ const contentMode = literals("events_only", "shifts_only", "shifts_and_events");
 
 const hex = (bytes: ArrayBuffer | Uint8Array) =>
   [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
-
-export async function hashCalendarToken(raw: string) {
-  return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)));
-}
 
 async function activeToken(ctx: QueryCtx, userId: string) {
   return (
@@ -84,7 +81,7 @@ async function issue(ctx: MutationCtx, userId: string, mode: Doc<"calendar_subsc
   await ctx.db.insert("calendar_subscription_tokens", {
     id,
     user_id: userId,
-    token_hash: await hashCalendarToken(raw),
+    token_hash: await sha256Hex(raw),
     token_suffix: suffix,
     content_mode: mode,
     created_at: now,

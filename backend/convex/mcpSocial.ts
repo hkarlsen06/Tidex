@@ -1,3 +1,4 @@
+import { live } from "./lib/syncWrite";
 import { addDays } from "./lib/shared/payroll/dates";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -5,7 +6,7 @@ import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { userByUuid } from "./lib/auth";
 import { resolveDateQuery } from "./lib/mcp/args";
-import { checked, fail, live, RATE_WINDOW_MS, requireUser } from "./lib/mcp/db";
+import { checked, fail, RATE_WINDOW_MS, requireUser } from "./lib/mcp/db";
 import { computeShiftsWithPay, summarizeShiftsByCurrency } from "./lib/mcp/earnings";
 import { localNowInTimeZone, weekdayName } from "./lib/mcp/payPeriod";
 import { type McpTool, tool } from "./lib/mcp/registry";
@@ -87,6 +88,15 @@ function friendEntry(
     ...(chat?.thread_id ? { thread_id: chat.thread_id } : {}),
     ...(chat && chat.unread_count > 0 ? { unread_count: chat.unread_count } : {}),
   };
+}
+
+async function friendEntryFor(ctx: QueryCtx, userId: string, friendId: string) {
+  return friendEntry(
+    await personOf(ctx, friendId),
+    await shareBetween(ctx, friendId, userId),
+    await shareBetween(ctx, userId, friendId),
+    await directThreadState(ctx, userId, friendId),
+  );
 }
 
 /** Resolves a friend reference (ID, @username, username, or name) among unblocked friends. */
@@ -494,12 +504,7 @@ export const startShare = internalMutation({
     const friendId = target_id!;
     return {
       already_shared: !result.success,
-      friend: friendEntry(
-        await personOf(ctx, friendId),
-        await shareBetween(ctx, friendId, user.id),
-        await shareBetween(ctx, user.id, friendId),
-        await directThreadState(ctx, user.id, friendId),
-      ),
+      friend: await friendEntryFor(ctx, user.id, friendId),
     };
   },
 });
@@ -534,12 +539,7 @@ export const updateSharing = internalMutation({
       });
     }
     return {
-      friend: friendEntry(
-        await personOf(ctx, friendId),
-        await shareBetween(ctx, friendId, user.id),
-        await shareBetween(ctx, user.id, friendId),
-        await directThreadState(ctx, user.id, friendId),
-      ),
+      friend: await friendEntryFor(ctx, user.id, friendId),
     };
   },
 });

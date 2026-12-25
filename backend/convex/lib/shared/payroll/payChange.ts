@@ -1,3 +1,4 @@
+import { DEFAULT_BREAK_MINUTES, DEFAULT_BREAK_THRESHOLD_HOURS } from "./limits";
 import { snapshotForDate } from "./snapshots";
 import type { BreakMethod, OvertimeConfig, OvertimeRule, SupplementRule } from "./types";
 
@@ -111,8 +112,8 @@ export function settingsFromRow(row: SettingsRow): SnapshotSettings {
     taxPercentage: row.tax_percentage ?? 0,
     breakEnabled: (row.break_enabled ?? true) && breakMethod !== "none",
     breakMethod,
-    breakThresholdHours: row.break_threshold_hours ?? 5.5,
-    breakDeductionMinutes: row.break_deduction_minutes ?? 30,
+    breakThresholdHours: row.break_threshold_hours ?? DEFAULT_BREAK_THRESHOLD_HOURS,
+    breakDeductionMinutes: row.break_deduction_minutes ?? DEFAULT_BREAK_MINUTES,
     breakOffsetMinutes: breakMethod === "fixed_offset" ? (row.break_offset_minutes ?? null) : null,
     tariffTypeId: row.tariff_type_id ?? null,
   };

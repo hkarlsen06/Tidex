@@ -74,7 +74,7 @@ function formatDate(date: string): string {
   return date.replaceAll("-", "");
 }
 
-async function sha256Hex(value: string): Promise<string> {
+export async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
   return Array.from(new Uint8Array(digest))
     .map((byte) => byte.toString(16).padStart(2, "0"))
@@ -135,7 +135,9 @@ function jobName(
 }
 
 function shiftInput(
-  shift: CalendarShiftRow,
+  kind: "shift" | "recurring_shift",
+  date: string,
+  shift: Omit<CalendarShiftRow, "shift_date">,
   jobsById: ReadonlyMap<string, CalendarJobRow>,
   locale: CalendarFeedLocale,
 ): CalendarEventInput {
@@ -145,42 +147,14 @@ function shiftInput(
   const shiftLabel = calendarShiftLabel(locale);
 
   return {
-    kind: "shift",
+    kind,
     sourceId: shift.id,
-    occurrenceDate: shift.shift_date,
+    occurrenceDate: date,
     updatedAt: shift.updated_at,
     summary: name ? `${shiftLabel}: ${name}` : shiftLabel,
     description: shift.note,
-    startDate: shift.shift_date,
-    endDate: addOneDayIfCrossesMidnight(shift.shift_date, startTime, endTime),
-    startTime,
-    endTime,
-  };
-}
-
-function recurringShiftInput(
-  shift: ProjectedRecurringShift,
-  jobsById: ReadonlyMap<string, CalendarJobRow>,
-  locale: CalendarFeedLocale,
-): CalendarEventInput {
-  const startTime = cleanTime(shift.start_time);
-  const endTime = cleanTime(shift.end_time);
-  const name = jobName(jobsById, shift.job_id);
-  const shiftLabel = calendarShiftLabel(locale);
-
-  return {
-    kind: "recurring_shift",
-    sourceId: shift.id,
-    occurrenceDate: shift.occurrenceDate,
-    updatedAt: shift.updated_at,
-    summary: name ? `${shiftLabel}: ${name}` : shiftLabel,
-    description: shift.note,
-    startDate: shift.occurrenceDate,
-    endDate: addOneDayIfCrossesMidnight(
-      shift.occurrenceDate,
-      startTime,
-      endTime,
-    ),
+    startDate: date,
+    endDate: addOneDayIfCrossesMidnight(date, startTime, endTime),
     startTime,
     endTime,
   };
@@ -218,9 +192,9 @@ export async function buildICalendarFeed(
 ): Promise<string> {
   const jobsById = new Map(data.jobs.map((job) => [job.id, job]));
   const events = [
-    ...data.shifts.map((shift) => shiftInput(shift, jobsById, locale)),
+    ...data.shifts.map((shift) => shiftInput("shift", shift.shift_date, shift, jobsById, locale)),
     ...projectedRecurringShifts.map((shift) =>
-      recurringShiftInput(shift, jobsById, locale)
+      shiftInput("recurring_shift", shift.occurrenceDate, shift, jobsById, locale)
     ),
     ...data.events.map(eventInput),
   ].sort(sortEvents);

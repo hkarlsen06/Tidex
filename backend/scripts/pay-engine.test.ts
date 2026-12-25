@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { payoutScheduleFor as mcpPayoutScheduleFor, payWindowForDate } from "../convex/lib/mcp/payPeriod";
+import { payoutScheduleFor as mcpPayoutScheduleFor, payWindowForDate } from "../convex/lib/shared/payroll/payPeriod";
 import {
   computeShiftsForMonth,
   type PayAdjustmentRow,

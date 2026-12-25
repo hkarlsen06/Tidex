@@ -164,6 +164,14 @@ export const getMessages = {
   },
 } satisfies ToolSpec;
 
+/** The conversation a tool is for, which the agent names by friend or by thread_id. */
+function friendOrThread(args: Record<string, unknown>) {
+  const friend = optionalString(args.friend, "friend");
+  const thread = optionalString(args.thread_id, "thread_id");
+  if ((friend === undefined) === (thread === undefined)) throw new ToolError("Give either friend or thread_id.");
+  return friend !== undefined ? { friend } : { thread_id: thread };
+}
+
 export const sendMessage = {
   definition: {
     name: "send_message",
@@ -189,14 +197,8 @@ export const sendMessage = {
   scope: "write",
   parse: (args) => {
     allowOnly(args, ["friend", "thread_id", "text", "client_id"]);
-    const friend = optionalString(args.friend, "friend");
-    const thread = optionalString(args.thread_id, "thread_id");
-    if ((friend === undefined) === (thread === undefined)) {
-      throw new ToolError("Give either friend or thread_id.");
-    }
     return {
-      ...(friend !== undefined ? { friend } : {}),
-      ...(thread !== undefined ? { thread_id: thread } : {}),
+      ...friendOrThread(args),
       text: messageText(args.text),
       client_id: clientId(args.client_id),
     };
@@ -221,15 +223,7 @@ export const markRead = {
   scope: "write",
   parse: (args) => {
     allowOnly(args, ["friend", "thread_id"]);
-    const friend = optionalString(args.friend, "friend");
-    const thread = optionalString(args.thread_id, "thread_id");
-    if ((friend === undefined) === (thread === undefined)) {
-      throw new ToolError("Give either friend or thread_id.");
-    }
-    return {
-      ...(friend !== undefined ? { friend } : {}),
-      ...(thread !== undefined ? { thread_id: thread } : {}),
-    };
+    return friendOrThread(args);
   },
 } satisfies ToolSpec;
 

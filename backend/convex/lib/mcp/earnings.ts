@@ -1,3 +1,4 @@
+import { minutes } from "./shiftTimes";
 import { addDays } from "../shared/payroll/dates";
 import { excludedConflictIds, inOutputOrder, overtimeWeekStart } from "../shared/liveActivityPay";
 import {
@@ -8,12 +9,7 @@ import {
 import { applyWeeklyOvertime, computeShift } from "../shared/payroll/calc";
 import type { UserSettings, WageSnapshot } from "../shared/payroll/types";
 import { withWageAdditionPart } from "../shared/payroll/wageAddition";
-import {
-  payoutScheduleFor,
-  payoutDateForDate,
-  payWindowsPaidInMonth,
-  type PayWindow,
-} from "./payPeriod";
+import { payoutDateForDate, payoutScheduleFor, type PayWindow, payWindowsPaidInMonth } from "../shared/payroll/payPeriod";
 
 export type JobPayMeta = {
   id: string;
@@ -298,9 +294,8 @@ export function computeShiftsWithPay(input: PayTaxInput & {
 }
 
 function rawShiftDurationHours(start: string, end: string): number {
-  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-  const s = toMin(start);
-  let e = toMin(end);
+  const s = minutes(start);
+  let e = minutes(end);
   if (e <= s) e += 24 * 60;
   return (e - s) / 60;
 }
@@ -458,14 +453,7 @@ function stripRaw(a: ComputedAdjustment) {
   return clean;
 }
 
-/**
- * Earnings for shifts worked in `from..to` (by: "worked").
- * Totals reflect worked shifts; payroll adjustments paid out during `from..to` are listed
- * separately so nothing is hidden or double-counted against payout months.
- */
-export function workedEarningsReport(input: {
-  from: string;
-  to: string;
+type ReportInput = {
   regular: LiveActivityRegularShift[];
   recurring: LiveActivityRecurringShift[];
   jobs: JobPayMeta[];
@@ -475,7 +463,14 @@ export function workedEarningsReport(input: {
   fallbackPayrollDay?: number;
   fallbackHalfTaxMonth?: 11 | 12 | null;
   filterJobId?: string;
-}) {
+};
+
+/**
+ * Earnings for shifts worked in `from..to` (by: "worked").
+ * Totals reflect worked shifts; payroll adjustments paid out during `from..to` are listed
+ * separately so nothing is hidden or double-counted against payout months.
+ */
+export function workedEarningsReport(input: ReportInput & { from: string; to: string }) {
   const computed = computeShiftsWithPay(input);
   const filteredShifts = input.filterJobId
     ? computed.shifts.filter((s) => s.job_id === input.filterJobId)
@@ -523,22 +518,9 @@ export function workedEarningsReport(input: {
  * Matches the Tidex dashboard payout calculation: each job uses its pay period windows
  * paid in that month, plus payroll adjustments with payout_date in that month.
  */
-export function payoutEarningsReport(input: {
-  monthKey: string;
-  year: number;
-  month: number;
-  monthFrom: string;
-  monthTo: string;
-  regular: LiveActivityRegularShift[];
-  recurring: LiveActivityRecurringShift[];
-  jobs: JobPayMeta[];
-  adjustments: AdjustmentInput[];
-  snapshotFor: (shift: LiveActivityRegularShift) => WageSnapshot | null;
-  snapshotForJobDate: (jobId: string, date: string) => WageSnapshot | null;
-  fallbackPayrollDay?: number;
-  fallbackHalfTaxMonth?: 11 | 12 | null;
-  filterJobId?: string;
-}) {
+export function payoutEarningsReport(
+  input: ReportInput & { monthKey: string; year: number; month: number; monthFrom: string; monthTo: string },
+) {
   const targetJobs = input.filterJobId ? input.jobs.filter((j) => j.id === input.filterJobId) : input.jobs;
   const windowsByJob: { job: JobPayMeta; window: PayWindow }[] = [];
   for (const job of targetJobs) {

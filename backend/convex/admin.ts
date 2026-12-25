@@ -1,3 +1,4 @@
+import { isLive } from "./jobs";
 import { isTimeZone } from "./lib/scheduleTimeZone";
 import { addDays, isoWeekMonday } from "./lib/shared/payroll/dates";
 import { ConvexError, v } from "convex/values";
@@ -19,7 +20,7 @@ import { getClerkUser, setClerkBan } from "./lib/clerk";
 import { messagePayload } from "./lib/messaging";
 import { insertPush, queueFeedbackResponded, scheduleSender } from "./lib/notify";
 import { nextRevision } from "./lib/revision";
-import { publicRow } from "./lib/syncWrite";
+import { live, publicRow } from "./lib/syncWrite";
 import { literals } from "./lib/validators";
 import { softDeleteMessage } from "./messages";
 
@@ -320,13 +321,12 @@ export const userStats = query({
     await requireAdmin(ctx);
     const today = new Date().toISOString().slice(0, 10);
     const monthAgo = addDays(today, -30);
-    const byUser = <T extends { deleted_at?: string }>(rows: T[]) => rows.filter((r) => r.deleted_at === undefined);
     const shiftsAll = await ctx.db
       .query("user_shifts")
       .withIndex("by_user_shift_date", (q) => q.eq("user_id", user_id))
       .collect();
-    const shifts = byUser(shiftsAll);
-    const messages = byUser(
+    const shifts = live(shiftsAll);
+    const messages = live(
       await ctx.db
         .query("messages")
         .withIndex("by_sender", (q) => q.eq("sender_user_id", user_id))
@@ -362,14 +362,14 @@ export const userStats = query({
           .query("jobs")
           .withIndex("by_user_revision", (q) => q.eq("user_id", user_id))
           .collect()
-      ).filter((j) => j.deleted_at === undefined && j.archived_at === undefined).length,
-      recurringScheduleCount: byUser(
+      ).filter(isLive).length,
+      recurringScheduleCount: live(
         await ctx.db
           .query("recurring_shifts")
           .withIndex("by_user_revision", (q) => q.eq("user_id", user_id))
           .collect(),
       ).length,
-      eventCount: byUser(
+      eventCount: live(
         await ctx.db
           .query("events")
           .withIndex("by_user_revision", (q) => q.eq("user_id", user_id))
@@ -424,13 +424,12 @@ export const userWageSetup = query({
   args: { user_id: v.string() },
   handler: async (ctx, { user_id }) => {
     await requireAdmin(ctx);
-    const live = <T extends { deleted_at?: string }>(rows: T[]) => rows.filter((r) => r.deleted_at === undefined);
     const jobs = (
       await ctx.db
         .query("jobs")
         .withIndex("by_user_revision", (q) => q.eq("user_id", user_id))
         .collect()
-    ).filter((j) => j.deleted_at === undefined && j.archived_at === undefined);
+    ).filter(isLive);
     const settings = await ctx.db
       .query("user_settings")
       .withIndex("by_user_revision", (q) => q.eq("user_id", user_id))
@@ -699,7 +698,7 @@ export const stats = query({
     const prefs = await ctx.db.query("notification_preferences").collect();
     const jobs = await ctx.db.query("jobs").collect();
     const liveJobsPerUser = jobs
-      .filter((j) => j.deleted_at === undefined && j.archived_at === undefined)
+      .filter(isLive)
       .reduce((m, j) => m.set(j.user_id, (m.get(j.user_id) ?? 0) + 1), new Map<string, number>());
     const distinctLive = async (table: "payroll_adjustments" | "recurring_shifts" | "events") =>
       new Set((await ctx.db.query(table).collect()).filter((r) => r.deleted_at === undefined).map((r) => r.user_id)).size;

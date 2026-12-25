@@ -1,3 +1,4 @@
+import { live } from "../syncWrite";
 import { ConvexError } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
@@ -23,8 +24,6 @@ export function checked<T>(run: () => T): T {
     throw error;
   }
 }
-
-export const live = <T extends { deleted_at?: string }>(rows: T[]) => rows.filter((r) => r.deleted_at === undefined);
 
 export async function jobsOf(ctx: QueryCtx, userId: string) {
   return live(await ctx.db.query("jobs").withIndex("by_user_revision", (q) => q.eq("user_id", userId)).collect());

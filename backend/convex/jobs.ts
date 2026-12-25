@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
-import { canonicalPayPeriodHistoryFix, isPayPeriodHistory, isPaydayHistory } from "./lib/mcp/payPeriod";
+import { canonicalPayPeriodHistoryFix, isPaydayHistory, isPayPeriodHistory } from "./lib/shared/payroll/payPeriod";
 import { cancelShiftsAdded } from "./lib/notify";
 import { nextRevision } from "./lib/revision";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
@@ -37,7 +37,7 @@ function validPayPeriod(value: unknown): boolean {
   return false;
 }
 
-const isLive = (job: Pick<Doc<"jobs">, "deleted_at" | "archived_at">) => job.deleted_at === undefined && job.archived_at === undefined;
+export const isLive = (job: Pick<Doc<"jobs">, "deleted_at" | "archived_at">) => job.deleted_at === undefined && job.archived_at === undefined;
 
 async function userJobs(ctx: MutationCtx, userId: string) {
   return await ctx.db

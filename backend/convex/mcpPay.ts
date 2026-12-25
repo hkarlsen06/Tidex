@@ -1,9 +1,11 @@
+import { DEFAULT_SHIFT_REMINDER_MINUTES } from "./lib/webReminders";
+import { live } from "./lib/syncWrite";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { deleteArchivedFor, jobWrites } from "./jobs";
-import { activeJobs, checked, fail, jobsOf, live, matchJob, requireUser } from "./lib/mcp/db";
+import { activeJobs, checked, fail, jobsOf, matchJob, requireUser } from "./lib/mcp/db";
 import * as specs from "./lib/mcp/pay";
 import {
   archiveRefusal,
@@ -20,14 +22,13 @@ import {
   snapshotUpdate,
   stackingWarnings,
 } from "./lib/mcp/pay";
+import { localNowInTimeZone, payChangedOn } from "./lib/mcp/payPeriod";
 import {
   CALENDAR_MONTH_PERIOD,
-  localNowInTimeZone,
-  payChangedOn,
   payoutScheduleFor,
   samePayPeriod,
   type StoredPayPeriod,
-} from "./lib/mcp/payPeriod";
+} from "./lib/shared/payroll/payPeriod";
 import { recurringView } from "./lib/mcp/recurring";
 import { type McpTool, tool } from "./lib/mcp/registry";
 import { blockedCounterpartIds } from "./lib/messaging";
@@ -67,7 +68,7 @@ async function preferencesOf(ctx: QueryCtx, userId: string) {
   return {
     shared_shifts_enabled: row?.shared_shifts_enabled ?? true,
     shift_reminders_enabled: row?.shift_reminders_enabled ?? true,
-    shift_reminder_minutes_array: row?.shift_reminder_minutes_array ?? (row === null ? [300] : []),
+    shift_reminder_minutes_array: row?.shift_reminder_minutes_array ?? (row === null ? DEFAULT_SHIFT_REMINDER_MINUTES : []),
   };
 }
 

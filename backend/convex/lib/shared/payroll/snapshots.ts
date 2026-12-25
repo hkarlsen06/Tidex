@@ -78,7 +78,10 @@ function groupByJob(snapshots: WageSnapshot[]): Map<string | null, WageSnapshot[
 }
 
 /** The job's snapshots, else the default job's, else snapshots without a job, else all of them. */
-export function snapshotsForJob(jobId: string | null, context: PayrollContext): WageSnapshot[] {
+export function snapshotsForJob(
+  jobId: string | null,
+  context: Pick<PayrollContext, "defaultJobId" | "snapshotsByJobId" | "legacyNilJobSnapshots" | "allSnapshots">,
+): WageSnapshot[] {
   const legacyOrAll = context.legacyNilJobSnapshots.length > 0 ? context.legacyNilJobSnapshots : context.allSnapshots;
   if (jobId === null) return legacyOrAll;
   const own = context.snapshotsByJobId.get(jobId);
@@ -122,14 +125,11 @@ export function dashboardSnapshotsForJob(
   snapshots: WageSnapshot[],
   jobs: PayJobRow[],
 ): WageSnapshot[] {
-  const byJob = groupByJob(snapshots);
-  const legacy = byJob.get(null) ?? [];
-  const legacyOrAll = legacy.length > 0 ? legacy : snapshots;
-  if (jobId === null) return legacyOrAll;
-  const own = byJob.get(jobId);
-  if (own !== undefined && own.length > 0) return own;
-  const defaultJobId = jobs.find((job) => job.is_default)?.id;
-  const fallback = defaultJobId === undefined ? undefined : byJob.get(defaultJobId);
-  if (fallback !== undefined && fallback.length > 0) return fallback;
-  return legacyOrAll;
+  const snapshotsByJobId = groupByJob(snapshots);
+  return snapshotsForJob(jobId, {
+    defaultJobId: jobs.find((job) => job.is_default)?.id ?? null,
+    snapshotsByJobId,
+    legacyNilJobSnapshots: snapshotsByJobId.get(null) ?? [],
+    allSnapshots: snapshots,
+  });
 }

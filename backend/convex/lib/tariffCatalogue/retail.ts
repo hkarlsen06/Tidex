@@ -56,6 +56,9 @@ butikkOvertime.rules.push({
   ...overtimeRule(allDays, "13:00", "24:00", 100),
   dates: butikkEves,
 });
+/** Butikk NHO wages by years of service, 0 to 6. */
+const butikkNhoRates = [198.68, 201.39, 203.41, 209.28, 211.3, 221.6, 257.02];
+
 export const retailTariffs: CatalogueEntry[] = [
   tariff({
     id: "handel_nho",
@@ -104,7 +107,7 @@ export const retailTariffs: CatalogueEntry[] = [
     categories: [
       [-1, "16 years", "16 år", 153.98],
       [-2, "17 years", "17 år", 157.74],
-      ...[198.68, 201.39, 203.41, 209.28, 211.3, 221.6, 257.02].map(
+      ...butikkNhoRates.map(
         (r, i): CategoryInput => [
           i + 1,
           `${i} years of service`,
@@ -112,7 +115,7 @@ export const retailTariffs: CatalogueEntry[] = [
           r,
         ],
       ),
-      ...[198.68, 201.39, 203.41, 209.28, 211.3, 221.6, 257.02].map(
+      ...butikkNhoRates.map(
         (r, i): CategoryInput => [
           i + 11,
           `${i} years, relevant certificate`,

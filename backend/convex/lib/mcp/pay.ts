@@ -15,25 +15,17 @@ import { ADD_ON_STACKING_GROUP_PREFIX, type BreakMethod, type OvertimeConfig, ty
 import { supplementStackingConflicts } from "../shared/payroll/supplementStacking";
 import { roundToCents, WAGE_ADDITION_LIMIT, wageAdditionFor, wageWithAddition } from "../shared/payroll/wageAddition";
 import { type CatalogueEntry, tariffCatalogue } from "../tariffCatalogue";
-import { canonicalPaydays, parsePaydayHistory, payPeriodsFor, WEEKDAYS } from "./payPeriod";
+import { WEEKDAYS } from "./payPeriod";
 import {
-  allowOnly,
-  type Args,
-  boolean,
-  date,
-  deletes,
-  integer,
-  jobRef,
-  numberRange,
-  oneOf,
-  optional,
-  optionalString,
-  overwrites,
-  positive,
-  readOnly,
-  requiredString,
-  time,
-} from "./args";
+  CALENDAR_MONTH_PERIOD,
+  canonicalPaydays,
+  parsePaydayHistory,
+  parseStoredPayPeriod,
+  payPeriodsFor,
+  samePayPeriod,
+  type StoredPayPeriod,
+} from "../shared/payroll/payPeriod";
+import { allowOnly, type Args, boolean, date, deletes, endTime, integer, jobRef, numberRange, oneOf, optional, optionalString, overwrites, positive, readOnly, requiredString, time } from "./args";
 import type { ToolSpec } from "./registry";
 import { parseDate, parseTime, ToolError } from "./shiftTimes";
 
@@ -44,9 +36,7 @@ import { parseDate, parseTime, ToolError } from "./shiftTimes";
 // ---------- Data ----------
 
 /** jobs.pay_period. A job without one is paid by calendar month (PayPeriod.swift). */
-export type PayPeriod =
-  | { type: "monthly"; startDay: number; payoutMonthOffset: 0 | 1 }
-  | { type: "biweekly"; anchorEnd: string; payoutDelayDays: number };
+export type PayPeriod = StoredPayPeriod;
 
 export type HalfTaxMonth = 11 | 12;
 
@@ -595,16 +585,11 @@ const HALF_TAX_NAMES = { 11: "november", 12: "december" } as const;
 
 /** A stored pay_period as the app reads it: anything it can't decode is a calendar month. */
 export function payPeriodView(stored: unknown) {
-  const p = (stored ?? {}) as Record<string, unknown>;
-  const int = (v: unknown) => (typeof v === "number" && Number.isInteger(v) ? v : Number.NaN);
-  if (p.type === "biweekly" && typeof p.anchorEnd === "string" && int(p.payoutDelayDays) >= 0 && int(p.payoutDelayDays) <= 27) {
-    return { type: "biweekly", period_end: p.anchorEnd, payout_delay_days: p.payoutDelayDays as number };
-  }
-  const isCalendarMonth = p.startDay === 1 && p.payoutMonthOffset === 1;
-  if (p.type === "monthly" && !isCalendarMonth && int(p.startDay) >= 1 && int(p.startDay) <= 28 && (p.payoutMonthOffset === 0 || p.payoutMonthOffset === 1)) {
-    return { type: "monthly", start_day: p.startDay as number, payout_month_offset: p.payoutMonthOffset };
-  }
-  return { type: "calendar_month" };
+  const p = parseStoredPayPeriod(stored);
+  if (samePayPeriod(p, CALENDAR_MONTH_PERIOD)) return { type: "calendar_month" };
+  return p.type === "biweekly"
+    ? { type: "biweekly", period_end: p.anchorEnd, payout_delay_days: p.payoutDelayDays }
+    : { type: "monthly", start_day: p.startDay, payout_month_offset: p.payoutMonthOffset };
 }
 
 function overtimeSummary(stored: unknown) {
@@ -659,7 +644,7 @@ export function paySnapshotView(
   s: StoredSnapshot & { id: string; from_date?: string },
   options: { includeSupplements: boolean; untilDate?: string | null },
 ) {
-  const rules = ((s.supplements as { rules?: SupplementRule[] } | null)?.rules ?? []) as SupplementRule[];
+  const rules = storedRules(s);
   const isTariff = s.wage_level !== undefined;
   const tariff = isTariff ? tariffLevelLabel(s.tariff_type_id, s.wage_level) : null;
   const breakEnabled = (s.break_enabled ?? true) && s.break_method !== "none";
@@ -696,9 +681,9 @@ export function paySnapshotView(
     break_enabled: breakEnabled,
     ...(breakEnabled
       ? {
-          break_method: s.break_method ?? "proportional",
-          break_threshold_hours: s.break_threshold_hours ?? 5.5,
-          break_minutes: s.break_deduction_minutes ?? 30,
+          break_method: s.break_method ?? BREAK_DEFAULTS.method,
+          break_threshold_hours: s.break_threshold_hours ?? BREAK_DEFAULTS.threshold_hours,
+          break_minutes: s.break_deduction_minutes ?? BREAK_DEFAULTS.deduction_minutes,
           ...(s.break_method === "fixed_offset" ? { break_offset_minutes: s.break_offset_minutes ?? null } : {}),
         }
       : {}),
@@ -853,18 +838,14 @@ export function parseFlatPaySettings(args: Args): PaySettings {
   const tariffId = optionalString(args.tariff_type_id, "tariff_type_id");
   const tariffLevel = optional(args.tariff_level, (v) => integer(v, "tariff_level", -1000, 1000));
   const hourlyWage = optional(args.hourly_wage, (v) => positive(v, "hourly_wage", 1_000_000));
-  const supplements = optional(args.supplements, (items) => {
+  const parseRules = (items: unknown, field: string) => {
     if (!Array.isArray(items) || items.length > MAX_SUPPLEMENT_RULES) {
-      throw new ToolError(`supplements must be a list of at most ${MAX_SUPPLEMENT_RULES} rules.`);
+      throw new ToolError(`${field} must be a list of at most ${MAX_SUPPLEMENT_RULES} rules.`);
     }
-    return items.map((rule, i) => parseSupplement(rule, `supplements[${i}]`));
-  });
-  const localSupplements = optional(args.local_supplements, (items) => {
-    if (!Array.isArray(items) || items.length > MAX_SUPPLEMENT_RULES) {
-      throw new ToolError(`local_supplements must be a list of at most ${MAX_SUPPLEMENT_RULES} rules.`);
-    }
-    return items.map((rule, i) => parseSupplement(rule, `local_supplements[${i}]`));
-  });
+    return items.map((rule, i) => parseSupplement(rule, `${field}[${i}]`));
+  };
+  const supplements = optional(args.supplements, (items) => parseRules(items, "supplements"));
+  const localSupplements = optional(args.local_supplements, (items) => parseRules(items, "local_supplements"));
   const overtimeEnabled = optional(args.overtime_enabled, (v) => boolean(v, "overtime_enabled"));
   const overtimeWeeklyHours = optional(args.overtime_weekly_hours, (v) => positive(v, "overtime_weekly_hours", 168));
   const overtimeDailyHours = optional(args.overtime_daily_hours, (v) =>
@@ -954,12 +935,6 @@ export function parseFlatPaySettings(args: Args): PaySettings {
 
 // ---------- Shared schemas ----------
 
-const endTimeSchema = {
-  type: "string",
-  pattern: "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$",
-  description: "HH:mm, 24-hour clock. Midnight at the end of the day is 24:00, never 23:59.",
-};
-
 const payPeriodSchema = {
   type: "object",
   description:
@@ -991,7 +966,7 @@ const supplementSchema = {
   properties: {
     days: { type: "array", items: { type: "integer", minimum: 1, maximum: 7 }, description: "Weekdays, 1 = Monday to 7 = Sunday." },
     from: time,
-    to: endTimeSchema,
+    to: { ...endTime, description: "HH:mm, 24-hour clock. Midnight at the end of the day is 24:00, never 23:59." },
     amount: { type: "number", exclusiveMinimum: 0, description: "Fixed extra per hour in the job currency." },
     percent: { type: "number", exclusiveMinimum: 0, description: "Extra percent of the hourly wage." },
     adds_on_top: { type: "boolean", description: "Pay this supplement in addition to other overlapping supplements instead of only the highest one." },

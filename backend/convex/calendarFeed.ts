@@ -1,6 +1,7 @@
+import { live } from "./lib/syncWrite";
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { hashCalendarToken } from "./calendarSubscriptions";
+import { sha256Hex } from "./lib/calendarFeed/ics";
 import { userByUuid } from "./lib/auth";
 import type { CalendarData } from "./lib/calendarFeed/types";
 import { literals } from "./lib/validators";
@@ -16,7 +17,7 @@ const TOUCH_EVERY_MS = 15 * 60_000;
 export const resolve = internalMutation({
   args: { raw_token: v.string() },
   handler: async (ctx, { raw_token }) => {
-    const hash = await hashCalendarToken(raw_token);
+    const hash = await sha256Hex(raw_token);
     const token = (
       await ctx.db
         .query("calendar_subscription_tokens")
@@ -49,7 +50,6 @@ export const data = internalQuery({
   handler: async (ctx, { user_id, content_mode, start_date, end_date }): Promise<CalendarData> => {
     const shifts = content_mode !== "events_only";
     const events = content_mode !== "shifts_only";
-    const live = <T extends { deleted_at?: string }>(rows: T[]) => rows.filter((r) => r.deleted_at === undefined);
     return {
       shifts: shifts
         ? live(

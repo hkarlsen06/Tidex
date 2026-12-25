@@ -1,4 +1,5 @@
 import { addDays } from "../shared/payroll/dates";
+import type { Doc } from "../../_generated/dataModel";
 import { generateVirtualShiftsForMonth, resolveEndWindow, toISODate } from "../shared/recurring/utils";
 import {
   allowOnly,
@@ -45,6 +46,14 @@ export function storedEndCondition(stored: unknown): EndCondition | null {
   return null;
 }
 
+/** A recurring_shifts row's columns that decide its dates. */
+export const asSeries = (r: Omit<Doc<"recurring_shifts">, "_id" | "_creationTime">): Series => ({
+  selected_days: r.selected_days as Record<string, string>,
+  repeat_interval_weeks: r.repeat_interval_weeks,
+  end_condition: storedEndCondition(r.end_condition),
+  exclusions: (r.exclusions as string[] | undefined) ?? [],
+});
+
 /** The series' dates from `from` to `to`, both included, as the app's generator gives them. */
 export function seriesDates(series: Series, from: string, to: string): string[] {
   const draft = { ...series, start_time: "", end_time: "", repeat_interval_weeks: series.repeat_interval_weeks as 0 };
@@ -60,12 +69,11 @@ export function seriesDates(series: Series, from: string, to: string): string[] 
 
 /** True when `a` and `b` put shifts at the same times on the same dates, skipped dates aside. */
 export function sameSeries(a: Series & { start_time: string; end_time: string }, b: Series & { start_time: string; end_time: string }) {
-  const days = (s: Series) => JSON.stringify(Object.entries(s.selected_days).sort());
   return (
     clockTime(a.start_time) === clockTime(b.start_time) &&
     midnightAsZero(clockTime(a.end_time)) === midnightAsZero(clockTime(b.end_time)) &&
     a.repeat_interval_weeks === b.repeat_interval_weeks &&
-    days(a) === days(b) &&
+    JSON.stringify(a.selected_days) === JSON.stringify(b.selected_days) &&
     JSON.stringify(a.end_condition) === JSON.stringify(b.end_condition)
   );
 }
@@ -273,7 +281,7 @@ export function seriesUpdate(
     if (moved.start_time !== clockTime(prev.start_time)) set.start_time = moved.start_time;
     if (midnightAsZero(moved.end_time) !== midnightAsZero(clockTime(prev.end_time))) set.end_time = moved.end_time;
   }
-  if (change.selected_days !== undefined && JSON.stringify(sortedKeys(change.selected_days)) !== JSON.stringify(sortedKeys(prev.selected_days))) {
+  if (change.selected_days !== undefined && JSON.stringify(change.selected_days) !== JSON.stringify(prev.selected_days)) {
     set.selected_days = change.selected_days;
   }
   if (change.repeat_interval_weeks !== undefined && change.repeat_interval_weeks !== prev.repeat_interval_weeks) {
@@ -293,8 +301,6 @@ export function seriesUpdate(
   });
   return { set, clear };
 }
-
-const sortedKeys = (record: Record<string, string>) => Object.fromEntries(Object.entries(record).sort());
 
 export const deleteRecurringShift = {
   definition: {

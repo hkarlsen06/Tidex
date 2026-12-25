@@ -1,10 +1,11 @@
 import { isValidISODate } from "./lib/shared/payroll/dates";
 import { v, ConvexError } from "convex/values";
+import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
 import { wageSnapshotWrites } from "./wageSnapshots";
 import { CATALOGUE_REVISION, tariffCatalogue } from "./lib/tariffCatalogue";
-import { publicRow } from "./lib/syncWrite";
+import { live, publicRow } from "./lib/syncWrite";
 import { upkeepAgreement, upkeepEntry } from "./lib/agreementUpkeep";
 import { supplementLabel } from "./lib/mcp/pay";
 import { supplementStackingConflicts } from "./lib/shared/payroll/supplementStacking";
@@ -28,6 +29,12 @@ function requireExclusions(ids: string[]) {
       "Explicitly exclude the App Review account before inspecting user wage setups",
     );
 }
+
+/** The live snapshot in force on a date. */
+const snapshotAt = (rows: Doc<"wage_snapshots">[], date: string) =>
+  live(rows)
+    .filter((s) => !s.from_date || s.from_date <= date)
+    .sort((a, b) => (b.from_date ?? "").localeCompare(a.from_date ?? ""))[0];
 
 // Internal queries require the deployment admin key. App sessions cannot read the proposals.
 export const impact = internalQuery({
@@ -61,11 +68,7 @@ export const impact = internalQuery({
         .query("wage_snapshots")
         .withIndex("by_job", (q) => q.eq("job_id", job.id))
         .collect();
-      const snapshot = snapshots
-        .filter((s) => !s.deleted_at && (!s.from_date || s.from_date <= as_of))
-        .sort((a, b) =>
-          (b.from_date ?? "").localeCompare(a.from_date ?? ""),
-        )[0];
+      const snapshot = snapshotAt(snapshots, as_of);
       if (!snapshot?.tariff_type_id) continue;
       const entry = tariffCatalogue.find(
         (candidate) => candidate.type.id === snapshot.tariff_type_id,
@@ -125,11 +128,7 @@ export const correctionProposal = internalQuery({
       .query("wage_snapshots")
       .withIndex("by_job", (q) => q.eq("job_id", job.id))
       .collect();
-    const source = rows
-      .filter(
-        (r) => !r.deleted_at && (!r.from_date || r.from_date <= args.from_date),
-      )
-      .sort((a, b) => (b.from_date ?? "").localeCompare(a.from_date ?? ""))[0];
+    const source = snapshotAt(rows, args.from_date);
     if (
       !source ||
       source.id !== args.expected_snapshot_id ||

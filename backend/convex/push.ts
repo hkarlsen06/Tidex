@@ -4,7 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "./_generated/server";
 import { userByUuid } from "./lib/auth";
 import { pairBlocked, shareBetween } from "./lib/blocks";
-import { blockedCounterpartIds, canAccessThread, counterpartOf } from "./lib/messaging";
+import { canAccessThread, counterpartOf, newer, threadsOf } from "./lib/messaging";
 import { notificationPresentation } from "./lib/notificationPresentation";
 import { isNorwegian, sender, threadMessageFields } from "./lib/notify";
 import { forgetDeadToken } from "./lib/pushDevices";
@@ -76,7 +76,7 @@ export const claim = internalMutation({
  */
 async function stillEligible(ctx: QueryCtx, n: Outbox) {
   if (n.notification_type === "thread_typing" && Date.now() - Date.parse(n.created_at) >= 60_000) return false;
-  const d = (n.data_payload ?? {}) as Payload;
+  const d = data(n);
   const prefsAllowShared = async () =>
     (
       await ctx.db
@@ -144,10 +144,8 @@ async function currentThreadMessage(ctx: QueryCtx, rows: Outbox[], recipient: Do
   ).filter((m): m is Doc<"messages"> => m !== null && m.thread_id === threadId);
   if (named.length === 0) return undefined;
   // A thread's order is by time and then id, which decides between messages of one millisecond.
-  const before = (a: Doc<"messages">, b: Doc<"messages">) =>
-    a.created_at < b.created_at || (a.created_at === b.created_at && a.id < b.id);
-  const oldest = named.reduce((a, b) => (before(b, a) ? b : a));
-  const newest = named.reduce((a, b) => (before(a, b) ? b : a));
+  const oldest = named.reduce((a, b) => (newer(a, b) ? b : a));
+  const newest = named.reduce((a, b) => (newer(b, a) ? b : a));
   let message: Doc<"messages"> | null = null;
   for await (const m of ctx.db
     .query("messages")
@@ -162,7 +160,7 @@ async function currentThreadMessage(ctx: QueryCtx, rows: Outbox[], recipient: Do
         q.neq(q.field("sender_user_id"), newestRow.recipient_id),
       ),
     )) {
-    if (before(m, oldest) || before(newest, m)) continue;
+    if (newer(oldest, m) || newer(m, newest)) continue;
     message = m;
     break;
   }
@@ -226,17 +224,7 @@ export const deliverable = internalQuery({
 });
 
 async function unreadDirectCount(ctx: QueryCtx, userId: string) {
-  const [memberships, states, blockedIds] = await Promise.all([
-    ctx.db
-      .query("thread_memberships")
-      .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
-      .collect(),
-    ctx.db
-      .query("thread_user_state")
-      .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
-      .collect(),
-    blockedCounterpartIds(ctx, userId),
-  ]);
+  const [memberships, states, blockedIds] = await threadsOf(ctx, userId);
   const unreadByThread = new Map<string, number>();
   for (const s of states) {
     if (s.unread_count > 0) unreadByThread.set(s.thread_id, s.unread_count);
@@ -402,8 +390,6 @@ function collapseId(n: Outbox) {
   return `thread-message:${thread}`;
 }
 
-const newer = (a: Outbox, b: Outbox) => a.created_at > b.created_at || (a.created_at === b.created_at && a.id > b.id);
-
 type Job = { rows: Outbox[]; notification: Outbox };
 
 /** Rows for the same recipient, type and thread go out as one push, the newest. */
@@ -491,8 +477,11 @@ function apnsHeaders(n: Outbox): Record<string, string> {
   return headers;
 }
 
+/** The payload without the keys only the server reads. */
+const visibleData = (n: Outbox): Payload => Object.fromEntries(Object.entries(data(n)).filter(([k]) => !k.startsWith("_internal_")));
+
 function alertPayload(n: Outbox, badge: number): Payload {
-  const visible = Object.fromEntries(Object.entries(data(n)).filter(([k]) => !k.startsWith("_internal_")));
+  const visible = visibleData(n);
   return { ...visible, ...notificationPresentation(apsPayload(n, badge)), type: n.notification_type, recipient_user_id: n.recipient_id };
 }
 
@@ -541,7 +530,7 @@ function batchShiftIds(n: Outbox): string[] | null {
 
 /** The browser notification: a click opens the route iOS would open, and the badge is the unread count. */
 function webMessage(n: Outbox, badge: number): WebPushMessage {
-  const visible = Object.fromEntries(Object.entries(data(n)).filter(([k]) => !k.startsWith("_internal_")));
+  const visible = visibleData(n);
   const messageId = str(visible.message_id);
   const icon = n.notification_type === "thread_message" ? senderIconUrl(visible.sender_avatar_url) : null;
   const shiftIds = n.notification_type === "shared_shift_added" ? batchShiftIds(n) : null;

@@ -8,7 +8,7 @@ import {
   workedEarningsReport,
 } from "../convex/lib/mcp/earnings";
 import { getOverview } from "../convex/lib/mcp/pay";
-import { payWindowForDate, payWindowsPaidInMonth } from "../convex/lib/mcp/payPeriod";
+import { payWindowForDate, payWindowsPaidInMonth } from "../convex/lib/shared/payroll/payPeriod";
 import { handleMcpPost, type McpDeps, MODERN_VERSION } from "../convex/lib/mcp/protocol";
 import { addShifts, deleteShifts, getEarnings, getSchedule, updateShift } from "../convex/lib/mcp/shifts";
 import { movedTimes, parseRange, parseShiftId, recurringOccurrenceId, shiftTimes } from "../convex/lib/mcp/shiftTimes";

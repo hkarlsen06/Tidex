@@ -43,6 +43,10 @@ import {
 import type { HHMM, OvertimeConfig, SupplementRule } from "../convex/lib/shared/payroll/types";
 import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
 
+function shiftRow(n: number, job: string, date: string, start: string, end: string, extra: Partial<PayShiftRow> = {}) {
+  return { id: uuid(n), job_id: job, shift_date: date, start_time: start, end_time: end, ...extra };
+}
+
 /** A catalogue agreement's rules and overtime, so these vectors follow the agreement when it changes. */
 function agreement(id: string) {
   const entry = tariffCatalogue.find((candidate) => candidate.type.id === id);
@@ -111,14 +115,6 @@ function shopScenario(): Scenario {
   const warehouse = uuid(103);
   const temp = uuid(104);
   const oldDefault = uuid(105);
-  const shift = (n: number, job: string, date: string, start: string, end: string, extra: Partial<PayShiftRow> = {}) => ({
-    id: uuid(n),
-    job_id: job,
-    shift_date: date,
-    start_time: start,
-    end_time: end,
-    ...extra,
-  });
   return {
     name: "two currencies and three kinds of pay period",
     user_settings: { theme: "system", payroll_day: 20, half_tax_month: 12, currency: "kr" },
@@ -198,39 +194,39 @@ function shopScenario(): Scenario {
       { id: uuid(117), job_id: oldDefault, hourly_wage: 150, supplements: { rules: [] }, tax_enabled: false },
     ]),
     user_shifts: stored([
-      shift(121, shop, "2026-09-14", "09:00", "17:00"),
-      shift(122, cafe, "2026-09-20", "10:00", "16:00"),
-      shift(123, shop, "2026-10-05", "08:00", "16:00"),
-      shift(124, cafe, "2026-10-17", "12:00", "20:00"),
-      shift(125, warehouse, "2026-10-20", "07:00", "15:00"),
-      shift(126, cafe, "2026-11-14", "10:00", "18:00"),
-      shift(127, warehouse, "2026-11-10", "16:00", "24:00"),
-      shift(128, shop, "2026-11-16", "08:00", "16:00", {
+      shiftRow(121, shop, "2026-09-14", "09:00", "17:00"),
+      shiftRow(122, cafe, "2026-09-20", "10:00", "16:00"),
+      shiftRow(123, shop, "2026-10-05", "08:00", "16:00"),
+      shiftRow(124, cafe, "2026-10-17", "12:00", "20:00"),
+      shiftRow(125, warehouse, "2026-10-20", "07:00", "15:00"),
+      shiftRow(126, cafe, "2026-11-14", "10:00", "18:00"),
+      shiftRow(127, warehouse, "2026-11-10", "16:00", "24:00"),
+      shiftRow(128, shop, "2026-11-16", "08:00", "16:00", {
         custom_pause_windows: { windows: [{ start: "11:00", end: "11:30" }, { start: "14:00", end: "14:15" }] },
       }),
-      shift(129, shop, "2026-11-17", "16:00", "22:00", {
+      shiftRow(129, shop, "2026-11-17", "16:00", "22:00", {
         custom_supplements: { rules: [{ from: "18:00", to: "22:00", rate: 50, isCustom: true }] },
       }),
-      shift(130, shop, "2026-11-18", "16:00", "22:00", { custom_supplements: { rules: [] } }),
-      shift(131, warehouse, "2026-11-20", "08:00", "16:00"),
-      shift(132, temp, "2026-11-20", "08:00", "14:00"),
-      shift(133, cafe, "2026-11-21", "10:00", "18:00"),
-      shift(134, shop, "2026-11-30", "07:00", "17:00"),
-      shift(135, shop, "2026-12-01", "07:00", "17:00"),
-      shift(136, shop, "2026-12-02", "09:00", "17:00"),
-      shift(137, cafe, "2026-12-02", "12:00", "20:00"),
-      shift(138, shop, "2026-12-03", "07:00", "17:00"),
-      shift(139, temp, "2026-12-03", "08:00", "14:00"),
-      shift(140, shop, "2026-12-04", "07:00", "17:00"),
-      shift(141, shop, "2026-12-05", "22:00", "06:00"),
-      shift(142, shop, "2026-12-10", "09:00", "15:00"),
-      shift(143, shop, "2026-12-11", "10:00", "14:00"),
-      shift(144, shop, "2026-12-11", "12:00", "18:00"),
-      shift(145, warehouse, "2026-12-14", "08:00", "16:00"),
-      shift(146, shop, "2026-12-15", "08:00", "16:00"),
-      shift(147, shop, "2026-12-17", "08:00", "16:00"),
-      shift(148, cafe, "2026-12-19", "10:00", "18:00"),
-      shift(149, shop, "2026-12-25", "10:00", "16:00"),
+      shiftRow(130, shop, "2026-11-18", "16:00", "22:00", { custom_supplements: { rules: [] } }),
+      shiftRow(131, warehouse, "2026-11-20", "08:00", "16:00"),
+      shiftRow(132, temp, "2026-11-20", "08:00", "14:00"),
+      shiftRow(133, cafe, "2026-11-21", "10:00", "18:00"),
+      shiftRow(134, shop, "2026-11-30", "07:00", "17:00"),
+      shiftRow(135, shop, "2026-12-01", "07:00", "17:00"),
+      shiftRow(136, shop, "2026-12-02", "09:00", "17:00"),
+      shiftRow(137, cafe, "2026-12-02", "12:00", "20:00"),
+      shiftRow(138, shop, "2026-12-03", "07:00", "17:00"),
+      shiftRow(139, temp, "2026-12-03", "08:00", "14:00"),
+      shiftRow(140, shop, "2026-12-04", "07:00", "17:00"),
+      shiftRow(141, shop, "2026-12-05", "22:00", "06:00"),
+      shiftRow(142, shop, "2026-12-10", "09:00", "15:00"),
+      shiftRow(143, shop, "2026-12-11", "10:00", "14:00"),
+      shiftRow(144, shop, "2026-12-11", "12:00", "18:00"),
+      shiftRow(145, warehouse, "2026-12-14", "08:00", "16:00"),
+      shiftRow(146, shop, "2026-12-15", "08:00", "16:00"),
+      shiftRow(147, shop, "2026-12-17", "08:00", "16:00"),
+      shiftRow(148, cafe, "2026-12-19", "10:00", "18:00"),
+      shiftRow(149, shop, "2026-12-25", "10:00", "16:00"),
     ]),
     recurring_shifts: stored([
       {
@@ -357,13 +353,7 @@ function daylightSavingScenario(): Scenario {
     { days: [7], appliesOnHolidays: true, from: "21:00", to: "24:00", percent: 150 },
     { days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00", percent: 100 },
   ];
-  const shift = (n: number, date: string, start: string, end: string) => ({
-    id: uuid(n),
-    job_id: job,
-    shift_date: date,
-    start_time: start,
-    end_time: end,
-  });
+  const shift = (n: number, ...row: [date: string, start: string, end: string, extra?: Partial<PayShiftRow>]) => shiftRow(n, job, ...row);
   return {
     name: "overtime weeks ending on the daylight saving Sundays",
     user_settings: { theme: "system", payroll_day: 25 },
@@ -455,14 +445,7 @@ function clockChangeSundayScenario(): Scenario {
 export function storedTimeFormatsScenario(): Scenario {
   const job = uuid(1701);
   const stored_ = (time: string) => time as HHMM;
-  const shift = (n: number, date: string, start: string, end: string, extra: Partial<PayShiftRow> = {}) => ({
-    id: uuid(n),
-    job_id: job,
-    shift_date: date,
-    start_time: start,
-    end_time: end,
-    ...extra,
-  });
+  const shift = (n: number, ...row: [date: string, start: string, end: string, extra?: Partial<PayShiftRow>]) => shiftRow(n, job, ...row);
   return {
     name: "stored times with seconds, an offset or one hour digit",
     user_settings: { theme: "system", payroll_day: 25 },
@@ -661,14 +644,6 @@ function fixedBreakScenario(): Scenario {
     break_threshold_hours: threshold,
     break_deduction_minutes: 30,
   });
-  const shift = (n: number, job: string, date: string, start: string, end: string, extra: Partial<PayShiftRow> = {}) => ({
-    id: uuid(n),
-    job_id: job,
-    shift_date: date,
-    start_time: start,
-    end_time: end,
-    ...extra,
-  });
   return {
     name: "local supplements and breaks at a fixed time",
     user_settings: { theme: "system", payroll_day: 20 },
@@ -722,25 +697,25 @@ function fixedBreakScenario(): Scenario {
     ]),
     user_shifts: stored([
       // Break 17:00-17:30, before the evening supplement starts.
-      shift(721, shop, "2026-12-07", "15:00", "23:00"),
+      shiftRow(721, shop, "2026-12-07", "15:00", "23:00"),
       // Break 18:30-19:00 removes 22 kr minutes, not the 45 kr ones at the end.
-      shift(722, shop, "2026-12-08", "16:30", "00:30"),
+      shiftRow(722, shop, "2026-12-08", "16:30", "00:30"),
       // A manual break replaces the fixed one.
-      shift(723, shop, "2026-12-09", "09:00", "17:00", { custom_pause_windows: { windows: [{ start: "12:00", end: "12:30" }] } }),
+      shiftRow(723, shop, "2026-12-09", "09:00", "17:00", { custom_pause_windows: { windows: [{ start: "12:00", end: "12:30" }] } }),
       // Break 00:00-00:30 on Saturday, inside the local night rule.
-      shift(724, shop, "2026-12-11", "22:00", "06:00"),
+      shiftRow(724, shop, "2026-12-11", "22:00", "06:00"),
       // Four hours, under the threshold, so no break.
-      shift(725, shop, "2026-12-12", "10:00", "14:00"),
+      shiftRow(725, shop, "2026-12-12", "10:00", "14:00"),
       // Break 14:00-14:30 on Sunday, after the week passes 37.5 hours.
-      shift(726, shop, "2026-12-13", "12:00", "18:00"),
+      shiftRow(726, shop, "2026-12-13", "12:00", "18:00"),
       // From 2027 the night rule adds on top on Sunday, and the break starts after 3.5 hours.
-      shift(727, shop, "2027-01-02", "23:00", "07:00"),
+      shiftRow(727, shop, "2027-01-02", "23:00", "07:00"),
       // 3.5 hours: the break would end after the shift, so it ends with the shift at 19:30.
-      shift(731, warehouse, "2026-12-15", "16:00", "19:30"),
+      shiftRow(731, warehouse, "2026-12-15", "16:00", "19:30"),
       // Break 19:30-20:00 inside the evening supplement.
-      shift(732, warehouse, "2026-12-16", "16:00", "22:00"),
+      shiftRow(732, warehouse, "2026-12-16", "16:00", "22:00"),
       // No offset saved: the break ends with the shift.
-      shift(733, warehouse, "2026-12-21", "08:00", "14:00"),
+      shiftRow(733, warehouse, "2026-12-21", "08:00", "14:00"),
     ]),
     recurring_shifts: [],
     payroll_adjustments: [],
@@ -840,14 +815,6 @@ export function dailyOvertimeScenario(): Scenario {
     end_condition: { type: "end_date" as const, date: end },
     exclusions,
   });
-  const shift = (n: number, job: string, date: string, start: string, end: string, extra: Partial<PayShiftRow> = {}) => ({
-    id: uuid(n),
-    job_id: job,
-    shift_date: date,
-    start_time: start,
-    end_time: end,
-    ...extra,
-  });
   return {
     name: "overtime after 9 hours in a day",
     user_settings: { theme: "system", payroll_day: 20 },
@@ -905,23 +872,23 @@ export function dailyOvertimeScenario(): Scenario {
     ]),
     user_shifts: stored([
       // Mixed job, 10 hours a day: Monday before the daily rule's first day, Wednesday on it.
-      shift(931, mixed, "2026-11-23", "08:00", "18:00"),
-      shift(932, mixed, "2026-11-25", "08:00", "18:00"),
+      shiftRow(931, mixed, "2026-11-23", "08:00", "18:00"),
+      shiftRow(932, mixed, "2026-11-25", "08:00", "18:00"),
       // Monday: 10 hours, so 17:00-18:00 is overtime.
-      shift(921, shop, "2026-11-09", "08:00", "18:00"),
+      shiftRow(921, shop, "2026-11-09", "08:00", "18:00"),
       // The café's hours that day don't add to the shop's.
-      shift(922, cafe, "2026-11-09", "19:00", "22:00"),
+      shiftRow(922, cafe, "2026-11-09", "19:00", "22:00"),
       // Tuesday: two shifts, 11 hours, so 18:00-20:00 is overtime.
-      shift(923, shop, "2026-11-10", "06:00", "11:00"),
-      shift(924, shop, "2026-11-10", "14:00", "20:00"),
+      shiftRow(923, shop, "2026-11-10", "06:00", "11:00"),
+      shiftRow(924, shop, "2026-11-10", "14:00", "20:00"),
       // Wednesday 18:00 to Thursday 04:00: 6 hours on Wednesday and 4 on Thursday.
-      shift(925, shop, "2026-11-11", "18:00", "04:00"),
+      shiftRow(925, shop, "2026-11-11", "18:00", "04:00"),
       // Thursday reaches 9 hours at 13:00.
-      shift(926, shop, "2026-11-12", "08:00", "16:00"),
+      shiftRow(926, shop, "2026-11-12", "08:00", "16:00"),
       // Friday: 9.5 hours after the break. The week reaches 37.5 ordinary hours at 13:00.
-      shift(927, shop, "2026-11-13", "08:00", "18:00", { custom_pause_windows: { windows: [{ start: "11:00", end: "11:30" }] } }),
+      shiftRow(927, shop, "2026-11-13", "08:00", "18:00", { custom_pause_windows: { windows: [{ start: "11:00", end: "11:30" }] } }),
       // 10 paid hours after a proportional break. Float residue leaves the day just under 9 hours.
-      shift(928, breakShop, "2026-11-18", "11:40", "22:10"),
+      shiftRow(928, breakShop, "2026-11-18", "11:40", "22:10"),
     ]),
     recurring_shifts: stored([
       // Tuesdays until 8 December, without 24 November.
@@ -940,14 +907,7 @@ export function dailyOvertimeScenario(): Scenario {
 /** No wage snapshots at all: the built-in hourly rate and supplements, no tax. */
 function noSnapshotScenario(): Scenario {
   const job = uuid(501);
-  const shift = (n: number, date: string, start: string, end: string, extra: Partial<PayShiftRow> = {}) => ({
-    id: uuid(n),
-    job_id: job,
-    shift_date: date,
-    start_time: start,
-    end_time: end,
-    ...extra,
-  });
+  const shift = (n: number, ...row: [date: string, start: string, end: string, extra?: Partial<PayShiftRow>]) => shiftRow(n, job, ...row);
   return {
     name: "no wage snapshots",
     user_settings: { theme: "system", payroll_day: 12 },

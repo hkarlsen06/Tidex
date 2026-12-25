@@ -1,22 +1,22 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { jobView } from "../convex/lib/mcp/pay";
+import { payChangedOn } from "../convex/lib/mcp/payPeriod";
 import {
   canonicalPayPeriodHistoryFix,
   changingPayPeriod,
   isPayPeriodHistory,
   PAY_PERIOD_HISTORY_LIMIT,
   type PaydayChange,
-  type PayoutSchedule,
-  type PayPeriodChange,
-  payChangedOn,
   payoutDateForDate,
+  type PayoutSchedule,
   payoutScheduleFor,
+  type PayPeriodChange,
   payPeriodChangedOn,
   payWindowForDate,
   payWindowsPaidInMonth,
   type StoredPayPeriod,
-} from "../convex/lib/mcp/payPeriod";
+} from "../convex/lib/shared/payroll/payPeriod";
 import { ToolError } from "../convex/lib/mcp/shiftTimes";
 
 type Vectors = {
@@ -205,6 +205,7 @@ describe("save_job pay_period", () => {
       until: `${1970 + i}-01-31`,
       pay_period: i % 2 ? calendarMonth : sixteenth,
     }));
-    expect(() => payPeriodChangedOn(schedule(sixteenth, history), twoWeekly, "2026-11-21")).toThrow(ToolError);
+    const planned = schedule(sixteenth, history);
+    expect(() => payChangedOn(planned, { period: twoWeekly, payrollDay: planned.payrollDay }, "2026-11-21")).toThrow(ToolError);
   });
 });
