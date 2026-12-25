@@ -212,12 +212,10 @@ final class AppCoordinator {
         userDisplayName = AppStoreScreenshotFixture.displayName
         userAvatarUrl = AppStoreScreenshotFixture.avatarURL
         appState = .authenticated
-        if !AppStoreScreenshotFixture.simulatesFailedInitialSync {
-          SyncStatusManager.shared.recordSyncResult(
-            SyncResult(outcome: .completed), reason: .appLaunch,
-            userId: AppStoreScreenshotFixture.userId, tables: SyncTable.allCases,
-            generation: SyncStatusManager.shared.initialSyncGeneration)
-        }
+        SyncStatusManager.shared.recordSyncResult(
+          SyncResult(outcome: .completed), reason: .appLaunch,
+          userId: AppStoreScreenshotFixture.userId, tables: SyncTable.allCases,
+          generation: SyncStatusManager.shared.initialSyncGeneration)
         hasFinishedOnboardingRemotely = true
         return
       }

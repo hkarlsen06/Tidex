@@ -18,8 +18,6 @@
     internal static let userId: String = "00000000-0000-4000-8000-000000000027"
     // The screenshot UI test sets these per App Store locale.
     private static let environment: [String: String] = ProcessInfo.processInfo.environment
-    internal static let simulatesFailedInitialSync =
-      environment["TIDEX_TEST_FIRST_SYNC_FAILURE"] == "1"
     /// Keeps the job and wage but seeds no shifts, so Home shows the first-shift prompt.
     internal static let seedsNoShifts = environment["TIDEX_TEST_NO_SHIFTS"] == "1"
     internal static let displayName: String = environment["TIDEX_SCREENSHOT_NAME"] ?? "Emma"
@@ -56,10 +54,6 @@
     @MainActor
     internal static func seed() throws {
       precondition(isActive)
-      if simulatesFailedInitialSync {
-        SyncStatusManager.shared.syncFailed(message: String(localized: .syncSyncFailed))
-        return
-      }
       let context: ModelContext = LocalStore.shared.mainContext
       let settings: LocalUserSettings = .init(
         userId: userId, profilePictureUrl: avatarURL, payrollDay: 15, theme: "dark",
@@ -162,7 +156,6 @@
   internal struct AppStoreScreenshotView: View {
     @State private var isReady: Bool = false
     @State private var errorMessage: String?
-    @State private var keyboardHideCount = 0
 
     private var paymentStoreSummary: String {
       let context = LocalStore.shared.mainContext
@@ -181,18 +174,6 @@
             .environment(AppCoordinator.shared)
         } else {
           ProgressView()
-        }
-      }
-      .overlay(alignment: .topLeading) {
-        if ProcessInfo.processInfo.environment["TIDEX_TEST_KEYBOARD"] == "1" {
-          Text(verbatim: String(keyboardHideCount))
-            .accessibilityIdentifier("ui-testing.keyboard-hide-count")
-            .allowsHitTesting(false)
-            .onReceive(
-              NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)
-            ) { _ in
-              keyboardHideCount += 1
-            }
         }
       }
       .overlay(alignment: .bottomLeading) {
