@@ -879,7 +879,7 @@ extension DashboardViewModel {
     let key = monthCacheKey(year: year, month: month)  // swiftlint:disable:this explicit_type_interface
 
     // Skip if already cached and valid
-    if let cached = monthCache[key] {
+    if monthCache[key] != nil {
       return
     }
 
@@ -1108,7 +1108,6 @@ extension DashboardViewModel {
     let prevTax: Double? = prevTaxEnabled ? previousGross - previousNet : nil
     let displayTotals = earnings.totals  // swiftlint:disable:this explicit_type_interface
     let displayTaxEnabled = earnings.taxEnabled  // swiftlint:disable:this explicit_type_interface
-    let completedShiftsCount = currentMonthAggregate.primary.completedShiftCount  // swiftlint:disable:this explicit_type_interface line_length
     let plannedShiftsCount = currentMonthAggregate.primary.plannedShiftCount  // swiftlint:disable:this explicit_type_interface line_length
 
     // Same computation as Stats: gross shift pay in the primary currency, without payroll adjustments.
