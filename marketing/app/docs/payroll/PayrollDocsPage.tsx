@@ -2,7 +2,6 @@ import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import tidexAppIcon from '@/public/brand/tidex-app-icon.webp';
 import tidexWordmark from '@/public/brand/tidex-wordmark-dark.svg';
-import { Button } from '../../../components/ui/button';
 import {
   PayrollDocsRenderer,
   type PayrollDocsSection,
@@ -122,12 +121,12 @@ export function PayrollDocsPage({ docs }: { docs: PayrollDocs }) {
             <p className="text-base leading-relaxed text-text-secondary">
               {docs.bugReportCta.description}
             </p>
-            <Button
-              asChild
-              className="h-11 rounded-lg bg-brand-gradient-start px-8 text-base font-semibold text-text-inverse hover:bg-brand-gradient-mid transition-colors"
+            <a
+              href={bugReportHref}
+              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg bg-brand-gradient-start px-8 text-base font-semibold text-text-inverse shadow-sm transition-colors hover:bg-brand-gradient-mid focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              <a href={bugReportHref}>{docs.bugReportCta.buttonText}</a>
-            </Button>
+              {docs.bugReportCta.buttonText}
+            </a>
           </div>
         </section>
       </main>
