@@ -17,8 +17,8 @@ export function withDefaults(defaults: string, className: string | undefined, gr
 }
 
 /** The Apple text styles in app.css. */
-export const TEXT_SIZE = /^text-(large-title|title|title2|title3|body|headline|callout|subheadline|footnote|caption|caption2|amount|amount-display|stat|hero)$/;
+export const TEXT_SIZE = /^text-(large-title|title|title2|title3|body|headline|callout|subheadline|footnote|caption|caption2|amount|amount-display)$/;
 
 /** Text colour classes, told apart from text sizes by the colour names in app.css. */
 export const TEXT_COLOR =
-  /^text-(background|surface|surface-2|text|text-2|text-3|text-reversed|brand|link|focus|on-brand|border|separator|success|on-success|warning|on-warning|danger|on-danger|purple|employment|scrim|white|black|current|transparent)(\/\d+)?$/;
+  /^text-(background|surface|surface-2|text|text-2|text-3|brand|link|focus|on-brand|border|separator|success|warning|on-warning|danger|on-danger|purple|employment|scrim|white|black|current|transparent)(\/\d+)?$/;

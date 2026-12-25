@@ -23,7 +23,6 @@
   --tx-text: #22262d;
   --tx-text-2: #515861;
   --tx-text-3: #626973;
-  --tx-text-reversed: #f3f4f6;
   --tx-brand: #2563eb;
   --tx-link: #1d4ed8;
   /* Brand is a fill. On the dark surfaces it is under 3:1, so focus rings take the link colour. */
@@ -32,7 +31,6 @@
   --tx-border: #7f858e;
   --tx-separator: rgb(34 38 45 / 0.1);
   --tx-success: #0f703c;
-  --tx-on-success: #f2f7fc;
   --tx-warning: #8e5500;
   --tx-on-warning: #ffffff;
   --tx-danger: #b42d2e;
@@ -52,18 +50,16 @@
   color-scheme: light;
 
   /* The springs in src/ui/motion.ts as transition timings (duration and easing), from motion's spring():
-     page slides into place, size grows or shrinks a box with no overshoot, emphasis catches the eye.
+     page slides into place, size grows or shrinks a box with no overshoot.
      Browsers without linear() get the closest cubic curve. */
   --spring-page: 450ms var(--ease-spring);
   --spring-size: 450ms var(--ease-spring);
-  --spring-emphasis: 550ms var(--ease-emphasis);
 }
 
 @supports (transition-timing-function: linear(0, 1)) {
   :root {
     --spring-page: 650ms linear(0, 0.0824, 0.2537, 0.4405, 0.6071, 0.7402, 0.8387, 0.907, 0.9517, 0.979, 0.9946, 1.0024, 1.0056, 1.0063, 1.0057, 1.0045, 1.0034, 1.0024, 1.0015, 1.001, 1.0005, 1);
     --spring-size: 650ms linear(0, 0.0792, 0.2371, 0.4044, 0.5525, 0.6726, 0.7652, 0.8341, 0.8842, 0.9199, 0.9451, 0.9626, 0.9747, 0.9829, 0.9886, 0.9924, 0.9949, 0.9966, 0.9978, 0.9985, 0.999, 1);
-    --spring-emphasis: 750ms linear(0, 0.0671, 0.215, 0.3869, 0.5505, 0.69, 0.8, 0.8814, 0.9381, 0.975, 0.9972, 1.0091, 1.0142, 1.0151, 1.0138, 1.0114, 1.0088, 1.0064, 1.0043, 1.0028, 1.0016, 1.0008, 1.0003, 1, 1);
   }
 }
 
@@ -74,12 +70,10 @@
   --tx-text: #f3f4f6;
   --tx-text-2: #bdc3cb;
   --tx-text-3: #9aa3af;
-  --tx-text-reversed: #22262d;
   --tx-link: #7aa0f3;
   --tx-border: #767e89;
   --tx-separator: rgb(243 244 246 / 0.1);
   --tx-success: #22c55e;
-  --tx-on-success: #0f192b;
   --tx-warning: #fbbf24;
   --tx-on-warning: #000000;
   --tx-danger: #f56b6b;
@@ -155,10 +149,6 @@
   --text-amount--line-height: 1.1;
   --text-amount-display: 3rem;
   --text-amount-display--line-height: 1;
-  --text-stat: 3.5rem;
-  --text-stat--line-height: 1;
-  --text-hero: 4.5rem;
-  --text-hero--line-height: 1;
 
   /* CornerRadius.swift. */
   --radius-*: initial;
@@ -183,7 +173,6 @@
   /* MotionTokens.swift, and src/ui/motion.ts for motion/react. 100 ms for a press, 150 ms for an exit,
      200 ms for a state change or fade, 250 ms for a subtle change, a --spring-* for movement and size. */
   --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1);
-  --ease-emphasis: cubic-bezier(0.2, 0.9, 0.3, 1.1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -238,7 +227,6 @@
   --color-text: var(--tx-text);
   --color-text-2: var(--tx-text-2);
   --color-text-3: var(--tx-text-3);
-  --color-text-reversed: var(--tx-text-reversed);
   --color-brand: var(--tx-brand);
   --color-link: var(--tx-link);
   --color-focus: var(--tx-focus);
@@ -246,7 +234,6 @@
   --color-border: var(--tx-border);
   --color-separator: var(--tx-separator);
   --color-success: var(--tx-success);
-  --color-on-success: var(--tx-on-success);
   --color-warning: var(--tx-warning);
   --color-on-warning: var(--tx-on-warning);
   --color-danger: var(--tx-danger);
@@ -578,17 +565,6 @@
   & > :focus-visible,
   & > li > :focus-visible {
     outline-offset: -2px;
-  }
-}
-
-/*
- * The focus ring for a box whose borderless input has none of its own. It sits over the box's 1 px
- * border, so a box that also recolours its border on focus still shows one 2 px ring, not two.
- */
-@utility focus-ring-within {
-  &:has(:focus-visible) {
-    outline: 2px solid var(--tx-focus);
-    outline-offset: -1px;
   }
 }
 

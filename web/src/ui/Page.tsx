@@ -1,13 +1,10 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
-/** View+AdaptiveLayout widths: form 480, content 560, card 520, tab 500; wide for desktop layouts. */
+/** View+AdaptiveLayout widths: content 560, card 520; wide for desktop layouts. */
 const widths = {
-  form: "max-w-[480px]",
-  tab: "max-w-[500px]",
   card: "max-w-[520px]",
   content: "max-w-[560px]",
-  onboarding: "max-w-[600px]",
   wide: "max-w-[1100px]",
 } as const;
 

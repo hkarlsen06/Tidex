@@ -29,10 +29,8 @@ const TEXT = ["text", "text-2", "text-3", "link", "danger", "success", "warning"
 export const PAIRS: Pair[] = [
   ...TEXT.flatMap((fg) => SURFACES.map((bg) => ({ fg, bg, kind: "text" as const, where: "text on a page, card or grouped row" }))),
   { fg: "on-brand", bg: "brand", kind: "text", where: "filled button" },
-  { fg: "on-success", bg: "success", kind: "text", where: "success badge" },
   { fg: "on-warning", bg: "warning", kind: "text", where: "warning badge" },
   { fg: "on-danger", bg: "danger", kind: "text", where: "destructive button" },
-  { fg: "text-reversed", bg: "text", kind: "text", where: "tooltip and inverted chip" },
   ...SURFACES.flatMap((bg) => [
     { fg: "border", bg, kind: "non-text" as const, where: "input and control boundary (1.4.11)" },
     { fg: "focus", bg, kind: "non-text" as const, where: "focus outline (1.4.11, 2.4.7)" },
@@ -155,9 +153,9 @@ function evaluate(tokens: Map<string, Rgba>, pair: Pair): number {
   );
 }
 
-const COLOR = "(background|surface-2|surface|text-reversed|text-2|text-3|text|link|on-brand|brand|on-success|success|on-warning|warning|on-danger|danger|purple|employment|white|black)(?:/(\\d+))?";
+const COLOR = "(background|surface-2|surface|text-2|text-3|text|link|on-brand|brand|success|on-warning|warning|on-danger|danger|purple|employment|white|black)(?:/(\\d+))?";
 const CLASS = new RegExp(`^((?:[\\w\\-\\[\\]=&>*:.()]+:)*)(text|bg|placeholder:text)-${COLOR}$`);
-const LARGE = /\btext-(large-title|title|amount|amount-display|stat|hero)\b/;
+const LARGE = /\btext-(large-title|title|amount|amount-display)\b/;
 const LARGE_IF_BOLD = /\btext-(title2|title3)\b/;
 const BOLD = /\bfont-(semibold|bold|heavy|black)\b/;
 

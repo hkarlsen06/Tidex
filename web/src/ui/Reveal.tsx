@@ -23,28 +23,24 @@ export function FadeIn({ children, delay = 0, className }: { children: ReactNode
 }
 
 /**
- * Reveals its `StaggerItem` children one after another, `gap` seconds apart, once `show` is true.
+ * Reveals its `StaggerItem` children one after another, `gap` seconds apart.
  * Reduced motion keeps the fades and drops the rise (MotionConfig reducedMotion="user").
  */
 export function Stagger({
   children,
-  show = true,
   gap = 0.06,
-  delay = 0,
   className,
 }: {
   children: ReactNode;
-  show?: boolean;
   gap?: number;
-  delay?: number;
   className?: string;
 }) {
   return (
     <motion.div
       className={className}
       initial="hidden"
-      animate={show ? "shown" : "hidden"}
-      variants={{ hidden: {}, shown: { transition: { delayChildren: stagger(gap, { startDelay: delay }) } } }}
+      animate="shown"
+      variants={{ hidden: {}, shown: { transition: { delayChildren: stagger(gap) } } }}
     >
       {children}
     </motion.div>

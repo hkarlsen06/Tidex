@@ -12,27 +12,24 @@ import { useRollingNumbers } from "./motion";
 export function Money({
   amount,
   currency,
-  decimals = false,
   animate = true,
   className,
 }: {
   amount: number;
   currency: string;
-  decimals?: boolean;
   animate?: boolean;
   className?: string;
 }) {
   const canRoll = useRollingNumbers(currentLanguage());
-  const label = formatMoney(amount, currency, { decimals });
+  const label = formatMoney(amount, currency);
   if (!animate || !canRoll) return <span className={cn("tabular", className)}>{label}</span>;
   const { value, display } = currencyOption(currency);
-  const digits = decimals ? 2 : 0;
   return (
     <span className={cn("tabular inline-flex", className)} role="text" aria-label={label}>
       <AnimateNumber
         aria-hidden
         locales={currentLanguage()}
-        format={{ minimumFractionDigits: digits, maximumFractionDigits: digits, roundingMode: "halfEven" }}
+        format={{ maximumFractionDigits: 0, roundingMode: "halfEven" }}
         prefix={display === "prefix" ? value : undefined}
         suffix={display === "suffix" ? ` ${value}` : undefined}
         transition={{ y: { type: "spring", visualDuration: 0.8, bounce: 0, delay: 0.05 } }}
