@@ -527,7 +527,7 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
 
     if let phase {
       grid
-        .cardTransition(phase: phase, config: .default)
+        .cardTransition(phase: phase)
     } else {
       grid
     }

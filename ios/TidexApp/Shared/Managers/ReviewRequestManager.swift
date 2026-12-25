@@ -27,7 +27,7 @@ final class ReviewRequestManager {
     guard shiftCount >= Self.minShiftCount else { return }
 
     guard let createdAt = SettingsRepository.shared.getSettings(for: userId)?.created_at,
-      let createdDate = Self.parseISO8601Date(createdAt)
+      let createdDate = ISO8601Timestamp.date(from: createdAt)
     else { return }
 
     let accountAgeDays =
@@ -53,17 +53,5 @@ final class ReviewRequestManager {
     let daysSinceLastRequest =
       Calendar.gregorianCurrent.dateComponents([.day], from: lastRequested, to: Date()).day ?? 0
     return daysSinceLastRequest >= Self.cooldownDays
-  }
-
-  private static func parseISO8601Date(_ value: String) -> Date? {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-
-    if let date = formatter.date(from: value) {
-      return date
-    }
-
-    formatter.formatOptions = [.withInternetDateTime]
-    return formatter.date(from: value)
   }
 }

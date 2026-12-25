@@ -53,8 +53,6 @@ struct MonthTransitionConfig {
   let slideOffset: CGFloat
   /// Vertical offset for text transitions
   let textOffset: CGFloat
-  /// Stagger delay between cards
-  let staggerDelay: Double
   /// Whether to use compact vertical layout for month/year
   let isCompact: Bool
 
@@ -63,7 +61,6 @@ struct MonthTransitionConfig {
     dampingFraction: 0.85,
     slideOffset: 60,
     textOffset: 20,
-    staggerDelay: 0.05,
     isCompact: false
   )
 
@@ -72,7 +69,6 @@ struct MonthTransitionConfig {
     dampingFraction: 0.85,
     slideOffset: 40,
     textOffset: 15,
-    staggerDelay: 0.03,
     isCompact: true
   )
 }
@@ -96,9 +92,8 @@ struct CardTransitionModifier: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.layoutDirection) private var layoutDirection
   let phase: MonthTransitionPhase
-  let index: Int
-  let config: MonthTransitionConfig
 
+  private let config = MonthTransitionConfig.default
   @State private var isAppearing = false
   @State private var isSliding = false
 
@@ -118,10 +113,8 @@ struct CardTransitionModifier: ViewModifier {
         guard !isSliding else { return }
         isSliding = true
         isAppearing = false
-        let delay = Double(index) * config.staggerDelay
         withAnimation(
           .spring(response: config.springResponse, dampingFraction: config.dampingFraction)
-            .delay(delay)
         ) {
           isAppearing = true
         } completion: {
@@ -655,14 +648,10 @@ extension View {
   /// Applies a card transition animation for month changes
   /// - Parameters:
   ///   - phase: The current month transition phase
-  ///   - index: The card index (for staggered animation)
-  ///   - config: Animation configuration
   func cardTransition(
-    phase: MonthTransitionPhase,
-    index: Int = 0,
-    config: MonthTransitionConfig = .default
+    phase: MonthTransitionPhase
   ) -> some View {
-    modifier(CardTransitionModifier(phase: phase, index: index, config: config))
+    modifier(CardTransitionModifier(phase: phase))
   }
 }
 

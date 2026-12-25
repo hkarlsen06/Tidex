@@ -20,7 +20,6 @@ struct AdaptiveTimelineSchedule: TimelineSchedule {
     private var nextValue: Date?
     private let paused: Bool
     private let nextDate: @Sendable (Date) -> Date?
-    private var emittedFirst = false
 
     init(current: Date, paused: Bool, nextDate: @escaping @Sendable (Date) -> Date?) {
       self.nextValue = current
@@ -30,16 +29,7 @@ struct AdaptiveTimelineSchedule: TimelineSchedule {
 
     mutating func next() -> Date? {
       guard let current = nextValue else { return nil }
-      if !emittedFirst {
-        emittedFirst = true
-        if paused {
-          nextValue = nil
-        } else {
-          nextValue = Self.clampedNext(after: current, compute: nextDate)
-        }
-        return current
-      }
-      nextValue = Self.clampedNext(after: current, compute: nextDate)
+      nextValue = paused ? nil : Self.clampedNext(after: current, compute: nextDate)
       return current
     }
 

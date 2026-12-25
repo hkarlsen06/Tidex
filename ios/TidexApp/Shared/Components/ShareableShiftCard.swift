@@ -81,7 +81,7 @@ struct ShareableShiftCard: View {
       }
 
       HStack(spacing: Spacing.xxs) {
-        LogoWatermark(opacity: 1.0)
+        LogoWatermark()
           .frame(width: 14, height: 14)
         Text("Tidex")
           .font(.tidexCaption)

@@ -37,14 +37,4 @@ enum Haptics {
       UISelectionFeedbackGenerator().selectionChanged()
     }
   }
-
-  /// Play shift creation success feedback
-  static func playShiftCreationSuccess() {
-    play(.success)
-  }
-
-  /// Play shift deletion feedback
-  static func playShiftDeleted() {
-    play(.warning)
-  }
 }

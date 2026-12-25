@@ -265,7 +265,7 @@ extension AddShiftViewModel {
     // Saving leaves the screen, so the form keeps its values while it slides away.
     clearDraft()
 
-    Haptics.playShiftCreationSuccess()
+    Haptics.play(.success)
     AccessibilityNotification.Announcement(String(localized: .shiftsAccessibilityShiftsAdded))
       .post()
 
@@ -364,7 +364,7 @@ extension AddShiftViewModel {
     addShiftViewModelLogger.info("Created private event")
 
     clearDraft()
-    Haptics.playShiftCreationSuccess()
+    Haptics.play(.success)
     AccessibilityNotification.Announcement(String(localized: .shiftsAccessibilitySaved)).post()
     NotificationCenter.default.postShiftsDidChange(
       context: .affecting(dateRangeStart: startDate, end: endDate)

@@ -147,7 +147,7 @@ extension AddShiftViewModel {
 
     showPreviewSheet = false
 
-    Haptics.playShiftCreationSuccess()
+    Haptics.play(.success)
     AccessibilityNotification.Announcement(String(localized: .shiftsAccessibilitySaved)).post()
 
     // Notify that shifts changed (for dashboard refresh)

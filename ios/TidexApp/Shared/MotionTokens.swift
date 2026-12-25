@@ -16,7 +16,6 @@ enum MotionTokens {
     case affordance
     case feedback
     case subtle
-    case instant
   }
 
   enum TransitionToken {
@@ -25,11 +24,7 @@ enum MotionTokens {
     case pageTransition
   }
 
-  static func animation(_ token: Token, reduceMotion: Bool) -> Animation {
-    if reduceMotion {
-      return instant(reduceMotion: false)
-    }
-
+  private static func animation(_ token: Token) -> Animation {
     switch token {
     case .navigationPush:
       return .spring(response: 0.35, dampingFraction: 0.85)
@@ -51,14 +46,11 @@ enum MotionTokens {
 
     case .subtle:
       return .easeInOut(duration: 0.25)
-
-    case .instant:
-      return .linear(duration: 0.001)
     }
   }
 
   static func optionalAnimation(_ token: Token, reduceMotion: Bool) -> Animation? {
-    reduceMotion ? nil : animation(token, reduceMotion: false)
+    reduceMotion ? nil : animation(token)
   }
 
   /// Start at the recognition threshold and catch up to the finger at full reveal.
@@ -83,10 +75,6 @@ enum MotionTokens {
     let startX = 0.3
     let startY = min(0.4, max(-0.32, -velocity / offset * duration * startX))
     return .timingCurve(startX, startY, 0.3, 1, duration: duration)
-  }
-
-  static func instant(reduceMotion: Bool) -> Animation {
-    animation(.instant, reduceMotion: reduceMotion)
   }
 
   static func transaction(_ token: Token, reduceMotion: Bool) -> Transaction {

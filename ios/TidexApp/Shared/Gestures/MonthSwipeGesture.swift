@@ -27,7 +27,6 @@ extension View {
   func monthSwipeGesture(
     onSwipeLeft: @escaping () -> Void,
     onSwipeRight: @escaping () -> Void,
-    threshold: CGFloat = 50,
     edgeExclusion: CGFloat = 0,
     isEnabled: Bool = true
   ) -> some View {
@@ -35,7 +34,6 @@ extension View {
       MonthSwipeGestureModifier(
         onSwipeLeft: onSwipeLeft,
         onSwipeRight: onSwipeRight,
-        threshold: threshold,
         edgeExclusion: edgeExclusion,
         isEnabled: isEnabled
       ))
@@ -49,7 +47,6 @@ extension View {
 private struct MonthSwipeGestureModifier: ViewModifier {
   let onSwipeLeft: () -> Void
   let onSwipeRight: () -> Void
-  let threshold: CGFloat
   let edgeExclusion: CGFloat
   let isEnabled: Bool
   @Environment(\.layoutDirection) private var layoutDirection
@@ -60,7 +57,6 @@ private struct MonthSwipeGestureModifier: ViewModifier {
         SwipeGestureView(
           onSwipeLeft: onSwipeLeft,
           onSwipeRight: onSwipeRight,
-          threshold: threshold,
           edgeExclusion: edgeExclusion,
           isEnabled: isEnabled,
           isRTL: layoutDirection == .rightToLeft
@@ -74,7 +70,6 @@ private struct MonthSwipeGestureModifier: ViewModifier {
 private struct SwipeGestureView: UIViewRepresentable {
   let onSwipeLeft: () -> Void
   let onSwipeRight: () -> Void
-  let threshold: CGFloat
   let edgeExclusion: CGFloat
   let isEnabled: Bool
   let isRTL: Bool
@@ -101,7 +96,6 @@ private struct SwipeGestureView: UIViewRepresentable {
   func updateUIView(_ uiView: SwipeContainerView, context: Context) {
     context.coordinator.onSwipeLeft = onSwipeLeft
     context.coordinator.onSwipeRight = onSwipeRight
-    context.coordinator.threshold = threshold
     context.coordinator.edgeExclusion = edgeExclusion
     context.coordinator.isEnabled = isEnabled
     context.coordinator.isRTL = isRTL
@@ -114,7 +108,6 @@ private struct SwipeGestureView: UIViewRepresentable {
     Coordinator(
       onSwipeLeft: onSwipeLeft,
       onSwipeRight: onSwipeRight,
-      threshold: threshold,
       edgeExclusion: edgeExclusion,
       isEnabled: isEnabled,
       isRTL: isRTL
@@ -124,7 +117,6 @@ private struct SwipeGestureView: UIViewRepresentable {
   class Coordinator: NSObject, UIGestureRecognizerDelegate {
     var onSwipeLeft: () -> Void
     var onSwipeRight: () -> Void
-    var threshold: CGFloat
     var edgeExclusion: CGFloat
     var isEnabled: Bool
     var isRTL: Bool
@@ -136,14 +128,12 @@ private struct SwipeGestureView: UIViewRepresentable {
     init(
       onSwipeLeft: @escaping () -> Void,
       onSwipeRight: @escaping () -> Void,
-      threshold: CGFloat,
       edgeExclusion: CGFloat,
       isEnabled: Bool,
       isRTL: Bool
     ) {
       self.onSwipeLeft = onSwipeLeft
       self.onSwipeRight = onSwipeRight
-      self.threshold = threshold
       self.edgeExclusion = edgeExclusion
       self.isEnabled = isEnabled
       self.isRTL = isRTL
@@ -158,9 +148,8 @@ private struct SwipeGestureView: UIViewRepresentable {
 
       let translationX = gesture.translation(in: view).x
       let velocityX = gesture.velocity(in: view).x
-      let effectiveThreshold = max(20, threshold * 0.8)
       let isFlick = abs(velocityX) >= flickVelocity
-      let crossedThreshold = abs(translationX) >= effectiveThreshold
+      let crossedThreshold = abs(translationX) >= 40
 
       guard isFlick || crossedThreshold else { return }
 

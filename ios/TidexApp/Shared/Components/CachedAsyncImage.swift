@@ -169,14 +169,8 @@ final class ImageCache: @unchecked Sendable {
     memoryCache.totalCostLimit = 50 * 1_024 * 1_024  // 50MB max
 
     // Setup disk cache directory
-    let cacheDir =
-      fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
-      ?? fileManager.temporaryDirectory
-    if cacheDir == fileManager.temporaryDirectory {
-      logger.error("⚠️ Falling back to temporary directory for image cache")
-    }
     diskCacheDirectory =
-      directory ?? cacheDir.appendingPathComponent("ImageCache", isDirectory: true)
+      directory ?? URL.cachesDirectory.appendingPathComponent("ImageCache", isDirectory: true)
 
     try? fileManager.createDirectory(at: diskCacheDirectory, withIntermediateDirectories: true)
   }

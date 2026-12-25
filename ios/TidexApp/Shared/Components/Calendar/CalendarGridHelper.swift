@@ -239,35 +239,29 @@ enum CalendarGridHelper {
 struct CalendarMonthGrid<DayContent: View>: View {
   let days: [CalendarDayInfo]
   var monthTransitionPhase: MonthTransitionPhase?
-  var monthTransitionConfig: MonthTransitionConfig
-  var spacing: CGFloat = CalendarGridHelper.cellSpacing
   let dayContent: (CalendarDayInfo) -> DayContent
 
   init(
     days: [CalendarDayInfo],
     monthTransitionPhase: MonthTransitionPhase? = nil,
-    monthTransitionConfig: MonthTransitionConfig = .default,
-    spacing: CGFloat = CalendarGridHelper.cellSpacing,
     @ViewBuilder dayContent: @escaping (CalendarDayInfo) -> DayContent
   ) {
     self.days = days
     self.monthTransitionPhase = monthTransitionPhase
-    self.monthTransitionConfig = monthTransitionConfig
-    self.spacing = spacing
     self.dayContent = dayContent
   }
 
   var body: some View {
     if let monthTransitionPhase {
       grid
-        .cardTransition(phase: monthTransitionPhase, config: monthTransitionConfig)
+        .cardTransition(phase: monthTransitionPhase)
     } else {
       grid
     }
   }
 
   private var grid: some View {
-    LazyVGrid(columns: CalendarGridHelper.columns, spacing: spacing) {
+    LazyVGrid(columns: CalendarGridHelper.columns, spacing: CalendarGridHelper.cellSpacing) {
       ForEach(days, id: \.id) { dayInfo in
         dayContent(dayInfo)
           .frame(maxWidth: .infinity)

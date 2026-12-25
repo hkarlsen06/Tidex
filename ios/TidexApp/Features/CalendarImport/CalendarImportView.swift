@@ -107,7 +107,7 @@ internal final class CalendarImportModel {
         )
         createdDates.insert(shift.date)
       }
-      Haptics.playShiftCreationSuccess()
+      Haptics.play(.success)
       if isFirstShift, !createdDates.isEmpty {
         CelebrationManager.shared.celebrateFirstShift()
       }
