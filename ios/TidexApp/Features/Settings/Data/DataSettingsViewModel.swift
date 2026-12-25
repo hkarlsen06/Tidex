@@ -21,45 +21,23 @@ internal enum ExportPeriodPreset: String, CaseIterable, Identifiable {
   internal var id: String { rawValue }
 
   internal func resolveDateRange() -> (from: String, to: String)? {
-    let now: Date = Date()
-    let calendar: Calendar = Calendar.gregorianCurrent
+    let today = Calendar.gregorianCurrent.dateComponents([.year, .month], from: Date())
+    guard let year = today.year, let month = today.month else { return nil }
 
     switch self {
     case .currentMonth:
-      guard let start = calendar.date(from: calendar.dateComponents([.year, .month], from: now)),
-        let end = calendar.date(byAdding: DateComponents(month: 1, day: -1), to: start)
-      else {
-        return nil
-      }
-      return (start.toISODateString(), end.toISODateString())
+      return DataSettingsViewModel.dateRange(year: year, month: month)
 
     case .lastMonth:
-      guard
-        let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: now)),
-        let start = calendar.date(byAdding: .month, value: -1, to: thisMonth),
-        let end = calendar.date(byAdding: .day, value: -1, to: thisMonth)
-      else {
-        return nil
-      }
-      return (start.toISODateString(), end.toISODateString())
+      return month == 1
+        ? DataSettingsViewModel.dateRange(year: year - 1, month: 12)
+        : DataSettingsViewModel.dateRange(year: year, month: month - 1)
 
     case .currentYear:
-      let year: Int = calendar.component(.year, from: now)
-      guard let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
-        let end = calendar.date(from: DateComponents(year: year, month: 12, day: 31))
-      else {
-        return nil
-      }
-      return (start.toISODateString(), end.toISODateString())
+      return DataSettingsViewModel.dateRange(year: year, month: nil)
 
     case .lastYear:
-      let year: Int = calendar.component(.year, from: now) - 1
-      guard let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
-        let end = calendar.date(from: DateComponents(year: year, month: 12, day: 31))
-      else {
-        return nil
-      }
-      return (start.toISODateString(), end.toISODateString())
+      return DataSettingsViewModel.dateRange(year: year - 1, month: nil)
 
     case .custom:
       return nil
@@ -215,7 +193,7 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
   }
 
   /// The whole month, or the whole year when `month` is nil.
-  static func dateRange(year: Int, month: Int?) -> (from: String, to: String) {
+  nonisolated static func dateRange(year: Int, month: Int?) -> (from: String, to: String) {
     let lastMonth = month ?? 12  // swiftlint:disable:this no_magic_numbers
     return (
       String(format: "%04d-%02d-01", year, month ?? 1),
