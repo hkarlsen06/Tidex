@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { friendsBootstrap, sharedMonth } from "../convex/sharing";
+import { fakeDb } from "./fake-db";
 
 // Only the database and authenticated identity are replaced. Both public query
 // handlers run their real authorization, schedule shaping and compatibility checks.
@@ -28,28 +29,7 @@ function context() {
   return {
     tables,
     auth: { getUserIdentity: async () => ({ subject: "clerk-viewer" }) },
-    db: {
-      query(table) {
-        let rows = tables[table] ?? [];
-        const index = {
-          eq(field, value) { rows = rows.filter((r) => r[field] === value); return index; },
-          gte(field, value) { rows = rows.filter((r) => r[field] >= value); return index; },
-          lte(field, value) { rows = rows.filter((r) => r[field] <= value); return index; },
-        };
-        const query = {
-          withIndex(_name, range) { range(index); return query; },
-          order() { return query; },
-          filter(predicate) {
-            rows = rows.filter((r) => predicate({ field: (key) => r[key], eq: (a, b) => a === b }));
-            return query;
-          },
-          collect: async () => rows,
-          unique: async () => rows[0] ?? null,
-          first: async () => rows[0] ?? null,
-        };
-        return query;
-      },
-    },
+    db: fakeDb(tables),
   };
 }
 

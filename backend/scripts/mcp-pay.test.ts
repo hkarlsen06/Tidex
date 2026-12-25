@@ -27,12 +27,7 @@ import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
 import { applicableWageSnapshot, asRegularShift, asSnapshot } from "../convex/liveActivities";
 import schema from "../convex/schema";
 import { buildFixture, FIXTURE_PATH } from "./mcp-contract-fixture";
-
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(new URL("../convex/", import.meta.url).pathname)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
+import { modules } from "./convex-test-helpers";
 
 const USER = "user-1";
 const JOB = "job-1";

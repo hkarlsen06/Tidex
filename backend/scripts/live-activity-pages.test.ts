@@ -3,13 +3,8 @@ import { convexTest } from "convex-test";
 import { exportPKCS8, generateKeyPair } from "jose";
 import { internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
+import { modules } from "./convex-test-helpers";
 
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 const VARS = ["APNS_KEY_ID", "APNS_TEAM_ID", "APNS_PRIVATE_KEY", "APNS_RECIPIENTS"] as const;
 const saved = VARS.map((name) => [name, process.env[name]] as const);
 const realFetch = globalThis.fetch;

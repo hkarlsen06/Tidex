@@ -2,13 +2,7 @@ import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
+import { modules } from "./convex-test-helpers";
 
 async function fixture() {
   const t = convexTest(schema, modules);

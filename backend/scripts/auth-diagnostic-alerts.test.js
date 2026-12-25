@@ -1,5 +1,6 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { recordAuthEvent } from "../convex/diagnostics";
+import { fakeDb } from "./fake-db";
 
 afterEach(() => setSystemTime());
 
@@ -16,32 +17,7 @@ function context() {
     tables,
     auth: { getUserIdentity: async () => ({ subject: "clerk-a" }) },
     scheduler: { runAt: async () => {} },
-    db: {
-      query(table) {
-        let rows = tables[table] ?? [];
-        const index = {
-          eq(field, value) { rows = rows.filter((row) => row[field] === value); return index; },
-          gte(field, value) { rows = rows.filter((row) => row[field] >= value); return index; },
-          lte(field, value) { rows = rows.filter((row) => row[field] <= value); return index; },
-        };
-        const query = {
-          withIndex(_name, range) { range(index); return query; },
-          order: (direction) => direction === "desc" ? rows.toReversed() : rows,
-          take: async (limit) => rows.slice(0, limit),
-          unique: async () => rows[0] ?? null,
-          first: async () => rows[0] ?? null,
-        };
-        return query;
-      },
-      async insert(table, row) {
-        const _id = `${table}-${tables[table].length}`;
-        tables[table].push({ ...row, _id });
-        return _id;
-      },
-      async get(id) {
-        return Object.values(tables).flat().find((row) => row._id === id) ?? null;
-      },
-    },
+    db: fakeDb(tables),
   };
 }
 

@@ -115,7 +115,9 @@ test("only authorized incoming schedules disclose their fixed zone", async () =>
   ctx.seed("shift_shares", { ...share, owner_id: "blocked", viewer_id: "viewer", blocked_by_user_id: "viewer" });
   const bootstrap = await friendsBootstrap._handler(ctx, {});
   expect(bootstrap.previewPayloads.map(p => [p.sharer_id, p.owner_time_zone])).toEqual([["incoming", "Europe/London"]]);
-  for (const friend of [...bootstrap.friends, ...bootstrap.blockedFriends]) {
+  const friends = [...bootstrap.friends, ...bootstrap.blockedFriends];
+  expect(friends.length).toBeGreaterThan(0);
+  for (const friend of friends) {
     expect(friend).not.toHaveProperty("owner_time_zone");
     expect(friend).not.toHaveProperty("schedule_time_zone");
   }

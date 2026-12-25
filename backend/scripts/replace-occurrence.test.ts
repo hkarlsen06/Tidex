@@ -3,15 +3,9 @@ import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
+import { modules } from "./convex-test-helpers";
 
 // userShifts.replaceOccurrence, the web app's edit of one recurring occurrence, in convex-test.
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 const PAYROLL = "2026-11";
 const uuid = () => crypto.randomUUID();
@@ -127,14 +121,7 @@ describe("replacing a recurring occurrence with a stored shift", () => {
   test("keeps exclusions another device added since", async () => {
     const t = convexTest(schema, modules);
     const user = await addUser(t);
-    const pattern = await patternOf(user);
-    await user.as.mutation(api.recurringShifts.update, {
-      id: user.pattern,
-      expected_revision: pattern.revision,
-      expected_user_id: user.id,
-      set: { exclusions: ["2026-12-14", "2027-01-04"] },
-      payroll_revision: PAYROLL,
-    });
+    await movePattern(user, { exclusions: ["2026-12-14", "2027-01-04"] });
     await replace(user, "2026-12-21", { id: uuid() });
     expect((await patternOf(user)).exclusions).toEqual(["2026-12-14", "2026-12-21", "2027-01-04"]);
   });
@@ -161,14 +148,7 @@ describe("replacing a recurring occurrence with a stored shift", () => {
   test("an occurrence another device excluded is not brought back", async () => {
     const t = convexTest(schema, modules);
     const user = await addUser(t);
-    const pattern = await patternOf(user);
-    await user.as.mutation(api.recurringShifts.update, {
-      id: user.pattern,
-      expected_revision: pattern.revision,
-      expected_user_id: user.id,
-      set: { exclusions: ["2026-12-14", "2026-12-21"] },
-      payroll_revision: PAYROLL,
-    });
+    await movePattern(user, { exclusions: ["2026-12-14", "2026-12-21"] });
     expect(await refusal(replace(user, "2026-12-21", { id: uuid() }))).toBe("occurrence_gone");
     expect(await shiftsOf(user)).toEqual([]);
   });
@@ -199,14 +179,7 @@ describe("replacing a recurring occurrence with a stored shift", () => {
   test("an untouched note is the one the pattern holds when the shift saves", async () => {
     const t = convexTest(schema, modules);
     const user = await addUser(t);
-    const pattern = await patternOf(user);
-    await user.as.mutation(api.recurringShifts.update, {
-      id: user.pattern,
-      expected_revision: pattern.revision,
-      expected_user_id: user.id,
-      set: { date_specific_notes: { "2026-12-21": "Inventory, bring keys", "2026-12-28": "Keep" } },
-      payroll_revision: PAYROLL,
-    });
+    await movePattern(user, { date_specific_notes: { "2026-12-21": "Inventory, bring keys", "2026-12-28": "Keep" } });
     // The tab still shows the note as it was before the other device's edit.
     await replace(user, "2026-12-21", { id: uuid(), note: "Inventory" }, { note_from_pattern: true });
     expect((await shiftsOf(user)).map((s) => s.note)).toEqual(["Inventory, bring keys"]);
@@ -223,15 +196,8 @@ describe("replacing a recurring occurrence with a stored shift", () => {
   test("times the edit left alone are the pattern's as the server has them", async () => {
     const t = convexTest(schema, modules);
     const user = await addUser(t);
-    const pattern = await patternOf(user);
     // Another device moves the pattern's end while this tab edits only the start.
-    await user.as.mutation(api.recurringShifts.update, {
-      id: user.pattern,
-      expected_revision: pattern.revision,
-      expected_user_id: user.id,
-      set: { end_time: "18:00" },
-      payroll_revision: PAYROLL,
-    });
+    await movePattern(user, { end_time: "18:00" });
     await replace(user, "2026-12-21", { id: uuid(), start_time: "10:00", end_time: "16:00" }, { from_pattern: ["job_id", "end_time"] });
     expect((await shiftsOf(user)).map((s) => `${s.start_time}-${s.end_time}`)).toEqual(["10:00-18:00"]);
   });
@@ -239,14 +205,7 @@ describe("replacing a recurring occurrence with a stored shift", () => {
   test("a start taken from a pattern ending at midnight keeps the shift on its own day", async () => {
     const t = convexTest(schema, modules);
     const user = await addUser(t);
-    const pattern = await patternOf(user);
-    await user.as.mutation(api.recurringShifts.update, {
-      id: user.pattern,
-      expected_revision: pattern.revision,
-      expected_user_id: user.id,
-      set: { start_time: "18:00:00+00", end_time: "00:00:00+00" },
-      payroll_revision: PAYROLL,
-    });
+    await movePattern(user, { start_time: "18:00:00+00", end_time: "00:00:00+00" });
     await replace(user, "2026-12-21", { id: uuid(), start_time: "08:00", end_time: "20:00" }, { from_pattern: ["job_id", "start_time"] });
     await replace(user, "2026-12-28", { id: uuid(), start_time: "19:00", end_time: "24:00" }, { from_pattern: ["job_id", "end_time"] });
     expect((await shiftsOf(user)).map((s) => `${s.shift_date} ${s.start_time}-${s.end_time}`)).toEqual([
@@ -258,15 +217,8 @@ describe("replacing a recurring occurrence with a stored shift", () => {
   test("a time from the pattern that would wrap the edited shift past midnight is refused", async () => {
     const t = convexTest(schema, modules);
     const user = await addUser(t);
-    const pattern = await patternOf(user);
     // This tab moves only the end to 15:00 while another device moves the pattern's start to 16:00.
-    await user.as.mutation(api.recurringShifts.update, {
-      id: user.pattern,
-      expected_revision: pattern.revision,
-      expected_user_id: user.id,
-      set: { start_time: "16:00" },
-      payroll_revision: PAYROLL,
-    });
+    await movePattern(user, { start_time: "16:00" });
     const sent = { id: uuid(), start_time: "08:00", end_time: "15:00" };
     expect(await refusal(replace(user, "2026-12-21", sent, { from_pattern: ["job_id", "start_time"] }))).toBe("conflict");
     expect(await shiftsOf(user)).toEqual([]);

@@ -2,16 +2,10 @@ import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api } from "../convex/_generated/api";
 import schema from "../convex/schema";
+import { holdingScheduled, modules } from "./convex-test-helpers";
 
 // Sharing is one-sided: anyone can share their shifts with anyone, by username or user id.
 // That must not hand them the other person's email address.
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 type T = ReturnType<typeof convexTest>;
 const now = () => new Date().toISOString();
@@ -26,17 +20,6 @@ async function addUser(t: T, fields: { email?: string; name?: string; username?:
     }
   });
   return { id, as: t.withIdentity({ subject: clerk, sid: `sess_${id}` }) };
-}
-
-/** Runs `fn` with scheduled functions recorded instead of started. */
-async function holdingScheduled<R>(fn: () => Promise<R>) {
-  const real = globalThis.setTimeout;
-  globalThis.setTimeout = ((() => 0) as unknown) as typeof setTimeout;
-  try {
-    return await fn();
-  } finally {
-    globalThis.setTimeout = real;
-  }
 }
 
 const share = (from: Awaited<ReturnType<typeof addUser>>, to: { id: string }) =>

@@ -7,6 +7,7 @@ import { supersededDefinitions, withVerifiedDailyLimit } from "../convex/lib/tar
 import { applyWeeklyOvertime, computeShift } from "../convex/lib/shared/payroll/calc";
 import type { OvertimeConfig, ShiftRow, SupplementRule, WageSnapshot } from "../convex/lib/shared/payroll/types";
 import schema from "../convex/schema";
+import { holdingScheduled, modules } from "./convex-test-helpers";
 
 const version = (id: string) => tariffCatalogue.find((entry) => entry.type.id === id)!.version;
 const retail = version("hk_retail");
@@ -127,12 +128,6 @@ describe("the agreement upkeep", () => {
   });
 });
 
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 const USER = "00000000-0000-4000-8000-000000000001";
 const OTHER = "00000000-0000-4000-8000-000000000009";
 const SHOP = "00000000-0000-4000-8000-000000000002";
@@ -357,17 +352,6 @@ const state = (t: T) =>
     snapshots: Object.fromEntries((await ctx.db.query("wage_snapshots").collect()).map(({ _id, _creationTime, ...row }) => [row.id, row])),
     adjustments: (await ctx.db.query("payroll_adjustments").collect()).map(({ _id, _creationTime, ...row }) => row),
   }));
-
-/** Runs `fn` with the scheduler held, so a page's follow-up waits for the test to run it. */
-async function holdingScheduled<R>(fn: () => Promise<R>): Promise<R> {
-  const real = globalThis.setTimeout;
-  globalThis.setTimeout = (() => 0) as unknown as typeof setTimeout;
-  try {
-    return await fn();
-  } finally {
-    globalThis.setTimeout = real;
-  }
-}
 
 const scheduledPages = async (t: T) =>
   (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect()))

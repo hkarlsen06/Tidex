@@ -1,18 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
-import { ConvexError } from "convex/values";
 import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import schema from "../convex/schema";
+import { errorCode, modules } from "./convex-test-helpers";
 
 // The web app's reads and uploads, run against the real functions in convex-test.
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 const PAYROLL = "2026-11";
 const now = () => new Date().toISOString();
@@ -90,7 +83,7 @@ async function seedOwnData(t: T, user: Awaited<ReturnType<typeof addUser>>) {
   });
   await addSettings(t, user.id);
   await user.as.mutation(api.notificationPreferences.upsert, { expected_user_id: user.id });
-  return { job, shift: shift.id, gone };
+  return { job, shift: shift.id };
 }
 
 const lists = [
@@ -101,16 +94,6 @@ const lists = [
   api.wageSnapshots.list,
   api.payrollAdjustments.list,
 ] as const;
-
-async function errorCode(promise: Promise<unknown>) {
-  try {
-    await promise;
-  } catch (error) {
-    if (error instanceof ConvexError) return (error.data as { code: string }).code;
-    throw error;
-  }
-  throw new Error("expected a ConvexError");
-}
 
 describe("own-data reads", () => {
   test("each user sees only their own live rows", async () => {
@@ -156,7 +139,7 @@ describe("own-data reads", () => {
     const t = convexTest(schema, modules);
     const admin = await addUser(t, { role: "admin" });
     const target = await addUser(t);
-    await seedOwnData(t, admin);
+    const adminRows = await seedOwnData(t, admin);
     const targetRows = await seedOwnData(t, target);
     await t.run(async (ctx) => {
       await ctx.db.insert("impersonation_sessions", {
@@ -175,7 +158,7 @@ describe("own-data reads", () => {
 
     const otherDevice = t.withIdentity({ subject: admin.clerk, sid: "sess_other" });
     const own = (await otherDevice.query(api.jobs.list, { payroll_revision: PAYROLL }))!;
-    expect(own.every((j) => j.user_id === admin.id)).toBe(true);
+    expect(own.map((j) => j.id)).toEqual([adminRows.job]);
   });
 
   test("a stale bundle gets payroll_update_required for reviewed pay rules", async () => {

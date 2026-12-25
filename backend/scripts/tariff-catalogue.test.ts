@@ -47,15 +47,8 @@ function supplement(
     0,
   );
 }
-function overtimeOutcome(
-  id: string,
-  date: string,
-  start: string,
-  end: string,
-  level = 1,
-  /** The catalogue's own thresholds, not overtime from the first hour. */
-  catalogueThresholds = false,
-) {
+/** One shift from `start` to `end` on the catalogue's own pay rules at `level`. */
+function catalogueShift(id: string, date: string, start: string, end: string, level: number, overtime: Partial<OvertimeConfig>) {
   const t = entry(id).version;
   const wage: WageSnapshot = {
     id: "wage",
@@ -66,7 +59,7 @@ function overtimeOutcome(
     wage_level: level,
     tariff_type_id: id,
     supplements: t.supplements,
-    overtime: catalogueThresholds ? t.overtime : { ...t.overtime, weeklyThresholdHours: 1 },
+    overtime: { ...t.overtime, ...overtime },
     tax_enabled: false,
     tax_percentage: 0,
     break_enabled: false,
@@ -82,6 +75,18 @@ function overtimeOutcome(
     start_time: start,
     end_time: end,
   };
+  return { wage, shift };
+}
+function overtimeOutcome(
+  id: string,
+  date: string,
+  start: string,
+  end: string,
+  level = 1,
+  /** The catalogue's own thresholds, not overtime from the first hour. */
+  catalogueThresholds = false,
+) {
+  const { wage, shift } = catalogueShift(id, date, start, end, level, catalogueThresholds ? {} : { weeklyThresholdHours: 1 });
   return applyWeeklyOvertime(
     [{ ...shift, computed: computeShift(shift, {}, [], wage) }],
     { snapshotForShift: () => wage, effectiveJobIdForShift: () => "job" },
@@ -454,32 +459,7 @@ describe("reviewed catalogue payroll outcomes", () => {
   });
 });
 function ordinaryGross(id: string, date: string, start: string, end: string) {
-  const t = entry(id).version;
-  const wage: WageSnapshot = {
-    id: "wage",
-    user_id: "user",
-    job_id: "job",
-    from_date: null,
-    hourly_wage: t.rates["1"],
-    wage_level: 1,
-    tariff_type_id: id,
-    supplements: t.supplements,
-    overtime: { ...t.overtime, enabled: false },
-    tax_enabled: false,
-    tax_percentage: 0,
-    break_enabled: false,
-    break_method: "none",
-    break_threshold_hours: 0,
-    break_deduction_minutes: 0,
-  };
-  const shift: ShiftRow = {
-    id: "shift",
-    user_id: "user",
-    job_id: "job",
-    shift_date: date,
-    start_time: start,
-    end_time: end,
-  };
+  const { wage, shift } = catalogueShift(id, date, start, end, 1, { enabled: false });
   return computeShift(shift, {}, [], wage).gross;
 }
 describe("catalogue stacking groups", () => {
@@ -492,11 +472,7 @@ describe("catalogue stacking groups", () => {
   });
   // Weekday evening, Saturday, Sunday, overnight, Christmas Day and Christmas
   // Eve at level 1, then the Saturday and Christmas Eve shifts with one hour
-  // before overtime. Captured from the catalogue before Handel's eve rules got a group.
-  // Handel's Christmas Eve shift since gained two hours of evening UB, 44.00.
-  // Butikk's Christmas Eve shift since pays 100% overtime from 13:00.
-  // HK's Christmas Day shift since pays the Sunday rate, and its Christmas Eve shift 100% from 13:15.
-  // HK's overtime on the Saturday and on Christmas Eve since pays 100% from 13:00.
+  // before overtime.
   const shifts: [string, string, string][] = [
     ["2026-11-09", "17:00", "23:00"],
     ["2026-11-14", "12:00", "20:00"],

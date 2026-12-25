@@ -12,12 +12,12 @@ import {
   type PayoutSchedule,
   payoutScheduleFor,
   type PayPeriodChange,
-  payWindowForDate,
   payWindowsPaidInMonth,
   type StoredPayPeriod,
 } from "../convex/lib/shared/payroll/payPeriod";
 import { payChangedOn } from "../convex/lib/mcp/payPeriod";
 import { ToolError } from "../convex/lib/mcp/shiftTimes";
+import { expectEveryDayPaidOnce } from "./every-day-paid-once";
 
 type Vectors = {
   changes: {
@@ -61,30 +61,12 @@ function schedule(
 const paid = (s: PayoutSchedule, year: number, month: number) =>
   payWindowsPaidInMonth(s, year, month).map((w) => `${w.start}..${w.end} -> ${w.payoutDate}`);
 
-function eachDay(from: string, to: string): string[] {
-  const days: string[] = [];
-  for (let d = new Date(`${from}T00:00:00Z`); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 1)) {
-    days.push(d.toISOString().slice(0, 10));
-  }
-  return days;
-}
-
-function expectEveryDayPaidOnce(s: PayoutSchedule) {
-  const months = Array.from({ length: 10 }, (_, i) => ({ year: 2026 + Math.floor((5 + i) / 12), month: ((5 + i) % 12) + 1 }));
-  const windows = months.flatMap(({ year, month }) => payWindowsPaidInMonth(s, year, month));
-  for (const day of eachDay("2026-07-01", "2026-12-31")) {
-    const owners = windows.filter((w) => w.start <= day && day <= w.end);
-    expect({ day, owners: owners.length }).toEqual({ day, owners: 1 });
-    expect(owners[0]).toEqual(payWindowForDate(s, day));
-  }
-}
-
 describe("payday history", () => {
   test("no history pays every window on the current payday", () => {
     const s = schedule(sixteenth, 25, []);
     expect(payoutDateForDate(s, "2026-09-10")).toBe("2026-09-25");
     expect(paid(s, 2026, 10)).toEqual(["2026-09-16..2026-10-15 -> 2026-10-25"]);
-    expectEveryDayPaidOnce(s);
+    expectEveryDayPaidOnce(s, "2026-07-01", "2026-12-31");
   });
 
   test("calendar month pays earlier months on the old payday", () => {
@@ -93,7 +75,7 @@ describe("payday history", () => {
     expect(payoutDateForDate(s, "2026-10-01")).toBe("2026-11-20");
     expect(paid(s, 2026, 10)).toEqual(["2026-09-01..2026-09-30 -> 2026-10-10"]);
     expect(paid(s, 2026, 11)).toEqual(["2026-10-01..2026-10-31 -> 2026-11-20"]);
-    expectEveryDayPaidOnce(s);
+    expectEveryDayPaidOnce(s, "2026-07-01", "2026-12-31");
   });
 
   test("a later payday that can no longer be paid in the end month leaves a month with no payout", () => {
@@ -102,7 +84,7 @@ describe("payday history", () => {
     expect(paid(s, 2026, 10)).toEqual([]);
     expect(paid(s, 2026, 11)).toEqual(["2026-09-16..2026-10-15 -> 2026-11-10"]);
     expect(paid(s, 2026, 12)).toEqual(["2026-10-16..2026-11-15 -> 2026-12-10"]);
-    expectEveryDayPaidOnce(s);
+    expectEveryDayPaidOnce(s, "2026-07-01", "2026-12-31");
   });
 
   test("a payday that moves into the end month pays two windows in one month", () => {
@@ -113,7 +95,7 @@ describe("payday history", () => {
       "2026-09-16..2026-10-15 -> 2026-10-25",
     ]);
     expect(paid(s, 2026, 11)).toEqual(["2026-10-16..2026-11-15 -> 2026-11-25"]);
-    expectEveryDayPaidOnce(s);
+    expectEveryDayPaidOnce(s, "2026-07-01", "2026-12-31");
   });
 
   test("several changes each pay their own windows", () => {

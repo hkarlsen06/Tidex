@@ -3,17 +3,11 @@ import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
+import { holdingScheduled, modules } from "./convex-test-helpers";
 
 // A block lives in user_blocks, so it works for two people with no share between them.
 // Blocks made before that table exist only as blocked_by_user_id on their share rows, and
 // both must count everywhere.
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 type T = ReturnType<typeof convexTest>;
 type User = Awaited<ReturnType<typeof addUser>>;
@@ -27,17 +21,6 @@ async function addUser(t: T, fields: { name?: string; role?: "admin" } = {}) {
     await ctx.db.insert("users", { id, clerk_user_id: clerk, created_at: now(), revision: 1, email: `${id}@example.com`, ...fields });
   });
   return { id, as: t.withIdentity({ subject: clerk, sid: `sess_${id}` }) };
-}
-
-/** Runs `fn` with scheduled functions recorded instead of started. */
-async function holdingScheduled<R>(fn: () => Promise<R>) {
-  const real = globalThis.setTimeout;
-  globalThis.setTimeout = ((() => 0) as unknown) as typeof setTimeout;
-  try {
-    return await fn();
-  } finally {
-    globalThis.setTimeout = real;
-  }
 }
 
 async function code(promise: Promise<unknown>) {

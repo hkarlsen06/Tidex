@@ -2,30 +2,13 @@ import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
+import { holdingScheduled, modules } from "./convex-test-helpers";
 
 // A monthly goal is an income figure. A friend who may not see earnings must not get it,
 // while the payday settings their calendar needs stay.
 
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
-
 const uuid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
-
-/** Runs `fn` with scheduled functions recorded instead of started. */
-async function holdingScheduled<R>(fn: () => Promise<R>) {
-  const real = globalThis.setTimeout;
-  globalThis.setTimeout = ((() => 0) as unknown) as typeof setTimeout;
-  try {
-    return await fn();
-  } finally {
-    globalThis.setTimeout = real;
-  }
-}
 
 test("a friend gets the owner's goals only while the owner shares earnings", async () => {
   const t = convexTest(schema, modules);

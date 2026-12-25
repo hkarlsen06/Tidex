@@ -5,16 +5,10 @@ import { exportPKCS8, generateKeyPair } from "jose";
 import { api, internal } from "../convex/_generated/api";
 import { b64url } from "../convex/lib/webPush";
 import schema from "../convex/schema";
+import { holdingScheduled, modules, osloWallClock } from "./convex-test-helpers";
 
 // A banned user gets nothing. lib/auth.ts turns them away from every function they call.
 // These cover what Tidex sends or serves without a signed-in call.
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 type T = ReturnType<typeof convexTest>;
 const uuid = () => crypto.randomUUID();
@@ -45,26 +39,6 @@ function browserKeys() {
     p256dh: b64url(ecdh.getPublicKey()),
     auth: b64url(crypto.getRandomValues(new Uint8Array(16))),
   };
-}
-
-/** Runs `fn` with scheduled functions recorded instead of started. */
-async function holdingScheduled<R>(fn: () => Promise<R>) {
-  const real = globalThis.setTimeout;
-  globalThis.setTimeout = ((() => 0) as unknown) as typeof setTimeout;
-  try {
-    return await fn();
-  } finally {
-    globalThis.setTimeout = real;
-  }
-}
-
-function osloWallClock(at: number) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-    }).formatToParts(new Date(at)).map((p) => [p.type, p.value]),
-  );
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
 }
 
 /** Every request to a push service: the browser endpoint or the APNs device token it went to. */

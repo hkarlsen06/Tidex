@@ -335,9 +335,8 @@ describe("clock and calendar", () => {
 
   // Overtime follows the shift's own date and clock times. On the Sundays the clocks change,
   // 18:00-02:00 is six hours of Sunday and two of Monday, as on any other Sunday. After the weekly
-  // limit of 4 hours, 22:00-24:00 is overtime at 100%, and the new week starts at 00:00.
-  // Sunday 18:00-02:00 is six hours of Sunday's week and two of Monday's, so Monday 08:00-12:00
-  // reaches the 4-hour limit at 10:00.
+  // limit of 4 hours, 22:00-24:00 is overtime at 100%, and the new week starts at 00:00,
+  // so Monday 08:00-12:00 reaches the 4-hour limit at 10:00.
   test("the Sundays the clocks change count like any other Sunday", () => {
     const sundayNight = (sunday: string, monday: string) =>
       priced(

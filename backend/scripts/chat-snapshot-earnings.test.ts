@@ -2,15 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
+import { modules } from "./convex-test-helpers";
 
 // A queued shift snapshot is sent after the share it was built for may have changed.
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 const uuid = () => crypto.randomUUID();
 type T = ReturnType<typeof convexTest>;
@@ -74,8 +68,7 @@ describe("shift snapshot earnings on send", () => {
     expect(message).toMatchObject(stripped);
     expect(message.paid_hours).toBe(8);
     const seen = await b.as.query(api.messages.get, { message_id: queued.id });
-    expect(seen).not.toBeNull();
-    expect(JSON.stringify(seen)).not.toContain("1600");
+    expect(sent(seen!)).toMatchObject(stripped);
   });
 
   test("a friend's shift sent back to its owner carries no earnings", async () => {

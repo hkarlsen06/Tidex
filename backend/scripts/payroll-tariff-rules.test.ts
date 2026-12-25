@@ -24,14 +24,7 @@ function snapshot(config: OvertimeConfig): WageSnapshot {
 }
 
 function compute(config: OvertimeConfig) {
-  const wage = snapshot(config);
-  const shift: ShiftRow = {
-    id: "shift", user_id: "user", job_id: "job", shift_date: "2026-02-02",
-    start_time: "08:00", end_time: "10:00",
-  };
-  return applyWeeklyOvertime([{ ...shift, computed: computeShift(shift, {}, [], wage) }], {
-    snapshotForShift: () => wage, effectiveJobIdForShift: () => "job",
-  })[0].computed;
+  return computeRows(snapshot(config), [row("2026-02-02", "08:00", "10:00")])[0].computed;
 }
 
 describe("reviewed tariff rules preserve legacy payroll", () => {
@@ -119,12 +112,7 @@ describe("reviewed tariff rules preserve legacy payroll", () => {
         appliesOnHolidays: false, dates: ["2026-12-25"] },
     ] };
     for (const [date, expected] of [["2026-12-23", 560], ["2026-12-24", 726.67], ["2026-12-25", 810]] satisfies [string, number][]) {
-      const wage = snapshot(config);
-      const row: ShiftRow = { id: "dated", user_id: "user", job_id: "job",
-        shift_date: date, start_time: "11:00", end_time: "13:00" };
-      const result = applyWeeklyOvertime([{ ...row, computed: computeShift(row, {}, [], wage) }], {
-        snapshotForShift: () => wage, effectiveJobIdForShift: () => "job",
-      })[0].computed;
+      const result = computeRows(snapshot(config), [row(date, "11:00", "13:00")])[0].computed;
       expect(result.gross).toBe(expected);
     }
   });

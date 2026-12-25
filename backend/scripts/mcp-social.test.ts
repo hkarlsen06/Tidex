@@ -9,46 +9,14 @@ import {
 } from "../convex/lib/mcp/social";
 import { friendSchedule, listFriends } from "../convex/mcpSocial";
 import { shareTargetFor } from "../convex/sharing";
+import { fakeDb } from "./fake-db";
 
 // The friend tools' queries run against an in-memory database. Only the database is fake;
 // the share, block and pay rules are the real ones.
 
 type Row = Record<string, unknown>;
 
-function database(tables: Record<string, Row[]>) {
-  return {
-    tables,
-    db: {
-      query(table: string) {
-        let rows = tables[table] ?? [];
-        const index = {
-          eq(field: string, value: unknown) {
-            rows = rows.filter((r) => r[field] === value);
-            return index;
-          },
-          gte(field: string, value: string) {
-            rows = rows.filter((r) => (r[field] as string) >= value);
-            return index;
-          },
-          lte(field: string, value: string) {
-            rows = rows.filter((r) => (r[field] as string) <= value);
-            return index;
-          },
-        };
-        const query = {
-          withIndex(_name: string, range?: (q: typeof index) => unknown) {
-            range?.(index);
-            return query;
-          },
-          collect: async () => rows,
-          unique: async () => rows[0] ?? null,
-          first: async () => rows[0] ?? null,
-        };
-        return query;
-      },
-    },
-  };
-}
+const database = (tables: Record<string, Row[]>) => ({ tables, db: fakeDb(tables) });
 
 const share = (owner_id: string, viewer_id: string, fields: Row = {}) => ({
   id: `${owner_id}->${viewer_id}`,

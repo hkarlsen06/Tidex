@@ -8,17 +8,11 @@ import { queueThreadMessage } from "../convex/lib/notify";
 import { b64url } from "../convex/lib/webPush";
 import schema from "../convex/schema";
 import { recordWebPushResults as recordResults } from "../convex/webPush";
+import { holdingScheduled, modules, osloWallClock } from "./convex-test-helpers";
 
 // Web Push end to end inside convex-test: subscriptions, the outbox sender and the
 // reminder cron, with the push service replaced by a fetch that records each request and
 // a browser key pair that decrypts what it got.
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 type T = ReturnType<typeof convexTest>;
 const now = () => new Date().toISOString();
@@ -84,17 +78,6 @@ async function code(promise: Promise<unknown>) {
     throw error;
   }
   return "ok";
-}
-
-/** Runs `fn` with scheduled functions recorded instead of started, and returns them. */
-async function holdingScheduled<R>(t: T, fn: () => Promise<R>) {
-  const real = globalThis.setTimeout;
-  globalThis.setTimeout = ((() => 0) as unknown) as typeof setTimeout;
-  try {
-    return await fn();
-  } finally {
-    globalThis.setTimeout = real;
-  }
 }
 
 async function queuePush(t: T, recipient: string, row: { notification_type: string; data_payload: object; title?: string; body?: string }) {
@@ -308,7 +291,7 @@ describe("outbox to browsers", () => {
       const base = { expected_user_id: owner.id, payroll_revision: "2026-11" };
       await owner.as.mutation(api.jobs.insert, { ...base, row: { id: job, name: "Café" } });
       const shifts = [crypto.randomUUID(), crypto.randomUUID()];
-      await holdingScheduled(t, async () => {
+      await holdingScheduled(async () => {
         for (const [i, id] of shifts.entries()) {
           await owner.as.mutation(api.userShifts.insert, { ...base, row: { id, job_id: job, shift_date: "2026-12-05", start_time: `0${8 + i}:00`, end_time: "17:00" } });
         }
@@ -342,7 +325,7 @@ describe("outbox to browsers", () => {
     const thread = crypto.randomUUID();
     const id = await queuePush(t, recipient.id, { notification_type: "thread_message", data_payload: { thread_id: thread } });
     const previous = (await outbox(t, id))!;
-    await holdingScheduled(t, () => t.run(async (ctx) => {
+    await holdingScheduled(() => t.run(async (ctx) => {
       await ctx.db.patch(previous._id, { thread_id: thread, attempts: 1, retry_destinations: ["web:retry"] });
       await ctx.db.insert("thread_memberships", {
         thread_id: thread, user_id: recipient.id, role: "member", status: "active", joined_at: now(), revision: 1,
@@ -428,16 +411,6 @@ describe("outbox to browsers", () => {
   });
 });
 
-/** The local date and time in Oslo, as stored in user_shifts. */
-function osloWallClock(at: number) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-    }).formatToParts(new Date(at)).map((p) => [p.type, p.value]),
-  );
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
-}
-
 describe("reminders to browsers", () => {
   test("a shift reminder is claimed once, sent at its time, and never touches the outbox", async () => {
     const t = convexTest(schema, modules);
@@ -458,10 +431,9 @@ describe("reminders to browsers", () => {
     });
 
     const window = { user_id: a.id, from: Date.now() - 5 * 60_000, to: Date.now() + 5 * 60_000 };
-    expect(await holdingScheduled(t, () => t.mutation(internal.webReminders.claim, window))).toBe(1);
-    expect(await holdingScheduled(t, () => t.mutation(internal.webReminders.claim, window))).toBe(0);
-    const scheduled = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
-    const sends = scheduled.filter((s) => s.name.includes("webReminders") && s.name.includes("send"));
+    expect(await holdingScheduled(() => t.mutation(internal.webReminders.claim, window))).toBe(1);
+    expect(await holdingScheduled(() => t.mutation(internal.webReminders.claim, window))).toBe(0);
+    const sends = await scheduledSends(t);
     expect(sends.length).toBe(1);
     expect(sends[0]!.scheduledTime).toBe(start - 10 * 60_000);
     const args = sends[0]!.args[0] as Record<string, unknown>;
@@ -498,11 +470,11 @@ describe("reminders to browsers", () => {
       expected_user_id: a.id,
       payroll_revision: "2026-11",
     });
-    await holdingScheduled(t, () =>
+    await holdingScheduled(() =>
       t.mutation(internal.webReminders.claim, { user_id: a.id, from: Date.now() - 5 * 60_000, to: Date.now() + 5 * 60_000 }),
     );
     const [send] = (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter((s) => s.name.includes("webReminders"));
-    await holdingScheduled(t, () =>
+    await holdingScheduled(() =>
       a.as.mutation(api.userShifts.remove, { id: shiftId, expected_revision: inserted.row.revision, expected_user_id: a.id, payroll_revision: "2026-11" }),
     );
     expect(await t.action(internal.webReminders.send, send!.args[0] as never)).toEqual({ skipped: true });
@@ -519,14 +491,17 @@ describe("reminders to browsers", () => {
       expected_user_id: a.id,
       payroll_revision: "2026-11",
     });
-    await holdingScheduled(t, () =>
+    await holdingScheduled(() =>
       t.mutation(internal.webReminders.claim, { user_id: a.id, from: Date.now() - 5 * 60_000, to: Date.now() + 5 * 60_000 }),
     );
-    const [send] = (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter(
-      (s) => s.name.includes("webReminders") && s.name.includes("send"),
-    );
+    const [send] = await scheduledSends(t);
     return send!.args[0] as never;
   }
+  /** The reminder sends waiting in or done by the scheduler. */
+  const scheduledSends = async (t: T) =>
+    (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter(
+      (s) => s.name.includes("webReminders") && s.name.includes("send"),
+    );
   const deliveryRow = (t: T) => t.run((ctx) => ctx.db.query("web_reminder_deliveries").first());
 
   test("a crashed send is retried by later ticks for as long as the reminder lives, and never after", async () => {
@@ -546,16 +521,12 @@ describe("reminders to browsers", () => {
         expected_user_id: a.id,
         payroll_revision: "2026-11",
       });
-      const sends = async () =>
-        (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter(
-          (s) => s.name.includes("webReminders") && s.name.includes("send"),
-        );
       /** Runs the cron at `time` and returns the sends it scheduled. */
       const tick = async (time: string) => {
         at(time);
-        const before = (await sends()).length;
-        await holdingScheduled(t, () => t.action(internal.webReminders.tick, {}));
-        return (await sends()).slice(before).map((s) => s.args[0] as { attempt: number });
+        const before = (await scheduledSends(t)).length;
+        await holdingScheduled(() => t.action(internal.webReminders.tick, {}));
+        return (await scheduledSends(t)).slice(before).map((s) => s.args[0] as { attempt: number });
       };
       const crash = async (args: { attempt: number }) => {
         const { attempt: _attempt, ...key } = args;
@@ -579,12 +550,12 @@ describe("reminders to browsers", () => {
       // The last tick inside the reminder's 15 minutes still sends it, with a TTL that ends with it.
       const [last] = await tick("11:18:20");
       status = 503;
-      expect(await holdingScheduled(t, () => t.action(internal.webReminders.send, last as never))).toEqual({ sent: 0 });
+      expect(await holdingScheduled(() => t.action(internal.webReminders.send, last as never))).toEqual({ sent: 0 });
       expect(sent.length).toBe(1);
       expect(Number(sent[0]!.headers.TTL)).toBeLessThanOrEqual(40);
       // After its 15 minutes, no tick picks it up and the pending retry finds it stale.
       expect(await tick("11:20:00")).toEqual([]);
-      const retry = (await sends()).find((s) => (s.args[0] as { attempt: number }).attempt === 2);
+      const retry = (await scheduledSends(t)).find((s) => (s.args[0] as { attempt: number }).attempt === 2);
       expect(await t.action(internal.webReminders.send, retry!.args[0] as never)).toEqual({ skipped: true });
       expect(sent.length).toBe(1);
     } finally {
@@ -640,12 +611,10 @@ describe("reminders to browsers", () => {
     const args = { ...(await dueReminder(t, a)) as object, attempt: 1 };
 
     statusByUrl[flaky.keys.endpoint] = 503;
-    expect(await holdingScheduled(t, () => t.action(internal.webReminders.send, args as never))).toEqual({ sent: 1 });
+    expect(await holdingScheduled(() => t.action(internal.webReminders.send, args as never))).toEqual({ sent: 1 });
     expect(sent.map((s) => s.url).sort()).toEqual([good.keys.endpoint, flaky.keys.endpoint].sort());
     expect((await deliveryRow(t))!.sent_at).toBeUndefined();
-    const retries = (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter(
-      (s) => s.name.includes("webReminders") && s.name.includes("send") && (s.args[0] as { attempt: number }).attempt === 2,
-    );
+    const retries = (await scheduledSends(t)).filter((s) => (s.args[0] as { attempt: number }).attempt === 2);
     expect(retries.length).toBe(1);
 
     sent = [];
@@ -663,7 +632,7 @@ describe("broadcasts", () => {
     const admin = await addUser(t, { role: "admin" });
     const recipients = await Promise.all([addUser(t), addUser(t), addUser(t)]);
 
-    const result = await holdingScheduled(t, () =>
+    const result = await holdingScheduled(() =>
       admin.as.mutation(api.admin.sendBroadcast, {
         title: "New version",
         body: "Update Tidex",

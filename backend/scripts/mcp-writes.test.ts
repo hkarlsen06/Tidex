@@ -3,15 +3,10 @@ import { convexTest } from "convex-test";
 import { internal } from "../convex/_generated/api";
 import { saveJob, setPay } from "../convex/lib/mcp/pay";
 import schema from "../convex/schema";
+import { modules } from "./convex-test-helpers";
 
 // The write tools' mutations against convex-test's database, so each test reads back the rows
 // a call left behind.
-
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(new URL("../convex/", import.meta.url).pathname)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 const USER = "user-1";
 const JOB = "job-1";

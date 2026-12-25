@@ -2,16 +2,10 @@ import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
+import { modules } from "./convex-test-helpers";
 
 // Stored files are served from the web app's own site, so a profile picture must be one of
 // the picture formats the apps send. An SVG can carry a script.
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 type T = ReturnType<typeof convexTest>;
 const uuid = () => crypto.randomUUID();

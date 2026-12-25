@@ -1,17 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
-import { ConvexError } from "convex/values";
 import { api } from "../convex/_generated/api";
 import schema from "../convex/schema";
+import { errorCode, modules } from "./convex-test-helpers";
 
 // Payroll adjustments on an archived job's payout, run against the real functions in convex-test.
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 const PAYROLL = "2026-11";
 const uuid = () => crypto.randomUUID();
@@ -39,16 +32,6 @@ async function addUser(t: T) {
   });
   const addAdjustment = (jobId?: string) => as.mutation(api.payrollAdjustments.insert, { row: adjustment(jobId), ...call });
   return { id, as, call, addJob, addAdjustment };
-}
-
-async function errorCode(promise: Promise<unknown>) {
-  try {
-    await promise;
-  } catch (error) {
-    if (error instanceof ConvexError) return (error.data as { code: string }).code;
-    throw error;
-  }
-  throw new Error("expected a ConvexError");
 }
 
 describe("payroll adjustments and the job they point to", () => {

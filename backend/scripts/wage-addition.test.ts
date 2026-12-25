@@ -4,15 +4,10 @@ import { api, internal } from "../convex/_generated/api";
 import { setPay } from "../convex/lib/mcp/pay";
 import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
 import schema from "../convex/schema";
+import { modules } from "./convex-test-helpers";
 
 // An agreement entry's own hourly wage above or below the table (docs/agreement-wage-addition.md).
 
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 const USER = "00000000-0000-4000-8000-000000000001";
 const JOB = "00000000-0000-4000-8000-000000000002";
 const ENTRY = "00000000-0000-4000-8000-000000000003";

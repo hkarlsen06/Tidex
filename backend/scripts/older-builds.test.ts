@@ -2,16 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api } from "../convex/_generated/api";
 import schema from "../convex/schema";
+import { modules } from "./convex-test-helpers";
 
 // A 3.4.0 phone (payroll revision 2026-11) on an account where a newer build or the web app saved
 // pay rules it can't read: here a daily overtime limit the user set on one job.
 
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 const USER = "00000000-0000-4000-8000-000000000001";
 const CAFE = "00000000-0000-4000-8000-000000000002";
 const SHOP = "00000000-0000-4000-8000-000000000003";

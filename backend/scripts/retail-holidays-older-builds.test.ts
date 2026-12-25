@@ -7,17 +7,11 @@ import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
 import { supersededDefinitions } from "../convex/lib/tariffCatalogue/history";
 import { retailDateLists } from "../convex/lib/tariffCatalogue/retailHolidays";
 import schema from "../convex/schema";
+import { modules } from "./convex-test-helpers";
 
 // Phones on builds before 3.1.2, on accounts with an HK retail job. Those builds send no payroll
 // revision and drop every field their parser doesn't know, `dates` among them, so a dated rule that
 // reached one would pay every day. OldPhone keeps exactly the fields 3.1.1 does.
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 type Json = Record<string, any>;
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;

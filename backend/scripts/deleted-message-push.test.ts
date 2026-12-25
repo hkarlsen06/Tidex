@@ -3,17 +3,11 @@ import { convexTest } from "convex-test";
 import { exportPKCS8, generateKeyPair } from "jose";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
+import { holdingScheduled, modules } from "./convex-test-helpers";
 
 // A chat push waits in the outbox, and its message can be deleted or edited before it leaves.
 // The sender checks the message then. A notification already on the phone is taken back by a
 // silent push. Apple is replaced by a fetch that records each request.
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
 
 const uuid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
@@ -24,17 +18,6 @@ afterEach(() => {
   globalThis.fetch = realFetch;
   process.env = { ...savedEnv };
 });
-
-/** Runs `fn` with scheduled functions recorded instead of started, so the test decides when a push leaves. */
-async function holdingScheduled<R>(fn: () => Promise<R>) {
-  const real = globalThis.setTimeout;
-  globalThis.setTimeout = ((() => 0) as unknown) as typeof setTimeout;
-  try {
-    return await fn();
-  } finally {
-    globalThis.setTimeout = real;
-  }
-}
 
 type Sent = { headers: Record<string, string>; payload: Record<string, any> };
 

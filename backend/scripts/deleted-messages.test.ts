@@ -2,31 +2,14 @@ import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
+import { holdingScheduled, modules } from "./convex-test-helpers";
 
 // A deleted message stays in the database for 30 days, for abuse reports. Its place in the
 // sync stream stays too, so each app can drop its copy. Its content must not: only the
 // admin report view may still read it.
 
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
-
 const uuid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
-
-/** Runs `fn` with scheduled functions recorded instead of started. */
-async function holdingScheduled<R>(fn: () => Promise<R>) {
-  const real = globalThis.setTimeout;
-  globalThis.setTimeout = ((() => 0) as unknown) as typeof setTimeout;
-  try {
-    return await fn();
-  } finally {
-    globalThis.setTimeout = real;
-  }
-}
 
 async function setup() {
   const t = convexTest(schema, modules);

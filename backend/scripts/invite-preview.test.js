@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { invitePreview } from "../convex/sharing";
+import { fakeDb } from "./fake-db";
 
 // Only the database and the signed-in identity are fakes. The query runs its real
 // viewer lookup and block rule.
@@ -15,18 +16,7 @@ function context(shares = []) {
   };
   return {
     auth: { getUserIdentity: async () => ({ subject: "clerk-viewer" }) },
-    db: {
-      query(table) {
-        let rows = tables[table] ?? [];
-        const index = { eq(field, value) { rows = rows.filter((r) => r[field] === value); return index; } };
-        const query = {
-          withIndex(_name, range) { range(index); return query; },
-          unique: async () => rows[0] ?? null,
-          first: async () => rows[0] ?? null,
-        };
-        return query;
-      },
-    },
+    db: fakeDb(tables),
   };
 }
 

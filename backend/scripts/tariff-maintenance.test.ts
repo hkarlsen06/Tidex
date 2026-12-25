@@ -4,13 +4,7 @@ import { internal } from "../convex/_generated/api";
 import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
 import type { SupplementRule } from "../convex/lib/shared/payroll/types";
 import schema from "../convex/schema";
-
-const root = new URL("../convex/", import.meta.url).pathname;
-const modules = Object.fromEntries(
-  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
-    .filter((path) => !path.endsWith(".d.ts"))
-    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
-);
+import { modules } from "./convex-test-helpers";
 
 const USER = "00000000-0000-4000-8000-000000000001";
 const JOB = "00000000-0000-4000-8000-000000000002";
