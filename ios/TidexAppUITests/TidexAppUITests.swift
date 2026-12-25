@@ -5,8 +5,6 @@ final class TidexAppUITests: XCTestCase {
   private enum AccessibilityID {
     static let composerTextField = "friends-thread-composer.text-field"
     static let sendButton = "friends-thread-composer.send-button"
-    static let replyCancelButton = "friends-thread-composer.reply-cancel"
-    static let attachmentToggleButton = "friends-thread-composer.attachment-toggle"
     static let uiTestingError = "ui-testing.error"
     static let loginRevealEmail = "login.reveal-email"
     static let loginEmailOrPhone = "login.email-or-phone"
@@ -16,7 +14,6 @@ final class TidexAppUITests: XCTestCase {
 
   private let defaultTimeout: TimeInterval = 15
   private let composerPlaceholder = "Message"
-  private let sendButtonLabel = "Send message"
   private let sentMessageText = "UI test send"
   private let commonCancelLabel = "Cancel"
 
@@ -729,7 +726,7 @@ final class TidexAppUITests: XCTestCase {
     let composer = waitForComposerInput(in: app, timeout: defaultTimeout)
     composer.tap()
     composer.typeText(sentMessageText)
-    tapOnceStill(sendButton(in: app))
+    tapOnceStill(app.buttons[AccessibilityID.sendButton])
     XCTAssertTrue(
       waitForComposerToClear(in: app, timeout: defaultTimeout),
       "Expected composer to clear after submitting message")
@@ -925,58 +922,11 @@ final class TidexAppUITests: XCTestCase {
     element.tap()
   }
 
-  private func sendButton(in app: XCUIApplication) -> XCUIElement {
-    let identifiedButton = app.buttons[AccessibilityID.sendButton]
-    if identifiedButton.exists {
-      return identifiedButton
-    }
-
-    let labeledButton = app.buttons[sendButtonLabel]
-    if labeledButton.exists {
-      return labeledButton
-    }
-
-    return identifiedButton
-  }
-
-  private func replyCancelButton(in app: XCUIApplication) -> XCUIElement {
-    let identifiedButton = app.buttons[AccessibilityID.replyCancelButton]
-    if identifiedButton.exists {
-      return identifiedButton
-    }
-
-    let labeledButton = app.buttons["Cancel"]
-    if labeledButton.exists {
-      return labeledButton
-    }
-
-    return identifiedButton
-  }
-
-  private func attachmentToggleButton(in app: XCUIApplication) -> XCUIElement {
-    let candidates = [
-      app.buttons[AccessibilityID.attachmentToggleButton],
-      app.buttons["Open attachments"],
-      app.buttons["Close attachments"],
-      app.otherElements[AccessibilityID.attachmentToggleButton],
-      app.descendants(matching: .any)
-        .matching(identifier: AccessibilityID.attachmentToggleButton)
-        .firstMatch,
-      app.descendants(matching: .button)
-        .matching(
-          NSPredicate(format: "label == %@ OR label == %@", "Open attachments", "Close attachments")
-        )
-        .firstMatch,
-    ]
-
-    return candidates.first(where: \.exists)
-      ?? app.descendants(matching: .any)[AccessibilityID.attachmentToggleButton]
-  }
-
   private func waitForComposerInput(
     in app: XCUIApplication,
     timeout: TimeInterval
   ) -> XCUIElement {
+    let composer = app.descendants(matching: .any)[AccessibilityID.composerTextField]
     let deadline = Date().addingTimeInterval(timeout)
 
     while Date() < deadline {
@@ -985,22 +935,12 @@ final class TidexAppUITests: XCTestCase {
         return errorElement
       }
 
-      let candidates = [
-        app.descendants(matching: .any)[AccessibilityID.composerTextField],
-        app.textViews[composerPlaceholder],
-        app.textFields[composerPlaceholder],
-        app.textViews.firstMatch,
-        app.textFields.firstMatch,
-      ]
-
-      if let matchingElement = candidates.first(where: \.exists) {
-        return matchingElement
-      }
+      if composer.exists { return composer }
 
       RunLoop.current.run(until: Date().addingTimeInterval(0.25))
     }
 
-    return app.descendants(matching: .any)[AccessibilityID.composerTextField]
+    return composer
   }
 
   private func waitForComposerToClear(
