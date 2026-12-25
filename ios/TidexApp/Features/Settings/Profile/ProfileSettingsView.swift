@@ -420,8 +420,13 @@ extension ProfileSettingsView {
       showUnsyncedSignOutAlert = true
       return
     }
-    await coordinator.signOutGlobal()
-    dismiss()
+    do {
+      try await coordinator.signOutGlobal()
+      dismiss()
+    } catch {
+      viewModel.errorMessage = ErrorTranslations.translate(error, fallback: .commonErrorGeneric)
+      Haptics.play(.error)
+    }
     isSigningOutGlobal = false
   }
 

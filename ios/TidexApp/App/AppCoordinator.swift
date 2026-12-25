@@ -1113,9 +1113,10 @@ final class AppCoordinator {
     await performSignOut(global: false)
   }
 
-  /// Sign out the user from ALL devices (global scope)
-  /// This invalidates all refresh tokens across all devices
-  func signOutGlobal() async {
+  /// Signs out every other device, then this one. When another session could not be ended this
+  /// device stays signed in and the error is thrown, so the user knows and can try again.
+  func signOutGlobal() async throws {
+    try await authService.revokeOtherSessions()
     await performSignOut(global: true)
   }
 
@@ -1216,11 +1217,7 @@ final class AppCoordinator {
     await clearAllCachedData(retainingLocalDataFor: retainedUserId)
 
     do {
-      if global {
-        try await authService.signOutGlobal()
-      } else {
-        try await authService.signOut()
-      }
+      try await authService.signOut()
     } catch {
       // Offline, Clerk keeps its session and would restore it on the next launch.
       launchLog.warning("[Auth] Clerk sign-out failed: \(error.localizedDescription)")

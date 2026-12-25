@@ -283,18 +283,13 @@ final class AuthService: EmailAuthProviding {
     try await Clerk.shared.auth.signOut()
   }
 
-  /// Sign out the current user from ALL devices
-  /// This revokes every other Clerk session of the user, then ends this one.
-  func signOutGlobal() async throws {
-
-    // Best-effort: this device still signs out when the session list is unavailable.
-    if let user = Clerk.shared.user, let sessions = try? await user.getSessions() {
-      let currentId = Clerk.shared.session?.id
-      for session in sessions where session.id != currentId {
-        _ = try? await Clerk.shared.auth.revokeSession(session)
-      }
+  /// Ends every other Clerk session of the current user. Throws when one could not be ended.
+  func revokeOtherSessions() async throws {
+    guard let user = Clerk.shared.user else { throw AuthError.sessionMissing }
+    let currentId = Clerk.shared.session?.id
+    for session in try await user.getSessions() where session.id != currentId {
+      _ = try await Clerk.shared.auth.revokeSession(session)
     }
-    try await Clerk.shared.auth.signOut()
   }
 }
 
