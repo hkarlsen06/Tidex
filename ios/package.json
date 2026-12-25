@@ -2,12 +2,8 @@
   "name": "ios",
   "version": "1.0.0",
   "description": "The native SwiftUI app tracks work shifts and estimates wages. It stores data locally, syncs with Convex and signs in with Clerk.",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs"
-  },
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "screenshots": "python3 ../scripts/capture-app-store-screenshots.py",
     "generate-metadata": "bun Scripts/generate-appstore-metadata.mjs",
     "generate-metadata:force": "bun Scripts/generate-appstore-metadata.mjs --force",
@@ -17,10 +13,6 @@
     "upload-review-metadata": "node ../scripts/app-store.mjs review-metadata",
     "upload-screenshots": "node ../scripts/app-store.mjs screenshots"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
     "cli-progress": "^3.12.0",
     "dotenv": "^18.0.9",

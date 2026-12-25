@@ -19,7 +19,6 @@ let allFiles: [String] = [
   "test-version-config.py",
   "appstore-metadata-files.mjs",
   "generate-appstore-metadata.mjs",
-  "reset-translations.mjs",
   "translate-xcstrings.mjs",
   "translate-xcstrings.test.mjs",
   "translation-guide.md",

@@ -32,7 +32,6 @@ private struct Violation: CustomStringConvertible {
 private struct OrphanedKey {
   let catalogPath: String
   let key: String
-  let symbolName: String
   let reason: String
 }
 
@@ -226,10 +225,6 @@ private func keyToSymbolName(_ key: String) -> String {
 }
 
 // MARK: - String Catalog Parsing
-
-private func loadStringCatalogKeys(from path: String) -> Set<String> {
-  Set(loadStringCatalogEntries(from: path).map(\.key))
-}
 
 private func findStringCatalogs(in directory: String) -> [String] {
   let fileManager = FileManager.default
@@ -601,7 +596,6 @@ private func findOrphanedKeys(
       OrphanedKey(
         catalogPath: catalogPath,
         key: key,
-        symbolName: symbolName,
         reason: "missing reference"
       ))
   }

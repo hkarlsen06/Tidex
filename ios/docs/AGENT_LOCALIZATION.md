@@ -28,7 +28,7 @@ bun run ios:l10n:validate
 - New keys must include English, Norwegian Bokmal, and a translator comment.
 - Add every key to the App catalog, widget, share extension and Siri strings too. Code in `ios/Shared/` compiles into several targets, and per-target catalogs drifted apart and broke builds, so they were merged into this one. Keep it the only catalog.
 - `xcstrings-set` rejects underscores in new keys. Use dot-separated camelCase segments.
-- The helper writes the catalog exactly as Xcode's String Catalog editor saves it, so a later save in Xcode leaves no diff. The translator, `reset-translations.mjs` and `audit-strings --remove` write through it too (`scripts/xcstrings-set --format-stdin`). Edit catalogs with these scripts or Xcode, not by hand or with other JSON tools.
+- The helper writes the catalog exactly as Xcode's String Catalog editor saves it, so a later save in Xcode leaves no diff. The translator and `audit-strings --remove` write through it too (`scripts/xcstrings-set --format-stdin`). Edit catalogs with these scripts or Xcode, not by hand or with other JSON tools.
 - Use `--locale <code>=<value>` for additional languages if a specific non-generated locale edit is needed.
 - Use Xcode's String Catalog editor or XLIFF export/import for pluralization, substitutions, device variants, or bulk translator workflows.
 - The pre-commit hook (`.husky/pre-commit`) runs `bun run localize` on every staged catalog, which calls the machine translator and stages the result. A commit with English and Norwegian copy therefore fills the other languages. A commit made with `--no-verify` skips that, so run `bun run localize -- ios/Resources/Localization/App/Localizable.xcstrings` before the work lands.
@@ -40,7 +40,6 @@ bun run ios:l10n:validate
 - When English or Norwegian wording changes through `xcstrings-set`, the helper automatically marks other existing translations `needs_review`, except languages supplied in the same command. Unchanged wording and metadata-only edits do not trigger this. For source edits made outside the helper, mark affected translations `needs_review` before running the translator.
 - Request failures and invalid translations are reported immediately and return a nonzero exit status. Interrupting saves completed work and aborts pending requests; rerun to resume.
 - Run `bun test ios/Scripts/translate-xcstrings.test.mjs` for translator regression checks without API calls.
-
 
 ## Multi-parameter strings
 

@@ -99,9 +99,7 @@ const TIDEX_APP_PATH = path.join(IOS_ROOT, "TidexApp/Resources");
 // InfoPlist.strings keys that need translation (others like CFBundleName stay as "Tidex")
 const INFO_PLIST_TRANSLATABLE_KEYS = [
   "NSCameraUsageDescription",
-  "NSFaceIDUsageDescription",
   "NSPhotoLibraryAddUsageDescription",
-  "NSCalendarsFullAccessUsageDescription",
 ];
 
 function newStats() {
@@ -907,9 +905,7 @@ function parseInfoPlistStrings(content) {
 
 const INFO_PLIST_COMMENTS = {
   NSCameraUsageDescription: "Camera usage description",
-  NSFaceIDUsageDescription: "Face ID usage description",
   NSPhotoLibraryAddUsageDescription: "Photo library save description",
-  NSCalendarsFullAccessUsageDescription: "Calendar access description",
 };
 
 // Generate InfoPlist.strings file content
