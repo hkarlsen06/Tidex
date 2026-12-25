@@ -68,25 +68,20 @@ final class FriendsChatMessageGroupingTests: XCTestCase {
   private func makeMessage(
     id: String,
     senderUserId: String,
-    timestamp: TimeInterval,
-    body: String? = "Hello",
-    metadataData: Data? = nil,
-    replyToMessageId: String? = nil,
-    attachments: [FriendMessageAttachment] = []
+    timestamp: TimeInterval
   ) -> FriendMessage {
     FriendMessage(
       id: id,
       threadId: "thread-1",
       senderUserId: senderUserId,
       messageType: .user,
-      body: body,
+      body: "Hello",
       clientId: "client-\(id)",
-      replyToMessageId: replyToMessageId,
+      replyToMessageId: nil,
       createdAt: Date(timeIntervalSince1970: timestamp),
       editedAt: nil,
       deletedAt: nil,
-      metadataData: metadataData,
-      attachments: attachments
+      metadataData: nil
     )
   }
 }

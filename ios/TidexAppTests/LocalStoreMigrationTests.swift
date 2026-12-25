@@ -78,14 +78,6 @@ internal final class LocalStoreMigrationTests: XCTestCase {
     }
   }
 
-  private func temporaryStoreURL() throws -> URL {
-    let directory = FileManager.default.temporaryDirectory
-      .appendingPathComponent(UUID().uuidString, isDirectory: true)
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    addTeardownBlock { try FileManager.default.removeItem(at: directory) }
-    return directory.appendingPathComponent("default.store")
-  }
-
   private func freshStoreHashes(for version: any VersionedSchema.Type) throws -> [String: Data] {
     let url = try temporaryStoreURL()
     try autoreleasepool {

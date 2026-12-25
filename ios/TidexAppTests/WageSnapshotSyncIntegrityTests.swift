@@ -294,14 +294,6 @@ extension WageSnapshotSyncIntegrityTests {
     return LocalStoreActor(modelContainer: container)
   }
 
-  private func temporaryStoreURL() throws -> URL {
-    let directory = FileManager.default.temporaryDirectory
-      .appendingPathComponent(UUID().uuidString, isDirectory: true)
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    addTeardownBlock { try FileManager.default.removeItem(at: directory) }
-    return directory.appendingPathComponent("default.store")
-  }
-
   /// The row as stored now. A copy doesn't follow later changes, so read again after each store call.
   private func storedEntry(_ id: String, in store: LocalStoreActor) async throws
     -> LocalWageSnapshot

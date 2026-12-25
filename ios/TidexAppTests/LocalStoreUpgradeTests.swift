@@ -128,14 +128,6 @@ internal final class LocalStoreUpgradeTests: XCTestCase {
     }
   }
 
-  private func temporaryStoreURL() throws -> URL {
-    let directory = FileManager.default.temporaryDirectory
-      .appendingPathComponent(UUID().uuidString, isDirectory: true)
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    addTeardownBlock { try FileManager.default.removeItem(at: directory) }
-    return directory.appendingPathComponent("default.store")
-  }
-
   /// Writes one row per entity with a sentinel in every attribute. Returns the sentinels.
   private func seed(_ model: NSManagedObjectModel, at url: URL) throws -> Sentinels {
     let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)

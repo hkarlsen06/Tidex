@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import XCTest
 
 @testable import Tidex
 
@@ -225,5 +226,16 @@ extension LocalStoreActor {
 
   func conflictedPayrollAdjustmentIds(userId: String) throws -> [String] {
     try getConflicts(userId: userId).payrollAdjustments.map(\.id)
+  }
+}
+
+extension XCTestCase {
+  /// A store path in its own folder, deleted when the test ends.
+  func temporaryStoreURL() throws -> URL {
+    let directory = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    addTeardownBlock { try FileManager.default.removeItem(at: directory) }
+    return directory.appendingPathComponent("default.store")
   }
 }

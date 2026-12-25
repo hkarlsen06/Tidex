@@ -367,12 +367,6 @@ extension WageChangePlannerTests {
 // MARK: - Who owns an agreement entry's overtime
 
 extension WageChangePlannerTests {
-  private var agreementOvertime: OvertimeConfig {
-    OvertimeConfig(
-      enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9,
-      rules: OvertimeConfig.seededDefaults.rules)
-  }
-
   private func overtimeEntry(id: String, fromDate: String? = nil, follows: Bool?) -> WageSnapshot {
     TestFixtures.agreementWageSnapshot(
       id: id, fromDate: fromDate, supplements: [],
@@ -590,12 +584,6 @@ final class WageEditorDraftTests: XCTestCase {
   }
 
   // MARK: - Agreement overtime marker
-
-  private var agreementOvertime: OvertimeConfig {
-    OvertimeConfig(
-      enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9,
-      rules: OvertimeConfig.seededDefaults.rules)
-  }
 
   private func agreementDraft(
     storedFollows: Bool?, loaded: Bool = true
@@ -855,5 +843,8 @@ extension WageEditorDraftTests {
       for: .correcting(snapshotId: "farm"), settings: input, in: [entry])
     XCTAssertEqual(writes.count, 1)
   }
-  // swiftlint:disable:next file_length
 }
+
+private let agreementOvertime = OvertimeConfig(
+  enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9,
+  rules: OvertimeConfig.seededDefaults.rules)
