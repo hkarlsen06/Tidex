@@ -412,26 +412,6 @@ enum SharingComputeCore {
     )
   }
 
-  static func sortPreviews(_ previews: [SharingComputedPreview]) -> [SharingComputedPreview] {
-    previews.sorted { lhs, rhs in
-      let priority: [SharingPreviewStatus?] = [.active, .upcoming, .past, nil]
-      let left = priority.firstIndex(of: lhs.status) ?? 3
-      let right = priority.firstIndex(of: rhs.status) ?? 3
-      if left != right { return left < right }
-      func start(_ preview: SharingComputedPreview) -> Date? {
-        guard let shift = preview.shift else { return nil }
-        return SharedShiftInterval(
-          date: shift.shiftDate, startTime: shift.startTime, endTime: shift.endTime,
-          timeZoneIdentifier: preview.ownerTimeZone
-        )?.start
-      }
-      if let leftStart = start(lhs), let rightStart = start(rhs), leftStart != rightStart {
-        return lhs.status == .past ? leftStart > rightStart : leftStart < rightStart
-      }
-      return lhs.sharerId < rhs.sharerId
-    }
-  }
-
   private static func payoutSchedule(
     for job: SharingRPCJobRow?, fallbackPayrollDay: Int
   ) -> PayoutSchedule {

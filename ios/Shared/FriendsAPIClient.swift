@@ -157,50 +157,15 @@ enum FriendsAPIClient {
     let activeSharerIds = Set(activeSharers.map(\.id))
     let payloadRows = bootstrap.previewPayloads.filter { activeSharerIds.contains($0.sharerId) }
 
-    let rowsBySharerId = Dictionary(
-      payloadRows.map { ($0.sharerId, $0) }, uniquingKeysWith: { _, last in last })
-
-    var previews: [SharingComputedPreview] = []
-    previews.reserveCapacity(activeSharers.count)
-
-    for sharer in activeSharers {
-      if let payloadRow = rowsBySharerId[sharer.id] {
-        let mode: SharingRPCMode = payloadRow.showEarnings ? .visible : .hidden
-        let shifts = SharingComputeCore.computeShiftsInRange(
-          payload: payloadRow.payloadInput,
-          startDate: startDate,
-          endDate: endDate,
-          mode: mode
-        )
-        previews.append(
-          SharingComputeCore.selectPreview(
-            sharerId: sharer.id,
-            shifts: shifts,
-            showEarnings: payloadRow.showEarnings,
-            ownerTimeZone: payloadRow.ownerTimeZone,
-            now: now
-          ))
-      } else {
-        // Defense: no row means no share access or no data
-        previews.append(
-          SharingComputedPreview(
-            sharerId: sharer.id,
-            shift: nil,
-            status: nil,
-            showEarnings: false
-          ))
-      }
-    }
-
-    let sortedPreviews = SharingComputeCore.sortPreviews(previews)
-    let previewMap = Dictionary(
-      sortedPreviews.map { ($0.sharerId, $0) }, uniquingKeysWith: { _, last in last })
+    let previewMap = makeShiftPreviews(
+      from: payloadRows, startDate: startDate, endDate: endDate, now: now)
 
     let results = activeSharers.map { sharer in
       let preview = previewMap[sharer.id]
       let status = preview?.status.flatMap { FriendShiftStatus(rawValue: $0.rawValue) }
 
-      let showEarnings = preview?.showEarnings ?? sharer.showEarnings
+      // No row means no share access or no data.
+      let showEarnings = preview?.showEarnings ?? false
       let previewShift = preview?.shift
       let safeGross = showEarnings ? previewShift?.computed.gross : nil
 
@@ -229,6 +194,34 @@ enum FriendsAPIClient {
   }
 
   // MARK: - Private API Methods
+
+  fileprivate static func makeShiftPreviews(
+    from payloadRows: [SharingRPCPayloadRow],
+    startDate: String,
+    endDate: String,
+    now: Date
+  ) -> [String: SharingComputedPreview] {
+    Dictionary(
+      payloadRows.map { row in
+        let mode: SharingRPCMode = row.showEarnings ? .visible : .hidden
+        let shifts = SharingComputeCore.computeShiftsInRange(
+          payload: row.payloadInput,
+          startDate: startDate,
+          endDate: endDate,
+          mode: mode
+        )
+        let preview = SharingComputeCore.selectPreview(
+          sharerId: row.sharerId,
+          shifts: shifts,
+          showEarnings: row.showEarnings,
+          ownerTimeZone: row.ownerTimeZone,
+          now: now
+        )
+        return (row.sharerId, preview)
+      },
+      uniquingKeysWith: { _, last in last }
+    )
+  }
 
   fileprivate static func fetchFriendsTabBootstrap<T: Decodable>(
     startDate: String,
@@ -260,7 +253,6 @@ enum FriendsAPIClient {
     let email: String?
     let username: String?
     let firstName: String?
-    let showEarnings: Bool
     let hidden: Bool
   }
 
@@ -592,7 +584,7 @@ enum FriendsAPIClient {
       let recipients = response.friends
         .filter(\.isMessageable)
         .map(\.shareRecipient)
-      let shiftPreviews = makeShiftPreviews(
+      let shiftPreviews = FriendsAPIClient.makeShiftPreviews(
         from: response.previewPayloads,
         startDate: startDate,
         endDate: endDate,
@@ -678,34 +670,6 @@ enum FriendsAPIClient {
       let inbox: ShareInboxResponse = try await FriendsAPIClient.callConvex(
         .query, "threads:inbox", InboxArgs(limit: 100))
       return inbox.threads.compactMap(\.shareRecipientThreadSummary)
-    }
-
-    private static func makeShiftPreviews(
-      from payloadRows: [SharingRPCPayloadRow],
-      startDate: String,
-      endDate: String,
-      now: Date
-    ) -> [String: SharingComputedPreview] {
-      Dictionary(
-        payloadRows.map { row in
-          let mode: SharingRPCMode = row.showEarnings ? .visible : .hidden
-          let shifts = SharingComputeCore.computeShiftsInRange(
-            payload: row.payloadInput,
-            startDate: startDate,
-            endDate: endDate,
-            mode: mode
-          )
-          let preview = SharingComputeCore.selectPreview(
-            sharerId: row.sharerId,
-            shifts: shifts,
-            showEarnings: row.showEarnings,
-            ownerTimeZone: row.ownerTimeZone,
-            now: now
-          )
-          return (row.sharerId, preview)
-        },
-        uniquingKeysWith: { _, last in last }
-      )
     }
 
     /// Uploads the image to the deployment's `POST /attachments` and returns the storage id
