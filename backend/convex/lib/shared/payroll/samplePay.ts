@@ -1,5 +1,5 @@
 import { computeShift } from "./calc";
-import { netAmount, type PayoutTaxSettings, taxAmount } from "./tax";
+import { netAmount, type PayoutTaxSettings } from "./tax";
 import type { ShiftRow, SupplementRule, WageSnapshot } from "./types";
 
 // Example pay shown before an account has a wage, at a currency's example hourly wage. Ports of

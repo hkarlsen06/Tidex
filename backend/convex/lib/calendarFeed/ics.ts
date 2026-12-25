@@ -7,7 +7,6 @@ import type {
   CalendarFeedLocale,
   CalendarJobRow,
   CalendarShiftRow,
-  FeedWindow,
   ProjectedRecurringShift,
 } from "./types";
 
@@ -214,7 +213,6 @@ function sortEvents(
 export async function buildICalendarFeed(
   data: CalendarData,
   projectedRecurringShifts: ProjectedRecurringShift[],
-  _window: FeedWindow,
   locale: CalendarFeedLocale = "en",
 ): Promise<string> {
   const jobsById = new Map(data.jobs.map((job) => [job.id, job]));

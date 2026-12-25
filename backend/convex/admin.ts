@@ -1329,7 +1329,7 @@ export const sendBroadcast = mutation({
 
     const now = new Date().toISOString();
     const broadcastId = crypto.randomUUID();
-    const docId = await ctx.db.insert("admin_broadcasts", {
+    await ctx.db.insert("admin_broadcasts", {
       id: broadcastId,
       admin_id: admin.id,
       title: hasEn ? title : undefined,
@@ -1340,7 +1340,7 @@ export const sendBroadcast = mutation({
       deeplink_no: hasNo ? deeplinkNo : undefined,
       target: args.target,
       target_count: audience.length,
-      status: "pending",
+      status: "queued",
       created_at: now,
     });
     for (const userId of audience) {
@@ -1358,7 +1358,6 @@ export const sendBroadcast = mutation({
         idempotency_key: `broadcast:${broadcastId}:${userId}`,
       });
     }
-    await ctx.db.patch(docId, { status: "queued" });
     await scheduleSender(ctx, now);
     await logAction(ctx, admin, "broadcast_sent", undefined, undefined, {
       broadcast_id: broadcastId,

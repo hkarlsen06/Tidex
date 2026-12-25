@@ -67,32 +67,6 @@ export type RecurringVirtualShift = {
   date: string;
   /** Weekday (0-6) for quick filtering/grouping */
   weekday: number;
-  /** Computed earnings preview (optional, calculated from start/end time) */
-  earnings?: number;
-};
-
-/** Database row shape for the recurring_shifts table */
-export type RecurringShiftRow = {
-  id: string;
-  user_id: string;
-  /** Start time with timezone (timetz) */
-  start_time: string;
-  /** End time with timezone (timetz) */
-  end_time: string;
-  /** Week interval (0-8) */
-  repeat_interval_weeks: number;
-  /** Anchor dates by weekday (JSONB) */
-  selected_days: SelectedDays;
-  /** End condition (JSONB, nullable) */
-  end_condition: EndCondition;
-  /** Excluded dates (JSONB array) */
-  exclusions: string[];
-  /** Date-specific pause overrides (JSONB, nullable) */
-  date_specific_pause_windows?: DateSpecificPauseWindows | null;
-  /** Date-specific supplement overrides (JSONB, nullable) */
-  date_specific_supplements?: DateSpecificSupplements | null;
-  created_at?: string;
-  updated_at?: string;
 };
 
 /**

@@ -23,8 +23,6 @@ import { addDays, clockTime, endsNextDay, MINUTES_PER_DAY, minutes, movedTimes, 
 // The recurring shift tools and the series columns they write. Values match the iOS app's
 // Codable sync format so recurring_shifts stays decodable.
 
-export { WEEKDAYS };
-
 /** recurring_shifts.end_condition as the app writes it. Omitted means the series never ends. */
 export type EndCondition = { type: "months"; value: number } | { type: "years"; value: number } | { type: "end_date"; date: string };
 

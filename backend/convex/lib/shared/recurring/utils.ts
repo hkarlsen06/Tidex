@@ -5,7 +5,6 @@
  * - Calculating date windows for navigation
  * - Generating virtual shift occurrences for a given month
  * - Phase testing (week-based repetition patterns)
- * - Date formatting and weekday calculations
  */
 
 import type {
@@ -15,7 +14,8 @@ import type {
   RecurringVirtualShift,
   SelectedDays,
 } from "./types";
-import { getMonthEnd, getMonthStart, parseDateAsUTC } from "../dateUtils";
+import { parseDateAsUTC } from "../dateUtils";
+import { monthEnd as lastOfMonth, monthStart as firstOfMonth } from "../payroll/dates";
 
 /**
  * Convert a Date to ISO date string (YYYY-MM-DD) in UTC
@@ -25,14 +25,6 @@ export function toISODate(date: Date): string {
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   const day = String(date.getUTCDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
-}
-
-/**
- * Get weekday key (0-6) from a Date object
- * 0 = Sunday, 1 = Monday, ..., 6 = Saturday
- */
-export function getWeekdayKey(date: Date): '0' | '1' | '2' | '3' | '4' | '5' | '6' {
-  return String(date.getUTCDay()) as '0' | '1' | '2' | '3' | '4' | '5' | '6';
 }
 
 /**
@@ -46,17 +38,6 @@ export function getISOWeek(date: Date): number {
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   const weekNum = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
   return weekNum;
-}
-
-/**
- * Get ISO week year for a date
- * (Week year can differ from calendar year at year boundaries)
- */
-export function getISOWeekYear(date: Date): number {
-  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  return d.getUTCFullYear();
 }
 
 /**
@@ -164,8 +145,8 @@ export function generateVirtualShiftsForMonth(
 
   if (Object.keys(selected_days).length === 0) return [];
 
-  const monthStart = parseDateAsUTC(getMonthStart(yearMonth.year, yearMonth.month));
-  const monthEnd = parseDateAsUTC(getMonthEnd(yearMonth.year, yearMonth.month));
+  const monthStart = parseDateAsUTC(firstOfMonth(yearMonth.year, yearMonth.month));
+  const monthEnd = parseDateAsUTC(lastOfMonth(yearMonth.year, yearMonth.month));
 
   // Get the end window to check if we're past the recurring shift end
   // For infinite recurring shifts (end_condition === null), we don't need a window check
@@ -213,7 +194,6 @@ export function generateVirtualShiftsForMonth(
         virtualShifts.push({
           date: currentISO,
           weekday,
-          // Earnings will be calculated separately by the calendar component
         });
       }
 
@@ -223,78 +203,4 @@ export function generateVirtualShiftsForMonth(
   }
 
   return virtualShifts.sort((a, b) => a.date.localeCompare(b.date));
-}
-
-/**
- * Check if a date should be disabled in the calendar
- *
- * @param dateISO - ISO date to check
- * @param draft - Recurring draft
- * @param window - Date window (from resolveEndWindow)
- * @returns true if date should be disabled
- */
-export function isDateDisabled(
-  dateISO: string,
-  draft: RecurringDraft,
-  window: DateWindow
-): boolean {
-  const date = parseDateAsUTC(dateISO);
-
-  // 1) Outside navigable window?
-  if (date < window.minMonth || date > window.maxMonth) {
-    return true;
-  }
-
-  // 2) Already selected (same weekday)?
-  const weekdayKey = getWeekdayKey(date);
-  const hasSameWeekday = draft.selected_days[weekdayKey] !== undefined;
-
-  if (hasSameWeekday) {
-    // Allow clicking on the existing anchor to update it
-    return draft.selected_days[weekdayKey] !== dateISO;
-  }
-
-  // 3) Already have 7 weekdays selected?
-  const selectedCount = Object.keys(draft.selected_days).length;
-  if (selectedCount >= 7) {
-    return true;
-  }
-
-  return false;
-}
-
-/**
- * Format weekday name for display
- *
- * @param weekdayKey - Weekday key ('0' through '6')
- * @param locale - Locale code
- * @returns Human-readable weekday name
- */
-export function formatWeekdayName(
-  weekdayKey: '0' | '1' | '2' | '3' | '4' | '5' | '6',
-  locale: string = 'en'
-): string {
-  const namesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const namesNo = ['Søndag', 'Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag'];
-
-  const names = locale === 'no' ? namesNo : namesEn;
-  return names[Number(weekdayKey)];
-}
-
-/**
- * Format short weekday name for chips
- *
- * @param weekdayKey - Weekday key ('0' through '6')
- * @param locale - Locale code
- * @returns Short weekday abbreviation
- */
-export function formatWeekdayShort(
-  weekdayKey: '0' | '1' | '2' | '3' | '4' | '5' | '6',
-  locale: string = 'en'
-): string {
-  const shortEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const shortNo = ['Søn', 'Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør'];
-
-  const shorts = locale === 'no' ? shortNo : shortEn;
-  return shorts[Number(weekdayKey)];
 }

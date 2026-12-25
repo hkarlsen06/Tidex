@@ -33,15 +33,7 @@ function requireExclusions(ids: string[]) {
     );
 }
 
-// Internal queries require the deployment admin key. App sessions cannot read the inventory or proposals.
-export const inventory = internalQuery({
-  args: {},
-  handler: async (ctx) => ({
-    types: await ctx.db.query("tariff_types").collect(),
-    versions: await ctx.db.query("tariff_versions").collect(),
-  }),
-});
-
+// Internal queries require the deployment admin key. App sessions cannot read the proposals.
 export const impact = internalQuery({
   args: {
     as_of: v.string(),

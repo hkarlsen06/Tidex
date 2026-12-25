@@ -28,7 +28,7 @@ import { isObjectionable } from "./lib/shared/objectionable";
 import { queueMessageWithdrawal, queueReaction, queueThreadMessage } from "./lib/notify";
 import { nextRevision, reserveRevisions } from "./lib/revision";
 import { reject, requireExpectedUser } from "./lib/syncWrite";
-import { ensureState, requireAccess, threadById } from "./threads";
+import { requireAccess, threadById } from "./threads";
 
 const MAX_BODY = 5000;
 const MAX_ATTACHMENTS = 4;
@@ -238,10 +238,6 @@ export const recordUpload = internalMutation({
     await recordUploadFor(ctx, args);
   },
 });
-
-async function touchMessage(ctx: MutationCtx, message: Doc<"messages">) {
-  await ctx.db.patch(message._id, { revision: await nextRevision(ctx) });
-}
 
 /** Points the thread preview at its newest live message. */
 async function refreshThreadPreview(ctx: MutationCtx, threadId: string) {

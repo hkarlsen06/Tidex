@@ -3,11 +3,6 @@ import type {
   SelectedDays,
 } from "../shared/recurring/types";
 
-export type CalendarSubscriptionContentMode =
-  | "events_only"
-  | "shifts_only"
-  | "shifts_and_events";
-
 export type CalendarFeedLocale =
   | "ar"
   | "bg"
@@ -118,4 +113,3 @@ export type ProjectedRecurringShift = {
   job_id: string | null;
   updated_at: string | null;
 };
-

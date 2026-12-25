@@ -1,8 +1,6 @@
 import type { SupplementRule } from "../shared/payroll/types";
 import {
   allDays,
-  calendars,
-  holidayDates,
   holidayRules,
   standardOvertime,
   tariff,

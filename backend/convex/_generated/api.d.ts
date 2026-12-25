@@ -85,7 +85,6 @@ import type * as lib_shared_payroll_presets from "../lib/shared/payroll/presets.
 import type * as lib_shared_payroll_revision from "../lib/shared/payroll/revision.js";
 import type * as lib_shared_payroll_rows from "../lib/shared/payroll/rows.js";
 import type * as lib_shared_payroll_samplePay from "../lib/shared/payroll/samplePay.js";
-import type * as lib_shared_payroll_snapshot from "../lib/shared/payroll/snapshot.js";
 import type * as lib_shared_payroll_snapshots from "../lib/shared/payroll/snapshots.js";
 import type * as lib_shared_payroll_stats from "../lib/shared/payroll/stats.js";
 import type * as lib_shared_payroll_supplementStacking from "../lib/shared/payroll/supplementStacking.js";
@@ -224,7 +223,6 @@ declare const fullApi: ApiFromModules<{
   "lib/shared/payroll/revision": typeof lib_shared_payroll_revision;
   "lib/shared/payroll/rows": typeof lib_shared_payroll_rows;
   "lib/shared/payroll/samplePay": typeof lib_shared_payroll_samplePay;
-  "lib/shared/payroll/snapshot": typeof lib_shared_payroll_snapshot;
   "lib/shared/payroll/snapshots": typeof lib_shared_payroll_snapshots;
   "lib/shared/payroll/stats": typeof lib_shared_payroll_stats;
   "lib/shared/payroll/supplementStacking": typeof lib_shared_payroll_supplementStacking;

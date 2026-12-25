@@ -1,8 +1,6 @@
 /** A flat tax rate as a payout applies it. Port of PayoutTaxSettings in the app's WageSnapshot.swift. */
 export type PayoutTaxSettings = { enabled: boolean; percentage: number };
 
-export const NO_TAX: PayoutTaxSettings = { enabled: false, percentage: 0 };
-
 /** A saved percentage as tax uses it: within 0 to 100, and 0 when not a finite number. */
 export function clampTaxPercentage(percentage: number): number {
   return Number.isFinite(percentage) ? Math.min(Math.max(percentage, 0), 100) : 0;

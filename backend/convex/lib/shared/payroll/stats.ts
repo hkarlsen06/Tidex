@@ -75,14 +75,6 @@ export function payInBasis(shift: PricedShift, afterTax: boolean, halfTaxMonth: 
   return shiftNetInMonth(shift, month, halfTaxMonth);
 }
 
-/** The month's goal: its own override when above 0, else the standing goal when above 0. */
-export function effectiveMonthlyGoal(settings: PaySettingsRow | null, year: number, month: number): number | null {
-  const override = settings?.monthly_goals_by_month?.[formatYMD(year, month, 1).slice(0, 7)];
-  if (override != null && override > 0) return override;
-  const baseline = settings?.monthly_goal;
-  return baseline != null && baseline > 0 ? baseline : null;
-}
-
 export type MonthStats = {
   aggregate: JobCurrencyAggregate;
   /** The month's shifts in the primary currency, without conflicts. */

@@ -2,7 +2,6 @@ import { parseDateAsUTC } from "../shared/dateUtils";
 import { toISODate } from "../shared/recurring/utils";
 import type { FeedWindow } from "./types";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_TIME_ZONE = "Europe/Oslo";
 
 function localISODate(date: Date, timeZone = DEFAULT_TIME_ZONE): string {
@@ -80,13 +79,4 @@ export function addOneDayIfCrossesMidnight(
   endTime: string,
 ): string {
   return endTime <= startTime ? addDays(date, 1) : date;
-}
-
-export function dateOnlyDurationDays(
-  startDate: string,
-  inclusiveEndDate: string,
-): number {
-  const start = parseDateAsUTC(startDate).getTime();
-  const end = parseDateAsUTC(inclusiveEndDate).getTime();
-  return Math.max(1, Math.floor((end - start) / DAY_MS) + 1);
 }

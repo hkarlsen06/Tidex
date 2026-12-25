@@ -2,12 +2,10 @@ import type { OvertimeConfig, SupplementRule } from "../shared/payroll/types";
 import {
   allDays,
   calendars,
-  CHECKED_ON,
   dateOffset,
   daysBeforeHolidays,
   datedPercent,
   holidayDates,
-  holidayRules,
   minimumSource,
   overtimeRule,
   pastMidnightNoteEn,
@@ -247,9 +245,6 @@ for (const week of [37.5, 35.5])
         rate: 24.87,
         stackingGroup: "manual",
       });
-    for (const rule of rules)
-      if (rule.stackingGroup !== "manual")
-        rule.excludedShiftStartDates = excluded;
     rules.push({
       days: allDays,
       from: "00:00",

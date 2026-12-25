@@ -200,22 +200,6 @@ export function shiftsInCurrency(
   return shifts.filter((shift) => identity(shift, context)?.currency === currency);
 }
 
-/** Whether a job's pay belongs to an entry. */
-export function entryMatchesJob(
-  entry: JobCurrencyAggregateEntry,
-  jobId: string | null,
-  jobs: PayJobRow[],
-  fallbackCurrency: string,
-  defaultJobId: string | null = null,
-): boolean {
-  const context = resolutionContext(jobs, fallbackCurrency);
-  const effectiveJobId = jobId ?? defaultJobId ?? context.defaultJobId;
-  if (effectiveJobId === "") return false;
-  const currency = context.jobsById.get(effectiveJobId)?.currency ?? fallbackCurrency;
-  if (entry.key.startsWith(CURRENCY_KEY_PREFIX)) return currency === entry.currency;
-  return effectiveJobId === entry.jobId && currency === entry.currency;
-}
-
 /**
  * Home's total card: the primary bucket over every month's shifts, then each month's shifts in
  * it summed with that month's half tax. Port of EarningsTotals.compute.

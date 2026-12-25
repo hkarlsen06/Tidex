@@ -1,11 +1,10 @@
 import { generateVirtualShiftsForMonth } from "../shared/recurring/utils";
 import { compareISODate, monthsBetweenInclusive } from "./date";
-import type { CalendarRecurringShiftRow, CalendarShiftRow, FeedWindow, ProjectedRecurringShift } from "./types";
+import type { CalendarRecurringShiftRow, FeedWindow, ProjectedRecurringShift } from "./types";
 
 export function projectRecurringShifts(
   recurringShifts: CalendarRecurringShiftRow[],
   window: FeedWindow,
-  _materializedShifts: CalendarShiftRow[] = [],
 ): ProjectedRecurringShift[] {
   const projected: ProjectedRecurringShift[] = [];
 

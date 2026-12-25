@@ -150,8 +150,7 @@ const calendarFeed = httpAction(async (ctx, request) => {
         ? null
         : await buildICalendarFeed(
             data,
-            projectRecurringShifts(data.recurringShifts, window, data.shifts),
-            window,
+            projectRecurringShifts(data.recurringShifts, window),
             normalizeCalendarFeedLocale(subscription.locale),
           );
     return new Response(body, {
