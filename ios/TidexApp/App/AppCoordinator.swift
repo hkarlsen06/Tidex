@@ -157,8 +157,8 @@ final class AppCoordinator {
 
   // MARK: - Dependencies
 
-  private let authService: AuthService
-  private let syncCoordinator: SyncCoordinator
+  private let authService = AuthService.shared
+  private let syncCoordinator = SyncCoordinator.shared
 
   // MARK: - Private
 
@@ -183,13 +183,8 @@ final class AppCoordinator {
 
   // MARK: - Initialization
 
-  private init(
-    authService: AuthService? = nil,
-    syncCoordinator: SyncCoordinator? = nil
-  ) {
+  private init() {
     launchLog.info("[Launch] AppCoordinator.init START")
-    self.authService = authService ?? AuthService.shared
-    self.syncCoordinator = syncCoordinator ?? SyncCoordinator.shared
     #if DEBUG
       if AppStoreScreenshotFixture.isActive {
         userId = AppStoreScreenshotFixture.userId
@@ -1082,11 +1077,6 @@ final class AppCoordinator {
     }
   }
 
-  /// Called when user declines terms (signs out)
-  func handleTermsDeclined() async {
-    await signOutKeepingUnsyncedChanges()
-  }
-
   /// Sign out the user from this device only (local scope)
   /// Other devices will remain logged in
   func signOut() async {
@@ -1494,15 +1484,10 @@ final class AppCoordinator {
       let user = session.user
       let currentUserId = user.normalizedId
 
-      // Store user ID
-      self.userId = currentUserId
-
-      loadOnboardingStateFromUser(user)
-      userDisplayName = Self.displayName(for: user)
+      applyUserProfile(user)
 
       // Register only if permission already exists. Do not prompt during account switching.
       await NotificationService.shared.registerIfPermissionAlreadyGranted()
-      applyCachedSettings(userId: currentUserId)
 
       // Skip during impersonation to prevent registering the admin's device
       // token under the impersonated user's account

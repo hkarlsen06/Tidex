@@ -48,13 +48,8 @@ enum TermsVersion {
 
     // Fetch from API with timeout
     do {
-      let url = APIConfiguration.legalVersionURL
-      guard url.absoluteString.isEmpty == false else {
-        logger.error("Invalid endpoint URL")
-        return nil
-      }
-
-      let request = URLRequest(url: url, timeoutInterval: requestTimeout)
+      let request = URLRequest(
+        url: APIConfiguration.legalVersionURL, timeoutInterval: requestTimeout)
       let (data, response) = try await URLSession.shared.data(for: request)
 
       guard let httpResponse = response as? HTTPURLResponse,

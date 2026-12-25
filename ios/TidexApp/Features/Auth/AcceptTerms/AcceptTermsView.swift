@@ -204,14 +204,10 @@ internal struct AcceptTermsView: View {
         // Saves the timestamp on the user row and reloads the user for the coordinator.
         try await AuthService.shared.recordTermsAcceptance()
 
-        await MainActor.run {
-          coordinator.handleTermsAccepted()
-        }
+        coordinator.handleTermsAccepted()
       } catch {
-        await MainActor.run {
-          self.error = ErrorTranslations.translate(error, fallback: .acceptTermsErrorsUpdateFailed)
-          isProcessing = false
-        }
+        self.error = ErrorTranslations.translate(error, fallback: .acceptTermsErrorsUpdateFailed)
+        isProcessing = false
         kAcceptTermsLogger.error("Failed to update terms acceptance: \(error.localizedDescription)")
       }
     }
@@ -221,7 +217,7 @@ internal struct AcceptTermsView: View {
     isProcessing = true
 
     Task {
-      await coordinator.handleTermsDeclined()
+      await coordinator.signOutKeepingUnsyncedChanges()
     }
   }
 }

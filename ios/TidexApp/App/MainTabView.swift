@@ -3,7 +3,7 @@
 // swiftlint:disable:next blanket_disable_command
 // swiftlint:disable explicit_acl explicit_enum_raw_value explicit_top_level_acl
 // swiftlint:disable:next blanket_disable_command
-// swiftlint:disable explicit_type_interface extension_access_modifier file_length file_types_order identifier_name
+// swiftlint:disable explicit_type_interface extension_access_modifier file_length file_types_order
 // swiftlint:disable:next blanket_disable_command
 // swiftlint:disable multiline_arguments_brackets multiline_call_arguments no_empty_block no_magic_numbers
 // swiftlint:disable:next blanket_disable_command
@@ -81,13 +81,6 @@ struct MainTabView: View {
   // Haptic feedback for tab taps. Tapping the already-selected tab doesn't change
   // `selectedTab`, so a counter drives the feedback instead of the tab value itself.
   @State private var tabInteractionTick = 0
-  // Temporary investigation switch; keep false for docs-aligned glass behavior.
-  private let disableHeavyCompositingForHangInvestigation = false
-
-  private var shouldReduceEffects: Bool {
-    reduceMotion || disableHeavyCompositingForHangInvestigation
-  }
-
   enum Tab: String, CaseIterable, Hashable {
     case home
     case shifts
@@ -223,12 +216,12 @@ struct MainTabView: View {
             closeAddShiftOnSchedule()
           }
         }
-        .motionAnimation(.navigationPush, value: selectedTab, reduceMotion: shouldReduceEffects)
-        .motionAnimation(.pageTransition, value: showListView, reduceMotion: shouldReduceEffects)
+        .motionAnimation(.navigationPush, value: selectedTab, reduceMotion: reduceMotion)
+        .motionAnimation(.pageTransition, value: showListView, reduceMotion: reduceMotion)
       }
       .motionAnimation(
         .pageTransition, value: impersonationManager.isImpersonating,
-        reduceMotion: shouldReduceEffects)
+        reduceMotion: reduceMotion)
 
       // Screenshot share prompt overlay - above tab bar, keeps content visible
       if showScreenshotPrompt {
@@ -437,14 +430,14 @@ struct MainTabView: View {
           showsAddButton: showsAddButton,
           onAddShift: { addShiftNavigator.hostTab = selectedTab }
         )
-        .transition(MotionTokens.transition(.pageTransition, reduceMotion: shouldReduceEffects))
+        .transition(MotionTokens.transition(.pageTransition, reduceMotion: reduceMotion))
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     .padding(.bottom, monthPickerInset)
     .ignoresSafeArea(edges: .bottom)
     .motionAnimation(
-      .pageTransition, value: shouldShowMonthPicker, reduceMotion: shouldReduceEffects)
+      .pageTransition, value: shouldShowMonthPicker, reduceMotion: reduceMotion)
   }
 
   private var showsViewModeToggle: Bool {

@@ -16,7 +16,6 @@ enum PrivacyBlurManager {
     let blurView = UIVisualEffectView(effect: blurEffect)
     blurView.frame = window.bounds
     blurView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    blurView.tag = 999
 
     let navyTint = UIView()
     navyTint.backgroundColor = UIColor(red: 0.008, green: 0.032, blue: 0.090, alpha: 0.6)
@@ -31,13 +30,6 @@ enum PrivacyBlurManager {
   static func hide() {
     privacyBlurView?.removeFromSuperview()
     privacyBlurView = nil
-
-    // Defensive cleanup in case the tracked reference was lost across scene transitions.
-    for window in allWindows() {
-      while let lingeringView = window.viewWithTag(999) {
-        lingeringView.removeFromSuperview()
-      }
-    }
   }
 
   private static func keyWindow() -> UIWindow? {

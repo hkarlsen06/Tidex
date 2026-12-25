@@ -247,6 +247,15 @@ final class TemporaryClockSessionStore {  // swiftlint:disable:this explicit_acl
     defaults.removeObject(forKey: key(for: userId))
   }
 
+  /// Whether any user's stored session has this id. The signed-in user can be unknown at launch.
+  func containsSession(id: String) -> Bool {
+    defaults.dictionaryRepresentation().keys.contains { key in
+      key.hasPrefix("\(sessionKeyPrefix).")
+        && defaults.data(forKey: key)
+          .flatMap { try? decoder.decode(TemporaryClockSession.self, from: $0) }?.id == id
+    }
+  }
+
   private func key(for userId: String) -> String {
     "\(sessionKeyPrefix).\(userId)"
   }
@@ -256,23 +265,13 @@ final class TemporaryClockSessionStore {  // swiftlint:disable:this explicit_acl
 final class ClockSessionReconciler {  // swiftlint:disable:this explicit_acl explicit_top_level_acl required_deinit
   static let shared = ClockSessionReconciler()  // swiftlint:disable:this explicit_acl explicit_type_interface
 
-  private let clockSessionStore: TemporaryClockSessionStore
-  private let shiftsRepository: ShiftsRepository
-  private let jobsRepository: JobsRepository
+  private let clockSessionStore = TemporaryClockSessionStore.shared
+  private let shiftsRepository = ShiftsRepository.shared
+  private let jobsRepository = JobsRepository.shared
   private var isReconciling = false  // swiftlint:disable:this explicit_type_interface
 
   private func notifyShiftsDidChange(context: ShiftChangeContext = .fullReload) {  // swiftlint:disable:this line_length type_contents_order
     NotificationCenter.default.postShiftsDidChange(object: self, context: context)
-  }
-
-  init(  // swiftlint:disable:this explicit_acl
-    clockSessionStore: TemporaryClockSessionStore? = nil,
-    shiftsRepository: ShiftsRepository? = nil,
-    jobsRepository: JobsRepository? = nil
-  ) {
-    self.clockSessionStore = clockSessionStore ?? TemporaryClockSessionStore.shared
-    self.shiftsRepository = shiftsRepository ?? ShiftsRepository.shared
-    self.jobsRepository = jobsRepository ?? JobsRepository.shared
   }
 
   /// Reconcile temporary clock sessions against persisted ongoing shifts.
@@ -287,7 +286,7 @@ final class ClockSessionReconciler {  // swiftlint:disable:this explicit_acl exp
 
     guard let temporarySession = clockSessionStore.activeSession(for: userId) else { return }  // swiftlint:disable:this conditional_returns_on_newline line_length
 
-    if Self.hasExceededMaxDuration(temporarySession, at: referenceDate) {
+    if ClockSessionRules.hasExceededMaxDuration(temporarySession, at: referenceDate) {
       cancelTemporarySession(temporarySession)
       notifyShiftsDidChange(context: .affecting(date: temporarySession.startedAt))
       await ((UIApplication.shared.delegate as? AppDelegate) ?? AppDelegate.shared)?
@@ -408,13 +407,5 @@ final class ClockSessionReconciler {  // swiftlint:disable:this explicit_acl exp
 
     return ClockSessionRules.handOverTarget(
       in: shifts, session: session, defaultJobId: defaultJobId, at: referenceDate)
-  }
-
-  private static func hasExceededMaxDuration(
-    _ session: TemporaryClockSession, at referenceDate: Date
-  )
-    -> Bool
-  {
-    ClockSessionRules.hasExceededMaxDuration(session, at: referenceDate)
   }
 }

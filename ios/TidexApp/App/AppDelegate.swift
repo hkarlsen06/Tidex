@@ -58,26 +58,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
   }
 
-  private func hasTemporaryClockSession(shiftId: String) -> Bool {
-    let defaults = UserDefaults.standard
-    let sessionKeyPrefix = "dashboard.clock.temporary-session."
-
-    for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(sessionKeyPrefix) {
-      guard
-        let data = defaults.data(forKey: key),
-        let session = try? JSONDecoder().decode(TemporaryClockSession.self, from: data)
-      else {
-        continue
-      }
-
-      if session.id == shiftId {
-        return true
-      }
-    }
-
-    return false
-  }
-
   private func isTerminalLiveActivityState(_ state: ActivityState) -> Bool {
     switch state {
     case .ended, .dismissed:
@@ -208,9 +188,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // First, end any Live Activities for shifts that are no longer ongoing
     await endStaleActivities()
 
-    let remainingActivities = Activity<ShiftActivityAttributes>.activities.filter {
-      !isTerminalLiveActivityState($0.activityState)
-    }
+    let remainingActivities = nonTerminalLiveActivities()
     guard remainingActivities.isEmpty else {
       return
     }
@@ -235,9 +213,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   /// - The shift has ended naturally
   @MainActor
   private func endStaleActivities() async {
-    let activities = Activity<ShiftActivityAttributes>.activities.filter {
-      !isTerminalLiveActivityState($0.activityState)
-    }
+    let activities = nonTerminalLiveActivities()
     guard !activities.isEmpty else { return }
 
     let currentShifts = await loadStoredShiftsFromSharedDefaults()
@@ -251,7 +227,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
           continue
         }
       } else if activity.attributes.isTemporaryClock == true,
-        hasTemporaryClockSession(shiftId: shiftId)
+        TemporaryClockSessionStore.shared.containsSession(id: shiftId)
       {
         // Temporary clock sessions are local-only and not part of upcoming_shifts.
         // Keep the activity alive until explicit cancel/commit/handoff logic ends it.
@@ -321,12 +297,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     let isoDate = FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone).string(
       from: startedAt)
-    let timeFormatter = DateFormatter()
-    timeFormatter.calendar = Calendar(identifier: .gregorian)
-    timeFormatter.locale = Locale(identifier: "en_US_POSIX")
-    timeFormatter.timeZone = Date.localTimeZone
-    timeFormatter.dateFormat = "HH:mm"
-    let startTime = timeFormatter.string(from: startedAt)
+    let startTime = FormatterCache.hourMinuteFormatter().string(from: startedAt)
 
     let attributes = ShiftActivityAttributes(
       shiftId: shiftId,

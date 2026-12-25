@@ -90,7 +90,8 @@ final class AppLifecycleHandler {
   /// than to `handleUserActivity`. The resolver ignores every other URL. Clerk's web sign-in
   /// (Google) returns to its own ASWebAuthenticationSession, so it never arrives here.
   func handleOpenURL(_ url: URL) {
-    handleDeepLink(url)
+    logger.info("Received deep link: \(url.absoluteString, privacy: .private)")
+    AppCoordinator.shared.handleDeepLink(url)
   }
 
   func handleUserActivity(_ activity: NSUserActivity) {
@@ -105,14 +106,7 @@ final class AppLifecycleHandler {
     }
 
     logger.info("Received universal link: \(url.absoluteString, privacy: .private)")
-    handleDeepLink(url)
-  }
-
-  private func handleDeepLink(_ url: URL) {
-    logger.info("Received deep link: \(url.absoluteString, privacy: .private)")
-    Task { @MainActor in
-      AppCoordinator.shared.handleDeepLink(url)
-    }
+    handleOpenURL(url)
   }
 
   private func handleCommunicationActivity(_ activity: NSUserActivity) -> Bool {
