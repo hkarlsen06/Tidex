@@ -477,7 +477,7 @@ struct EventDetailsSheet: View {
 
   private var timedEventEditor: some View {
     VStack(alignment: .leading, spacing: Spacing.md) {
-      dateEditor(title: String(localized: .addShiftEventDate), selection: $eventDate)
+      dateEditor(title: String(localized: .shiftsDate), selection: $eventDate)
 
       TimeRangePicker(
         startTime: $editedStartTime,

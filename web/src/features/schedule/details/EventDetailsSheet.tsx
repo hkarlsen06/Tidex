@@ -262,7 +262,7 @@ export function EventDetailsSheet({
                     ) : (
                       <div className="flex flex-col gap-3">
                         <DateField
-                          label={t("addShift.event.date")}
+                          label={t("shifts.date")}
                           value={draft.date}
                           onValueChange={(date) => date && setDraft({ ...draft, date, startDate: date, endDate: date })}
                         />

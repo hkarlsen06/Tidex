@@ -52,12 +52,12 @@ struct AccordionSectionView<Content: View>: View {
 
   private var stateText: Text {
     if isExpanded {
-      return Text(.shiftsAccessibilityExpanded)
+      return Text(.settingsAccessibilityExpanded)
     }
     if isComplete {
       return Text(.onboardingAccessibilitySectionComplete)
     }
-    return Text(.shiftsAccessibilityCollapsed)
+    return Text(.settingsAccessibilityCollapsed)
   }
 
   private var header: some View {

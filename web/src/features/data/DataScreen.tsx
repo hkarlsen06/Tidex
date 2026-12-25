@@ -39,7 +39,7 @@ export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
   };
 
   return (
-    <SettingsPage title={t("data.title")}>
+    <SettingsPage title={t("settings.menu.data.label")}>
       <SettingsError error={error} onDismiss={dismissError} />
 
       <ListSection header={t("data.export.periodLabel")}>

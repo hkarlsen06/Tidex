@@ -28,7 +28,7 @@ struct DataSettingsView: View {
       .listRowBackground(Color.tidexSurfacePrimary)
     }
     .tidexListBackground()
-    .navigationTitle(String(localized: .dataTitle))
+    .navigationTitle(String(localized: .settingsMenuDataLabel))
     .navigationBarTitleDisplayMode(.inline)
     .task {
       await viewModel.loadSettings()

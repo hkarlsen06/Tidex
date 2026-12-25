@@ -312,7 +312,7 @@ struct FriendsWidgetProvider: TimelineProvider {
     if daysRemaining < 0 {
       let daysAgo = abs(daysRemaining)
       if daysAgo == 1 {
-        return String(localized: .widgetYesterday)
+        return String(localized: .commonYesterday)
       }
       return formattedWeekday(shiftDate, style: .abbreviatedDayMonth)
     }

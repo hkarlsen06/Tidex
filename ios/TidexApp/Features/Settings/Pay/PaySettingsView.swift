@@ -296,7 +296,7 @@ extension PaySettingsView {
         .foregroundStyle(Color.tidexWarning)
         .accessibilityHidden(true)
 
-      Text(.settingsPaySetupFinishTitle)
+      Text(.settingsPaySetupFinishButton)
         .font(.tidexTitle)
         .foregroundStyle(Color.tidexTextPrimary)
 

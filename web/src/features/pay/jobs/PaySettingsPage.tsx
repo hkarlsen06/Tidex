@@ -301,7 +301,7 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
         ) : (
           <section className="flex flex-col items-start gap-2 rounded-2xl bg-surface p-4 shadow-subtle">
             <CircleAlert className="size-7 text-warning" aria-hidden />
-            <h2 className="text-title3 font-semibold text-text">{t("settings.pay.setup.finishTitle")}</h2>
+            <h2 className="text-title3 font-semibold text-text">{t("settings.pay.setup.finishButton")}</h2>
             <p className="text-subheadline text-text-2">{t("settings.pay.setup.finishDescription")}</p>
             <Button block className="mt-2" onClick={() => setJobSheet("setup")}>
               {t("settings.pay.setup.finishButton")}

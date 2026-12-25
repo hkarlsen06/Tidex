@@ -135,7 +135,7 @@ extension AddJobSheet {
       icon: "building.2",
       iconTint: WorkplaceColor.hexToUIColor(selectedColorHex).map { Color(uiColor: $0) }
         ?? .tidexBlueText,
-      title: .settingsPayAddJobTitle,
+      title: .settingsPayAddJobCta,
       continueTitle: String(localized: .commonContinue),
       isContinueEnabled: !isSaving && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
       validationError: validationError,

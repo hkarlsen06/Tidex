@@ -370,8 +370,8 @@ extension ShiftDetailsSheet {
   private func expansionValue(_ amount: String, isExpanded: Bool) -> Text {
     let state =
       isExpanded
-      ? String(localized: .shiftsAccessibilityExpanded)
-      : String(localized: .shiftsAccessibilityCollapsed)
+      ? String(localized: .settingsAccessibilityExpanded)
+      : String(localized: .settingsAccessibilityCollapsed)
     return Text(verbatim: "\(amount), \(state)")
   }
 

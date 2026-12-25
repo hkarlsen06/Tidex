@@ -80,7 +80,7 @@ export function PayoutCard({
   const dateLine = isToday ? (
     <span className="flex items-center gap-1.5 text-subheadline font-medium text-text-2">
       <Banknote className="size-4" aria-hidden />
-      {t("dashboard.today")}
+      {t("common.today")}
       <PartyPopper className="size-3.5" aria-hidden />
     </span>
   ) : (
@@ -146,7 +146,7 @@ export function PayoutCard({
         <span className="sr-only">
           {[
             badges.length ? badges.map((b) => b.name).join(", ") : t(LABELS[context.label]),
-            isToday ? t("dashboard.today") : `${weekday} ${dayMonth}`,
+            isToday ? t("common.today") : `${weekday} ${dayMonth}`,
             showAmount ? formatMoney(amount, primary.currency) : undefined,
             showAmount ? otherCurrencies : undefined,
             payout.hasPayrollAdjustments ? t("dashboard.payrollCard.includesAdjustments") : undefined,

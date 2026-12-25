@@ -129,7 +129,7 @@ function StepTitle({ step }: { step: Step }) {
 const stepTitle = (step: Step): string => {
   switch (step) {
     case "details":
-      return t("settings.pay.add_job.title");
+      return t("settings.pay.add_job.cta");
     case "schedule":
       return t("settings.pay.setup.scheduleTitle");
     case "wage":

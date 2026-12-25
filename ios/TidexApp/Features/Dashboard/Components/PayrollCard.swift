@@ -90,7 +90,7 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
             .font(.tidexLabel)
             .foregroundStyle(Color.tidexTextSecondary)
             .accessibilityHidden(true)
-          Text(.dashboardToday)
+          Text(.commonToday)
             .font(.tidexLabel)
             .foregroundStyle(Color.tidexTextSecondary)
           Image(systemName: "party.popper.fill")

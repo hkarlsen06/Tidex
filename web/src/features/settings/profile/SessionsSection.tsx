@@ -20,7 +20,7 @@ export function SessionsSection() {
       const ok = await confirm({
         title: t("userMenu.logoutEverywhereConfirmTitle"),
         message: t("userMenu.logoutEverywhereConfirmDescription"),
-        confirmLabel: t("userMenu.logoutEverywhereConfirmAction"),
+        confirmLabel: t("userMenu.logoutEverywhere"),
         cancelLabel: t("userMenu.logoutEverywhereConfirmCancel"),
         destructive: true,
       });

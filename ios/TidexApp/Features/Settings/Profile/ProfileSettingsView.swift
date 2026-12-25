@@ -156,7 +156,7 @@ struct ProfileSettingsView: View {
       isPresented: $showSignOutEverywhereAlert
     ) {
       Button(String(localized: .userMenuLogoutEverywhereConfirmCancel), role: .cancel) {}
-      Button(String(localized: .userMenuLogoutEverywhereConfirmAction), role: .destructive) {
+      Button(String(localized: .userMenuLogoutEverywhere), role: .destructive) {
         Task {
           await signOutGlobal()
         }
