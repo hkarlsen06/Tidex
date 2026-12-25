@@ -360,6 +360,7 @@
 				SharedShiftInterval.swift,
 				SharingComputeCore.swift,
 				SharingRPCModels.swift,
+				ShiftActivityAttributes.swift,
 				StoredFriendShift.swift,
 				StoredMonthlyTotals.swift,
 				StoredShift.swift,
