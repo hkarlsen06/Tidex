@@ -161,16 +161,6 @@ struct FriendsThreadView: View {
     }
   }
 
-  private var shouldStickToLatest: Bool {
-    FriendsThreadLiveEdgeResolver.shouldStickToLatest(
-      isPinnedToBottom: isPinnedToBottom
-    )
-  }
-
-  private var shouldAutoFollowLatest: Bool {
-    shouldStickToLatest
-  }
-
   private var shouldShowCounterpartShiftPreviewHeader: Bool {
     viewModel.counterpartShiftPreview != nil
       && !(isComposerFocused && isAttachmentDrawerOpen)
@@ -443,16 +433,13 @@ struct FriendsThreadView: View {
       }
 
       Button(String(localized: .acceptTermsViewPrivacy)) {
-        if let url = URL(
-          string: "\(TermsVersion.baseURL)/\(Locale.current.urlLanguageCode)/privacy")
-        {
+        if let url = TermsVersion.privacyURL {
           openURL(url, prefersInApp: true)
         }
       }
 
       Button(String(localized: .acceptTermsViewTerms)) {
-        if let url = URL(string: "\(TermsVersion.baseURL)/\(Locale.current.urlLanguageCode)/terms")
-        {
+        if let url = TermsVersion.termsURL {
           openURL(url, prefersInApp: true)
         }
       }
@@ -634,9 +621,7 @@ struct FriendsThreadView: View {
       counterpartAvatarInitials: FriendsChatMessageGrouping.initials(
         from: counterpartDisplayName),
       isHighlighted: id == highlightedPresentedMessageID,
-      senderFirstName: firstName(from: senderName),
       separatorDate: nil,
-      showsSenderLabel: false,
       messageStatus: rowProjection.messageStatus,
       stackingOrder: Double(messageCount - rowProjection.index),
       onRetry: unlessMenuIsOpen { retry(message) },
@@ -1084,11 +1069,7 @@ struct FriendsThreadView: View {
     case .appendedOutgoing:
       unreadIncomingCount = 0
       showsNewMessagesPill = false
-      if FriendsThreadOutgoingAppendScrollResolver.scrollTarget(
-        change: change,
-        shouldScrollToNextOutgoingMessage: shouldScrollToNextOutgoingMessage,
-        newMessageIDs: newValue
-      ) != nil {
+      if shouldScrollToNextOutgoingMessage {
         shouldScrollToNextOutgoingMessage = false
         requestScrollToBottom()
       }
@@ -1108,7 +1089,7 @@ struct FriendsThreadView: View {
             FriendsThreadMessagePresentationID.make(for: $0, viewerUserId: viewModel.viewerUserId))
       },
       isIncoming: true,
-      isPinnedToBottom: shouldAutoFollowLatest
+      isPinnedToBottom: isPinnedToBottom
     )
     unreadIncomingCount = appendOutcome.unreadIncomingCount
     showsNewMessagesPill = appendOutcome.showsNewMessagesPill
@@ -1118,7 +1099,7 @@ struct FriendsThreadView: View {
       return
     }
 
-    guard shouldAutoFollowLatest else { return }
+    guard isPinnedToBottom else { return }
 
     Task {
       await viewModel.markVisibleMessagesReadIfNeeded()

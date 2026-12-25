@@ -872,20 +872,6 @@ enum FriendsAPIClient {
     private struct ShareFriendsResponse: Decodable {
       let friends: [ShareFriendRow]
       let previewPayloads: [SharingRPCPreviewPayloadRow]
-
-      private enum CodingKeys: String, CodingKey {
-        case friends
-        case previewPayloads
-      }
-
-      init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        friends = try container.decodeIfPresent([ShareFriendRow].self, forKey: .friends) ?? []
-        previewPayloads =
-          try container.decodeIfPresent(
-            [SharingRPCPreviewPayloadRow].self, forKey: .previewPayloads)
-          ?? []
-      }
     }
 
     private struct ShareThreadSummaryRow: Decodable {

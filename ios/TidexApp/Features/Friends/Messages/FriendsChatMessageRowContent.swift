@@ -20,9 +20,7 @@ struct FriendsChatMessageRowContent: View {
   let counterpartAvatarUrl: String?
   let counterpartAvatarInitials: String
   let isHighlighted: Bool
-  let senderFirstName: String?
   let separatorDate: Date?
-  let showsSenderLabel: Bool
   let messageStatus: FriendsChatMessageStatus?
   let stackingOrder: Double
   let onRetry: () -> Void
@@ -131,8 +129,6 @@ struct FriendsChatMessageRowContent: View {
             }
 
             VStack(alignment: isCurrentUser ? .trailing : .leading, spacing: 3) {
-              senderLabel
-
               payloadStack(layout)
 
               if layout.showsMetadataRow {
@@ -154,16 +150,6 @@ struct FriendsChatMessageRowContent: View {
     .sensoryFeedback(.impact(weight: .medium), trigger: hasTriggeredReplySwipeHaptic) {
       _, newValue in
       newValue
-    }
-  }
-
-  @ViewBuilder
-  private var senderLabel: some View {
-    if showsSenderLabel, let senderFirstName, !senderFirstName.isEmpty {
-      Text(senderFirstName)
-        .font(.tidexCaptionRegular)
-        .foregroundStyle(Color.tidexTextMuted)
-        .padding(.horizontal, CornerRadius.bubble)
     }
   }
 

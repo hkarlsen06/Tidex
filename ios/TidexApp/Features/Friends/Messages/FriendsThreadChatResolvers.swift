@@ -416,28 +416,6 @@ enum FriendsThreadIncomingAppendResolver {
   }
 }
 
-enum FriendsThreadOutgoingAppendScrollResolver {
-  static func scrollTarget(
-    change: FriendsThreadMessageListChangeResolver.Change,
-    shouldScrollToNextOutgoingMessage: Bool,
-    newMessageIDs: [String]
-  ) -> String? {
-    guard shouldScrollToNextOutgoingMessage, change == .appendedOutgoing else {
-      return nil
-    }
-
-    return newMessageIDs.last
-  }
-}
-
-enum FriendsThreadLiveEdgeResolver {
-  static func shouldStickToLatest(
-    isPinnedToBottom: Bool
-  ) -> Bool {
-    isPinnedToBottom
-  }
-}
-
 enum FriendsThreadImageGalleryResolver {
   static func imageAttachments(messages: [FriendMessage]) -> [FriendMessageAttachment] {
     messages.flatMap { message in

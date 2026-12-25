@@ -382,8 +382,8 @@ final class SharingService {
         basePay: shift.computed.basePay,
         supplementPay: shift.computed.supplementPay,
         gross: shift.computed.gross,
-        wagePeriods: mapWagePeriods(shift.computed.wagePeriods),
-        originalWagePeriods: mapWagePeriods(shift.computed.originalWagePeriods),
+        wagePeriods: shift.computed.wagePeriods,
+        originalWagePeriods: shift.computed.originalWagePeriods,
         breakAudit: BreakAudit(
           method: BreakMethod(rawValue: shift.computed.breakAudit.method.rawValue) ?? .none,
           thresholdHours: shift.computed.breakAudit.thresholdHours,
@@ -424,21 +424,6 @@ final class SharingService {
         )
       }
     )
-  }
-
-  private nonisolated static func mapWagePeriods(_ periods: [SharingRPCWagePeriod])
-    -> [WagePeriod]
-  {
-    periods.map {
-      WagePeriod(
-        fromMin: $0.fromMin,
-        toMin: $0.toMin,
-        baseRate: $0.baseRate,
-        supplementRate: $0.supplementRate,
-        isOvertime: $0.isOvertime,
-        supplements: $0.supplements
-      )
-    }
   }
 
   nonisolated static func computeSharedShiftsResponseOffMain(

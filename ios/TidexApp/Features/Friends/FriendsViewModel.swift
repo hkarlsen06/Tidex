@@ -42,14 +42,10 @@ enum FriendInitialMonthResolver {
 // MARK: - Sharing Error
 
 enum SharingError: Error, LocalizedError {
-  case notAuthenticated
   case loadFailed(underlying: Error)
 
   var errorDescription: String? {
     switch self {
-    case .notAuthenticated:
-      return String(localized: .commonErrorNotAuthenticated)
-
     case .loadFailed:
       return String(localized: .commonErrorLoadFailed)
 
@@ -61,7 +57,7 @@ enum SharingError: Error, LocalizedError {
 
 @MainActor
 @Observable
-final class SharingViewModel: MonthNavigable {
+final class SharingViewModel {
 
   // MARK: - Dependencies
 
@@ -168,13 +164,10 @@ final class SharingViewModel: MonthNavigable {
   /// The month that is actually ready to display (data loaded)
   private(set) var committedMonth: Int
 
-  // MARK: - Month Navigation (MonthNavigable)
+  // MARK: - Month Navigation
 
   var displayYear: Int { monthContext.displayYear }
   var displayMonth: Int { monthContext.displayMonth }
-
-  /// Required by MonthNavigable protocol
-  var isLoading: Bool { isLoadingSharers || isLoadingShifts }
 
   /// Current transition phase for month animations
   var transitionPhase: MonthTransitionPhase {
@@ -330,9 +323,7 @@ final class SharingViewModel: MonthNavigable {
     sharersLoadErrorMessage = nil
 
     do {
-      guard let userId = try await getCurrentUserId() else {
-        throw SharingError.notAuthenticated
-      }
+      let userId = try await getCurrentUserId()
 
       // Load from cache first (only if we have no data yet)
       // Load BOTH sharers and shift previews together to avoid pop-in effect
@@ -807,9 +798,7 @@ final class SharingViewModel: MonthNavigable {
     sharedShiftsLoadErrorMessage = nil
 
     do {
-      guard let userId = try await getCurrentUserId() else {
-        throw SharingError.notAuthenticated
-      }
+      let userId = try await getCurrentUserId()
 
       let request = SharedShiftsLoadRequest(
         sharer: sharer, userId: userId, year: displayYear, month: displayMonth)
@@ -846,23 +835,13 @@ final class SharingViewModel: MonthNavigable {
       handleSharedShiftsLoadError(error)
     }
 
-    if let userId = cachedUserId {
-      await loadUserShifts(for: userId, year: committedYear, month: committedMonth)
-    } else {
-      await loadUserShiftsForMonth()
-    }
+    await loadUserShiftsForMonth()
   }
 
   /// Load user's own shifts for the current month (for overlap indicators + superimpose feature)
   /// Includes both real shifts and virtual shifts from recurring patterns
   func loadUserShiftsForMonth() async {
-    // Get user ID from cache or fetch
-    var userId = cachedUserId
-    if userId == nil {
-      userId = try? await getCurrentUserId()
-    }
-
-    guard let userId else {
+    guard let userId = try? await getCurrentUserId() else {
       userShiftsForMonth = []
       userEarningsByDate = [:]
       return
@@ -1224,7 +1203,7 @@ final class SharingViewModel: MonthNavigable {
     return earningsByDate
   }
 
-  private func getCurrentUserId() async throws -> String? {
+  private func getCurrentUserId() async throws -> String {
     if let cached = cachedUserId {
       return cached
     }

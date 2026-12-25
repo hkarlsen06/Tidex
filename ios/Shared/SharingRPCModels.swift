@@ -556,23 +556,6 @@ struct SharingRPCWageSnapshot: Codable, Sendable {
     overtime ?? .disabled
   }
 
-  var effectiveBreakEnabled: Bool {
-    breakEnabled ?? true
-  }
-
-  var effectiveBreakThresholdHours: Double {
-    breakThresholdHours ?? 5.5
-  }
-
-  var effectiveBreakDeductionMinutes: Int {
-    breakDeductionMinutes ?? 30
-  }
-
-  var effectiveBreakMethod: SharingRPCBreakMethod {
-    guard let breakMethod else { return .proportional }
-    return SharingRPCBreakMethod(rawValue: breakMethod) ?? .proportional
-  }
-
   private enum CodingKeys: String, CodingKey {
     case id
     case jobId = "job_id"

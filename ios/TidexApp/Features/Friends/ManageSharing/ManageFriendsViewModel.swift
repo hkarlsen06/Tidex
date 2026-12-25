@@ -253,9 +253,7 @@ extension ManageSharingViewModel {
     applyOptimisticOutgoingHiddenUpdate(friendId: friend.id, hidden: newValue)
 
     do {
-      guard let userId = try await getCurrentUserId() else {
-        throw URLError(.userAuthenticationRequired)
-      }
+      let userId = try await getCurrentUserId()
 
       visibilityStore.setOutgoingFriendHidden(newValue, friendId: friend.id, viewerId: userId)
       if let bootstrap = try? await sharingService.fetchFriendsTabBootstrap() {
@@ -625,7 +623,7 @@ extension ManageSharingViewModel {
     return hiddenOutgoingFriendIds.contains(friend.id)
   }
 
-  private func getCurrentUserId() async throws -> String? {
+  private func getCurrentUserId() async throws -> String {
     if let cachedUserId {
       return cachedUserId
     }
@@ -650,11 +648,7 @@ extension ManageSharingViewModel {
   }
 
   private func bestEffortCurrentUserId() async -> String? {
-    do {
-      return try await getCurrentUserId()
-    } catch {
-      return nil
-    }
+    try? await getCurrentUserId()
   }
 
   private func loadLocalVisibilityPreferencesIfPossible() async {

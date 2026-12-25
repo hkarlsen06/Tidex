@@ -101,6 +101,18 @@ extension Array where Element == FriendsComposerAttachmentDraft {
     compactMap(\.shiftSnapshotDraft).first
   }
 
+  /// One shift, or else different images up to the limit.
+  internal func normalized() -> [FriendsComposerAttachmentDraft] {
+    if let shiftSnapshotDraft {
+      return [.shiftSnapshot(shiftSnapshotDraft)]
+    }
+    return
+      imageAttachments
+      .uniquePayloads()
+      .prefix(FriendsComposerAttachmentLimits.maxImagesPerMessage)
+      .map(FriendsComposerAttachmentDraft.image)
+  }
+
   internal var shiftSnapshot: FriendShiftSnapshot? {
     shiftSnapshotDraft?.snapshot
   }

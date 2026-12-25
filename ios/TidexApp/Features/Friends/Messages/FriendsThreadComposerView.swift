@@ -85,7 +85,7 @@ final class FriendsThreadComposerBridge {
     let existingImages = existingAttachments.imageAttachments
     let appendedImages = (existingImages + images).prefix(
       FriendsComposerAttachmentLimits.maxImagesPerMessage)
-    return normalizedStagedAttachments(appendedImages.map(FriendsComposerAttachmentDraft.image))
+    return appendedImages.map(FriendsComposerAttachmentDraft.image).normalized()
   }
 
   func prepareShiftAttachment(
@@ -102,20 +102,7 @@ final class FriendsThreadComposerBridge {
     guard attachments.indices.contains(index) else { return attachments }
     var updatedAttachments = attachments
     updatedAttachments.remove(at: index)
-    return normalizedStagedAttachments(updatedAttachments)
-  }
-
-  private func normalizedStagedAttachments(_ attachments: [FriendsComposerAttachmentDraft])
-    -> [FriendsComposerAttachmentDraft]
-  {
-    if let shiftSnapshotDraft = attachments.shiftSnapshotDraft {
-      return [.shiftSnapshot(shiftSnapshotDraft)]
-    }
-
-    return attachments.imageAttachments
-      .uniquePayloads()
-      .prefix(FriendsComposerAttachmentLimits.maxImagesPerMessage)
-      .map(FriendsComposerAttachmentDraft.image)
+    return updatedAttachments.normalized()
   }
 }
 
@@ -1074,7 +1061,6 @@ private struct FriendsThreadComposerReplyBanner: View {
 private struct FriendsThreadComposerDismissibleCard<Content: View>: View {
   let onDismiss: () -> Void
   let accessibilityLabel: String
-  var dismissAccessibilityIdentifier: String?
   @ViewBuilder let content: () -> Content
 
   var body: some View {
@@ -1084,27 +1070,13 @@ private struct FriendsThreadComposerDismissibleCard<Content: View>: View {
       .padding(.vertical, Spacing.sm)
       .tidexGlass(shape: .rect(cornerRadius: CornerRadius.card))
       .overlay(alignment: .topTrailing) {
-        dismissButton
-          .padding(Spacing.xs)
+        FriendsThreadComposerCloseButton(
+          diameter: 32,
+          accessibilityLabel: Text(accessibilityLabel),
+          action: onDismiss
+        )
+        .padding(Spacing.xs)
       }
-  }
-
-  @ViewBuilder
-  private var dismissButton: some View {
-    if let dismissAccessibilityIdentifier {
-      dismissButtonBody
-        .accessibilityIdentifier(dismissAccessibilityIdentifier)
-    } else {
-      dismissButtonBody
-    }
-  }
-
-  private var dismissButtonBody: some View {
-    FriendsThreadComposerCloseButton(
-      diameter: 32,
-      accessibilityLabel: Text(accessibilityLabel),
-      action: onDismiss
-    )
   }
 }
 

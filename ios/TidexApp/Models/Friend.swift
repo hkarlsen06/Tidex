@@ -14,7 +14,7 @@ enum NotificationFrequency: String, Codable, Equatable {
 /// A unified friend entry combining both directions of sharing:
 /// - sharesWithMe: They share their shifts with me (I can see their shifts)
 /// - iShareWith: I share my shifts with them (they can see my shifts)
-struct Friend: Codable, Identifiable, Equatable {
+struct Friend: PersonNaming, Codable, Identifiable, Equatable {
   let id: String
   let email: String?
   let phone: String?
@@ -138,67 +138,6 @@ struct Friend: Codable, Identifiable, Equatable {
     }
   }
 
-  // MARK: - Computed Properties
-
-  /// First name only (first word of displayName), for compact display
-  var firstNameOnly: String {
-    let name = displayName
-    return name.components(separatedBy: " ").first ?? name
-  }
-
-  /// Display name for the friend (firstName > username > email username > "Unknown")
-  var displayName: String {
-    if let firstName, !firstName.isEmpty {
-      return firstName
-    }
-    if let username = formattedUsername {
-      return username
-    }
-    if let email, !email.isEmpty {
-      return email.components(separatedBy: "@").first ?? email
-    }
-    return String(localized: .shareRecipientUnknown)
-  }
-
-  /// Best available avatar URL
-  var avatarUrl: String? {
-    profilePictureUrl ?? oauthAvatarUrl
-  }
-
-  /// Initials for avatar placeholder
-  var initials: String {
-    let name = firstName ?? username ?? email ?? "?"
-    let components = name.components(separatedBy: " ")
-    if components.count >= 2 {
-      let first = components[0].prefix(1)
-      let last = components[1].prefix(1)
-      return "\(first)\(last)".uppercased()
-    }
-    return String(name.prefix(2)).uppercased()
-  }
-
-  /// Contact info to display (username or email), avoiding duplication with display name
-  var contactInfo: String? {
-    if let username = formattedUsername {
-      return firstName?.isEmpty == false ? username : nil
-    }
-
-    if let firstName, !firstName.isEmpty, let email, !email.isEmpty {
-      return email
-    }
-    return nil
-  }
-
-  var formattedUsername: String? {
-    guard let username = username?.trimmingCharacters(in: .whitespacesAndNewlines),
-      !username.isEmpty
-    else {
-      return nil
-    }
-
-    return username.hasPrefix("@") ? username : "@\(username)"
-  }
-
   // MARK: - Relationship Status
 
   /// Both users share with each other
@@ -258,4 +197,76 @@ struct ManageActionResponse: Codable {
   let error: String?
   /// Why a share failed, such as "not_found". Missing from servers before November 2026.
   let code: String?
+}
+
+// MARK: - Names
+
+/// The names and picture a friend and a sharer both have.
+protocol PersonNaming {
+  var firstName: String? { get }
+  var username: String? { get }
+  var email: String? { get }
+  var profilePictureUrl: String? { get }
+  var oauthAvatarUrl: String? { get }
+}
+
+extension PersonNaming {
+  /// First name only (first word of displayName), for compact display
+  var firstNameOnly: String {
+    let name = displayName
+    return name.components(separatedBy: " ").first ?? name
+  }
+
+  /// Display name (firstName > username > email username > "Unknown")
+  var displayName: String {
+    if let firstName, !firstName.isEmpty {
+      return firstName
+    }
+    if let username = formattedUsername {
+      return username
+    }
+    if let email, !email.isEmpty {
+      return email.components(separatedBy: "@").first ?? email
+    }
+    return String(localized: .shareRecipientUnknown)
+  }
+
+  /// Best available avatar URL
+  var avatarUrl: String? {
+    profilePictureUrl ?? oauthAvatarUrl
+  }
+
+  /// Initials for avatar placeholder
+  var initials: String {
+    let name = firstName ?? username ?? email ?? "?"
+    let components = name.components(separatedBy: " ")
+    if components.count >= 2 {
+      let first = components[0].prefix(1)
+      let last = components[1].prefix(1)
+      return "\(first)\(last)".uppercased()
+    }
+    return String(name.prefix(2)).uppercased()
+  }
+
+  /// Contact info to display (username or email), avoiding duplication with display name
+  var contactInfo: String? {
+    if let username = formattedUsername {
+      return firstName?.isEmpty == false ? username : nil
+    }
+
+    if let firstName, !firstName.isEmpty, let email, !email.isEmpty {
+      return email
+    }
+    return nil
+  }
+
+  var formattedUsername: String? {
+    guard let username = username?.trimmingCharacters(in: .whitespacesAndNewlines),
+      !username.isEmpty
+    else {
+      return nil
+    }
+
+    return username.hasPrefix("@") ? username : "@\(username)"
+  }
 }

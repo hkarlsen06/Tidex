@@ -3,9 +3,7 @@ import Foundation
 // MARK: - Sharer Data
 
 /// A user who has shared their shifts with the current user
-internal struct SharedUser: Codable, Identifiable, Equatable, Hashable {
-  private static let minimumInitialsComponentCount: Int = 2
-  private static let initialsLength: Int = 2
+internal struct SharedUser: PersonNaming, Codable, Identifiable, Equatable, Hashable {
 
   internal let id: String
   internal let email: String?
@@ -81,66 +79,5 @@ internal struct SharedUser: Codable, Identifiable, Equatable, Hashable {
     hasRecurringSharedShifts =
       try container.decodeIfPresent(Bool.self, forKey: .hasRecurringSharedShifts)
       ?? false
-  }
-
-  /// Display name for the sharer (firstName > username > email > "Unknown")
-  internal var displayName: String {
-    if let firstName, !firstName.isEmpty {
-      return firstName
-    }
-    if let username = formattedUsername {
-      return username
-    }
-    if let email, !email.isEmpty {
-      return email.components(separatedBy: "@").first ?? email
-    }
-    return String(localized: .shareRecipientUnknown)
-  }
-
-  /// First name only (first word of displayName), for compact toolbar display
-  internal var firstNameOnly: String {
-    let name: String = displayName
-    return name.components(separatedBy: " ").first ?? name
-  }
-
-  /// Best available avatar URL
-  internal var avatarUrl: String? {
-    profilePictureUrl ?? oauthAvatarUrl
-  }
-
-  /// Initials for avatar placeholder
-  internal var initials: String {
-    let name: String = firstName ?? username ?? email ?? "?"
-    let components: [String] = name.components(separatedBy: " ")
-    if components.count >= Self.minimumInitialsComponentCount {
-      let first: Substring = components[0].prefix(1)
-      let last: Substring = components[1].prefix(1)
-      return "\(first)\(last)".uppercased()
-    }
-    return String(name.prefix(Self.initialsLength)).uppercased()
-  }
-
-  /// Contact info to display (username or email)
-  /// Returns nil if the contact info would duplicate the display name
-  internal var contactInfo: String? {
-    if let username = formattedUsername {
-      return firstName?.isEmpty == false ? username : nil
-    }
-
-    // Email is the display name without a first name, so it isn't repeated then.
-    if let firstName, !firstName.isEmpty, let email, !email.isEmpty {
-      return email
-    }
-    return nil
-  }
-
-  internal var formattedUsername: String? {
-    guard let username = username?.trimmingCharacters(in: .whitespacesAndNewlines),
-      !username.isEmpty
-    else {
-      return nil
-    }
-
-    return username.hasPrefix("@") ? username : "@\(username)"
   }
 }

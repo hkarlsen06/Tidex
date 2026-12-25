@@ -178,11 +178,6 @@ internal final class FriendsThreadViewModel {
   var stagedComposerAttachments: [FriendsComposerAttachmentDraft] = []
   var sendErrorMessage: String?
 
-  var stagedComposerAttachment: FriendsComposerAttachmentDraft? {
-    get { stagedComposerAttachments.first }
-    set { stagedComposerAttachments = newValue.map { [$0] } ?? [] }
-  }
-
   let route: FriendChatRoute
 
   private(set) var viewerUserId: String
@@ -369,10 +364,6 @@ internal final class FriendsThreadViewModel {
     await markVisibleMessagesReadIfNeeded()
   }
 
-  func reloadFromCache() {
-    loadFromCache()
-  }
-
   func handleExternalThreadUpdate(shouldMarkRead: Bool) async {
     loadFromCache()
     await loadCounterpartShiftPreview(forceRefresh: false)
@@ -477,13 +468,9 @@ internal final class FriendsThreadViewModel {
     composerState = .normal
   }
 
-  func setComposerAttachment(_ attachment: FriendsComposerAttachmentDraft?) async {
-    await setComposerAttachments(attachment.map { [$0] } ?? [])
-  }
-
   func setComposerAttachments(_ attachments: [FriendsComposerAttachmentDraft]) async {
     guard composerMode != .edit else { return }
-    stagedComposerAttachments = normalizedComposerAttachments(attachments)
+    stagedComposerAttachments = attachments.normalized()
     await persistPendingComposerDraft()
   }
 
@@ -531,8 +518,8 @@ internal final class FriendsThreadViewModel {
       kThreadLogger.error("Failed to build shift snapshot: \(error.localizedDescription)")
       if ErrorTranslations.isCancellation(error) || Task.isCancelled { return nil }
       sendErrorMessage =
-        isConnectivityError(error)
-        ? shiftSnapshotOfflineUnavailableMessage
+        FriendsMessageOutbox.isConnectivityError(error)
+        ? waitingForNetworkMessage
         : ErrorTranslations.translate(error)
       return nil
     }
@@ -693,10 +680,6 @@ internal final class FriendsThreadViewModel {
         resetCounterpartTypingState()
       }
     }
-  }
-
-  func sendDraft() async -> Bool {
-    await sendMessage(content: draft)
   }
 
   func sendMessage(content: String) async -> Bool {
@@ -1002,7 +985,7 @@ internal final class FriendsThreadViewModel {
 
   private func refreshFromServer() async {
     async let threadRefresh: Void = refreshThreadSnapshotFromServer()
-    async let statesRefresh: Void = refreshThreadStatesFromServer()
+    async let statesRefresh: Void = refreshThreadStates()
     _ = await (threadRefresh, statesRefresh)
   }
 
@@ -1050,7 +1033,7 @@ internal final class FriendsThreadViewModel {
     }
   }
 
-  private func refreshThreadStatesInBackground() {
+  private func refreshThreadStates() async {
     threadStatesRefreshTask?.cancel()
     threadStatesRefreshTask = Task { @MainActor [weak self] in
       guard let self else { return }
@@ -1065,6 +1048,7 @@ internal final class FriendsThreadViewModel {
         kThreadLogger.error("Failed to refresh thread states: \(error.localizedDescription)")
       }
     }
+    await threadStatesRefreshTask?.value
   }
 
   private func startActiveThreadCatchUpLoopIfNeeded() {
@@ -1094,11 +1078,6 @@ internal final class FriendsThreadViewModel {
     }
   }
 
-  private func refreshThreadStatesFromServer() async {
-    refreshThreadStatesInBackground()
-    await threadStatesRefreshTask?.value
-  }
-
   private func saveThreadStates(_ states: [FriendThreadState]) async {
     for state in states {
       await repository.saveThreadState(state)
@@ -1120,7 +1099,7 @@ internal final class FriendsThreadViewModel {
     )
   }
 
-  private func loadFromCache(prefetchingQuotes: Bool = true) {
+  func loadFromCache(prefetchingQuotes: Bool = true) {
     let previousCounterpartMessageId = latestCounterpartMessageId
 
     if let cachedThread = repository.getThread(id: route.threadId, viewerUserId: viewerUserId),
@@ -1239,31 +1218,13 @@ internal final class FriendsThreadViewModel {
     }
 
     draft = storedDraft.text
-    stagedComposerAttachments = normalizedComposerAttachments(storedDraft.attachments)
+    stagedComposerAttachments = storedDraft.attachments.normalized()
   }
 
   private func syncComposerStateWithCachedMessages() {
-    switch composerState {
-    case .normal:
-      break
-
-    case .reply(let message):
-      guard let refreshedMessage = messageForComposerContext(matching: message) else {
-        composerState = .normal
-        return
-      }
-      composerState = .reply(refreshedMessage)
-
-    case .edit(let message):
-      guard let refreshedMessage = messageForComposerContext(matching: message),
-        refreshedMessage.canEdit(viewerUserId: viewerUserId)
-      else {
-        draft = ""
-        composerState = .normal
-        return
-      }
-      composerState = .edit(refreshedMessage)
-    }
+    let resolved = resolvedComposerState(for: composerState)
+    if case .edit = composerState, case .normal = resolved { draft = "" }
+    composerState = resolved
   }
 
   private func currentComposerSnapshot() -> ComposerSnapshot {
@@ -1287,7 +1248,7 @@ internal final class FriendsThreadViewModel {
     let resolvedState = resolvedComposerState(for: snapshot?.state ?? .normal)
     composerState = resolvedState
     draft = snapshot?.draft ?? ""
-    stagedComposerAttachments = normalizedComposerAttachments(snapshot?.stagedAttachments ?? [])
+    stagedComposerAttachments = (snapshot?.stagedAttachments ?? []).normalized()
     await persistPendingComposerDraft()
 
     let shouldRequestFocus =
@@ -1460,10 +1421,6 @@ internal final class FriendsThreadViewModel {
     }
   }
 
-  private func resetTypingNotificationCooldown() {
-    lastTypingPushQueuedAt = nil
-  }
-
   /// Saving an edit empties the composer at once. Text typed while the save runs must stay.
   private var composerIsUntouched: Bool {
     draft.isEmpty && composerState == .normal
@@ -1528,8 +1485,8 @@ internal final class FriendsThreadViewModel {
       }
       loadFromCache()
       sendErrorMessage =
-        isConnectivityError(error)
-        ? serverActionOfflineMessage
+        FriendsMessageOutbox.isConnectivityError(error)
+        ? waitingForNetworkMessage
         : (isSafetyFilterError(error)
           ? messageBlockedBySafetyFilterMessage
           : (isMessageBodyTooLongError(error) ? nil : editMessageFailedMessage))
@@ -1816,17 +1773,13 @@ internal final class FriendsThreadViewModel {
     return (message ?? "").localizedCaseInsensitiveContains("safety filter")
   }
 
-  private func isConnectivityError(_ error: Error) -> Bool {
-    FriendsMessageOutbox.isConnectivityError(error)
-  }
-
   private func offlineDisplayErrorIfNeeded(_ error: Error) -> Error {
-    isConnectivityError(error) ? ActionError.offlineServerAction : error
+    FriendsMessageOutbox.isConnectivityError(error) ? ActionError.offlineServerAction : error
   }
 
   private func sendMessageToService(_ message: FriendMessage) async throws -> FriendMessage {
     let sentMessage = try await outbox.send(message)
-    resetTypingNotificationCooldown()
+    lastTypingPushQueuedAt = nil
     return sentMessage
   }
 
@@ -1853,14 +1806,6 @@ internal final class FriendsThreadViewModel {
 
   private var shiftSnapshotSendUnavailableMessage: String {
     String(localized: .friendsChatShiftSnapshotSendUnavailable)
-  }
-
-  private var shiftSnapshotOfflineUnavailableMessage: String {
-    waitingForNetworkMessage
-  }
-
-  private var serverActionOfflineMessage: String {
-    waitingForNetworkMessage
   }
 
   private var waitingForNetworkMessage: String {
@@ -1894,19 +1839,6 @@ internal final class FriendsThreadViewModel {
   private func canSendShiftSnapshotMessage(_ message: FriendMessage) -> Bool {
     guard message.shiftSnapshot != nil else { return true }
     return capabilities.canSendShiftSnapshots
-  }
-
-  private func normalizedComposerAttachments(_ attachments: [FriendsComposerAttachmentDraft])
-    -> [FriendsComposerAttachmentDraft]
-  {
-    if let shiftSnapshotDraft = attachments.shiftSnapshotDraft {
-      return [.shiftSnapshot(shiftSnapshotDraft)]
-    }
-
-    return attachments.imageAttachments
-      .uniquePayloads()
-      .prefix(FriendsComposerAttachmentLimits.maxImagesPerMessage)
-      .map(FriendsComposerAttachmentDraft.image)
   }
 
   private var cachedCounterpartCanViewSharedShift: Bool? {

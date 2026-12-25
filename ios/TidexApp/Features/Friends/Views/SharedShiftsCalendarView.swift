@@ -311,30 +311,33 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
       .buttonStyle(.plain)
       .disabled(selectedDayShifts(metrics: metrics) == nil)
 
-      Button {
-        toggleHaptic.impactOccurred()
-        clearSelection()
-      } label: {
-        HStack(spacing: Spacing.xxxs) {
-          Image(systemName: "xmark")
-            .font(.tidexLabel)
-            .accessibilityHidden(true)
-          Text(.commonCancel)
-            .font(.tidexLabelStrong)
-        }
-        .foregroundStyle(Color.tidexTextPrimary)
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: 44)
-        .background(
-          Capsule().fill(.clear)
-            .tidexGlass(shape: .capsule, interactive: true)
-        )
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(Text(.commonCancel))
+      cancelSelectionButton
     }
     .padding(Spacing.xxs)
     .background(Capsule().fill(Color.tidexSurfaceSecondary))
+  }
+
+  private var cancelSelectionButton: some View {
+    Button {
+      toggleHaptic.impactOccurred()
+      clearSelection()
+    } label: {
+      HStack(spacing: Spacing.xxxs) {
+        Image(systemName: "xmark")
+          .font(.tidexLabel)
+          .accessibilityHidden(true)
+        Text(.commonCancel)
+          .font(.tidexLabelStrong)
+      }
+      .foregroundStyle(Color.tidexTextPrimary)
+      .frame(maxWidth: .infinity)
+      .frame(minHeight: 44)
+      .background(
+        Capsule().fill(.clear)
+          .tidexGlass(shape: .capsule, interactive: true)
+      )
+    }
+    .buttonStyle(.plain)
   }
 
   private var multiSelectionBar: some View {
@@ -356,26 +359,7 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
           .tidexGlass(shape: .capsule, interactive: false)
       )
 
-      Button {
-        toggleHaptic.impactOccurred()
-        clearSelection()
-      } label: {
-        HStack(spacing: Spacing.xxxs) {
-          Image(systemName: "xmark")
-            .font(.tidexLabel)
-            .accessibilityHidden(true)
-          Text(.commonCancel)
-            .font(.tidexLabelStrong)
-        }
-        .foregroundStyle(Color.tidexTextPrimary)
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: 44)
-        .background(
-          Capsule().fill(.clear)
-            .tidexGlass(shape: .capsule, interactive: true)
-        )
-      }
-      .buttonStyle(.plain)
+      cancelSelectionButton
     }
     .padding(Spacing.xxs)
     .background(Capsule().fill(Color.tidexSurfaceSecondary))

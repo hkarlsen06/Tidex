@@ -30,26 +30,11 @@ struct FriendChatRoute: Hashable {
     self.avatarUrl =
       Self.nonEmptyString(thread.counterpartAvatarUrl)
       ?? Self.nonEmptyString(fallbackAvatarUrl)
-    let normalizedMessageId = initialMessageId?.trimmingCharacters(in: .whitespacesAndNewlines)
-    let effectiveMessageId: String? =
-      if let normalizedMessageId, !normalizedMessageId.isEmpty {
-        normalizedMessageId
-      } else {
-        nil
-      }
-    self.initialMessageId = effectiveMessageId
-    let normalizedTypingUserId = notificationTypingUserId?.trimmingCharacters(
-      in: .whitespacesAndNewlines
-    )
-    self.notificationTypingUserId =
-      if let normalizedTypingUserId, !normalizedTypingUserId.isEmpty {
-        normalizedTypingUserId
-      } else {
-        nil
-      }
+    self.initialMessageId = Self.nonEmptyString(initialMessageId)
+    self.notificationTypingUserId = Self.nonEmptyString(notificationTypingUserId)
     self.navigationRequestId =
       navigationRequestId
-      ?? (effectiveMessageId != nil
+      ?? (self.initialMessageId != nil
         || notificationSenderUserId != nil
         || self.notificationTypingUserId != nil
         ? UUID() : nil)

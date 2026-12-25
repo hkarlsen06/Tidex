@@ -31,9 +31,7 @@ struct AdminReportConversation: View {
       counterpartAvatarInitials: FriendsChatMessageGrouping.initials(
         from: report.reportedDisplayName),
       isHighlighted: false,
-      senderFirstName: nil,
       separatorDate: Self.startsDay(message, after: previous) ? message.createdAt : nil,
-      showsSenderLabel: false,
       messageStatus: nil,
       stackingOrder: Double(messages.count - index),
       onRetry: {},

@@ -78,28 +78,13 @@ struct FriendsChatReactionAnchoredBubbleCard<Content: View, Reaction: View>: Vie
   @ViewBuilder let reaction: () -> Reaction
 
   var body: some View {
-    Group {
-      if let minWidth, let maxWidth {
-        swipeableBubbleBody
-          .frame(
-            minWidth: minWidth,
-            maxWidth: maxWidth,
-            alignment: isCurrentUser ? .trailing : .leading
-          )
-          .offset(x: bubbleOffset)
-      } else if let maxWidth {
-        swipeableBubbleBody
-          .frame(maxWidth: maxWidth, alignment: isCurrentUser ? .trailing : .leading)
-          .offset(x: bubbleOffset)
-      } else if let minWidth {
-        swipeableBubbleBody
-          .frame(minWidth: minWidth, alignment: isCurrentUser ? .trailing : .leading)
-          .offset(x: bubbleOffset)
-      } else {
-        swipeableBubbleBody
-          .offset(x: bubbleOffset)
-      }
-    }
+    swipeableBubbleBody
+      .frame(
+        minWidth: minWidth,
+        maxWidth: maxWidth,
+        alignment: isCurrentUser ? .trailing : .leading
+      )
+      .offset(x: bubbleOffset)
   }
 
   @ViewBuilder

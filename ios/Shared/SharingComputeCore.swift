@@ -8,9 +8,9 @@ struct SharingComputedShiftComputed: Equatable, Sendable {
   let basePay: Double
   let supplementPay: Double
   let gross: Double
-  let wagePeriods: [SharingRPCWagePeriod]
-  let originalWagePeriods: [SharingRPCWagePeriod]
-  let breakAudit: SharingRPCBreakAudit
+  let wagePeriods: [WagePeriod]
+  let originalWagePeriods: [WagePeriod]
+  let breakAudit: BreakAudit
   var overtimeApplied: Bool = false
   var overtimeMinutes: Double = 0
   var preOvertimeGross: Double?
@@ -37,7 +37,7 @@ struct SharingComputedShift: Identifiable, Equatable, Sendable {
   let customSupplements: SharingRPCCustomSupplements?
   let recurringId: String?
   let recurringAnchorWeekday: Int?
-  let computed: SharingComputedShiftComputed
+  var computed: SharingComputedShiftComputed
   let taxEnabled: Bool
   let taxPercentage: Double
   var calculationContext: SharingShiftCalculationContext?
@@ -56,10 +56,6 @@ struct SharingComputedPreview: Sendable {
   let showEarnings: Bool
   var ownerTimeZone: String?
 }
-
-typealias SharingRPCBreakMethod = BreakMethod
-typealias SharingRPCWagePeriod = WagePeriod
-typealias SharingRPCBreakAudit = BreakAudit
 
 struct SharingRecurringVirtualShift: Equatable, Sendable {
   let date: String
@@ -517,7 +513,7 @@ enum SharingComputeCore {
 
   private struct SharingOvertimeSegment {
     let shift: SharingComputedShift
-    let period: SharingRPCWagePeriod
+    let period: WagePeriod
     let absoluteStart: Date
     let absoluteEnd: Date
     let shiftDayStart: Date
@@ -527,7 +523,7 @@ enum SharingComputeCore {
   private struct SharingOvertimePiece {
     let shiftId: String
     let start: Date
-    let period: SharingRPCWagePeriod
+    let period: WagePeriod
     let overtimeMinutes: Double
   }
 
@@ -561,7 +557,7 @@ enum SharingComputeCore {
         guard absoluteEnd > absoluteStart else { continue }
 
         for (partStart, partEnd) in splitByISOWeek(start: absoluteStart, end: absoluteEnd) {
-          let partPeriod = SharingRPCWagePeriod(
+          let partPeriod = WagePeriod(
             fromMin: minutesBetween(shiftDayStart, partStart),
             toMin: minutesBetween(shiftDayStart, partEnd),
             baseRate: period.baseRate,
@@ -624,29 +620,13 @@ enum SharingComputeCore {
     }
     let periods = mergeAdjacentSharingPeriods(sortedPieces.map(\.period))
     let overtimeMinutes = sortedPieces.reduce(0.0) { $0 + $1.overtimeMinutes }
-    let computed = recomputeSharingComputed(
+    var copy = shift
+    copy.computed = recomputeSharingComputed(
       shift.computed,
       periods: periods,
       overtimeMinutes: overtimeMinutes
     )
-    return SharingComputedShift(
-      id: shift.id,
-      userId: shift.userId,
-      jobId: shift.jobId,
-      jobName: shift.jobName,
-      jobColor: shift.jobColor,
-      shiftDate: shift.shiftDate,
-      startTime: shift.startTime,
-      endTime: shift.endTime,
-      customPauseWindows: shift.customPauseWindows,
-      customSupplements: shift.customSupplements,
-      recurringId: shift.recurringId,
-      recurringAnchorWeekday: shift.recurringAnchorWeekday,
-      computed: computed,
-      taxEnabled: shift.taxEnabled,
-      taxPercentage: shift.taxPercentage,
-      calculationContext: shift.calculationContext
-    )
+    return copy
   }
 
   /// A count this close to a limit has reached it. Fractional break ends leave float residue, and
@@ -722,7 +702,7 @@ enum SharingComputeCore {
         SharingOvertimePiece(
           shiftId: segment.shift.id,
           start: cursor,
-          period: SharingRPCWagePeriod(
+          period: WagePeriod(
             fromMin: minutesBetween(segment.shiftDayStart, cursor),
             toMin: minutesBetween(segment.shiftDayStart, next),
             baseRate: baseRate,
@@ -758,7 +738,7 @@ enum SharingComputeCore {
 
   private static func recomputeSharingComputed(
     _ computed: SharingComputedShiftComputed,
-    periods: [SharingRPCWagePeriod],
+    periods: [WagePeriod],
     overtimeMinutes: Double
   ) -> SharingComputedShiftComputed {
     let pay = payTotals(for: periods)
@@ -973,7 +953,7 @@ enum SharingComputeCore {
 
   /// An overtime period's parts: the premium, then the supplements kept on top of it. Older shared
   /// periods without parts keep their kept supplements as one part.
-  private static func overtimeParts(premium: Double, retained: SharingRPCWagePeriod?)
+  private static func overtimeParts(premium: Double, retained: WagePeriod?)
     -> [SupplementPart]
   {
     let kept: [SupplementPart] =
@@ -986,10 +966,10 @@ enum SharingComputeCore {
     return premiumPart + kept
   }
 
-  private static func mergeAdjacentSharingPeriods(_ periods: [SharingRPCWagePeriod])
-    -> [SharingRPCWagePeriod]
+  private static func mergeAdjacentSharingPeriods(_ periods: [WagePeriod])
+    -> [WagePeriod]
   {
-    var merged: [SharingRPCWagePeriod] = []
+    var merged: [WagePeriod] = []
     for period in periods where period.toMin > period.fromMin {
       if let last = merged.last,
         abs(last.toMin - period.fromMin) < 0.0001,
@@ -1089,7 +1069,7 @@ enum SharingComputeCore {
 
     let totalMinutes = periods.reduce(0.0) { $0 + $1.durationMinutes }
     let durationHours = totalMinutes / 60.0
-    let breakAudit: SharingRPCBreakAudit
+    let breakAudit: BreakAudit
 
     if let normalizedPauseWindows {
       let clipped = PauseWindowSupport.apply(
@@ -1099,7 +1079,7 @@ enum SharingComputeCore {
         periods: periods
       )
       periods = clipped.periods
-      breakAudit = SharingRPCBreakAudit(
+      breakAudit = BreakAudit(
         method: .none,
         thresholdHours: 0,
         deductedHours: clipped.deductedHours,
@@ -1109,15 +1089,16 @@ enum SharingComputeCore {
           ? ["Deducted using custom pause windows"] : []
       )
     } else {
-      let breakEnabled = snapshot?.effectiveBreakEnabled ?? defaultBreakEnabled
-      let breakMethod = snapshot?.effectiveBreakMethod ?? .proportional
-      let savedThreshold = snapshot?.effectiveBreakThresholdHours ?? defaultBreakThresholdHours
+      let breakEnabled = snapshot?.breakEnabled ?? defaultBreakEnabled
+      let breakMethod =
+        snapshot?.breakMethod.flatMap(BreakMethod.init(rawValue:)) ?? .proportional
+      let savedThreshold = snapshot?.breakThresholdHours ?? defaultBreakThresholdHours
       let breakThreshold =
         savedThreshold.isFinite && savedThreshold >= 0
         ? savedThreshold : defaultBreakThresholdHours
       let breakMinutes =
         breakEnabled
-        ? (snapshot?.effectiveBreakDeductionMinutes ?? defaultBreakDeductionMinutes) : 0
+        ? (snapshot?.breakDeductionMinutes ?? defaultBreakDeductionMinutes) : 0
 
       let breakResult = BreakDeduction.applyBreakDeduction(
         periods: periods,
@@ -1208,7 +1189,7 @@ enum SharingComputeCore {
     baseRate: Double,
     rules: [SharingRPCSupplementRule],
     shiftDate: String
-  ) -> [SharingRPCWagePeriod] {
+  ) -> [WagePeriod] {
     WagePeriodBuilder.buildWagePeriods(
       startTime: startTime, endTime: endTime, weekday: weekday, baseRate: baseRate,
       rules: rules.map(payrollRule), shiftDate: shiftDate)
@@ -1519,15 +1500,9 @@ extension SharingComputeCore {
     guard let addition = snapshotForDate(shift.shiftDate, from: scoped)?.wageAddition,
       addition > 0
     else { return shift }
-    return SharingComputedShift(
-      id: shift.id, userId: shift.userId, jobId: shift.jobId, jobName: shift.jobName,
-      jobColor: shift.jobColor, shiftDate: shift.shiftDate, startTime: shift.startTime,
-      endTime: shift.endTime, customPauseWindows: shift.customPauseWindows,
-      customSupplements: shift.customSupplements, recurringId: shift.recurringId,
-      recurringAnchorWeekday: shift.recurringAnchorWeekday,
-      computed: withWageAdditionPart(shift.computed, addition: addition),
-      taxEnabled: shift.taxEnabled, taxPercentage: shift.taxPercentage,
-      calculationContext: shift.calculationContext)
+    var copy = shift
+    copy.computed = withWageAdditionPart(shift.computed, addition: addition)
+    return copy
   }
 
   /// Shows a positive wage addition as its own supplement instead of inside the base rate. Gross
