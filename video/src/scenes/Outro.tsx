@@ -6,7 +6,7 @@ import { Caption, Sfx } from "../parts";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-// End card: app icon, lettering and tagline. The App Store cut carries the required account and purchase note.
+// End card: app icon, lettering and tagline. The App Store cut carries the required account note.
 export const Outro: React.FC<{ lang: Lang; variant: Variant }> = ({ lang, variant }) => {
   const frame = useCurrentFrame();
   const { fps, width } = useVideoConfig();

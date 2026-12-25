@@ -889,8 +889,7 @@ def endcard(cv, t):
     a = out3(prog(t, 14.0, 14.35))
     text(cv, 'Free to start', W / 2, 1462 + 16 * (1 - a), 40, MUTED, a, 600, align=0.5)
     a = 0.7 * out3(prog(t, 14.1, 14.5))
-    text(cv, 'Account required. Some features require', W / 2, 1790, 24, MUTED, a, 500, align=0.5)
-    text(cv, 'a subscription or in-app purchase.', W / 2, 1826, 24, MUTED, a, 500, align=0.5)
+    text(cv, 'Account required.', W / 2, 1826, 24, MUTED, a, 500, align=0.5)
 
 
 # Frame ------------------------------------------------------------------------

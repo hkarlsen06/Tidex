@@ -54,6 +54,6 @@ ffmpeg -ss <start> -to <end> -i walkthrough.mp4 -vf "fps=30,setpts=PTS-STARTPTS,
 
 ## App Store notes
 
-- The App Store cuts show only app screen captures, captions, touch indicators and crossfades. They end with the account and purchase disclaimer that Apple asks previews to show.
+- The App Store cuts show only app screen captures, captions, touch indicators and crossfades. They end with the account note.
 - Export writes H.264 High@4.0 at 11 Mbps with 256 kbps AAC stereo at 48 kHz, which is Apple's app preview specification.
 - All data comes from the fictional fixture account. Dates in the footage follow the day it was recorded.

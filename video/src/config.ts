@@ -59,7 +59,7 @@ export const COPY = {
     ],
     tagline: "Know what your\n{shift is worth}",
     cta: "Free to start",
-    disclaimer: "Account required. Some features require\na subscription or in-app purchase.",
+    disclaimer: "Account required.",
   },
   no: {
     hook: "Hva er den\nekstravakten\negentlig {verdt?}",
@@ -81,7 +81,7 @@ export const COPY = {
     ],
     tagline: "Se hva vakten\ndin er {verdt}",
     cta: "Gratis å starte",
-    disclaimer: "Krever konto. Noen funksjoner krever\nabonnement eller kjøp i appen.",
+    disclaimer: "Krever konto.",
   },
 } as const;
 
