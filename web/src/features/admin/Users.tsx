@@ -10,7 +10,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { Select, type SelectOption } from "@/ui/Select";
 import { Swap } from "@/ui/Swap";
 import { type AdminUser, adminError, dayText, number, relativeTime, useRead } from "./api";
-import { type Column, CountLine, DataTable, ErrorNote, fieldButton, LoadingRows, Pane, Present, RefreshButton, SearchField, UserBadges, UserLabel } from "./components";
+import { type Column, CountLine, DataTable, ErrorNote, fieldButton, LoadingRows, Pane, Present, RefreshButton, SearchField, useDebounced, UserBadges, UserLabel } from "./components";
 import { UserDetail } from "./UserDetail";
 
 type ListArgs = FunctionArgs<typeof api.admin.listUsers>;
@@ -68,15 +68,6 @@ function toArgs(f: Filters, openedSince: string | undefined): ListArgs {
   if (kind === "a") args.active_days = Number(days);
   if (kind === "i") args.inactive_days = Number(days);
   return args;
-}
-
-function useDebounced<T>(value: T, ms: number) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return debounced;
 }
 
 /** AdminUsersView: a searchable, sortable, filterable table of accounts, and one account's detail. */
@@ -184,7 +175,7 @@ export function Users() {
           <Select label="Messages" value={filters.messages} onValueChange={(v) => setFilter("messages", v)} options={USAGE("messages")} />
           <Select label="Friends" value={filters.friends} onValueChange={(v) => setFilter("friends", v)} options={USAGE("friends")} />
           <Select label="App version" value={filters.appVersion} onValueChange={(v) => setFilter("appVersion", v)} options={versionOptions} />
-          {openedSince && <p className="self-end pb-3 text-footnote text-text-2 tabular">Opened the app since {dayText(openedSince)}</p>}
+          {openedSince && <p className="self-end pb-3 text-footnote text-text-2 tabular-nums">Opened the app since {dayText(openedSince)}</p>}
           <div className="self-end">
             <Button variant="plain" disabled={activeFilters === 0} onClick={clear}>
               Clear
@@ -223,7 +214,7 @@ export function Users() {
                           <UserBadges user={u} />
                         </span>
                       </span>
-                      <span className="mt-1 block ps-12 text-caption text-text-3 tabular">
+                      <span className="mt-1 block ps-12 text-caption text-text-3 tabular-nums">
                         {u.lastActiveAt ? `Active ${relativeTime(u.lastActiveAt)}` : "Never active"} · {number(u.shiftCount)} shifts
                       </span>
                     </span>

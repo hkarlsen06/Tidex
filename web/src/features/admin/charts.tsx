@@ -18,10 +18,10 @@ function ticks(max: number) {
 
 function YAxis({ values, top }: { values: number[]; top: number }) {
   return (
-    <div className="relative min-w-7 pe-1 text-caption2 text-text-2 tabular" aria-hidden>
+    <div className="relative min-w-7 pe-1 text-caption2 text-text-2 tabular-nums" aria-hidden>
       <span className="invisible">{top}</span>
       {values.map((v) => (
-        <span key={v} className="absolute end-1 -translate-y-1/2 animate-fade-in tabular" style={{ top: `${100 - (v / top) * 100}%` }}>
+        <span key={v} className="absolute end-1 -translate-y-1/2 animate-fade-in tabular-nums" style={{ top: `${100 - (v / top) * 100}%` }}>
           {v}
         </span>
       ))}
@@ -121,7 +121,7 @@ export function AreaChart({ points, every = 10, label }: { points: Point[]; ever
 export function Ring({ progress, size = 36 }: { progress: number; size?: number }) {
   const r = 15;
   const c = 2 * Math.PI * r;
-  const share = Math.min(Math.max(progress, 0), 1);
+  const share = clamp(progress);
   return (
     <svg viewBox="0 0 36 36" width={size} height={size} role="img" aria-label={`${Math.round(share * 100)}%`} className="shrink-0 -rotate-90">
       <circle cx="18" cy="18" r={r} fill="none" strokeWidth="4" className="stroke-surface-2" />
@@ -181,8 +181,8 @@ export function Donut({ rows, title }: { rows: Point[]; title?: ReactNode }) {
           <li key={row.label} className="flex items-center gap-2">
             {ring && <span className={cn("size-2.5 shrink-0 rounded-full", DOTS[i % DOTS.length])} aria-hidden />}
             <span className="min-w-0 flex-1 wrap-anywhere text-text">{row.label}</span>
-            <span className="shrink-0 tabular text-text-2">{row.value.toLocaleString("en")}</span>
-            <span className="w-10 shrink-0 text-end text-footnote tabular text-text-3">{percent(row.value, sum)}</span>
+            <span className="shrink-0 tabular-nums text-text-2">{row.value.toLocaleString("en")}</span>
+            <span className="w-10 shrink-0 text-end text-footnote tabular-nums text-text-3">{percent(row.value, sum)}</span>
           </li>
         ))}
       </ul>
@@ -228,8 +228,8 @@ export function HBars({ rows, whole, tone = "bg-brand" }: { rows: Point[]; whole
         <li key={row.label}>
           <div className="mb-1 flex items-baseline gap-2 text-subheadline">
             <span className="min-w-0 flex-1 wrap-anywhere text-text">{row.label}</span>
-            <span className="shrink-0 tabular text-text">{row.value.toLocaleString("en")}</span>
-            <span className="w-10 shrink-0 text-end text-footnote tabular text-text-3">{percent(row.value, whole)}</span>
+            <span className="shrink-0 tabular-nums text-text">{row.value.toLocaleString("en")}</span>
+            <span className="w-10 shrink-0 text-end text-footnote tabular-nums text-text-3">{percent(row.value, whole)}</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-surface-2">
             <TrackFill share={whole > 0 ? row.value / whole : 0} className={tone} />

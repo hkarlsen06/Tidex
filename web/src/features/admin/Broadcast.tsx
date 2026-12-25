@@ -1,3 +1,4 @@
+import type { FunctionArgs } from "convex/server";
 import { api } from "@convex/_generated/api";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
@@ -34,7 +35,7 @@ const BODY_LIMIT = 500;
 
 function counter(text: string, limit: number) {
   const count = text.trim().length;
-  const label = <span className="block text-end tabular">{count}/{limit}</span>;
+  const label = <span className="block text-end tabular-nums">{count}/{limit}</span>;
   return count > limit ? { error: label } : { hint: label };
 }
 
@@ -52,10 +53,13 @@ const EMPTY: Texts = { title: "", body: "", deeplink: "" };
 export const statusTone = (status: string): Tone =>
   status === "complete" || status === "sent" ? "success" : status === "failed" || status === "partial_failure" ? "danger" : status === "skipped" ? "muted" : "warning";
 
+/** The languages the recipients read. Every group but a hand-picked one can hold both. */
+const requiredLanguages = (draft: Draft) => (draft.target === "specific" ? new Set(draft.recipients.map(langOf)) : new Set<Lang>(["en", "no"]));
+
 /** The reason the draft can't be sent yet, or null (AdminBroadcastDraft.problem). */
 function problem(draft: Draft): string | null {
   if (draft.target === "specific" && draft.recipients.length === 0) return "Pick at least one recipient.";
-  const required = draft.target === "specific" ? new Set(draft.recipients.map(langOf)) : new Set<Lang>(["en", "no"]);
+  const required = requiredLanguages(draft);
   const missing = LANGUAGES.filter((l) => required.has(l.id) && !(blank(draft[l.id].title) && blank(draft[l.id].body)));
   if (missing.length > 0) return `Fill in the ${missing.map((l) => l.title).join(" and ")} title and message.`;
   if (Math.max(draft.en.title.trim().length, draft.no.title.trim().length) > TITLE_LIMIT) return `Titles can be at most ${TITLE_LIMIT} characters.`;
@@ -65,8 +69,8 @@ function problem(draft: Draft): string | null {
 
 /** Arguments for admin:sendBroadcast. Convex rejects null, so blank fields are left out. */
 function toArgs(draft: Draft) {
-  const args: Record<string, unknown> = { target: draft.target, include_self: false };
-  const put = (key: string, value: string) => {
+  const args: FunctionArgs<typeof api.admin.sendBroadcast> = { target: draft.target, include_self: false };
+  const put = (key: "title" | "body" | "deeplink" | "title_no" | "body_no" | "deeplink_no", value: string) => {
     const text = value.trim();
     if (text) args[key] = text;
   };
@@ -77,7 +81,7 @@ function toArgs(draft: Draft) {
   put("body_no", draft.no.body);
   put("deeplink_no", draft.no.deeplink);
   if (draft.target === "specific") args.specific_user_ids = draft.recipients.map((u) => u.id);
-  return args as Parameters<ReturnType<typeof useMutation<typeof api.admin.sendBroadcast>>>[0];
+  return args;
 }
 
 /** AdminBroadcastView: write a push in English and Norwegian, preview the audience, send, and see how it went. */
@@ -107,7 +111,7 @@ export function Broadcast() {
   const audience = useRead(api.admin.previewTarget, draft.target === "specific" ? null : { target: draft.target, include_self: false }, refresh);
   const recipientCount = draft.target === "specific" ? draft.recipients.length : (audience.data?.count ?? null);
   const blocker = problem(draft);
-  const required = draft.target === "specific" ? new Set(draft.recipients.map(langOf)) : new Set<Lang>(["en", "no"]);
+  const required = requiredLanguages(draft);
   const footer = TARGETS.find((t) => t.value === draft.target)!.footer;
   // Wait for the count, so the confirm never asks to send to a number that isn't known yet.
   const sendable = blocker === null && recipientCount !== null && recipientCount > 0;
@@ -171,7 +175,7 @@ export function Broadcast() {
               <div className="flex items-center justify-between text-body">
                 <span className="text-text">Recipients</span>
                 {/* The count takes the spinner's place in one cell, so the row keeps its height. */}
-                <span className="flex items-center tabular text-text-2" aria-live="polite">
+                <span className="flex items-center tabular-nums text-text-2" aria-live="polite">
                   {audience.error !== undefined ? (
                     <RefreshButton onClick={() => setRefresh((n) => n + 1)} />
                   ) : (
@@ -284,7 +288,7 @@ export function Broadcast() {
                     </span>
                     <span className="line-clamp-2 text-footnote text-text-2">{b.body}</span>
                     <Delivery b={b} />
-                    <span className="block text-caption text-text-3 tabular">
+                    <span className="block text-caption text-text-3 tabular-nums">
                       {humanize(b.target)} · {relativeTime(b.createdAt)}
                     </span>
                   </span>
@@ -311,7 +315,7 @@ function Delivery({ b }: { b: AdminBroadcast }) {
       <span className="block h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
         <TrackFill share={b.sentCount / Math.max(b.targetCount, 1)} className={b.failedCount > 0 ? "bg-warning" : "bg-success"} />
       </span>
-      <span className="mt-1 block tabular">
+      <span className="mt-1 block tabular-nums">
         {b.sentCount} of {b.targetCount} sent
         {b.failedCount > 0 && <span className="text-danger"> · {b.failedCount} failed</span>}
         {b.pendingCount > 0 && ` · ${b.pendingCount} pending`}
@@ -366,7 +370,7 @@ function BroadcastDetail({ id, open, opens, onClose }: { id: string | undefined;
                         return count > 0 ? (
                           <div key={status} className="flex justify-between px-4 py-2.5">
                             <dt className="text-body text-text">{humanize(status)}</dt>
-                            <dd className="tabular"><Badge tone={statusTone(status)}>{count}</Badge></dd>
+                            <dd className="tabular-nums"><Badge tone={statusTone(status)}>{count}</Badge></dd>
                           </div>
                         ) : null;
                       })}
@@ -379,7 +383,7 @@ function BroadcastDetail({ id, open, opens, onClose }: { id: string | undefined;
                             <Badge tone={statusTone(r.status)}>{humanize(r.status)}</Badge>
                           </div>
                           {blank(r.errorMessage) && <p className="mt-0.5 text-caption wrap-anywhere text-danger">{r.errorMessage}</p>}
-                          <p className="mt-0.5 flex justify-between gap-2 text-caption text-text-3 tabular">
+                          <p className="mt-0.5 flex justify-between gap-2 text-caption text-text-3 tabular-nums">
                             <span className="min-w-0 truncate">{r.title}</span>
                             <span className="shrink-0">
                               {r.attempts > 1 ? `${r.attempts} attempts · ` : ""}

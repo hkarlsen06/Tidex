@@ -100,7 +100,7 @@ function Panel({ title, caption, to, children }: { title: string; caption: strin
       <div className="mb-2 flex min-h-11 items-start justify-between gap-3">
         <div>
           <h3 className="text-caption text-text-2">{title}</h3>
-          <InlineSwap id={caption === "–" ? "missing" : "loaded"} className="text-footnote font-semibold text-text tabular">
+          <InlineSwap id={caption === "–" ? "missing" : "loaded"} className="text-footnote font-semibold text-text tabular-nums">
             {caption}
           </InlineSwap>
         </div>

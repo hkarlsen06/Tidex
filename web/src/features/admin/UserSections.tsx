@@ -85,12 +85,12 @@ export function UserStatsSections({ stats }: { stats: AdminUserStats }) {
         <div className="grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle">
           {stats.devices.length === 0 && <p className="px-4 py-3 text-footnote text-text-2">No registered devices, so broadcasts can't reach this user.</p>}
           {stats.devices.map((device) => (
-            <div key={device.id} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2.5 wrap-anywhere tabular">
+            <div key={device.id} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2.5 wrap-anywhere tabular-nums">
               <div className="min-w-0">
                 <p className="text-body text-text">{[device.platform === "ios" ? "iOS" : device.platform, device.appVersion].filter(Boolean).join(" · ")}</p>
                 {device.timeZone && <p className="text-footnote text-text-2">{device.timeZone}</p>}
               </div>
-              <p className="shrink-0 text-body text-text-2 tabular">{relativeTime(device.lastSeenAt)}</p>
+              <p className="shrink-0 text-body text-text-2 tabular-nums">{relativeTime(device.lastSeenAt)}</p>
             </div>
           ))}
         </div>
@@ -119,8 +119,8 @@ function RuleRow({ days, time, value }: { days: string; time: string; value: str
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1.5 text-footnote wrap-anywhere">
       <span className="min-w-0 grow basis-20 text-text-2">{days}</span>
-      <span className="tabular text-text-2">{time}</span>
-      <span className="ms-auto min-w-20 text-end font-medium tabular text-link">{value}</span>
+      <span className="tabular-nums text-text-2">{time}</span>
+      <span className="ms-auto min-w-20 text-end font-medium tabular-nums text-link">{value}</span>
     </div>
   );
 }
@@ -202,11 +202,11 @@ function JobWage({ job, snapshots, settings }: { job: Job; snapshots: Snapshot[]
           {others.map((s) => (
             <Disclosure
               key={s.id}
-              className="min-h-12 px-4 py-2 text-body wrap-anywhere text-text tabular"
+              className="min-h-12 px-4 py-2 text-body wrap-anywhere text-text tabular-nums"
               summary={
                 <>
                   <span className="min-w-0 flex-1">{startText(s)}</span>
-                  <span className="max-w-[45%] text-end text-text-2 tabular">{formatMoney(s.hourly_wage, job.currency, { decimals: true })}</span>
+                  <span className="max-w-[45%] text-end text-text-2 tabular-nums">{formatMoney(s.hourly_wage, job.currency, { decimals: true })}</span>
                 </>
               }
             >
@@ -238,12 +238,12 @@ export function WageSetupSections({ setup }: { setup: AdminWageSetup }) {
       {setup.adjustments.length > 0 && (
         <FactGroup title="Payroll adjustments">
           {setup.adjustments.map((a) => (
-            <div key={a.id} className="flex items-center justify-between gap-4 px-4 py-2.5 wrap-anywhere tabular">
+            <div key={a.id} className="flex items-center justify-between gap-4 px-4 py-2.5 wrap-anywhere tabular-nums">
               <div className="min-w-0">
                 <p className="text-body text-text">{a.description}</p>
                 <p className="text-footnote text-text-2">{[humanize(a.category), `paid ${dayText(a.payout_date)}`].join(" · ")}</p>
               </div>
-              <p className="max-w-[45%] shrink-0 text-end text-body text-text-2 tabular">{formatMoney(a.amount, a.currency, { decimals: true })}</p>
+              <p className="max-w-[45%] shrink-0 text-end text-body text-text-2 tabular-nums">{formatMoney(a.amount, a.currency, { decimals: true })}</p>
             </div>
           ))}
         </FactGroup>

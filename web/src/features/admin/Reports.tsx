@@ -13,7 +13,7 @@ import { Select } from "@/ui/Select";
 import { Swap } from "@/ui/Swap";
 import { toast } from "@/ui/Toast";
 import { cn } from "@/ui/cn";
-import { type AdminReport, type AdminReportStatus, type AdminUser, adminError, blank, dateTimeText, ensureSuccess, humanize, relativeTime, useRead } from "./api";
+import { adminError, type AdminReport, type AdminReportStatus, type AdminUser, blank, dateTimeText, ensureSuccess, humanize, relativeTime, userDisplayName, useRead } from "./api";
 import { Badge, BackButton, type Column, CountLine, DataTable, Fact, FactGroup, LoadingRows, oneLine, Pane, Present, TextArea, type Tone } from "./components";
 import { useLast } from "@/ui/useLast";
 import { canToggleBan, useUserActions } from "./userActions";
@@ -25,8 +25,8 @@ const STATUSES: { value: AdminReportStatus; label: string; tone: Tone }[] = [
   { value: "dismissed", label: "Dismissed", tone: "muted" },
 ];
 const statusOf = (s: AdminReportStatus) => STATUSES.find((x) => x.value === s)!;
-const reporterName = (r: AdminReport) => blank(r.reporterName) ?? r.reporterEmail ?? r.reporterUserId.slice(0, 8);
-const reportedName = (r: AdminReport) => blank(r.reportedName) ?? r.reportedEmail ?? r.reportedUserId.slice(0, 8);
+const reporterName = (r: AdminReport) => userDisplayName({ name: r.reporterName, email: r.reporterEmail, id: r.reporterUserId });
+const reportedName = (r: AdminReport) => userDisplayName({ name: r.reportedName, email: r.reportedEmail, id: r.reportedUserId });
 
 export function Reports() {
   const { reportId } = useSearch({ from: "/_app/settings/admin/reports" });
@@ -98,7 +98,7 @@ export function Reports() {
                     </span>
                     <span className="line-clamp-2 text-footnote text-text-2">{reporterName(r)} → {reportedName(r)}</span>
                     {r.note && <span className="line-clamp-2 text-footnote text-text-3">{r.note}</span>}
-                    <span className="block text-caption text-text-3 tabular">{relativeTime(r.createdAt)}</span>
+                    <span className="block text-caption text-text-3 tabular-nums">{relativeTime(r.createdAt)}</span>
                   </span>
                 )}
               />
@@ -195,8 +195,8 @@ function ReportDetail({ report, onBack }: { report: AdminReport; onBack: () => v
                             m.deleted_at ? "bg-surface-2 text-text-2" : mine ? "bg-brand text-on-brand" : "bg-surface-2 text-text",
                           )}>
                             <p className="whitespace-pre-wrap">{m.body ?? `[${humanize(m.message_type)}]`}</p>
-                            {m.attachments.length > 0 && <p className="mt-1 text-caption tabular">{m.attachments.length} attachment{m.attachments.length > 1 ? "s" : ""}</p>}
-                            <p className={cn("mt-1 text-caption2 tabular", !mine && "text-text-2")}>{dateTimeText(m.created_at)}{m.deleted_at ? " · deleted" : ""}</p>
+                            {m.attachments.length > 0 && <p className="mt-1 text-caption tabular-nums">{m.attachments.length} attachment{m.attachments.length > 1 ? "s" : ""}</p>}
+                            <p className={cn("mt-1 text-caption2 tabular-nums", !mine && "text-text-2")}>{dateTimeText(m.created_at)}{m.deleted_at ? " · deleted" : ""}</p>
                           </div>
                         </li>
                       );

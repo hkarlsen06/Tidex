@@ -67,7 +67,7 @@ export function FeedbackInbox() {
                           {!answered(f) && <Badge tone="warning">New</Badge>}
                         </span>
                         <span className="mt-0.5 line-clamp-2 text-footnote wrap-anywhere text-text-2">{f.message}</span>
-                        <span className="mt-1 block text-caption text-text-3 tabular">{relativeTime(f.createdAt)}</span>
+                        <span className="mt-1 block text-caption text-text-3 tabular-nums">{relativeTime(f.createdAt)}</span>
                       </span>
                     </button>
                   </motion.li>
@@ -129,7 +129,7 @@ function FeedbackDetail({ item, onBack }: { item: AdminFeedback; onBack: () => v
           </div>
         </div>
         <p className="text-body whitespace-pre-wrap text-text">{item.message}</p>
-        <p className="mt-3 text-caption text-text-3 tabular">{dateTimeText(item.createdAt)}</p>
+        <p className="mt-3 text-caption text-text-3 tabular-nums">{dateTimeText(item.createdAt)}</p>
       </div>
       <div className="rounded-lg bg-surface p-4 shadow-subtle">
         <TextArea

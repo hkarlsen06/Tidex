@@ -41,7 +41,6 @@ export function useRead<F extends FunctionReference<"query">>(fn: F, args: Funct
       alive = false;
     };
     // `key` carries fn, args and refresh.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [convex, key]);
   const settled = state.key === key;
   return {

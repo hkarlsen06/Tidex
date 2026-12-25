@@ -29,7 +29,7 @@ const tones: Record<Tone, string> = {
 /** AdminBadge: a small capsule for statuses and roles. */
 export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?: Tone }) {
   return (
-    <span className={cn("inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-semibold whitespace-nowrap tabular", tones[tone])}>
+    <span className={cn("inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-semibold whitespace-nowrap tabular-nums", tones[tone])}>
       {children}
     </span>
   );
@@ -90,7 +90,7 @@ export function StatTile({
     <>
       {Icon && <Icon className={cn("mb-1 size-4", tint)} aria-hidden />}
       <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <InlineSwap id={missing ? "missing" : "value"} className="min-w-0 text-title3 font-semibold text-text tabular">
+        <InlineSwap id={missing ? "missing" : "value"} className="min-w-0 text-title3 font-semibold text-text tabular-nums">
           {typeof value === "number" ? <RollingNumber value={value} /> : missing ? number(value) : value}
         </InlineSwap>
         {accessory}
@@ -111,9 +111,9 @@ export function StatTile({
 
 /** A count that rolls to its new value, as a refresh changes it. Screen readers get the plain number. */
 export function RollingNumber({ value }: { value: number }) {
-  if (!useRollingNumbers("en")) return <span className="tabular">{number(value)}</span>;
+  if (!useRollingNumbers("en")) return <span className="tabular-nums">{number(value)}</span>;
   return (
-    <span className="inline-flex tabular">
+    <span className="inline-flex tabular-nums">
       <span className="sr-only">{number(value)}</span>
       <AnimateNumber aria-hidden locales="en" transition={{ y: spring.size }}>
         {value}
@@ -177,7 +177,7 @@ export function RefreshButton({ onClick, updated, loading = false }: { onClick: 
   };
   return (
     <span className="flex items-center gap-1 text-end text-footnote text-text-2">
-      {updated && <span className="tabular">{updated}</span>}
+      {updated && <span className="tabular-nums">{updated}</span>}
       <button
         type="button"
         // aria-disabled rather than disabled, so a keyboard user keeps focus on it while it works.
@@ -194,14 +194,14 @@ export function RefreshButton({ onClick, updated, loading = false }: { onClick: 
 
 /** A button shaped like the field box, for a toolbar where it sits beside fields and pickers. */
 export const fieldButton =
-  "press-control inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-surface-2 px-4 text-body whitespace-nowrap text-text tabular hover:not-disabled:bg-surface aria-expanded:ring-2 aria-expanded:ring-focus aria-expanded:ring-inset disabled:opacity-50";
+  "press-control inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-surface-2 px-4 text-body whitespace-nowrap text-text tabular-nums hover:not-disabled:bg-surface aria-expanded:ring-2 aria-expanded:ring-focus aria-expanded:ring-inset disabled:opacity-50";
 
 export const fittedSegments = "[&_[role=radio]]:flex-auto [&_[role=radio]]:px-1.5";
 
 /** How many rows a list has, on the header line above it. It keeps its line while the count loads. */
 export function CountLine({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-2 min-h-[1lh] px-4 text-footnote font-medium tracking-[0.035em] text-text-2 uppercase tabular" aria-live="polite">
+    <p className="mb-2 min-h-[1lh] px-4 text-footnote font-medium tracking-[0.035em] text-text-2 uppercase tabular-nums" aria-live="polite">
       {children}
     </p>
   );
@@ -350,7 +350,7 @@ export function DataTable<T>({
   const visible = columns.filter((c) => !c.wideOnly || layout === "wide");
   return (
     <div ref={measure} className="overflow-x-auto rounded-lg bg-surface shadow-subtle">
-      <table className="w-full border-collapse text-start text-subheadline tabular">
+      <table className="w-full border-collapse text-start text-subheadline tabular-nums">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b border-separator text-footnote text-text-2">
@@ -397,7 +397,7 @@ export function Fact({ label, children, mono }: { label: string; children: React
   return (
     <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-0.5 px-4 py-2 wrap-anywhere">
       <dt className="text-body text-text">{label}</dt>
-      <dd className={cn("min-w-0 max-w-full text-end text-body text-text-2 tabular", mono && "font-mono text-footnote")}>{children === null || children === undefined || children === "" ? "–" : children}</dd>
+      <dd className={cn("min-w-0 max-w-full text-end text-body text-text-2 tabular-nums", mono && "font-mono text-footnote")}>{children === null || children === undefined || children === "" ? "–" : children}</dd>
     </div>
   );
 }
@@ -562,6 +562,16 @@ export function usePop(scale: number, settle: Transition = spring.emphasis) {
     animate: { opacity: 1, scale: 1, transition: { scale: settle, opacity: fade.in } },
     exit: { opacity: 0, scale: from, transition: fade.out },
   };
+}
+
+/** `value` once it has stood still for `ms`. */
+export function useDebounced<T>(value: T, ms: number) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return debounced;
 }
 
 /**

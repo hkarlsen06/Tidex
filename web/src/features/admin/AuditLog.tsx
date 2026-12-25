@@ -78,7 +78,7 @@ export function AuditLog() {
     },
     { id: "target", header: "Target", cell: (e) => <span className={cn(oneLine, "text-text-2")}>{blank(e.targetEmail) ?? "–"}</span> },
     { id: "admin", header: "By", cell: (e) => <span className={cn(oneLine, "text-text-2")}>{e.adminEmail ?? "System"}</span> },
-    { id: "time", header: "Time", cell: (e) => <span className="tabular text-text-2">{timeFormat.format(new Date(e.createdAt))}</span> },
+    { id: "time", header: "Time", cell: (e) => <span className="tabular-nums text-text-2">{timeFormat.format(new Date(e.createdAt))}</span> },
   ];
 
   return (
@@ -121,7 +121,7 @@ export function AuditLog() {
                               <span className="min-w-0">
                                 <span className="block text-body font-semibold text-text">{humanize(e.action)}</span>
                                 {blank(e.targetEmail) && <span className="block truncate text-footnote text-text-2">{e.targetEmail}</span>}
-                                <span className="mt-0.5 block text-caption wrap-anywhere text-text-3 tabular">
+                                <span className="mt-0.5 block text-caption wrap-anywhere text-text-3 tabular-nums">
                                   {e.adminEmail ?? "System"} · {timeFormat.format(new Date(e.createdAt))}
                                 </span>
                               </span>

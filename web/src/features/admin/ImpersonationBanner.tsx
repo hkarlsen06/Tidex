@@ -137,7 +137,7 @@ function BannerBody({ frozen }: { frozen: Look | null }) {
           {left !== null && (
             <p className={urgent ? "flex items-center gap-1 text-caption font-medium text-danger" : "text-caption text-text-2"}>
               {urgent && <TriangleAlert className="size-3.5" aria-hidden />}
-              <span className="tabular">{expirationText(left)}</span>
+              <span className="tabular-nums">{expirationText(left)}</span>
             </p>
           )}
           <Collapse open={failed}>

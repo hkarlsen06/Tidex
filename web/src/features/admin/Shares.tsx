@@ -11,13 +11,13 @@ import { ToggleRow } from "@/ui/List";
 import { Sheet, SheetActions } from "@/ui/Sheet";
 import { Swap } from "@/ui/Swap";
 import { toast } from "@/ui/Toast";
-import { type AdminShare, type AdminUser, adminError, blank, ensureSuccess, number, relativeTime } from "./api";
-import { Badge, type Column, CountLine, DataTable, ErrorNote, Fact, LoadingRows, oneLine, Present, SearchField, UserLabel, useResetOn, useSheet } from "./components";
+import { adminError, type AdminShare, type AdminUser, ensureSuccess, number, relativeTime, userDisplayName } from "./api";
+import { Badge, type Column, CountLine, DataTable, ErrorNote, Fact, LoadingRows, oneLine, Present, SearchField, useDebounced, useResetOn, UserLabel, useSheet } from "./components";
 import { useLast } from "@/ui/useLast";
 import { UserSearch } from "./UserSearch";
 
-const ownerName = (s: AdminShare) => blank(s.ownerName) ?? s.ownerEmail ?? s.ownerId.slice(0, 8);
-const viewerName = (s: AdminShare) => blank(s.viewerName) ?? s.viewerEmail ?? s.viewerId.slice(0, 8);
+const ownerName = (s: AdminShare) => userDisplayName({ name: s.ownerName, email: s.ownerEmail, id: s.ownerId });
+const viewerName = (s: AdminShare) => userDisplayName({ name: s.viewerName, email: s.viewerEmail, id: s.viewerId });
 
 function ShareBadges({ share }: { share: AdminShare }) {
   return (
@@ -33,11 +33,7 @@ function ShareBadges({ share }: { share: AdminShare }) {
 export function Shares() {
   const { q } = useSearch({ from: "/_app/settings/admin/shares" });
   const [search, setSearch] = useState(q ?? "");
-  const [query, setQuery] = useState(q ?? "");
-  useEffect(() => {
-    const timer = setTimeout(() => setQuery(search.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const query = useDebounced(search.trim(), 300);
   const fresh = useQuery(api.admin.shares, { page: 1, page_size: 100, ...(query ? { search: query } : {}) });
   // A new search keeps the last results on screen, dimmed, until its own arrive.
   const shown = useLast(fresh && { page: fresh, query });
@@ -86,7 +82,7 @@ export function Shares() {
                     </span>
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       {(s.showEarnings || s.blocked || s.muted) && <ShareBadges share={s} />}
-                      <span className="text-caption text-text-3 tabular">{relativeTime(s.createdAt)}</span>
+                      <span className="text-caption text-text-3 tabular-nums">{relativeTime(s.createdAt)}</span>
                     </span>
                   </span>
                 )}

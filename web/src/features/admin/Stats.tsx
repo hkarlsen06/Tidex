@@ -12,15 +12,14 @@ type Tile = { label: string; value: string; caption?: string | null; progress?: 
 type Row = { label: string; value: number };
 type ListRow = { label: string; value: string; detail?: string | null };
 type Cohort = { label: string; total: number; logged: number; active: number };
-type Item = {
-  kind: string;
-  title?: string | null;
-  collapsed?: boolean;
-  tiles?: Tile[];
-  points?: { date: string; value: number }[];
-  rows?: Row[] & ListRow[] & Cohort[];
-  total?: number | null;
-};
+type Item = { title?: string | null; collapsed?: boolean } & (
+  | { kind: "tiles"; tiles?: Tile[] }
+  | { kind: "series"; points?: { date: string; value: number }[] }
+  | { kind: "bars"; rows?: Row[]; total?: number | null }
+  | { kind: "funnel"; rows?: Row[] }
+  | { kind: "list"; rows?: ListRow[] }
+  | { kind: "cohorts"; rows?: Cohort[] }
+);
 type Section = { title: string; items: Item[] };
 
 const weekFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
@@ -32,7 +31,7 @@ export function Stats() {
   const { latest: data, error, loading } = useRead(api.admin.stats, { time_zone: localTimeZone() }, refresh);
   const wide = useMediaQuery("(min-width: 64rem)");
   const sections = (data?.sections ?? []) as unknown as Section[];
-  const updated = data ? `Updated ${new Date(data.generatedAt as string).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : null;
+  const updated = data ? `Updated ${new Date(data.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : null;
   const action = <RefreshButton updated={updated} loading={loading} onClick={() => setRefresh((n) => n + 1)} />;
   const columns = wide ? twoColumns(sections) : [sections];
   return (
@@ -100,7 +99,7 @@ function twoColumns(sections: Section[]): [Section[], Section[]] {
 }
 
 function itemHeight(item: Item): number {
-  const rows = item.rows?.length ?? 0;
+  const rows = "rows" in item ? (item.rows?.length ?? 0) : 0;
   if (item.collapsed) return 48;
   switch (item.kind) {
     case "tiles":
@@ -167,7 +166,7 @@ function Content({ item, title }: { item: Item; title: string | null }) {
       return (
         <div>
           {title && <Title>{title}</Title>}
-          <p className="mb-2 text-body font-medium text-text tabular">{points.length ? `${points[points.length - 1].value} this week` : "–"}</p>
+          <p className="mb-2 text-body font-medium text-text tabular-nums">{points.length ? `${points[points.length - 1].value} this week` : "–"}</p>
           <BarChart
             label={title ?? "Weekly counts"}
             height={120}
@@ -178,7 +177,7 @@ function Content({ item, title }: { item: Item; title: string | null }) {
       );
     }
     case "bars": {
-      const rows = (item.rows ?? []) as Row[];
+      const rows = item.rows ?? [];
       const total = item.total ?? null;
       return (
         <div>
@@ -194,7 +193,7 @@ function Content({ item, title }: { item: Item; title: string | null }) {
       );
     }
     case "funnel": {
-      const rows = (item.rows ?? []) as Row[];
+      const rows = item.rows ?? [];
       return (
         <div>
           {title && <Title>{title}</Title>}
@@ -207,20 +206,20 @@ function Content({ item, title }: { item: Item; title: string | null }) {
         <div>
           {title && <Title>{title}</Title>}
           <dl className={cn("-mb-2 divide-y divide-separator", !title && "-mt-2")}>
-            {((item.rows ?? []) as ListRow[]).map((row) => (
+            {(item.rows ?? []).map((row) => (
               <div key={row.label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 wrap-anywhere">
                 <dt className="min-w-0 text-subheadline text-text">
                   {row.label}
                   {row.detail && <span className="block text-footnote text-text-3">{row.detail}</span>}
                 </dt>
-                <dd className="max-w-full text-end text-subheadline tabular text-text-2">{row.value}</dd>
+                <dd className="max-w-full text-end text-subheadline tabular-nums text-text-2">{row.value}</dd>
               </div>
             ))}
           </dl>
         </div>
       );
     case "cohorts":
-      return <Cohorts title={title} cohorts={(item.rows ?? []) as Cohort[]} />;
+      return <Cohorts title={title} cohorts={item.rows ?? []} />;
     default:
       return null;
   }
@@ -269,7 +268,7 @@ function Cohorts({ title, cohorts }: { title: string | null; cohorts: Cohort[] }
                 </div>
               </div>
               <div aria-hidden className="truncate">{c.label}</div>
-              <div className="text-text-3 tabular">{c.total}</div>
+              <div className="text-text-3 tabular-nums">{c.total}</div>
             </li>
           );
         })}
