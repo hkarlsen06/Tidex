@@ -3,19 +3,17 @@ import { v } from "convex/values";
 import { literals } from "./lib/validators";
 
 // Conventions:
-// - Tables and fields match the Postgres tables and columns, so the migration copies rows
-//   as they are and the app's Codable models keep decoding them.
+// - Field names match the app's Codable models, which decode the rows as they are.
 // - uuid columns are lowercase strings. Rows point to each other by uuid, and user_id
 //   style fields hold `users.id`. Convex does not enforce foreign keys, so account
 //   deletion has to clean up every table that holds a user's uuid.
 // - Timestamps are ISO-8601 UTC strings in `Date.toISOString()` form, so they sort as
-//   strings. The migration converts Postgres timestamps to that form. Dates are YYYY-MM-DD.
+//   strings. Dates are YYYY-MM-DD.
 // - Nullable columns are v.optional(...) and are omitted when null.
-// - jsonb columns are v.any() until the functions that write them are ported.
+// - Nested JSON is v.any(). The functions that write it check it.
 // - `revision` comes from lib/revision.ts. It increases across all tables, so
 //   `revision > cursor` on a `by_*_revision` index is the sync cursor. A write that
 //   changes a row gives it a new revision.
-// - Partial SQL indexes are full indexes here. Callers filter the rest in code.
 const uuid = v.string();
 const ts = v.string();
 const date = v.string();
@@ -67,10 +65,9 @@ export default defineSchema({
     .index("by_uuid", ["id"])
     .index("by_clerk_user_id", ["clerk_user_id"])
     .index("by_email", ["email"])
-    .index("by_role", ["role"])
-    .index("by_revision", ["revision"]),
+    .index("by_role", ["role"]),
 
-  // Apple and Google account ids (`sub`) from auth.identities, copied by the migration.
+  // Apple and Google account ids (`sub`) from before Clerk.
   // users.linkOrCreate matches on them when Clerk could not link a sign-in by email.
   legacy_identities: defineTable({
     provider: literals("apple", "google"),
@@ -102,8 +99,7 @@ export default defineSchema({
     revision: v.number(),
   })
     .index("by_uuid", ["id"])
-    .index("by_username", ["username"])
-    .index("by_revision", ["revision"]),
+    .index("by_username", ["username"]),
 
   // ---- Tables the sync coordinator pulls ----
 
@@ -177,7 +173,7 @@ export default defineSchema({
     id: uuid,
     user_id: uuid,
     job_id: uuid,
-    // `time with time zone` in Postgres, for example "08:00:00+00".
+    // Older rows hold a zone, for example "08:00:00+00".
     start_time: v.string(),
     end_time: v.string(),
     repeat_interval_weeks: v.number(),
@@ -283,7 +279,7 @@ export default defineSchema({
     .index("by_user_revision", ["user_id", "revision"])
     .index("by_profile_picture_storage_id", ["profile_picture_storage_id"]),
 
-  // One row per user. Postgres has no revision column here. The app pulls it by updated_at.
+  // One row per user.
   notification_preferences: defineTable({
     user_id: uuid,
     shared_shifts_enabled: v.boolean(),
@@ -436,14 +432,12 @@ export default defineSchema({
     emoji: v.string(),
     created_at: ts,
   })
-    .index("by_uuid", ["id"])
     .index("by_message_user_emoji", ["message_id", "user_id", "emoji"])
-    .index("by_attachment", ["attachment_id"])
     .index("by_user", ["user_id"]),
 
   // Images uploaded through POST /attachments on the HTTP actions domain and not sent
-  // yet. messages.send accepts only the caller's own upload for that thread, as the
-  // Postgres check on storage.objects.owner_id did, and deletes the row.
+  // yet. messages.send accepts only the caller's own upload for that thread, and
+  // deletes the row.
   attachment_uploads: defineTable({
     storage_id: v.id("_storage"),
     user_id: uuid,
@@ -505,10 +499,7 @@ export default defineSchema({
     created_at: ts,
   })
     .index("by_uuid", ["id"])
-    .index("by_status_created_at", ["status", "created_at"])
-    .index("by_reporter", ["reporter_user_id"])
-    .index("by_thread", ["thread_id"])
-    .index("by_reported_user", ["reported_user_id", "created_at"]),
+    .index("by_thread", ["thread_id"]),
 
   // ---- Account ----
 
@@ -535,7 +526,7 @@ export default defineSchema({
     platform: v.optional(v.string()),
   }).index("by_user_step", ["user_id", "step"]),
 
-  // ---- Server-only tables (internal schema in Postgres) ----
+  // ---- Server-only tables ----
 
   // Account deletions in progress. A job stays until the Convex data and every Clerk
   // user of the account are gone, so a Clerk failure can be retried and the leftover
@@ -556,9 +547,7 @@ export default defineSchema({
     metadata: optJson,
     created_at: ts,
   })
-    .index("by_uuid", ["id"])
-    .index("by_created_at", ["created_at"])
-    .index("by_target_user", ["target_user_id", "created_at"]),
+    .index("by_created_at", ["created_at"]),
 
   admin_broadcasts: defineTable({
     id: uuid,
@@ -607,8 +596,7 @@ export default defineSchema({
     text_size: optString,
     reduce_motion: v.optional(v.boolean()),
   })
-    .index("by_user", ["user_id"])
-    .index("by_last_active_at", ["last_active_at"]),
+    .index("by_user", ["user_id"]),
 
   // Fixed-size rolling quota shared by all signed-out installations.
   anonymous_diagnostic_limits: defineTable({
@@ -634,7 +622,6 @@ export default defineSchema({
     metadata: json,
     created_at: ts,
   })
-    .index("by_uuid", ["id"])
     .index("by_occurred_at", ["occurred_at"])
     .index("by_user_install_time", ["user_id", "metadata.install_id", "occurred_at"])
     .index("by_user_occurred_at", ["user_id", "occurred_at"]),
@@ -651,7 +638,6 @@ export default defineSchema({
     created_at: ts,
     updated_at: ts,
   })
-    .index("by_uuid", ["id"])
     .index("by_token_hash", ["token_hash"])
     .index("by_user", ["user_id"]),
 
@@ -689,7 +675,6 @@ export default defineSchema({
     metadata: optJson,
     created_at: ts,
   })
-    .index("by_uuid", ["id"])
     .index("by_created_at", ["created_at"]),
 
   push_devices: defineTable({
@@ -792,7 +777,6 @@ export default defineSchema({
     .index("by_uuid", ["id"])
     .index("by_push_device_shift", ["push_device_id", "shift_id"])
     .index("by_status_updated_at", ["status", "updated_at"])
-    .index("by_activity_id", ["activity_id"])
     .index("by_update_token", ["update_token"]),
 
   // Push notifications waiting to be sent, and the ones sent recently.
@@ -845,7 +829,7 @@ export default defineSchema({
     country: v.string(),
     is_default: v.optional(v.boolean()),
     created_at: optTs,
-  }).index("by_uuid", ["id"]),
+  }),
 
   tariff_versions: defineTable({
     id: uuid,
@@ -857,7 +841,6 @@ export default defineSchema({
     overtime: json,
     created_at: optTs,
   })
-    .index("by_uuid", ["id"])
     .index("by_type_effective_date", ["tariff_type_id", "effective_date"]),
 
   // One row per user of the MCP server: tool calls and writes in the current 10-minute window.
