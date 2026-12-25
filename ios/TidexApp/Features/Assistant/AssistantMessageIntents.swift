@@ -122,7 +122,7 @@ enum MessageRecipients {
       return recipient
 
     case .ambiguous(let matches):
-      let titles = matches.map { choiceTitle(for: $0, among: matches) }
+      let titles = uniqueTitles(matches.map { choiceTitle(for: $0, among: matches) })
       let choice = try await intent.requestChoice(
         between: titles.map { IntentChoiceOption(title: "\($0)") },
         dialog: IntentDialog(.assistantMessageWhichFriend))
@@ -137,6 +137,20 @@ enum MessageRecipients {
 
     case .severalPeople:
       throw AssistantMessageError.oneFriendOnly
+    }
+  }
+
+  /// Numbers repeated titles. Siri returns the title picked, so two equal ones can't be told apart.
+  nonisolated static func uniqueTitles(_ titles: [String]) -> [String] {
+    var used: Set<String> = []
+    return titles.map { title in
+      var unique = title
+      var number = 2
+      while !used.insert(unique).inserted {
+        unique = "\(title) (\(number))"
+        number += 1
+      }
+      return unique
     }
   }
 

@@ -39,6 +39,12 @@ final class MessageRecipientResolverTests: XCTestCase {
     XCTAssertEqual(resolution, .severalPeople)
   }
 
+  func testFriendsWithTheSameNameGetDifferentChoices() {
+    XCTAssertEqual(
+      MessageRecipients.uniqueTitles(["Ola", "Kari", "Ola", "Ola"]),
+      ["Ola", "Kari", "Ola (2)", "Ola (3)"])
+  }
+
   private static func recipient(id: String, name: String) -> ShareRecipient {
     ShareRecipient(
       id: id, displayName: name, avatarURL: nil, statusText: nil, canSeeOwnerEarnings: false)
