@@ -198,7 +198,7 @@ struct AddShiftCalendarView<ViewModel: AddShiftCalendarViewModeling & Observable
           id: week * 7 + offset,
           dayNumber: calendar.component(.day, from: date),
           dateISO: date.toISODateString(),
-          weekNumber: offset == 0 ? getIsoWeek(from: date) : nil)
+          weekNumber: offset == 0 ? CalendarGridHelper.getIsoWeek(from: date) : nil)
       }
     }
   }
@@ -207,93 +207,7 @@ struct AddShiftCalendarView<ViewModel: AddShiftCalendarViewModeling & Observable
     if let onlyWeeksOf {
       return daysInWeeks(of: onlyWeeksOf)
     }
-    var days: [CalendarDayInfo] = []
-
-    // Get first day of month from viewModel's displayMonth
-    let components = calendar.dateComponents([.year, .month], from: viewModel.displayMonth)
-    guard let firstOfMonth = calendar.date(from: components) else { return days }
-
-    // Get weekday of first day (1 = Sunday, 7 = Saturday)
-    let firstWeekday = calendar.component(.weekday, from: firstOfMonth)
-
-    // Convert to Monday-start (0 = Monday, 6 = Sunday)
-    let startOffset = (firstWeekday + 5) % 7
-
-    // Get number of days in month
-    guard let range = calendar.range(of: .day, in: .month, for: firstOfMonth) else { return days }
-
-    // Get last day of previous month for "outside days"
-    guard let previousMonth = calendar.date(byAdding: .month, value: -1, to: firstOfMonth),
-      let previousMonthRange = calendar.range(of: .day, in: .month, for: previousMonth)
-    else { return days }
-    let daysInPreviousMonth = previousMonthRange.count
-
-    // Add days from previous month (outside days)
-    for i in 0..<startOffset {
-      let day = daysInPreviousMonth - startOffset + i + 1
-      guard let date = calendar.date(byAdding: .day, value: i - startOffset, to: firstOfMonth)
-      else { continue }
-      let dateISO = date.toISODateString()
-      let weekNum = calendar.component(.weekday, from: date) == 2 ? getIsoWeek(from: date) : nil
-
-      days.append(
-        .outsideMonth(
-          // swiftlint:disable:next no_magic_numbers
-          id: -1_000 + i,
-          dayNumber: day,
-          dateISO: dateISO,
-          weekNumber: weekNum
-        ))
-    }
-
-    // Add cells for each day in current month
-    for day in range {
-      guard let date = calendar.date(byAdding: .day, value: day - 1, to: firstOfMonth) else {
-        continue
-      }
-      let dateISO = date.toISODateString()
-      let isMonday = calendar.component(.weekday, from: date) == 2
-      let weekNum = isMonday ? getIsoWeek(from: date) : nil
-
-      days.append(
-        .inMonth(
-          id: day,
-          dayNumber: day,
-          dateISO: dateISO,
-          weekNumber: weekNum
-        ))
-    }
-
-    // Add days from next month to fill the last row
-    let totalDays = days.count
-    let remainder = totalDays % 7
-    if remainder > 0 {
-      let daysToAdd = 7 - remainder
-      for i in 0..<daysToAdd {
-        guard let date = calendar.date(byAdding: .day, value: range.count + i, to: firstOfMonth)
-        else { continue }
-        let dateISO = date.toISODateString()
-        let weekNum = calendar.component(.weekday, from: date) == 2 ? getIsoWeek(from: date) : nil
-
-        days.append(
-          .outsideMonth(
-            // swiftlint:disable:next no_magic_numbers
-            id: 1_000 + i,
-            dayNumber: i + 1,
-            dateISO: dateISO,
-            weekNumber: weekNum
-          ))
-      }
-    }
-
-    return days
-  }
-
-  private func getIsoWeek(from date: Date) -> Int {
-    var isoCalendar = Calendar(identifier: .iso8601)
-    isoCalendar.firstWeekday = 2  // Monday
-    isoCalendar.minimumDaysInFirstWeek = 4
-    return isoCalendar.component(.weekOfYear, from: date)
+    return CalendarGridHelper.daysInMonth(for: viewModel.displayMonth)
   }
 }
 
