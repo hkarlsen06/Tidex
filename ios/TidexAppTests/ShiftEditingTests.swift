@@ -151,18 +151,20 @@ final class ShiftEditingTests: XCTestCase {
 
 extension ShiftEditingTests {
   /// The parts of a view model the cases use.
+  @MainActor
   private struct Screen {
     let name: String
-    let show: ([ShiftWithComputations]) -> Void
-    let showEvent: (EventRow) -> Void
-    let updateShift: (ShiftEditResult) async throws -> Void
-    let updatePause: (ShiftPauseEditResult) async throws -> Void
-    let updateEvent: (EventEditResult) async throws -> Void
+    let show: @MainActor ([ShiftWithComputations]) -> Void
+    let showEvent: @MainActor (EventRow) -> Void
+    let updateShift: @MainActor (ShiftEditResult) async throws -> Void
+    let updatePause: @MainActor (ShiftPauseEditResult) async throws -> Void
+    let updateEvent: @MainActor (EventEditResult) async throws -> Void
 
     func show(_ event: EventRow) { showEvent(event) }
   }
 
-  private func onEachScreen(_ check: (Screen, Fixture) async throws -> Void) async throws {
+  private func onEachScreen(_ check: @MainActor (Screen, Fixture) async throws -> Void) async throws
+  {
     // A hidden tab only marks its data stale after a write, so no reload races the checks.
     let home = DashboardViewModel()
     home.isActiveTabVisible = false
