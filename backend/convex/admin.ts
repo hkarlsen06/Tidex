@@ -69,7 +69,7 @@ function requireTimeZone(timeZone: string) {
   if (!isTimeZone(timeZone)) throw new ConvexError({ code: "invalid", message: `Unknown time zone ${timeZone}` });
 }
 
-/** internal.admin_weekly_counts: one point per week for the last `weeks` weeks. */
+/** One point per week for the last `weeks` weeks. */
 function weeklyCounts(times: (string | undefined)[], localDate: (ms: number) => string, weeks: number) {
   const counts = new Map<string, number>();
   for (const t of times) {
@@ -84,7 +84,7 @@ function weeklyCounts(times: (string | undefined)[], localDate: (ms: number) => 
   }));
 }
 
-/** internal.admin_breakdown: the top 8 labels and "Other". */
+/** The top 8 labels and "Other". */
 function breakdown(title: string, labels: (string | null | undefined)[]): Json {
   const counts = new Map<string, number>();
   for (const label of labels) {
@@ -137,7 +137,6 @@ export const listUsers = query({
     per_page: v.optional(v.number()),
     search: v.optional(v.string()),
     sort: v.optional(literals("name", "newest", "last_sign_in", "last_active", "shifts", "messages", "friends")),
-    filter: v.optional(literals("all", "active", "new", "admins", "banned", "norwegian", "english")),
     reverse: v.optional(v.boolean()),
     account: v.optional(literals("any", "admins", "non_admins", "banned", "not_banned")),
     language: v.optional(literals("no", "en")),
@@ -207,15 +206,6 @@ export const listUsers = query({
       )
       .filter((r) => {
         const banned = r.u.banned_at !== undefined;
-        const filterOk = {
-          all: true,
-          active: after(r.lastActive, 7),
-          new: after(r.u.created_at, 7),
-          admins: isAdminOrSuper(r.u),
-          banned,
-          norwegian: r.language === "no",
-          english: r.language === "en",
-        }[args.filter ?? "all"];
         const accountOk = {
           any: true,
           admins: isAdminOrSuper(r.u),
@@ -225,7 +215,6 @@ export const listUsers = query({
         }[args.account ?? "any"];
         return (
           (openers === undefined || openers.has(r.u.id)) &&
-          filterOk &&
           accountOk &&
           (args.language === undefined || r.language === args.language) &&
           (args.provider === undefined || (r.u.providers ?? []).includes(args.provider)) &&
@@ -907,7 +896,7 @@ export const respondFeedback = mutation({
     if (row === null) return { success: false, error: "Feedback not found" };
     const firstResponse = row.response === undefined;
     await ctx.db.patch(row._id, { response: response.trim(), responded_at: new Date().toISOString(), responded_by: admin.id });
-    // queue_feedback_responded_notification fired only on the first answer.
+    // Only the first answer notifies the user.
     if (firstResponse) await queueFeedbackResponded(ctx, (await ctx.db.get(row._id))!);
     return { success: true };
   },

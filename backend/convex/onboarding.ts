@@ -43,7 +43,7 @@ export const recordSteps = mutation({
 });
 
 /**
- * Port of record_onboarding_preauth_step. Needs no sign-in, so anyone can call it with
+ * Needs no sign-in, so anyone can call it with
  * made-up install ids. The hourly cap bounds the writes, and the app keeps a refused
  * step and retries it with the next page.
  */

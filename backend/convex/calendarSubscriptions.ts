@@ -6,11 +6,7 @@ import { requireViewer } from "./lib/auth";
 import { reject } from "./lib/syncWrite";
 import { literals } from "./lib/validators";
 
-// Ports of get_my_calendar_subscription, create_my_calendar_subscription,
-// rotate_my_calendar_subscription, disable_my_calendar_subscription and
-// set_my_calendar_subscription_content_mode. Only
-// the SHA-256 of the feed token is stored, in the same hex form as Postgres, so the
-// calendar feed can keep looking tokens up by hash after the migration.
+// Only the SHA-256 of the feed token is stored, in hex. The calendar feed looks tokens up by it.
 
 const contentMode = literals("events_only", "shifts_only", "shifts_and_events");
 
@@ -62,7 +58,7 @@ export const create = mutation({
   },
 });
 
-/** rotate_my_calendar_subscription: revokes the active token and issues a new one in one step. */
+/** Revokes the active token and issues a new one in one step. */
 export const rotate = mutation({
   args: { content_mode: v.optional(contentMode) },
   handler: async (ctx, { content_mode }) => {

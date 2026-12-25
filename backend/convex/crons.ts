@@ -4,17 +4,16 @@ import { internal } from "./_generated/api";
 const crons = cronJobs();
 
 // Queueing a push schedules the sender for its due time. This catches anything a
-// schedule missed, like process-pending-push-notifications did once a minute.
+// schedule missed.
 crons.interval("push notifications", { minutes: 1 }, internal.push.run, {});
 
 // Shift and event reminders for browsers. iOS schedules its own as local notifications.
 crons.interval("web reminders", { minutes: 5 }, internal.webReminders.tick, {});
 
-// process-live-activities: starts and ends Live Activities for shifts in progress.
+// Starts and ends Live Activities for shifts in progress.
 crons.cron("live activities", "1,16,31,46 * * * *", internal.liveActivities.run, {});
 
-// The pg_cron purges, at the same UTC times. The diagnostics purge runs daily instead of
-// weekly, so sign-in reports go within a day of the 90 the privacy policy names.
+// The purges, at UTC times. The diagnostics purge runs daily, so sign-in reports go within a day of the 90 the privacy policy names.
 crons.cron("purge soft deletes", "30 3 * * *", internal.maintenance.purgeSoftDeletes, {});
 crons.cron("clean up outbox", "0 4 * * 0", internal.maintenance.cleanupOutbox, {});
 crons.cron("purge auth diagnostics", "45 4 * * *", internal.maintenance.purgeDiagnostics, {});

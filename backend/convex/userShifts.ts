@@ -20,7 +20,6 @@ const shifts = syncedTable("user_shifts", {
   check: async (ctx, shift, _prev, changed) => {
     if (changed.has("job_id")) await requireLiveJob(ctx, shift.user_id, shift.job_id);
   },
-  // queue_shift_added_notification and cancel_shift_added_notification_for_deleted_shift
   afterInsert: (ctx, shift) => queueShiftsAdded(ctx, [shift]),
   afterRemove: (ctx, shift) => cancelShiftsAdded(ctx, [shift]),
 });

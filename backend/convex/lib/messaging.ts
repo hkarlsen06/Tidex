@@ -4,10 +4,7 @@ import { userByUuid } from "./auth";
 import { blocksOf, pairBlocked } from "./blocks";
 import { isValidISODate } from "./shared/payroll/dates";
 
-// Shared rules and payloads for messaging. Ports of can_access_thread,
-// can_post_to_thread, is_user_pair_abuse_blocked, is_objectionable_text,
-// message_supported_rich_content_kind, message_preview_kind, get_message_payload and
-// get_thread_summary.
+// Shared rules and payloads for messaging.
 
 /**
  * The name one user sees for another in a chat or a push: their name, else their username.

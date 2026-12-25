@@ -7,8 +7,8 @@ import { nextRevision } from "./lib/revision";
 import { publicRow, reject, requireExpectedUser } from "./lib/syncWrite";
 
 /**
- * One row per user. The app sends the whole row and the last write wins, as with the
- * Postgres upsert on user_id. Missing fields get the Postgres defaults on first write.
+ * One row per user. The app sends the whole row and the last write wins.
+ * Missing fields get their defaults on first write.
  * expected_user_id is the account the app queued the write for, as in lib/syncWrite.ts.
  */
 export const upsert = mutation({

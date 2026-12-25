@@ -126,7 +126,7 @@ http.route({
 });
 
 /**
- * The calendar feed, ported from the calendar-feed Edge Function. The token is the last
+ * The calendar feed. The token is the last
  * path segment, with or without ".ics". Unknown and revoked tokens get an empty 404.
  */
 const calendarFeed = httpAction(async (ctx, request) => {

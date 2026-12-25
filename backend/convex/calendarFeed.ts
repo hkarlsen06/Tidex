@@ -13,7 +13,7 @@ import { literals } from "./lib/validators";
 
 const TOUCH_EVERY_MS = 15 * 60_000;
 
-/** internal.resolve_calendar_subscription_token. Touches last_used_at at most every 15 minutes. */
+/** Touches last_used_at at most every 15 minutes. */
 export const resolve = internalMutation({
   args: { raw_token: v.string() },
   handler: async (ctx, { raw_token }) => {

@@ -4,8 +4,7 @@ import type { Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx } from "./_generated/server";
 import { INTENT_RETENTION_MS, isReferenced } from "./lib/uploadIntents";
 
-// Ports of the pg_cron purge jobs, plus the two Convex adds. crons.ts runs them at
-// the same UTC times. Each run deletes a batch and schedules itself again while there
+// Purge jobs, which crons.ts runs. Each run deletes a batch and schedules itself again while there
 // is more, so one run never goes past a mutation's write limit.
 
 const BATCH = 500;
@@ -19,7 +18,7 @@ async function deleteAll(ctx: MutationCtx, ids: Id<any>[]) {
   return ids.length;
 }
 
-/** internal.purge_soft_deletes: rows soft-deleted more than 30 days ago go for good. */
+/** Rows soft-deleted more than 30 days ago go for good. */
 export const purgeSoftDeletes = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -84,7 +83,7 @@ export const cleanupOutbox = internalMutation({
   },
 });
 
-/** New in Convex: web reminder records a week past their time, after which none can repeat. */
+/** Web reminder records a week past their time, after which none can repeat. */
 export const purgeWebReminders = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -98,7 +97,7 @@ export const purgeWebReminders = internalMutation({
   },
 });
 
-/** New in Convex: ended Clerk sessions a day after the end, long past their last token's minute. */
+/** Ended Clerk sessions a day after the end, long past their last token's minute. */
 export const purgeEndedSessions = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -112,7 +111,7 @@ export const purgeEndedSessions = internalMutation({
   },
 });
 
-/** New in Convex: closed Live Activity deliveries 30 days after their last update. Open ones stay. */
+/** Closed Live Activity deliveries 30 days after their last update. Open ones stay. */
 export const purgeLiveActivityDeliveries = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -147,7 +146,7 @@ export const purgeDiagnostics = internalMutation({
 const isEmail = (value: unknown): value is string => typeof value === "string" && value.includes("@");
 
 /**
- * New in Convex: the email of a deleted account leaves both admin logs once the entry is 90 days old, the
+ * The email of a deleted account leaves both admin logs once the entry is 90 days old, the
  * limit the privacy policy names. The deletion writes the last entry about an account, so none keeps the
  * email longer than that. The rest of the entry stays, with its time, action and random account id.
  *
@@ -227,7 +226,7 @@ export const purgeActivityHours = internalMutation({
 });
 
 /**
- * New in Convex: typing rows the app stopped refreshing, images uploaded but never sent,
+ * Typing rows the app stopped refreshing, images uploaded but never sent,
  * and web upload intents, which are used or expired after an hour.
  */
 export const purgeStaleMessagingRows = internalMutation({

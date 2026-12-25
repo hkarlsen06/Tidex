@@ -8,7 +8,7 @@ const osloDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" });
 const cut = (value: string | undefined, max: number) => value?.slice(0, max);
 
 /**
- * Port of record_app_activity. The app calls it each time it comes to the foreground, and
+ * The app calls it each time it comes to the foreground, and
  * right after a sign-in with `signed_in`.
  */
 export const record = mutation({

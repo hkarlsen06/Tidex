@@ -50,7 +50,7 @@ async function reserveAnonymousEvent(ctx: MutationCtx, now: number, since: numbe
 const text = (value: string | undefined, max: number) => value?.slice(0, max) || undefined;
 
 /**
- * Port of record_auth_diagnostic_event. Signed-out calls are accepted, because the app
+ * Signed-out calls are accepted, because the app
  * reports launch and session failures after it has lost its session. Those need an
  * install_id in metadata and are capped per install and overall, and a claimed user id
  * stays in metadata instead of user_id.

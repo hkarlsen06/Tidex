@@ -70,7 +70,7 @@ export const idForClerkUser = internalQuery({
 /**
  * Clerk links a Google or Apple sign-in to an imported user only by email. When that
  * fails, Clerk creates a new user, and this matches its provider account against the
- * subs the migration copied from auth.identities. On a match the new Clerk user becomes
+ * subs in legacy_identities. On a match the new Clerk user becomes
  * an alias, so the imported Clerk user and its password keep working too. Without a
  * match it creates a new user. Safe to call twice.
  */

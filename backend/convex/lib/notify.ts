@@ -4,14 +4,13 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { userByUuid } from "./auth";
 import { blockedCounterpartIds, displayNameOf } from "./messaging";
 
-// Pushes waiting in notifications_outbox. Each function here ports one Postgres
-// trigger or RPC that queued a push, with the same titles, bodies, payloads and
-// idempotency keys. push.ts sends them. Queueing schedules the sender for when the
+// Pushes waiting in notifications_outbox. Each function here queues one kind
+// of push, and push.ts sends them. Queueing schedules the sender for when the
 // row is due, and a cron every minute catches anything a schedule missed.
 
 export const isNorwegian = (locale: string | undefined) => /^(no|nb|nn)([-_]|$)/i.test(locale ?? "en");
 
-/** The name and avatar a push shows for a user, as the SQL picked them. */
+/** The name and avatar a push shows for a user. */
 export async function sender(ctx: QueryCtx, userId: string, preloadedUser?: Doc<"users"> | null) {
   const [user, settings] = await Promise.all([
     preloadedUser !== undefined ? preloadedUser : userByUuid(ctx, userId),
@@ -152,7 +151,7 @@ const threadPushes = (
         .gte("created_at", createdSince),
     );
 
-/** queue_thread_message_notification, run after `send` has bumped the unread counts. */
+/** Run after `send` has bumped the unread counts. */
 export async function queueThreadMessage(
   ctx: MutationCtx,
   message: Doc<"messages">,
@@ -261,20 +260,13 @@ export async function queueMessageWithdrawal(ctx: MutationCtx, message: Doc<"mes
   );
 }
 
-/** queue_message_reaction_notification. Direct threads only, to the message's sender. */
+/** Direct threads only, to the message's sender. */
 export async function queueReaction(
   ctx: MutationCtx,
   reaction: Doc<"message_reactions">,
-  preloaded?: { message?: Doc<"messages">; senderUser?: Doc<"users"> },
+  { message, senderUser }: { message: Doc<"messages">; senderUser: Doc<"users"> },
 ) {
-  const message =
-    preloaded?.message !== undefined
-      ? preloaded.message
-      : await ctx.db
-          .query("messages")
-          .withIndex("by_uuid", (q) => q.eq("id", reaction.message_id))
-          .unique();
-  if (message === null || message.deleted_at !== undefined || message.sender_user_id === reaction.user_id) return;
+  if (message.deleted_at !== undefined || message.sender_user_id === reaction.user_id) return;
   const [thread, member, state] = await Promise.all([
     ctx.db
       .query("threads")
@@ -291,7 +283,7 @@ export async function queueReaction(
   ]);
   if (thread?.kind !== "direct" || member?.status !== "active" || state?.muted) return;
   const [from, recipientUser] = await Promise.all([
-    sender(ctx, reaction.user_id, preloaded?.senderUser),
+    sender(ctx, reaction.user_id, senderUser),
     userByUuid(ctx, message.sender_user_id),
   ]);
   const no = isNorwegian(recipientUser?.locale);
@@ -319,7 +311,7 @@ export async function queueReaction(
 }
 
 /**
- * queue_thread_typing_notification. Pushes "is typing" only when the recipient is
+ * Pushes "is typing" only when the recipient is
  * caught up, hasn't read in the last 30 seconds, and got no typing push in 2 minutes.
  */
 export async function queueTyping(ctx: MutationCtx, threadId: string, senderId: string) {
@@ -375,7 +367,6 @@ export async function queueTyping(ctx: MutationCtx, threadId: string, senderId: 
 
 // ---- Sharing ----
 
-/** queue_share_started_notification. */
 export async function queueShareStarted(ctx: MutationCtx, ownerId: string, viewerId: string) {
   const prefs = await ctx.db
     .query("notification_preferences")
@@ -446,7 +437,6 @@ const shiftTemplates: Record<string, [string, string]> = {
   "zh-hant": ["新增了一個班次", "新增了 %s 個班次"],
 };
 
-/** internal.shared_shift_added_notification_body */
 export function shiftAddedBody(locale: string | undefined, count: number) {
   const normalized = (locale ?? "en").replaceAll("_", "-").toLowerCase();
   const base = normalized.split("-")[0]!;
@@ -485,7 +475,7 @@ function shiftBatchFields(ownerId: string, changes: ShiftChange[], count: number
 }
 
 /**
- * queue_shift_added_notification. Shifts a user adds within 90 seconds go out as one
+ * Shifts a user adds within 90 seconds go out as one
  * push per viewer, and each new shift pushes the batch back by 90 seconds. Takes every shift
  * the mutation added, all of one user's: each viewer's batch grows with every shift, so
  * reading and saving it per shift ran imports into Convex's limits.
@@ -666,7 +656,7 @@ export async function queueScreenshot(
 
 // ---- Admin alerts ----
 
-/** queue_feedback_submitted_notification: tells every admin. */
+/** Tells every admin. */
 export async function queueFeedbackSubmitted(ctx: MutationCtx, feedback: Doc<"feedback">) {
   const author = await userByUuid(ctx, feedback.user_id);
   const name = author?.name ?? feedback.user_email;
@@ -684,7 +674,7 @@ export async function queueFeedbackSubmitted(ctx: MutationCtx, feedback: Doc<"fe
   }
 }
 
-/** queue_feedback_responded_notification, for when an admin first answers. */
+/** For when an admin first answers. */
 export async function queueFeedbackResponded(ctx: MutationCtx, feedback: Doc<"feedback">) {
   if (feedback.response === undefined) return;
   const no = isNorwegian((await userByUuid(ctx, feedback.user_id))?.locale);
@@ -727,7 +717,7 @@ export async function queueNewSignup(ctx: MutationCtx, user: Doc<"users">) {
   }
 }
 
-/** queue_abuse_report_notification: tells every admin. */
+/** Tells every admin. */
 export async function queueAbuseReport(ctx: MutationCtx, report: Doc<"abuse_reports">) {
   const reporter = await userByUuid(ctx, report.reporter_user_id);
   const name = reporter?.name ?? reporter?.email ?? "Tidex user";
@@ -813,7 +803,7 @@ async function hasOtherReportOfSameFailure(
   return false;
 }
 
-/** queue_auth_diagnostic_notification: pages the developer on warnings and errors. */
+/** Pages the developer on warnings and errors. */
 export async function queueAuthDiagnostic(ctx: MutationCtx, event: Doc<"auth_diagnostic_events">) {
   const recipient = DIAGNOSTIC_ALERT_USER_ID;
   if (quietDiagnostics.has(event.event_type)) return;

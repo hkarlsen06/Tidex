@@ -9,10 +9,6 @@ import { reject } from "./lib/syncWrite";
 import { literals } from "./lib/validators";
 import { endedSession } from "./webPush";
 
-// Ports of register_push_device, unregister_my_push_device,
-// register_live_activity_device, register_live_activity_update_token,
-// end_live_activity_registration and unregister_live_activity_device.
-
 const HEX_TOKEN = /^[0-9A-Fa-f]{32,512}$/;
 
 async function ownDevices(ctx: MutationCtx, userId: string) {
@@ -92,7 +88,7 @@ export const registerPush = mutation({
     }
 
     if (existing !== undefined) {
-      // fcm_token is unique in Postgres, so an update could not take another row's token.
+      // An fcm_token belongs to one device, so an update can't take another row's.
       if (fcm !== undefined && fcm !== existing.fcm_token) {
         const holder = await ctx.db
           .query("push_devices")

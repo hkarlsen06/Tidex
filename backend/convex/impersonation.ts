@@ -4,7 +4,7 @@ import type { Doc } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx, mutation, query } from "./_generated/server";
 import { clerkSessionId, isImpersonated, openSessionFor, requireViewer, SUPERADMIN_USER_ID, userByUuid } from "./lib/auth";
 
-// Port of the impersonation Edge Function. The admin stays signed in as themselves.
+// The admin stays signed in as themselves.
 // While their session is open and not expired, lib/auth.ts getViewer returns the target
 // for requests from the Clerk session that started it, so every query and mutation from
 // that device acts as the target and the admin's other devices don't change. No magic link, target session or
