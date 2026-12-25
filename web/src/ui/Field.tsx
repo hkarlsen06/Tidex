@@ -2,6 +2,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useState } from "react";
 import { currentLanguage, t } from "@/i18n";
 import { cn } from "./cn";
+import { asciiDigits } from "./digits";
 import { Collapse } from "./Collapse";
 import { currencyOption } from "./currency";
 
@@ -113,17 +114,9 @@ export function PasswordField(props: FieldProps & Omit<InputProps, "type">) {
   );
 }
 
-/** The value of a decimal digit in any script. Unicode keeps each script's 0 to 9 in order. */
-function digitValue(digit: string): string {
-  const code = digit.codePointAt(0)!;
-  let zero = code;
-  while (/\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero--;
-  return String((code - zero) % 10);
-}
-
 /** Reads a typed decimal in either "1 234,5" or "1,234.5" style. The last separator is the decimal one. */
 export function parseDecimal(text: string): number | null {
-  const ascii = text.replace(/\p{Nd}/gu, digitValue).replace(/\u066B/g, ".");
+  const ascii = asciiDigits(text).replace(/\u066B/g, ".");
   const compact = ascii.replace(/[\s  ']/g, "").replace(/−/g, "-");
   if (compact === "" || compact === "-") return null;
   const lastSep = Math.max(compact.lastIndexOf(","), compact.lastIndexOf("."));

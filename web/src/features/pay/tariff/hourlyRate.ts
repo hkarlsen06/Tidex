@@ -1,10 +1,17 @@
 // HourlyRateInputFormatter (Onboarding/Components/OnboardingRateSlider.swift): reading a typed hourly rate.
 
+import { asciiDigits } from "@/ui/digits";
+
 const MAX_RATE = 10_000;
 
 /** Reads "1 234,5", "1,234.5", "200" or "1.500" as a rate. A lone separator followed by exactly three digits is grouping. */
 export function parseHourlyRate(text: string): number | null {
-  const compact = text.replace(/[\s']/g, "");
+  let compact = asciiDigits(text).replace(/[\s'\u066C]/g, "");
+  // The Arabic decimal separator is never grouping, so the others around it are.
+  if (compact.includes("\u066B")) {
+    compact = compact.replace(/[,.]/g, "").replace("\u066B", ".");
+    return /^[+-]?\d+\.\d*$/.test(compact) ? Number(compact) : null;
+  }
   if (compact === "") return null;
   const lastComma = compact.lastIndexOf(",");
   const lastPeriod = compact.lastIndexOf(".");

@@ -15,6 +15,9 @@ describe("parseHourlyRate", () => {
     ["1,5", 1.5],
     ["1,234,567", 1234567],
     ["  250  ", 250],
+    ["۲۰۰", 200],
+    ["١٨٤٫٥٠", 184.5],
+    ["١٬٢٣٤٫٥٠٠", 1234.5],
   ])("%s reads as %d", (text, expected) => {
     expect(parseHourlyRate(text)).toBe(expected);
   });
