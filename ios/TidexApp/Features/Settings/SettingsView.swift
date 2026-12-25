@@ -752,7 +752,8 @@ extension SettingsView {
 
     switch action {
     case .presentChooser:
-      showPayJobChooser = true
+      // Opened directly, the chooser is already the screen underneath.
+      if !presentsPayChooserDirectly { showPayJobChooser = true }
 
     case .presentPayScreen(let jobId):
       presentPayChooserPayScreen(jobId: jobId)
@@ -943,6 +944,7 @@ extension SettingsView {
   }
 
   private func completePaySetup(for job: Job, input: JobPaySetupInput) async -> Bool {
+    clearPayChooserError()
     guard let userId = await resolvePayChooserUserId() else {
       presentPayChooserError(String(localized: .settingsPayChooseJobErrorNotAuthenticated))
       return false
