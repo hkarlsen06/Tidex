@@ -1,21 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { expect, type Locator, type Page } from "@playwright/test";
-import type { ConvexHttpClient } from "convex/browser";
-import { api, shot, type TestUser, test } from "./fixtures";
-
-const PAYROLL = "2026-11";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { expect, type Page } from "@playwright/test";
+import { type Accounts, animationsDone, api, PAYROLL, shot, test, type TestUser } from "./fixtures";
+import { cell, day, now } from "./month";
 
 test.use({ timezoneId: "Europe/Oslo" });
 
-type Accounts = { seed: <T>(user: TestUser, run: (convex: ConvexHttpClient, id: string) => Promise<T>) => Promise<T> };
 type Row = Record<string, unknown>;
-
-const pad = (n: number) => String(n).padStart(2, "0");
-const now = new Date();
-const MONTH = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
-const day = (d: number) => `${MONTH}-${pad(d)}`;
-const cell = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
 
 async function seedJob(accounts: Accounts, user: TestUser, { name = "Harbor Cafe", shifts = [] as [string, string, string][] } = {}) {
   return await accounts.seed(user, async (convex, userId) => {
@@ -46,16 +37,6 @@ async function typeTimes(page: Page, start: string, end: string) {
   await page.getByRole("textbox", { name: "End" }).blur();
 }
 
-async function settled(locator: Locator) {
-  await expect(locator).toBeVisible();
-  await locator.evaluate((el) =>
-    Promise.race([
-      Promise.allSettled(el.getAnimations({ subtree: true }).filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)),
-      new Promise((done) => setTimeout(done, 1500)),
-    ]),
-  );
-}
-
 async function showList(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
   const toggle = page.getByRole("button", { name: "Show list" });
@@ -71,11 +52,11 @@ async function openFirstShift(page: Page) {
   await showList(page);
   await page.getByTestId("shift-row").first().getByRole("button").first().click();
   const dialog = page.getByRole("dialog", { name: "Shift Details" });
-  await settled(dialog);
+  await animationsDone(dialog);
   return dialog;
 }
 
-test("a job named like a payment, or a 17 hour day, offers a wage adjustment that records the shift's gross", async ({ page, accounts }) => {
+test("a job named like a payment offers a wage adjustment that records the shift's gross", async ({ page, accounts }) => {
   const user = await accounts.create();
   await seedJob(accounts, user, { name: "NAV utbetaling" });
   await accounts.signIn(page, user);
@@ -94,7 +75,7 @@ test("a job named like a payment, or a 17 hour day, offers a wage adjustment tha
 
   await card.getByRole("button", { name: "Use a wage adjustment" }).click();
   const form = page.getByRole("dialog").last();
-  await settled(form);
+  await animationsDone(form);
   await expect(form.getByLabel("Amount")).toHaveValue("1600");
   await form.getByRole("button", { name: "Save" }).click();
   await expect
@@ -179,7 +160,7 @@ test("events offer the shift times as chips, and the job chooser adds a job in p
   await page.getByRole("radio", { name: "Single", exact: true }).click();
   await page.getByTestId("add-job-picker").click();
   const chooser = page.getByRole("dialog");
-  await settled(chooser);
+  await animationsDone(chooser);
   await shot(page, "add-details", "job-chooser");
   await expect(chooser.getByRole("button", { name: "Add another job" })).toBeVisible();
   await chooser.getByRole("button", { name: "Add another job" }).click();
@@ -194,7 +175,7 @@ test("with one job the job chooser is still there, to add a second job", async (
   await page.goto("/add");
   await page.getByTestId("add-job-picker").click();
   const chooser = page.getByRole("dialog");
-  await settled(chooser);
+  await animationsDone(chooser);
   await chooser.getByRole("button", { name: "Add another job" }).click();
   await expect(page.getByRole("dialog", { name: "Add another job" })).toBeVisible();
 
@@ -219,7 +200,7 @@ test("shift details: the calendar prompt leads to calendar settings, the menu sh
   await dialog.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Share as image" }).click();
   const share = page.getByRole("dialog", { name: "Share Shift" });
-  await settled(share);
+  await animationsDone(share);
   await expect(share.getByRole("button", { name: "Show earnings" })).toBeEnabled();
   await shot(page, "add-details", "share-sheet");
   await share.getByRole("button", { name: "Show earnings" }).click();
@@ -230,22 +211,17 @@ test("shift details: the calendar prompt leads to calendar settings, the menu sh
   // Without a share sheet for files the browser downloads the PNG, and the card carries the date and pay.
   await page.evaluate(() => void Object.assign(navigator, { canShare: undefined }));
   await expect(share).toBeHidden();
-  await settled(dialog);
+  await animationsDone(dialog);
   await dialog.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Share as image" }).click();
-  await settled(share);
+  await animationsDone(share);
   const download = page.waitForEvent("download");
   await share.getByRole("button", { name: "Show earnings" }).click();
   const file = await (await download).path();
   const png = await readFile(file);
   expect([...png.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
-  const out = test.info().outputPath("share-card.png");
-  await import("node:fs/promises").then((fs) => fs.writeFile(out, png));
-  await test.info().attach("share-card", { path: out, contentType: "image/png" });
-  await import("node:fs/promises").then(async (fs) => {
-    await fs.mkdir("e2e/screenshots/add-details", { recursive: true });
-    await fs.writeFile(`e2e/screenshots/add-details/share-card-${test.info().project.name}.png`, png);
-  });
+  await mkdir("e2e/screenshots/add-details", { recursive: true });
+  await writeFile(`e2e/screenshots/add-details/share-card-${test.info().project.name}.png`, png);
 
   await expect(dialog).toBeVisible();
   const calendar = dialog.getByRole("button", { name: "Add to Calendar app" });
@@ -268,16 +244,16 @@ test("a public holiday shift: the supplements editor suggests +100% on top for a
   for (let step = now.getMonth() + 1; step < 12; step++) await page.getByRole("button", { name: "Next month" }).first().click();
   await page.getByTestId("shift-row").first().getByRole("button").first().click();
   const dialog = page.getByRole("dialog", { name: "Shift Details" });
-  await settled(dialog);
+  await animationsDone(dialog);
   await dialog.getByRole("button", { name: "Supplements" }).click();
   const supplements = page.getByRole("dialog", { name: "Shift Supplements" });
-  await settled(supplements);
+  await animationsDone(supplements);
   const card = supplements.getByTestId("holiday-suggestion");
   await expect(card).toContainText("Christmas Day is a public holiday");
   await shot(page, "add-details", "holiday-suggestion");
   await card.getByRole("button", { name: "Add holiday supplement" }).click();
   const rule = page.getByRole("dialog", { name: "Add supplement" });
-  await settled(rule);
+  await animationsDone(rule);
   await expect(rule.getByLabel("Value")).toHaveValue("100");
   await rule.getByRole("button", { name: "Save" }).click();
   await expect(supplements.getByTestId("supplement-rule")).toContainText("10:00 – 18:00");
@@ -289,7 +265,7 @@ test("a public holiday shift: the supplements editor suggests +100% on top for a
   await context.close();
 });
 
-test("deleting, copying and moving from the details confirm with a toast; an event row's Edit opens the editor", async ({ page, accounts }, info) => {
+test("deleting from the details confirms with a toast; an event row's Edit opens the editor", async ({ page, accounts }, info) => {
   const user = await accounts.create();
   await seedJob(accounts, user, { shifts: [[day(10), "09:00", "17:00"]] });
   await accounts.seed(user, async (convex, userId) => {
@@ -311,10 +287,10 @@ test("deleting, copying and moving from the details confirm with a toast; an eve
     await eventRow.getByRole("button", { name: /^Edit: / }).click();
   } else {
     await eventRow.getByRole("button").first().click();
-    await settled(event);
+    await animationsDone(event);
     await event.getByRole("button", { name: "Edit" }).click();
   }
-  await settled(event);
+  await animationsDone(event);
   await expect(event.getByRole("button", { name: "Save" })).toBeVisible();
   await event.getByRole("button", { name: "Cancel" }).click();
   await page.keyboard.press("Escape");
@@ -322,7 +298,7 @@ test("deleting, copying and moving from the details confirm with a toast; an eve
 
   await page.getByTestId("shift-row").first().getByRole("button").first().click();
   const dialog = page.getByRole("dialog", { name: "Shift Details" });
-  await settled(dialog);
+  await animationsDone(dialog);
   await dialog.getByRole("button", { name: "Delete Shift" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("region", { name: "Notifications" }).getByText("Shifts deleted")).toBeVisible();
@@ -343,10 +319,10 @@ test("the recurring editor's month title opens the month and year picker", async
   const dialog = await openFirstShift(page);
   await dialog.getByRole("button", { name: "Manage recurring shifts" }).click();
   const editor = page.getByRole("dialog", { name: "Edit Recurring Shift" });
-  await settled(editor);
+  await animationsDone(editor);
   await editor.getByRole("button", { name: /^\w+ \d{4}$/ }).click();
   const picker = page.getByRole("dialog", { name: "Month" });
-  await settled(picker);
+  await animationsDone(picker);
   await picker.getByRole("button", { name: /^January \d{4}$/ }).click();
   await expect(picker).toBeHidden();
   await expect(editor.getByRole("button", { name: /^January \d{4}$/ })).toBeVisible();

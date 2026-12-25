@@ -15,7 +15,7 @@ test("sign up with an email code ends in onboarding", { tag: "@clerk" }, async (
   await page.getByRole("textbox", { name: "First name" }).fill("Ada");
   await page.getByRole("textbox", { name: "Last name" }).fill("Testesen");
   await page.getByRole("textbox", { name: "Email" }).fill(accounts.email());
-  await page.getByRole("textbox", { name: "At least 8 characters" }).fill("tidex-e2e-Passord-42");
+  await page.getByRole("textbox", { name: "At least 8 characters" }).fill(TEST_PASSWORD);
   await shot(page, "auth", "sign-up-form");
   await page.getByRole("button", { name: "Create account" }).click();
 

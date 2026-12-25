@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 export const SECRETS_DIR = `${homedir()}/Documents/Privat/Utviklernøkler/Secrets/Tidex`;
 const SECRETS = `${SECRETS_DIR}/clerk-dev.env`;
 
+export const SUPERADMIN_CLERK_ID = process.env.E2E_SUPERADMIN_CLERK_ID ?? "user_3KxjwECIchQJibGNM074P22RnQx";
+
 function readEnvFile(file: string): Record<string, string> {
   const entries = readFileSync(file, "utf8")
     .split("\n")

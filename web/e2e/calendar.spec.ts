@@ -1,10 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
-import type { ConvexHttpClient } from "convex/browser";
-import { api, shot, type TestUser, test } from "./fixtures";
+import { type Accounts, api, PAYROLL, shot, test, type TestUser } from "./fixtures";
 
-const PAYROLL = "2026-11";
 const WORK_CALENDAR = fileURLToPath(new URL("./data/work-calendar.ics", import.meta.url));
 
 // The fixture's UTC and TZID times are read in Oslo.
@@ -15,7 +13,7 @@ const heading = (page: Page, name: string) => page.getByRole("heading", { level:
 type Shift = { job_id: string; shift_date: string; start_time: string; end_time: string; deleted_at?: string | null };
 
 /** A job with pay set up and one shift that the calendar file also lists. */
-async function seedJob(accounts: { seed: <T>(user: TestUser, run: (convex: ConvexHttpClient, id: string) => Promise<T>) => Promise<T> }, user: TestUser, withShift = true) {
+async function seedJob(accounts: Accounts, user: TestUser, withShift = true) {
   return await accounts.seed(user, async (convex, userId) => {
     const job = randomUUID();
     await convex.mutation(api.jobs.insert, { row: { id: job, name: "Harbor Cafe", is_default: true }, expected_user_id: userId, payroll_revision: PAYROLL });

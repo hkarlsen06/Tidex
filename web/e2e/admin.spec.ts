@@ -1,10 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { ConvexHttpClient } from "convex/browser";
 import { type Page } from "@playwright/test";
-import { api, expect, makeAdmin, sessionToken, shot, test } from "./fixtures";
+import { type Accounts, api, expect, makeAdmin, PAYROLL, sessionToken, shot, test } from "./fixtures";
 import { CONVEX_URL } from "./env";
-
-const PAYROLL = "2026-11";
 
 const heading = (page: Page, name: string | RegExp, level = 1) => page.getByRole("heading", { level, name });
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("visible=true");
@@ -20,7 +18,7 @@ async function sessionView(page: Page) {
 }
 
 /** A user who never accepted the terms or finished onboarding, with a job of their own and a distinct name. */
-async function seedTarget(accounts: Parameters<Parameters<typeof test>[2]>[0]["accounts"], jobName: string, feedback?: string) {
+async function seedTarget(accounts: Accounts, jobName: string, feedback?: string) {
   const target = await accounts.create({ terms: false, onboarded: false, firstName: "Bjørn", lastName: "Impersonert" });
   const tidexId = await accounts.seed(target, async (convex, id) => {
     await convex.mutation(api.jobs.insert, { row: { id: randomUUID(), name: jobName }, expected_user_id: id, payroll_revision: PAYROLL });

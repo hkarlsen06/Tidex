@@ -1,15 +1,11 @@
 import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import type { Page } from "@playwright/test";
-import { api, clerkApi, expect, ownNotifications, shot, test } from "./fixtures";
+import { api, clerkApi, expect, ownNotifications, PAYROLL, shot, test } from "./fixtures";
 
-// Needs PushSettingsSection mounted on the Notifications screen.
-//
 // No Playwright browser can reach a real push service (Chromium builds have no FCM keys),
 // so the browser's PushManager is replaced with one that hands out an FCM-shaped
-// subscription with real keys. Everything after that is real: the hook, the dev
-// deployment's webPush functions and the schedule time zone.
-
-const PAYROLL_REVISION = "2026-11";
+// subscription with real keys. Everything after that is real: the hook, the
+// backend's webPush functions and the schedule time zone.
 
 test.use({ channel: "chromium", permissions: ["notifications"], timezoneId: "Europe/Oslo", launchOptions: ownNotifications });
 
@@ -260,7 +256,7 @@ test.describe("saving an event with a reminder", () => {
     });
     // Add shows the form only to someone with a paid job, as iOS does.
     await accounts.seed(user, async (convex, userId) => {
-      const base = { expected_user_id: userId, payroll_revision: PAYROLL_REVISION };
+      const base = { expected_user_id: userId, payroll_revision: PAYROLL };
       const job = crypto.randomUUID();
       await convex.mutation(api.jobs.insert, { ...base, row: { id: job, name: "Harbor Cafe", is_default: true } });
       await convex.mutation(api.wageSnapshots.insert, {

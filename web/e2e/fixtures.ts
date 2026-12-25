@@ -3,11 +3,11 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, type Browser, type BrowserContextOptions, expect, type Locator, type Page } from "@playwright/test";
 import { ConvexHttpClient } from "convex/browser";
 import { anyApi as api } from "convex/server";
 import { E2E_TOKEN_COOKIE } from "./browser/token";
-import { CONVEX_URL, clerkSecretKey, SHARED_BACKEND } from "./env";
+import { CONVEX_URL, clerkSecretKey, SHARED_BACKEND, SUPERADMIN_CLERK_ID } from "./env";
 import { fakeSessionId, fakeUserId, mintToken } from "./fakeAuth";
 
 // Calls go by name: Node cannot load backend/convex/_generated, which has no node_modules beside it.
@@ -15,6 +15,9 @@ import { fakeSessionId, fakeUserId, mintToken } from "./fakeAuth";
 /** Clerk test addresses: no mail is sent and the code is always 424242. */
 export const TEST_CODE = "424242";
 export const TEST_PASSWORD = "tidex-e2e-Passord-42";
+
+/** The payroll revision that tests write rows with. */
+export const PAYROLL = "2026-11";
 
 export type TestUser = { id: string; email: string; password: string; firstName: string; lastName?: string };
 
@@ -256,14 +259,13 @@ export async function sessionToken(page: Page): Promise<string> {
 }
 
 /**
+ * Grants `user` the admin role and returns their Tidex user id.
+ *
  * Only the superadmin (SUPERADMIN_USER_ID in backend/convex/admin.ts) can grant the admin role.
  * e2e/backend.ts seeds that user on the throwaway backend. On the shared dev backend a test
  * borrows a short Backend API session of its dev Clerk user. Either way the test makes one call
  * as the superadmin, setAdmin on a throwaway user, which leaves one audit row.
  */
-const SUPERADMIN_CLERK_ID = process.env.E2E_SUPERADMIN_CLERK_ID ?? "user_3KxjwECIchQJibGNM074P22RnQx";
-
-/** Grants `user` the admin role and returns their Tidex user id. */
 export async function makeAdmin(accounts: Accounts, user: TestUser) {
   const id = await accounts.seed(user, async (_convex, tidexId) => tidexId);
   const result = await asUser(SUPERADMIN_CLERK_ID, (convex) => convex.mutation(api.admin.setAdmin, { target_user_id: id, grant: true }));
@@ -295,3 +297,68 @@ export async function shot(page: Page, feature: string, name: string) {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: file, fullPage: true, animations: "disabled", caret: "hide" });
 }
+
+/** Waits until a sheet or popup has stopped moving, so a click lands where it is drawn. Returns it. */
+export async function settled(locator: Locator): Promise<Locator> {
+  await expect(locator).toBeVisible();
+  let previous = "";
+  await expect
+    .poll(
+      async () => {
+        const box = JSON.stringify(await locator.boundingBox());
+        const still = box === previous;
+        previous = box;
+        return still;
+      },
+      { intervals: [200], timeout: 10_000 },
+    )
+    .toBe(true);
+  return locator;
+}
+
+/**
+ * Waits for the animations inside a sheet or dialog. Scroll-driven and looping ones never finish,
+ * and cancelled ones are expected when a sheet resizes.
+ */
+export async function animationsDone(locator: Locator) {
+  await expect(locator).toBeVisible();
+  await locator.evaluate((el) =>
+    Promise.race([
+      Promise.allSettled(
+        el
+          .getAnimations({ subtree: true })
+          .filter((a) => a.timeline === document.timeline && a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished),
+      ),
+      new Promise((done) => setTimeout(done, 1500)),
+    ]),
+  );
+}
+
+/** A second browser with the same viewport, touch and locale as the test's project. */
+export async function secondPage(browser: Browser, options: BrowserContextOptions = {}) {
+  const { viewport, hasTouch, isMobile, deviceScaleFactor, userAgent, locale, colorScheme, baseURL } = base.info().project.use;
+  const context = await browser.newContext({ viewport, hasTouch, isMobile, deviceScaleFactor, userAgent, locale, colorScheme, baseURL, ...options });
+  return { context, page: await context.newPage() };
+}
+
+type ServerRow = Record<string, unknown> & { id: string; deleted_at?: string | null };
+
+/** The live rows the server holds for the account. */
+export async function serverRows(accounts: Accounts, user: TestUser) {
+  return await accounts.seed(user, async (convex) => {
+    const args = { payroll_revision: PAYROLL };
+    const [jobs, snapshots, shifts, settings, current] = await Promise.all([
+      convex.query(api.jobs.list, args) as Promise<ServerRow[]>,
+      convex.query(api.wageSnapshots.list, args) as Promise<ServerRow[]>,
+      convex.query(api.userShifts.list, args) as Promise<ServerRow[]>,
+      convex.query(api.userSettings.mine, {}) as Promise<ServerRow | null>,
+      convex.query(api.users.current, {}) as Promise<{ finished_onboarding: boolean } | null>,
+    ]);
+    const live = (list: ServerRow[]) => list.filter((r) => r.deleted_at == null);
+    return { jobs: live(jobs), snapshots: live(snapshots), shifts: live(shifts), settings, finished: current?.finished_onboarding ?? false };
+  });
+}
+
+/** "3,200" in any grouping the app's locale uses. */
+export const amount = (value: number) => new RegExp(String(value).replace(/\B(?=(\d{3})+(?!\d))/g, "[,.\\s\\u00a0\\u202f]?"));

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Locator, type Page } from "@playwright/test";
-import { type Accounts, api, makeAdmin, shot, type TestUser, test } from "./fixtures";
+import { expect, type Page } from "@playwright/test";
+import { type Accounts, animationsDone, api, makeAdmin, PAYROLL, shot, test, type TestUser } from "./fixtures";
 
 /**
  * axe-core on every main screen, sheet and dialog, in light and dark, at each project's width.
@@ -10,7 +10,6 @@ import { type Accounts, api, makeAdmin, shot, type TestUser, test } from "./fixt
  */
 
 const ZONE = "Europe/Oslo";
-const PAYROLL = "2026-11";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const THEMES = ["light", "dark"] as const;
 
@@ -81,19 +80,6 @@ function scanner(page: Page) {
   };
 }
 
-/** Waits until a sheet or dialog has stopped moving. */
-async function settled(locator: Locator) {
-  await expect(locator).toBeVisible();
-  await locator.evaluate((el) =>
-    Promise.allSettled(
-      el
-        .getAnimations({ subtree: true })
-        .filter((a) => a.timeline === document.timeline && a.effect?.getTiming().iterations !== Infinity)
-        .map((a) => a.finished),
-    ),
-  );
-}
-
 async function seedPay(accounts: Accounts, user: TestUser) {
   return accounts.seed(user, async (convex, userId) => {
     const base = { expected_user_id: userId, payroll_revision: PAYROLL };
@@ -122,7 +108,7 @@ test("signed out: welcome, log in, sign up and reset password", async ({ page })
   await axe.scan("welcome");
   await page.getByTestId("onboarding.currency").click();
   const picker = page.getByRole("dialog");
-  await settled(picker);
+  await animationsDone(picker);
   await axe.scan("welcome-currency");
   await page.keyboard.press("Escape");
   await expect(picker).toBeHidden();
@@ -191,7 +177,7 @@ test("home, schedule, add and stats", async ({ page, accounts }) => {
 
   await page.getByTestId("shift-row").first().getByRole("button").first().click();
   const details = page.getByRole("dialog", { name: "Shift Details" });
-  await settled(details);
+  await animationsDone(details);
   await axe.scan("shift-details");
   await page.keyboard.press("Escape");
   await expect(details).toBeHidden();
@@ -276,7 +262,7 @@ test("settings and its subpages", async ({ page, accounts }) => {
   await page.goto("/settings/profile");
   await page.getByRole("button", { name: "Delete Account" }).click();
   const confirm = page.getByRole("dialog");
-  await settled(confirm);
+  await animationsDone(confirm);
   await axe.scan("delete-account");
   axe.done();
 });

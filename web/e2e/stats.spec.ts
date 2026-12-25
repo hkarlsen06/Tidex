@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
-import { api, shot, type TestUser, test } from "./fixtures";
+import { api, PAYROLL, settled, shot, test, type TestUser } from "./fixtures";
 
-const PAYROLL = "2026-11";
 const ZONE = "Europe/Oslo";
 test.use({ timezoneId: ZONE });
 
@@ -80,23 +79,6 @@ const hero = (page: Page) => page.getByTestId("stats-hero-summary");
 const metrics = (page: Page) => page.getByTestId("stats-metrics");
 const period = (page: Page, name: "Month" | "Year") => page.getByRole("radio", { name });
 const gain = /[-−]/;
-
-/** Waits until an option has stopped moving. The list slides in on a phone, and a click before it settles can close it. */
-async function settled(option: Locator) {
-  await expect(option).toBeVisible();
-  let previous = "";
-  await expect
-    .poll(
-      async () => {
-        const box = JSON.stringify(await option.boundingBox());
-        const still = box === previous;
-        previous = box;
-        return still;
-      },
-      { intervals: [200], timeout: 10_000 },
-    )
-    .toBe(true);
-}
 
 /** Picks a job in the filter once the list has settled, and waits for it to close. */
 async function chooseJob(page: Page, name: string) {

@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Browser, Locator, Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
-import { api, expect, shot, type TestUser, test } from "./fixtures";
+import { addDays, zonedISODate } from "../../backend/convex/lib/shared/payroll";
+import { type Accounts, amount, api, expect, PAYROLL, shot, test, type TestUser } from "./fixtures";
 
-const PAYROLL_REVISION = "2026-11";
 const ZONE = "Europe/Oslo";
 
 // Shift times are wall-clock values in the owner's zone; the browser runs in the same one,
@@ -35,16 +35,10 @@ const openSettings = async (page: Page, firstName: string) => {
   await profileSettled(page, firstName);
 };
 
-const localDate = (offsetDays: number) => {
-  const d = new Date(new Date().toLocaleString("en-US", { timeZone: ZONE }));
-  d.setDate(d.getDate() + offsetDays);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+const localDate = (offsetDays: number) => addDays(zonedISODate(new Date(), ZONE), offsetDays);
 
 /** The Tidex user id behind a test account. */
 const tidexId = (accounts: Accounts, user: TestUser) => accounts.seed(user, async (_c, id) => id);
-type Accounts = Parameters<Parameters<typeof test>[2]>[0]["accounts"];
 
 /** Signs a second browser in as `user`, at the phone or desktop size of the running project. */
 async function secondPage(browser: Browser, page: Page, accounts: Accounts, user: TestUser) {
@@ -56,7 +50,7 @@ async function secondPage(browser: Browser, page: Page, accounts: Accounts, user
 
 /** One job with a wage, a shift tomorrow, an overnight shift and a one-off recurring occurrence. */
 async function seedSchedule(convex: ConvexHttpClient, userId: string) {
-  const base = { expected_user_id: userId, payroll_revision: PAYROLL_REVISION };
+  const base = { expected_user_id: userId, payroll_revision: PAYROLL };
   await convex.mutation(api.scheduleTimeZone.setMine, { time_zone: ZONE, expected_user_id: userId });
   const jobId = randomUUID();
   await convex.mutation(api.jobs.insert, { ...base, row: { id: jobId, name: "Harbor Café", color: "#3B82F6", is_default: true, sort_order: 0, currency: "kr" } });
@@ -155,7 +149,7 @@ test("A opens B's invite link signed out, signs in and shares back", { tag: "@cl
 
   await expect(friendCard(page, "Bea Testesen")).toContainText("Not sharing shifts yet");
   const share = await accounts.seed(ada, async (convex) => {
-    const bootstrap = await convex.query(api.sharing.friendsBootstrap, { payroll_revision: PAYROLL_REVISION });
+    const bootstrap = await convex.query(api.sharing.friendsBootstrap, { payroll_revision: PAYROLL });
     return bootstrap.friends.find((f: { id: string }) => f.id === beaId)?.iShareWith;
   });
   expect(share).toMatchObject({ showEarningsToThem: true });
@@ -302,7 +296,6 @@ test("mute, hide, remove, block and unblock a friend", async ({ page, accounts }
   await expect(page.getByRole("heading", { name: "See when your friends work" })).toBeVisible();
 });
 
-
 /**
  * Waits for a sheet's slide-in to finish, so a click inside it can't land on the backdrop. The
  * phone drawer keeps scrubbed `--drawer-*` animations running while it is open; those never end.
@@ -318,7 +311,6 @@ const settled = (dialog: Locator) =>
   );
 
 const cell = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
-const money = (amount: number) => new RegExp(`${String(amount).replace(/(\d)(?=(\d{3})$)/, "$1[,\\s\u00a0\u202f]?")}`);
 
 /** A date in the same month as `like`, away from every date in `taken`. */
 function freeDate(like: string, taken: string[]) {
@@ -341,7 +333,7 @@ test("A's calendar of B: day totals, multi-day selection, details, and A's own s
   // Ada works part of Bea's day, and a day of her own; Bea's other days are only hers.
   const own = freeDate(dates.day, [dates.day, dates.overnight, dates.recurring]);
   await accounts.seed(ada, async (convex, id) => {
-    const base = { expected_user_id: id, payroll_revision: PAYROLL_REVISION };
+    const base = { expected_user_id: id, payroll_revision: PAYROLL };
     const jobId = randomUUID();
     await convex.mutation(api.jobs.insert, { ...base, row: { id: jobId, name: "Library", color: "#10B981", is_default: true, sort_order: 0, currency: "kr" } });
     await convex.mutation(api.wageSnapshots.insert, {
@@ -366,21 +358,21 @@ test("A's calendar of B: day totals, multi-day selection, details, and A's own s
   await expect(cell(page, dates.day)).toContainText("17:00");
   await expect(cell(page, dates.recurring)).toContainText("06:30");
   const total = page.getByTestId("friend-calendar-total");
-  await expect(total).toContainText(money(3750));
+  await expect(total).toContainText(amount(3750));
   await page.getByRole("radio", { name: "Earnings" }).click();
   await expect(cell(page, dates.day)).toContainText("1,500");
   await shot(page, "friends-schedule", "calendar-earnings");
 
   // Select two days: the header adds them up, a single one offers Details.
   await cell(page, dates.day).click();
-  await expect(total).toContainText(money(1500));
+  await expect(total).toContainText(amount(1500));
   await expect(page.getByTestId("friend-selection-bar").getByRole("button", { name: "Details" })).toBeVisible();
   await cell(page, dates.overnight).click();
-  await expect(total).toContainText(money(3000));
+  await expect(total).toContainText(amount(3000));
   await expect(page.getByTestId("friend-selection-bar")).toContainText("2");
   await shot(page, "friends-schedule", "calendar-selection");
   await page.getByTestId("friend-selection-bar").getByRole("button", { name: "Cancel" }).click();
-  await expect(total).toContainText(money(3750));
+  await expect(total).toContainText(amount(3750));
 
   // Details opens the shift read-only, with pay.
   await cell(page, dates.day).click();
@@ -390,7 +382,7 @@ test("A's calendar of B: day totals, multi-day selection, details, and A's own s
   await expect(sheet.getByText("09:00–17:00")).toBeVisible();
   await expect(sheet.getByTestId("friend-shift-header")).toContainText("Gross Pay");
   await expect(sheet.getByTestId("shift-earnings.total")).toContainText("= Gross Pay");
-  await expect(sheet.getByText(money(1500)).first()).toBeVisible();
+  await expect(sheet.getByText(amount(1500)).first()).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Edit" })).toHaveCount(0);
   await shot(page, "friends-schedule", "shift-details");
   await sheet.getByRole("button", { name: "Done" }).click();
@@ -434,7 +426,7 @@ test("A taps B's shift without earnings: details show times and no pay", async (
     ]) {
       await convex.mutation(api.userShifts.insert, {
         expected_user_id: id,
-        payroll_revision: PAYROLL_REVISION,
+        payroll_revision: PAYROLL,
         row: { id: randomUUID(), job_id: seeded.jobId, shift_date: twoShifts, start_time: start, end_time: end },
       });
     }
@@ -526,7 +518,7 @@ test("a shared-shift push opens the friend's calendar on the new shift's month, 
   // Two months ahead, outside the month the calendar would open on.
   const date = addDays(localDate(0), 60);
   await accounts.seed(bea, async (convex, id) => {
-    const base = { expected_user_id: id, payroll_revision: PAYROLL_REVISION };
+    const base = { expected_user_id: id, payroll_revision: PAYROLL };
     await convex.mutation(api.scheduleTimeZone.setMine, { time_zone: ZONE, expected_user_id: id });
     const jobId = randomUUID();
     await convex.mutation(api.jobs.insert, { ...base, row: { id: jobId, name: "Harbor Café", is_default: true, sort_order: 0, currency: "kr" } });

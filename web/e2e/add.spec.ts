@@ -1,25 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
-import { api, isoWeek, shot, type TestUser, test } from "./fixtures";
+import { addDays } from "../../backend/convex/lib/shared/payroll";
+import { type Accounts, animationsDone, api, isoWeek, PAYROLL, shot, test, type TestUser } from "./fixtures";
+import { cell, day, MONTH, now } from "./month";
 
-const PAYROLL = "2026-11";
-
-type Accounts = { seed: <T>(user: TestUser, run: (convex: ConvexHttpClient, id: string) => Promise<T>) => Promise<T> };
 type Row = Record<string, unknown>;
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const now = new Date();
-const MONTH = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
-const day = (d: number) => `${MONTH}-${pad(d)}`;
 /** The first Monday of the month the screen opens on, which is also the first anchor date. */
 const FIRST_MONDAY = day(1 + ((8 - new Date(now.getFullYear(), now.getMonth(), 1).getDay()) % 7));
-const addDays = (date: string, days: number) => {
-  const next = new Date(`${date}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + days);
-  return next.toISOString().slice(0, 10);
-};
-const cell = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
 
 /** A default job with pay set up. */
 async function seedJob(accounts: Accounts, user: TestUser, extra?: (convex: ConvexHttpClient, userId: string, job: string) => Promise<void>) {
@@ -45,17 +34,6 @@ async function typeTimes(page: Page, start: string, end: string) {
   await page.keyboard.type(start);
   await page.keyboard.type(end);
   await page.getByRole("textbox", { name: "End" }).blur();
-}
-
-/** Waits until a sheet has stopped sliding in; a click on its buttons mid-animation can miss. */
-async function settled(locator: Locator) {
-  await expect(locator).toBeVisible();
-  await locator.evaluate((el) =>
-    Promise.race([
-      Promise.allSettled(el.getAnimations({ subtree: true }).filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)),
-      new Promise((done) => setTimeout(done, 1500)),
-    ]),
-  );
 }
 
 const mode = (page: Page, name: "Single" | "Events" | "Fixed") => page.getByRole("radio", { name, exact: true }).click();
@@ -163,7 +141,7 @@ test("recurring mode: every second week, with the day that is already taken save
 
   await page.getByTestId("add-submit").click();
   const dialog = page.getByRole("dialog", { name: "Preview Shifts" });
-  await settled(dialog);
+  await animationsDone(dialog);
   await expect(dialog.getByTestId("preview-title")).toHaveText("Recurring Shifts");
   await expect(dialog.getByTestId("preview-excluded")).toHaveText("1 excluded");
   await expect(dialog.getByTestId("preview-conflict")).toHaveCount(1);
@@ -197,7 +175,7 @@ test("events: a timed event with a reminder, then an all-day range with one", as
   await typeTimes(page, "1000", "1100");
   await page.getByRole("button", { name: "Add reminder" }).click();
   const picker = page.getByRole("dialog", { name: "Add Time" });
-  await settled(picker);
+  await animationsDone(picker);
   await expect(picker).toContainText("1 hour before");
   await picker.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("reminder-row")).toHaveText("1 hour before");
@@ -225,7 +203,7 @@ test("events: a timed event with a reminder, then an all-day range with one", as
   await cell(page, other).click();
   const [first, last] = [today, other].sort();
   await page.getByRole("button", { name: "Add reminder" }).click();
-  await settled(page.getByRole("dialog", { name: "Add Time" }));
+  await animationsDone(page.getByRole("dialog", { name: "Add Time" }));
   await page.getByRole("dialog", { name: "Add Time" }).getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("reminder-row")).toContainText("Same day");
   await page.getByTestId("add-submit").click();
@@ -257,7 +235,7 @@ test("the Add button lists what is missing", async ({ page, accounts }) => {
   await page.goto("/add");
   await page.getByTestId("add-submit").click({ force: true });
   const dialog = page.getByRole("dialog", { name: "Complete required fields" });
-  await settled(dialog);
+  await animationsDone(dialog);
   await expect(dialog.getByTestId("submit-requirements").getByRole("listitem")).toHaveText(["Select at least one date.", "Set both start and end time."]);
   await shot(page, "add", "requirements");
   await dialog.getByRole("button", { name: "OK" }).click();
@@ -265,7 +243,7 @@ test("the Add button lists what is missing", async ({ page, accounts }) => {
 
   await mode(page, "Events");
   await page.getByTestId("add-submit").click({ force: true });
-  await settled(page.getByRole("dialog", { name: "Complete required fields" }));
+  await animationsDone(page.getByRole("dialog", { name: "Complete required fields" }));
   await expect(page.getByTestId("submit-requirements").getByRole("listitem")).toHaveText(["Set both start and end time.", "Add an event..."]);
 });
 
@@ -292,7 +270,7 @@ test("settings: change a pattern's times and make it indefinite, then delete ano
 
   await page.getByRole("button", { name: /08:00–16:00/ }).click();
   const editor = page.getByRole("dialog", { name: "Edit Recurring Shift" });
-  await settled(editor);
+  await animationsDone(editor);
   await expect(editor.getByRole("radio", { name: "Months" })).toHaveAttribute("aria-checked", "true");
   await expect(editor.getByRole("button", { name: "Save" })).toBeDisabled();
   await shot(page, "add", "recurring-editor");
@@ -311,7 +289,7 @@ test("settings: change a pattern's times and make it indefinite, then delete ano
   expect(saved.exclusions).toEqual([addDays(FIRST_MONDAY, 14)]);
 
   await page.getByRole("button", { name: /12:00–16:00/ }).click();
-  await settled(page.getByRole("dialog", { name: "Edit Recurring Shift" }));
+  await animationsDone(page.getByRole("dialog", { name: "Edit Recurring Shift" }));
   await page.getByRole("button", { name: "Delete recurring shift" }).click();
   const confirm = page.getByRole("alertdialog");
   await expect(confirm).toContainText("Delete Recurring Shift?");
@@ -324,7 +302,7 @@ test("a smart-prompt push opens Add with its date picked, in that date's month",
   const user = await accounts.create();
   await seedJob(accounts, user);
   await accounts.signIn(page, user);
-  // The last day of next month, which the screen would not open on by itself.
+  // The 20th of a later month, which the screen would not open on by itself.
   const target = addDays(`${MONTH}-28`, 35).slice(0, 8) + "20";
   await page.goto(`/add?date=${target}`);
   await expect(cell(page, target)).toHaveAttribute("aria-pressed", "true");

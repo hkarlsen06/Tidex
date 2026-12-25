@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type BrowserContext, expect, type Page } from "@playwright/test";
-import { type Accounts, api, shot, type TestUser, test } from "./fixtures";
+import { type Accounts, api, PAYROLL, shot, test, type TestUser } from "./fixtures";
 
-const PAYROLL = "2026-11";
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("visible=true");
 

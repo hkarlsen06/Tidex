@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { deflateSync } from "node:zlib";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { api, shot, test } from "./fixtures";
+import { api, settled, shot, test } from "./fixtures";
+import { png } from "./png";
 
 // Headless Chromium answers "denied" for notifications.
 // These journeys are about a browser nobody has asked yet.
@@ -10,23 +10,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
-
-/** Waits until a sheet has stopped sliding in; a click on its buttons mid-animation can miss. */
-async function settled(locator: Locator) {
-  await expect(locator).toBeVisible();
-  let previous = "";
-  await expect
-    .poll(
-      async () => {
-        const box = JSON.stringify(await locator.boundingBox());
-        const still = box === previous;
-        previous = box;
-        return still;
-      },
-      { intervals: [200], timeout: 10_000 },
-    )
-    .toBe(true);
-}
 
 /** Picks an option from a Select, which opens as a sheet on phones. */
 async function choose(page: Page, select: Locator, option: string) {
@@ -38,40 +21,6 @@ async function choose(page: Page, select: Locator, option: string) {
 
 /** The row's switch. Its label is the tap target on touch screens. */
 const toggle = (page: Page, name: string) => page.locator("label").filter({ hasText: name });
-
-/** A solid-colour PNG, small enough to upload in a test. */
-function png(size: number, [r, g, b]: [number, number, number]): Buffer {
-  const crcTable = Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  const crc = (bytes: Buffer) => {
-    let c = 0xffffffff;
-    for (const byte of bytes) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
-    return (c ^ 0xffffffff) >>> 0;
-  };
-  const chunk = (type: string, data: Buffer) => {
-    const body = Buffer.concat([Buffer.from(type), data]);
-    const out = Buffer.alloc(body.length + 8);
-    out.writeUInt32BE(data.length, 0);
-    body.copy(out, 4);
-    out.writeUInt32BE(crc(body), body.length + 4);
-    return out;
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
-  header.set([8, 2, 0, 0, 0], 8);
-  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: size }, () => [r, g, b]).flat())]);
-  const raw = Buffer.concat(Array.from({ length: size }, () => row));
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(raw)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
 
 test("every settings screen at every width", async ({ page, accounts }) => {
   const user = await accounts.create();
@@ -225,7 +174,7 @@ test("a profile picture can be uploaded and removed", async ({ page, accounts })
   const picture = page.locator("main img");
   await expect(picture).toHaveCount(0);
 
-  await page.getByTestId("avatar-file").setInputFiles({ name: "avatar.png", mimeType: "image/png", buffer: png(64, [30, 120, 220]) });
+  await page.getByTestId("avatar-file").setInputFiles({ name: "avatar.png", mimeType: "image/png", buffer: png(64, 64, 220) });
   await settled(page.getByRole("dialog"));
   await expect(page.getByRole("dialog").getByText("Move and scale")).toBeVisible();
   await shot(page, "settings", "avatar-crop");

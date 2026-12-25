@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import type { Page } from "@playwright/test";
-import { api, expect, test } from "./fixtures";
+import { api, expect, PAYROLL, test } from "./fixtures";
 
-const PAYROLL_REVISION = "2026-11";
 const ZONE = "Europe/Oslo";
 
 /** The app registers public/share-sw.js at startup; the share's POST needs it running. */
@@ -49,7 +48,7 @@ test("a photo shared from another app goes to the chosen friend, also from a sig
   );
   // Cy works tomorrow and shares that with Ada; Bea has no shifts.
   await accounts.seed(cy, async (convex, id) => {
-    const base = { expected_user_id: id, payroll_revision: PAYROLL_REVISION };
+    const base = { expected_user_id: id, payroll_revision: PAYROLL };
     const today = new Date().toLocaleDateString("en-CA", { timeZone: ZONE });
     const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
     const jobId = randomUUID();

@@ -1,9 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
-import type { ConvexHttpClient } from "convex/browser";
-import { api, expect, settleForShot, shot, type TestUser, test } from "./fixtures";
+import { type Accounts, amount, api, expect, PAYROLL, settled, settleForShot, shot, test, type TestUser } from "./fixtures";
 
-const PAYROLL_REVISION = "2026-11";
 const ZONE = "Europe/Oslo";
 const WAGE = 200;
 
@@ -25,14 +23,14 @@ const ymd = (year: number, month: number, day: number) => {
 };
 
 /**
- * Holds the browser on the 10th of this month at noon and returns that day. Payday on the 28th
- * can move back to the 24th, and on the day itself the payday sheet covers Home, so the payout
- * tests run on a day that is never one.
+ * Holds the browser on the 10th of this month at noon. Payday on the 28th can move back to
+ * the 24th, and on the day itself the payday sheet covers Home, so the payout tests run on a day
+ * that is never one. Returns the month the next payout pays, which is the previous one.
  */
 async function pinBeforePayday(page: Page) {
   const { year, month } = osloNow();
   await page.clock.setFixedTime(new Date(`${ymd(year, month, 10)}T12:00:00`));
-  return { year, month, day: 10 };
+  return monthsBack(year, month, 1);
 }
 const monthsBack = (year: number, month: number, n: number) => {
   const d = new Date(Date.UTC(year, month - 1 - n, 1));
@@ -40,19 +38,17 @@ const monthsBack = (year: number, month: number, n: number) => {
 };
 const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-/** "3,200" in any grouping the app's locale uses. */
-const amount = (value: number) => new RegExp(String(value).replace(/\B(?=(\d{3})+(?!\d))/g, "[,.\\s\\u00a0\\u202f]?"));
 
 type Shift = { date: string; start: string; end: string };
 
 /** A job paying 200 kr an hour without tax, and its shifts. */
 async function seed(
-  accounts: { seed: <T>(user: TestUser, run: (convex: ConvexHttpClient, id: string) => Promise<T>) => Promise<T> },
+  accounts: Accounts,
   user: TestUser,
   { shifts = [], payrollDay }: { shifts?: Shift[]; payrollDay?: number } = {},
 ) {
   return accounts.seed(user, async (convex, userId) => {
-    const base = { expected_user_id: userId, payroll_revision: PAYROLL_REVISION };
+    const base = { expected_user_id: userId, payroll_revision: PAYROLL };
     const jobId = randomUUID();
     await convex.mutation(api.jobs.insert, {
       ...base,
@@ -70,23 +66,6 @@ async function seed(
     }
     return { userId, jobId };
   });
-}
-
-/** Waits until a sheet has stopped moving, so a click lands where it is drawn. */
-async function settled(locator: Locator) {
-  await expect(locator).toBeVisible();
-  let previous = "";
-  await expect
-    .poll(
-      async () => {
-        const box = JSON.stringify(await locator.boundingBox());
-        const still = box === previous;
-        previous = box;
-        return still;
-      },
-      { intervals: [200], timeout: 10_000 },
-    )
-    .toBe(true);
 }
 
 const dialog = (page: Page, name: string) => page.getByRole("dialog", { name });
@@ -223,7 +202,7 @@ test("a clock-in from the day before saves its time up to a stored shift that ta
   await accounts.seed(user, (convex) =>
     convex.mutation(api.userShifts.insert, {
       expected_user_id: userId,
-      payroll_revision: PAYROLL_REVISION,
+      payroll_revision: PAYROLL,
       row: { ...running, job_id: jobId, shift_date: today },
     }),
   );
@@ -246,7 +225,7 @@ test("a clock-in from the day before saves its time up to a stored shift that ta
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
   await expect(page.getByText("In progress")).toBeVisible();
   type Row = { id: string; shift_date: string; start_time: string; end_time: string };
-  const shifts = (await accounts.seed(user, (convex) => convex.query(api.userShifts.list, { payroll_revision: PAYROLL_REVISION }))) as Row[];
+  const shifts = (await accounts.seed(user, (convex) => convex.query(api.userShifts.list, { payroll_revision: PAYROLL }))) as Row[];
   // The half hour before the stored shift is its own shift; nothing overlaps it.
   expect(shifts.map((s) => [s.id, `${s.shift_date} ${s.start_time}-${s.end_time}`])).toEqual([
     [sessionId, `${yesterday} 23:30-24:00`],
@@ -263,7 +242,7 @@ test("a clock-in on another job saves its time on that job when a shift takes ov
   const libraryId = randomUUID();
   const running = { id: randomUUID(), start_time: hhmm(now.minutes - 30), end_time: hhmm(now.minutes + 40) };
   await accounts.seed(user, async (convex) => {
-    const base = { expected_user_id: userId, payroll_revision: PAYROLL_REVISION };
+    const base = { expected_user_id: userId, payroll_revision: PAYROLL };
     await convex.mutation(api.jobs.insert, {
       ...base,
       row: { id: libraryId, name: "Night Library", color: "#A855F7", is_default: false, sort_order: 1, currency: "kr" },
@@ -288,7 +267,7 @@ test("a clock-in on another job saves its time on that job when a shift takes ov
 
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
   type Row = { id: string; job_id: string; shift_date: string; start_time: string; end_time: string };
-  const shifts = (await accounts.seed(user, (convex) => convex.query(api.userShifts.list, { payroll_revision: PAYROLL_REVISION }))) as Row[];
+  const shifts = (await accounts.seed(user, (convex) => convex.query(api.userShifts.list, { payroll_revision: PAYROLL }))) as Row[];
   // The Café's half hour stays the Café's, and the Library shift keeps its start.
   expect(shifts.map((s) => [s.id, s.job_id, `${s.shift_date} ${s.start_time}-${s.end_time}`])).toEqual([
     [sessionId, jobId, `${today} ${hhmm(now.minutes - 60)}-${running.start_time}`],
@@ -306,7 +285,7 @@ test("Save in Clock Out Review says so when a stored shift took the clock-in ove
   await accounts.seed(user, (convex) =>
     convex.mutation(api.userShifts.insert, {
       expected_user_id: userId,
-      payroll_revision: PAYROLL_REVISION,
+      payroll_revision: PAYROLL,
       row: { ...running, job_id: jobId, shift_date: today },
     }),
   );
@@ -356,7 +335,7 @@ test("Save in Clock Out Review says so when a stored shift took the clock-in ove
   expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
 
   type Row = { id: string; shift_date: string; start_time: string; end_time: string };
-  const shifts = (await accounts.seed(user, (convex) => convex.query(api.userShifts.list, { payroll_revision: PAYROLL_REVISION }))) as Row[];
+  const shifts = (await accounts.seed(user, (convex) => convex.query(api.userShifts.list, { payroll_revision: PAYROLL }))) as Row[];
   // The stored shift took the clock-in's start; the review saved nothing beside it.
   expect(shifts.map((s) => [s.id, `${s.shift_date} ${s.start_time}-${s.end_time}`])).toEqual([
     [running.id, `${today} ${hhmm(now.minutes - 60)}-${running.end_time}`],
@@ -364,10 +343,7 @@ test("Save in Clock Out Review says so when a stored shift took the clock-in ove
 });
 
 test("the payout card opens its details, and an adjustment changes the payout", async ({ page, accounts }) => {
-  const now = await pinBeforePayday(page);
-  // Payday on the 28th: before it, the next payout pays last month; after it, this month.
-  const paysLastMonth = now.day <= 24;
-  const payMonth = paysLastMonth ? monthsBack(now.year, now.month, 1) : { year: now.year, month: now.month };
+  const payMonth = await pinBeforePayday(page);
   const user = await accounts.create();
   await seed(accounts, user, {
     payrollDay: 28,
@@ -411,8 +387,7 @@ test("the payout card opens its details, and an adjustment changes the payout", 
 });
 
 test("editing an adjustment keeps its job and payment day", async ({ page, accounts }) => {
-  const now = await pinBeforePayday(page);
-  const payMonth = now.day <= 24 ? monthsBack(now.year, now.month, 1) : { year: now.year, month: now.month };
+  const payMonth = await pinBeforePayday(page);
   const payoutMonth = monthsBack(payMonth.year, payMonth.month, -1);
   const user = await accounts.create();
   const { userId } = await seed(accounts, user, { payrollDay: 28, shifts: [{ date: ymd(payMonth.year, payMonth.month, 2), start: "08:00", end: "13:00" }] });
@@ -422,7 +397,7 @@ test("editing an adjustment keeps its job and payment day", async ({ page, accou
   await accounts.seed(user, (convex) =>
     convex.mutation(api.payrollAdjustments.insert, {
       expected_user_id: userId,
-      payroll_revision: PAYROLL_REVISION,
+      payroll_revision: PAYROLL,
       row: { id: adjustmentId, amount: 500, currency: "kr", category: "bonus", tax_treatment: "net_manual", description: "Bonus", payout_date: paidOn },
     }),
   );
@@ -443,7 +418,7 @@ test("editing an adjustment keeps its job and payment day", async ({ page, accou
   await expect(details).toContainText("Holiday bonus");
 
   const saved = await accounts.seed(user, async (convex) => {
-    const rows = (await convex.query(api.payrollAdjustments.list, { payroll_revision: PAYROLL_REVISION })) as { id: string; job_id?: string; payout_date: string }[];
+    const rows = (await convex.query(api.payrollAdjustments.list, { payroll_revision: PAYROLL })) as { id: string; job_id?: string; payout_date: string }[];
     return rows.find((row) => row.id === adjustmentId)!;
   });
   expect(saved.job_id).toBeUndefined();
@@ -451,8 +426,7 @@ test("editing an adjustment keeps its job and payment day", async ({ page, accou
 });
 
 test("an adjustment in another currency stays apart from the job's pay", async ({ page, accounts }) => {
-  const now = await pinBeforePayday(page);
-  const payMonth = now.day <= 24 ? monthsBack(now.year, now.month, 1) : { year: now.year, month: now.month };
+  const payMonth = await pinBeforePayday(page);
   const payoutMonth = monthsBack(payMonth.year, payMonth.month, -1);
   const user = await accounts.create();
   const { userId } = await seed(accounts, user, {
@@ -466,7 +440,7 @@ test("an adjustment in another currency stays apart from the job's pay", async (
   await accounts.seed(user, (convex) =>
     convex.mutation(api.payrollAdjustments.insert, {
       expected_user_id: userId,
-      payroll_revision: PAYROLL_REVISION,
+      payroll_revision: PAYROLL,
       row: { id: randomUUID(), amount: 50, currency: "$", category: "bonus", tax_treatment: "net_manual", description: "Tips", payout_date: ymd(payoutMonth.year, payoutMonth.month, 10) },
     }),
   );
@@ -534,7 +508,7 @@ test("the featured event and shift cards open their details", async ({ page, acc
   await accounts.seed(user, async (convex) => {
     await convex.mutation(api.events.insert, {
       expected_user_id: userId,
-      payroll_revision: PAYROLL_REVISION,
+      payroll_revision: PAYROLL,
       row: { id: randomUUID(), note: "Staff party", is_all_day: true, start_date: today, end_date: today },
     });
   });
@@ -577,7 +551,7 @@ test("a running shift with the clock buttons hidden offers Details or Shift is o
   await accounts.seed(user, async (convex) => {
     await convex.mutation(api.userShifts.insert, {
       expected_user_id: userId,
-      payroll_revision: PAYROLL_REVISION,
+      payroll_revision: PAYROLL,
       row: { id: randomUUID(), job_id: jobId, shift_date: today, start_time: hhmm(now.minutes - 20), end_time: hhmm(now.minutes + 40) },
     });
     // A new account has no settings row until something writes one.
@@ -619,7 +593,7 @@ test("Shift is over ends the featured recurring shift, not an overlapping stored
   const stored = { id: randomUUID(), start_time: hhmm(now.minutes - 10), end_time: hhmm(now.minutes + 50) };
   const { userId, jobId } = await seed(accounts, user);
   await accounts.seed(user, async (convex) => {
-    const base = { expected_user_id: userId, payroll_revision: PAYROLL_REVISION };
+    const base = { expected_user_id: userId, payroll_revision: PAYROLL };
     // Both run now. Home features the one that started first, the recurring one.
     await convex.mutation(api.recurringShifts.insert, {
       ...base,
@@ -653,8 +627,8 @@ test("Shift is over ends the featured recurring shift, not an overlapping stored
   type Row = { id: string; shift_date?: string; start_time: string; end_time: string; exclusions?: string[] };
   const rows = () =>
     accounts.seed(user, async (convex) => ({
-      shifts: (await convex.query(api.userShifts.list, { payroll_revision: PAYROLL_REVISION })) as Row[],
-      rules: (await convex.query(api.recurringShifts.list, { payroll_revision: PAYROLL_REVISION })) as Row[],
+      shifts: (await convex.query(api.userShifts.list, { payroll_revision: PAYROLL })) as Row[],
+      rules: (await convex.query(api.recurringShifts.list, { payroll_revision: PAYROLL })) as Row[],
     }));
   await expect.poll(async () => (await rows()).rules.find((r) => r.id === ruleId)?.exclusions).toEqual([today]);
   const { shifts } = await rows();
@@ -669,7 +643,7 @@ test("Clock out on a recurring shift another device just moved uses the pattern'
   const today = ymd(now.year, now.month, now.day);
   const ruleId = randomUUID();
   const { userId, jobId } = await seed(accounts, user);
-  const base = { expected_user_id: userId, payroll_revision: PAYROLL_REVISION };
+  const base = { expected_user_id: userId, payroll_revision: PAYROLL };
   const running = { start_time: hhmm(now.minutes - 20), end_time: hhmm(now.minutes + 40) };
   await accounts.seed(user, (convex) =>
     convex.mutation(api.recurringShifts.insert, {
@@ -688,8 +662,8 @@ test("Clock out on a recurring shift another device just moved uses the pattern'
   type Row = { id: string; revision: number; job_id: string; shift_date?: string; start_time: string; end_time: string; exclusions?: string[] };
   const rows = () =>
     accounts.seed(user, async (convex) => ({
-      shifts: (await convex.query(api.userShifts.list, { payroll_revision: PAYROLL_REVISION })) as Row[],
-      rule: ((await convex.query(api.recurringShifts.list, { payroll_revision: PAYROLL_REVISION })) as Row[]).find((r) => r.id === ruleId)!,
+      shifts: (await convex.query(api.userShifts.list, { payroll_revision: PAYROLL })) as Row[],
+      rule: ((await convex.query(api.recurringShifts.list, { payroll_revision: PAYROLL })) as Row[]).find((r) => r.id === ruleId)!,
     }));
   /** Moves the pattern's times, as another device would. */
   const move = async (times: { start_time: string; end_time: string }) => {
@@ -753,7 +727,7 @@ test("clocking in on a job without a wage sets up its pay first, then clocks in"
   await accounts.seed(user, async (convex, id) => {
     await convex.mutation(api.jobs.insert, {
       expected_user_id: id,
-      payroll_revision: PAYROLL_REVISION,
+      payroll_revision: PAYROLL,
       row: { id: libraryId, name: "Night Library", color: "#A855F7", is_default: false, sort_order: 1, currency: "kr" },
     });
   });

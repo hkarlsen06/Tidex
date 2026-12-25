@@ -1,22 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import type { Browser, Locator, Page } from "@playwright/test";
-import { api, expect, shot, type TestUser, test } from "./fixtures";
+import { type Accounts, animationsDone, api, expect, PAYROLL, secondPage, shot, test, type TestUser } from "./fixtures";
 
 const ZONE = "Europe/Oslo";
-const PAYROLL = "2026-11";
 test.use({ timezoneId: ZONE });
 
-// Scroll-driven and looping animations never finish; cancelled transitions are expected when a sheet resizes.
-const settled = (locator: Locator) =>
-  locator.evaluate((el) =>
-    Promise.allSettled(
-      el
-        .getAnimations({ subtree: true })
-        .filter((a) => a.timeline === document.timeline && a.effect?.getTiming().iterations !== Infinity)
-        .map((a) => a.finished),
-    ),
-  );
 const card = (page: Page, name: string) => page.getByRole("list", { name: "Friends" }).getByRole("listitem").filter({ hasText: new RegExp(name) });
 const composer = (page: Page) => page.getByRole("textbox", { name: "Message" });
 
@@ -32,8 +21,6 @@ async function scheduleAfterFriendsLoad(page: Page, loaded: Locator) {
 }
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date());
 
-type Accounts = Parameters<Parameters<typeof test>[2]>[0]["accounts"];
-
 /** Two friends who share with each other and have a direct thread; `aShowsEarnings` is what A lets B see. */
 async function pair(accounts: Accounts, { aShowsEarnings = false } = {}) {
   const [a, b] = await Promise.all([accounts.create({ firstName: "Ada" }), accounts.create({ firstName: "Bea" })]);
@@ -48,13 +35,6 @@ async function pair(accounts: Accounts, { aShowsEarnings = false } = {}) {
   return { a, b, ...ids };
 }
 
-/** A second browser with the same viewport, touch and locale as the test's project. */
-async function secondPage(browser: Browser) {
-  const { viewport, hasTouch, isMobile, deviceScaleFactor, userAgent, locale, colorScheme, baseURL } = test.info().project.use;
-  const context = await browser.newContext({ viewport, hasTouch, isMobile, deviceScaleFactor, userAgent, locale, colorScheme, baseURL, timezoneId: ZONE });
-  return { context, page: await context.newPage() };
-}
-
 /** Stages one of the viewer's shifts from the open chat's attachment drawer (the composer's shift calendar). */
 async function attachShift(page: Page) {
   await page.getByRole("button", { name: "Open attachments" }).click();
@@ -62,7 +42,7 @@ async function attachShift(page: Page) {
   await page.getByRole("button", { name: "Shift calendar" }).click();
   const picker = page.getByRole("dialog", { name: "Select shift" });
   await expect(picker.getByTestId("shift-row")).toBeVisible();
-  await settled(picker);
+  await animationsDone(picker);
   await shot(page, "friends-chat", "shift-picker");
   await picker.getByTestId("shift-row").getByRole("button").first().click();
   await expect(picker).toBeHidden();
@@ -114,7 +94,7 @@ async function seedShift(accounts: Accounts, user: TestUser) {
 
 test("the friend card shows the last message and typing, and a tap opens the chat", async ({ page, browser, accounts }) => {
   const p = await pair(accounts);
-  const other = await secondPage(browser);
+  const other = await secondPage(browser, { timezoneId: ZONE });
   const pageB = other.page;
   try {
     await accounts.signIn(page, p.a);
@@ -166,7 +146,7 @@ test("the friend card shows the last message and typing, and a tap opens the cha
 test("a shift sent to chat arrives as a card with pay, opens the sender's calendar and can be forwarded", async ({ page, browser, accounts }) => {
   const p = await pair(accounts, { aShowsEarnings: true });
   await seedShift(accounts, p.a);
-  const other = await secondPage(browser);
+  const other = await secondPage(browser, { timezoneId: ZONE });
   const pageB = other.page;
   try {
     await accounts.signIn(page, p.a);
@@ -181,7 +161,7 @@ test("a shift sent to chat arrives as a card with pay, opens the sender's calend
     await expect(page.getByTestId("schedule-list")).toBeVisible();
     await page.getByTestId("shift-row").getByRole("button").first().click();
     const details = page.getByRole("dialog", { name: "Shift Details" });
-    await settled(details);
+    await animationsDone(details);
     await details.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "Send to chat" }).click();
     const picker = page.getByRole("dialog", { name: "Send to chat" });
@@ -224,7 +204,7 @@ test("a shift sent to chat arrives as a card with pay, opens the sender's calend
     await expect(bubble).toBeVisible();
     if (await pageB.evaluate(() => matchMedia("(pointer: coarse)").matches)) {
       await bubble.dispatchEvent("contextmenu");
-      await settled(pageB.getByRole("dialog"));
+      await animationsDone(pageB.getByRole("dialog"));
       await pageB.getByRole("button", { name: "Forward", exact: true }).click();
     } else {
       await bubble.click({ button: "right" });
@@ -422,11 +402,11 @@ test("a friend's shift goes to chat without their pay, and a month goes as an im
   await page.getByRole("button", { name: "Show list" }).click();
   await page.getByRole("button", { name: /09:00–17:00/ }).click();
   const details = page.getByRole("dialog", { name: "Shift Details" });
-  await settled(details);
+  await animationsDone(details);
   await expect(details).toContainText("1,600");
   await details.getByRole("button", { name: "Share Shift" }).click();
   const destination = page.getByRole("dialog", { name: "Share Shift" }).filter({ hasText: "Send to chat" });
-  await settled(destination);
+  await animationsDone(destination);
   await expect(destination.getByRole("button", { name: "Share as image" })).toBeVisible();
   await destination.getByRole("button", { name: "Send to chat" }).click();
   const picker = page.getByRole("dialog", { name: "Send to chat" });
@@ -452,7 +432,7 @@ test("a friend's shift goes to chat without their pay, and a month goes as an im
   if (await calendar.isVisible()) await calendar.click();
   await page.getByRole("button", { name: "Share Month" }).click();
   const month = page.getByRole("dialog", { name: "Share Month" }).filter({ hasText: "Send to chat" });
-  await settled(month);
+  await animationsDone(month);
   // As an image it downloads where the browser has no share sheet for files.
   await month.getByRole("button", { name: "Share as image" }).click();
   const options = page.getByTestId("share-month");
@@ -465,7 +445,7 @@ test("a friend's shift goes to chat without their pay, and a month goes as an im
   await writeFile(`e2e/screenshots/share/month-${test.info().project.name}.png`, png);
   await expect(options).toBeHidden();
   await page.getByRole("button", { name: "Share Month" }).click();
-  await settled(month);
+  await animationsDone(month);
   await month.getByRole("button", { name: "Share as image" }).click();
   await expect(options.getByRole("button", { name: "Show earnings" })).toBeEnabled();
   await expect(options).toBeInViewport({ ratio: 1 });
@@ -474,7 +454,7 @@ test("a friend's shift goes to chat without their pay, and a month goes as an im
   const pngWithPay = await readFile(await (await withPay).path());
   await expect(options).toBeHidden();
   await page.getByRole("button", { name: "Share Month" }).click();
-  await settled(month);
+  await animationsDone(month);
   await month.getByRole("button", { name: "Send to chat" }).click();
   const monthPicker = page.getByRole("dialog", { name: "Send to chat" });
   await expect(monthPicker).toBeInViewport({ ratio: 0.98 });
@@ -512,7 +492,7 @@ test("a month waiting in the chat with pay goes out without it once the friend m
   const options = page.getByTestId("share-month");
   const download = async (choice: "Hide earnings" | "Show earnings") => {
     await page.getByRole("button", { name: "Share Month" }).click();
-    await settled(month);
+    await animationsDone(month);
     await month.getByRole("button", { name: "Share as image" }).click();
     await expect(options.getByRole("button", { name: "Show earnings" })).toBeEnabled();
     const file = page.waitForEvent("download");
@@ -525,7 +505,7 @@ test("a month waiting in the chat with pay goes out without it once the friend m
   const withPay = await download("Show earnings");
 
   await page.getByRole("button", { name: "Share Month" }).click();
-  await settled(month);
+  await animationsDone(month);
   await month.getByRole("button", { name: "Send to chat" }).click();
   await page.getByRole("dialog", { name: "Send to chat" }).getByRole("button", { name: /Bea/ }).click();
   await expect(page).toHaveURL(new RegExp(`/friends/chat/${p.threadId}$`));
@@ -544,7 +524,7 @@ test("a month waiting in the chat with pay goes out without it once the friend m
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("button", { name: "Your photo" })).toHaveCount(1);
 
-  const other = await secondPage(browser);
+  const other = await secondPage(browser, { timezoneId: ZONE });
   try {
     await accounts.signIn(other.page, p.b);
     await other.page.goto(`/friends/chat/${p.threadId}`);

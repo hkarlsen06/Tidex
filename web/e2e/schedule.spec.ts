@@ -1,19 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
-import { api, isoWeek, shot, type TestUser, test } from "./fixtures";
+import { addDays, zonedISODate } from "../../backend/convex/lib/shared/payroll";
+import { type Accounts, animationsDone, api, isoWeek, PAYROLL, settled, shot, test, type TestUser } from "./fixtures";
 
-const PAYROLL = "2026-11";
 const WAGE = 200;
 
 test.use({ timezoneId: "Europe/Oslo" });
 
-type Accounts = { seed: <T>(user: TestUser, run: (convex: ConvexHttpClient, id: string) => Promise<T>) => Promise<T> };
 type Row = { id: string; shift_date: string; start_time: string; end_time: string; deleted_at?: string | null; exclusions?: string[] };
 
 // Dates come from the current month in Oslo, so the tests never depend on a calendar month.
-const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
-const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+const today = zonedISODate(new Date(), "Europe/Oslo");
 /** The first Monday of the month: days 1-7, so +14 and +28 stay in most months and +0..+4 always do. */
 const monday = (() => {
   let date = `${today.slice(0, 7)}-01`;
@@ -67,7 +65,6 @@ async function showCalendar(page: Page) {
 }
 /** The total of the week holding the seeded shifts, not the empty week the today placeholder opens. */
 const weekTotal = (page: Page) => page.locator("[data-week]", { has: page.getByTestId("shift-row") }).getByTestId("week-total");
-const settled = (locator: ReturnType<Page["locator"]>) => locator.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)));
 
 test("shifts on three dates show in the calendar and the list with the engine's pay", async ({ page, accounts }, info) => {
   const user = await accounts.create();
@@ -94,7 +91,7 @@ test("shifts on three dates show in the calendar and the list with the engine's 
   // A day with one item opens it directly (presentDayItems).
   await cell(page, d1).click();
   const sheet = page.getByRole("dialog", { name: "Shift Details" });
-  await settled(sheet);
+  await animationsDone(sheet);
   await expect(sheet.getByTestId("shift-details-header")).toContainText("1,600 kr");
   await shot(page, "schedule", "day-opens-details");
   await page.keyboard.press("Escape");
@@ -411,6 +408,7 @@ test("an empty day opens Add with that date", async ({ page, accounts }) => {
 
   await cell(page, addDays(monday, 3)).click();
   await expect(page).toHaveURL(/\/add$/);
+  await expect(cell(page, addDays(monday, 3))).toHaveAttribute("aria-pressed", "true");
 });
 
 test.describe("links from a push", () => {
@@ -494,7 +492,7 @@ async function openShift(page: Page, name: RegExp) {
   await page.getByTestId("shift-row").getByRole("button", { name }).first().click();
   const dialog = page.getByRole("dialog", { name: "Shift Details" });
   await expect(dialog).toBeVisible();
-  await settled(dialog);
+  await animationsDone(dialog);
   return dialog;
 }
 
@@ -535,7 +533,7 @@ test("edit a shift's time and note, then its pause windows and supplements", asy
   await expect(dialog).toContainText("Inventory night");
   await dialog.getByRole("button", { name: /^Break/ }).click();
   const pauses = page.getByRole("dialog", { name: "Break deduction" });
-  await settled(pauses);
+  await animationsDone(pauses);
   await pauses.getByRole("button", { name: "Add pause window" }).click();
   await expect(pauses.getByTestId("pause-window")).toHaveCount(1);
   await pauses.getByRole("button", { name: "Save" }).click();
@@ -545,10 +543,10 @@ test("edit a shift's time and note, then its pause windows and supplements", asy
   await expect(dialog.getByRole("button", { name: /^Break/ })).toContainText("10:00 – 10:30");
   await dialog.getByRole("button", { name: "Supplements" }).click();
   const supplements = page.getByRole("dialog", { name: "Shift Supplements" });
-  await settled(supplements);
+  await animationsDone(supplements);
   await supplements.getByRole("button", { name: "Add supplement" }).click();
   const rule = page.getByRole("dialog", { name: "Add supplement" });
-  await settled(rule);
+  await animationsDone(rule);
   await rule.getByLabel("Value").fill("50");
   await shot(page, "schedule", "supplement-rule");
   await rule.getByRole("button", { name: "Save" }).click();
@@ -561,7 +559,7 @@ test("edit a shift's time and note, then its pause windows and supplements", asy
 
   dialog = await openShift(page, new RegExp(longDay(date)));
   await dialog.getByRole("button", { name: "Supplements" }).click();
-  await settled(supplements);
+  await animationsDone(supplements);
   await supplements.getByRole("button", { name: "Reset to standard" }).click();
   await supplements.getByRole("button", { name: "Save" }).click();
   await expect.poll(async () => (await rows<DetailRow>(accounts, user, "userShifts"))[0]?.custom_supplements ?? null).toBeNull();
@@ -625,11 +623,11 @@ test("add a reminder and edit the note from an event's details", async ({ page, 
   await showList(page);
   await page.getByTestId("event-row").getByRole("button").first().click();
   const dialog = page.getByRole("dialog", { name: "Event" });
-  await settled(dialog);
+  await animationsDone(dialog);
   await expect(dialog).toContainText("Dentist");
   await dialog.getByRole("button", { name: "Add reminder" }).click();
   const picker = page.getByRole("dialog", { name: "Add Time" });
-  await settled(picker);
+  await animationsDone(picker);
   await picker.getByRole("button", { name: "Save" }).click();
   await expect(dialog.getByTestId("reminder-row")).toHaveText("1 hour before");
   await expect.poll(async () => (await rows<EventRow>(accounts, user, "events"))[0]?.notification_minutes_array).toEqual([60]);
@@ -637,7 +635,7 @@ test("add a reminder and edit the note from an event's details", async ({ page, 
   // Taking the reminder off again in the same sheet saves too.
   await dialog.getByTestId("reminder-row").click();
   const edit = page.getByRole("dialog", { name: "Edit Time" });
-  await settled(edit);
+  await animationsDone(edit);
   await edit.getByRole("button", { name: "Delete" }).click();
   await expect(edit).toBeHidden();
   await expect(dialog.getByTestId("reminder-row")).toHaveCount(0);
@@ -664,10 +662,10 @@ test("a reminder set just before another event opens saves to its own event", as
   await showList(page);
   const dialog = page.getByRole("dialog", { name: "Event" });
   await page.getByTestId("event-row").filter({ hasText: "Dentist" }).getByRole("button").first().click();
-  await settled(dialog);
+  await animationsDone(dialog);
   await dialog.getByRole("button", { name: "Add reminder" }).click();
   const picker = page.getByRole("dialog", { name: "Add Time" });
-  await settled(picker);
+  await animationsDone(picker);
   // A reminder saves a moment after it changes. Stopping the page's clock holds that save until
   // the sheet has closed and opened the next event.
   await page.clock.pauseAt(Date.now() + 1_000);
@@ -724,22 +722,22 @@ test("a reminder put back in Edit before its autosave runs stays off", async ({ 
   await showList(page);
   await page.getByTestId("event-row").getByRole("button").first().click();
   const dialog = page.getByRole("dialog", { name: "Event" });
-  await settled(dialog);
+  await animationsDone(dialog);
   await dialog.getByRole("button", { name: "Add reminder" }).click();
   const picker = page.getByRole("dialog", { name: "Add Time" });
-  await settled(picker);
+  await animationsDone(picker);
   await page.evaluate(() => ((window as unknown as { hold: boolean }).hold = true));
   await picker.getByRole("button", { name: "Save" }).click();
   await expect(dialog.getByTestId("reminder-row")).toHaveText("1 hour before");
   await page.evaluate(() => ((window as unknown as { hold: boolean }).hold = false));
-  // Waits for the picker to finish closing. settled(dialog) can't wait here: on a phone the
+  // Waits for the picker to finish closing. animationsDone(dialog) can't wait here: on a phone the
   // event's sheet grows under the picker and restarts its slide, which rejects the animation
-  // settled() waited on.
+  // animationsDone() waited on.
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await dialog.getByRole("button", { name: "Edit", exact: true }).click();
   await dialog.getByTestId("reminder-row").click();
   const edit = page.getByRole("dialog", { name: "Edit Time" });
-  await settled(edit);
+  await animationsDone(edit);
   await edit.getByRole("button", { name: "Delete" }).click();
   await expect(edit).toBeHidden();
   await expect(dialog.getByTestId("reminder-row")).toHaveCount(0);
@@ -903,7 +901,7 @@ test("a day with a shift and an event opens the day sheet", async ({ page, accou
   await showCalendar(page);
   await cell(page, monday).click();
   const sheet = page.getByRole("dialog");
-  await settled(sheet);
+  await animationsDone(sheet);
   await expect(sheet.getByTestId("shift-row")).toHaveCount(1);
   await expect(sheet.getByTestId("event-row")).toHaveCount(1);
 });
@@ -983,19 +981,10 @@ test("a month paged to in the list starts at its first week", async ({ page, acc
   await page.mouse.wheel(0, 4000);
   await expect(firstRow).not.toBeInViewport();
   // The wheel scrolls smoothly; paging mid-scroll would leave the rest of it to land after.
-  let previous = "";
-  await expect
-    .poll(async () => {
-      const box = JSON.stringify(await firstRow.boundingBox());
-      const still = box === previous;
-      previous = box;
-      return still;
-    }, { intervals: [200] })
-    .toBe(true);
+  await settled(firstRow);
 
   await page.getByRole("button", { name: "Next month" }).last().click();
-  const firstDay = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${next}T00:00:00Z`));
-  await expect(page.getByTestId("schedule-list").getByRole("button", { name: new RegExp(`^${firstDay},`) })).toBeInViewport();
+  await expect(page.getByTestId("schedule-list").getByRole("button", { name: new RegExp(`^${longDay(next)},`) })).toBeInViewport();
 });
 
 test("a shift edited offline says it isn't saved yet, and saves when the connection is back", async ({ page, accounts, context }) => {
@@ -1007,10 +996,10 @@ test("a shift edited offline says it isn't saved yet, and saves when the connect
   await showCalendar(page);
   await cell(page, date).click();
   const sheet = page.getByRole("dialog", { name: "Shift Details" });
-  await settled(sheet);
+  await animationsDone(sheet);
   await sheet.getByRole("button", { name: "Edit" }).click();
   const editor = page.getByRole("dialog", { name: "Edit Shift" });
-  await settled(editor);
+  await animationsDone(editor);
   await editor.getByRole("textbox", { name: "End" }).fill("23");
   // The hour alone is a whole time, so Save doesn't wait for the field to lose focus.
   const save = editor.getByRole("button", { name: "Save" });

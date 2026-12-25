@@ -1,24 +1,7 @@
 import { expect, type Page } from "@playwright/test";
-import { api, clerkApi, settleForShot, shot, type TestUser, TEST_CODE, test } from "./fixtures";
+import { type Accounts, api, clerkApi, serverRows, settled, settleForShot, shot, test, TEST_CODE, TEST_PASSWORD } from "./fixtures";
 
 type Row = Record<string, unknown> & { id: string; deleted_at?: string | null };
-type Accounts = { seed: <T>(user: TestUser, run: (convex: import("convex/browser").ConvexHttpClient, id: string) => Promise<T>) => Promise<T> };
-
-/** The live rows the server holds for the account. */
-async function serverRows(accounts: Accounts, user: TestUser) {
-  return await accounts.seed(user, async (convex) => {
-    const args = { payroll_revision: "2026-11" };
-    const [jobs, snapshots, shifts, settings, current] = await Promise.all([
-      convex.query(api.jobs.list, args) as Promise<Row[]>,
-      convex.query(api.wageSnapshots.list, args) as Promise<Row[]>,
-      convex.query(api.userShifts.list, args) as Promise<Row[]>,
-      convex.query(api.userSettings.mine, {}) as Promise<Row | null>,
-      convex.query(api.users.current, {}) as Promise<{ finished_onboarding: boolean } | null>,
-    ]);
-    const live = (list: Row[]) => list.filter((r) => r.deleted_at == null);
-    return { jobs: live(jobs), snapshots: live(snapshots), shifts: live(shifts), settings, finished: current?.finished_onboarding ?? false };
-  });
-}
 
 async function clerkIdOf(email: string) {
   const users = await clerkApi<{ id: string }[]>("GET", `/users?email_address=${encodeURIComponent(email)}`);
@@ -36,7 +19,7 @@ async function signUp(page: Page, email: string) {
   await page.getByRole("textbox", { name: "First name" }).fill("Ada");
   await page.getByRole("textbox", { name: "Last name" }).fill("Testesen");
   await page.getByRole("textbox", { name: "Email" }).fill(email);
-  await page.getByRole("textbox", { name: "At least 8 characters" }).fill("tidex-e2e-Passord-42");
+  await page.getByRole("textbox", { name: "At least 8 characters" }).fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(heading(page, "Check your email")).toBeVisible();
   await page.getByRole("textbox", { name: /code/i }).fill(TEST_CODE);
@@ -116,7 +99,7 @@ test("a visitor adds a demo shift, signs up, sets up a job and sees the shift's 
   await shot(page, "onboarding", "after-save");
 
   // The setup went through the same writes as the app: one job, one baseline wage, the settings and the shift.
-  const user = { id: await clerkIdOf(email), email, password: "tidex-e2e-Passord-42", firstName: "Ada" };
+  const user = { id: await clerkIdOf(email), email, password: TEST_PASSWORD, firstName: "Ada" };
   const rows = await serverRows(accounts, user);
   expect(rows.finished).toBe(true);
   expect(rows.jobs.map((j) => [j.name, j.color, j.currency, j.is_default])).toEqual([["Harbor Café", "#22C55E", "$", true]]);
@@ -299,19 +282,3 @@ test.describe("tariff", () => {
   });
 });
 
-/** Waits until a sheet or popup has stopped moving, so a click lands where it is drawn. */
-async function settled(locator: import("@playwright/test").Locator) {
-  await expect(locator).toBeVisible();
-  let previous = "";
-  await expect
-    .poll(
-      async () => {
-        const box = JSON.stringify(await locator.boundingBox());
-        const still = box === previous;
-        previous = box;
-        return still;
-      },
-      { intervals: [150], timeout: 10_000 },
-    )
-    .toBe(true);
-}

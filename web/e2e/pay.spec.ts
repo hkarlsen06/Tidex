@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
-import type { ConvexHttpClient } from "convex/browser";
 // The shared pay engine prices the rows the screens wrote, as the app does.
 import {
   addDays,
@@ -14,9 +13,8 @@ import {
   zonedISODate,
 } from "../../backend/convex/lib/shared/payroll";
 import { tariffCatalogue } from "../../backend/convex/lib/tariffCatalogue";
-import { api, makeAdmin, shot, type TestUser, test } from "./fixtures";
+import { type Accounts, api, makeAdmin, PAYROLL, serverRows, settled, shot, test, type TestUser } from "./fixtures";
 
-const PAYROLL = "2026-11";
 const ZONE = "Europe/Oslo";
 test.use({ timezoneId: ZONE });
 
@@ -26,32 +24,10 @@ test.beforeEach(({ page }) => {
   page.on("console", (m) => m.type() === "error" && console.log(`CONSOLEERROR ${m.text().slice(0, 600)}`));
 });
 
-type Accounts = { seed: <T>(user: TestUser, run: (convex: ConvexHttpClient, id: string) => Promise<T>) => Promise<T> };
 type Row = Record<string, unknown> & { id: string };
 
 const today = () => zonedISODate(new Date(), ZONE);
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
-
-/**
- * Waits until a sheet has stopped moving. Phone sheets slide and resize with their content, and a
- * tap during that lands on the backdrop and closes them.
- */
-async function settled(dialog: Locator): Promise<Locator> {
-  await expect(dialog).toBeVisible();
-  let previous = "";
-  await expect
-    .poll(
-      async () => {
-        const box = JSON.stringify(await dialog.boundingBox());
-        const still = box === previous;
-        previous = box;
-        return still;
-      },
-      { intervals: [150], timeout: 10_000 },
-    )
-    .toBe(true);
-  return dialog;
-}
 
 /** Taps a control inside a sheet once the sheet has stopped moving. */
 async function tap(dialog: Locator, control: Locator) {
@@ -76,23 +52,9 @@ async function setWage(scope: Locator, amount: number) {
   await input.press("Enter");
 }
 
-async function rows(accounts: Accounts, user: TestUser) {
-  return await accounts.seed(user, async (convex) => {
-    const args = { payroll_revision: PAYROLL };
-    const [jobs, snapshots, shifts, settings] = await Promise.all([
-      convex.query(api.jobs.list, args) as Promise<Row[]>,
-      convex.query(api.wageSnapshots.list, args) as Promise<Row[]>,
-      convex.query(api.userShifts.list, args) as Promise<Row[]>,
-      convex.query(api.userSettings.mine, {}) as Promise<Row | null>,
-    ]);
-    const live = <T extends Row>(list: T[]) => list.filter((r) => r.deleted_at == null);
-    return { jobs: live(jobs), snapshots: live(snapshots), shifts: live(shifts), settings };
-  });
-}
-
 /** Gross pay per shift date, priced by the engine from the rows on the server. */
 async function grossByDate(accounts: Accounts, user: TestUser, from: string, to: string) {
-  const data = await rows(accounts, user);
+  const data = await serverRows(accounts, user);
   const input = { settings: data.settings, jobs: data.jobs, snapshots: data.snapshots, shifts: data.shifts, recurring: [] } as unknown as PayrollInput;
   return Object.fromEntries(computeShiftsInRange(input, from, to, ZONE).map((s) => [s.shift.shift_date, shiftGrossPay(s)]));
 }
@@ -181,7 +143,7 @@ test("create a job with an hourly wage and see a shift priced", async ({ page, a
   await expect(dialog).toBeHidden();
 
   await expect(page.getByText("Corner Bakery").first()).toBeVisible();
-  const data = await rows(accounts, user);
+  const data = await serverRows(accounts, user);
   const job = data.jobs.find((j) => j.name === "Corner Bakery")!;
   expect(job.is_default).toBe(true);
   const baseline = data.snapshots.find((s) => s.job_id === job.id)!;
@@ -196,8 +158,8 @@ test("create a job with an hourly wage and see a shift priced", async ({ page, a
 });
 
 const snapshotsOf = async (accounts: Accounts, user: TestUser, jobId: string) =>
-  (await rows(accounts, user)).snapshots.filter((s) => s.job_id === jobId).sort((a, b) => String(a.from_date ?? "").localeCompare(String(b.from_date ?? "")));
-const jobOf = async (accounts: Accounts, user: TestUser, jobId: string) => (await rows(accounts, user)).jobs.find((j) => j.id === jobId);
+  (await serverRows(accounts, user)).snapshots.filter((s) => s.job_id === jobId).sort((a, b) => String(a.from_date ?? "").localeCompare(String(b.from_date ?? "")));
+const jobOf = async (accounts: Accounts, user: TestUser, jobId: string) => (await serverRows(accounts, user)).jobs.find((j) => j.id === jobId);
 
 test("a wage change from a future date leaves earlier shifts on the old rate", async ({ page, accounts }) => {
   const user = await accounts.create();
@@ -377,7 +339,7 @@ test("set break deduction", async ({ page, accounts }) => {
   await expect(editor).toBeHidden();
 
   const saved = (await snapshotsOf(accounts, user, jobId)).at(-1)!;
-  expect(saved.break_method).not.toBe("none");
+  expect(saved).toMatchObject({ break_enabled: true, break_method: "proportional" });
 });
 
 test("change the pay period and the payday, then correct the payday", async ({ page, accounts }) => {
@@ -544,8 +506,8 @@ test("a new job offers a currency and starts on the default job's payday", async
   await tap(dialog, dialog.getByRole("button", { name: "Continue" }));
   await sheet(page, "Choose your wage type");
 
-  await expect.poll(async () => (await rows(accounts, user)).jobs.find((j) => j.name === "Dock Cafe")?.currency).toBe("€");
-  expect((await rows(accounts, user)).jobs.find((j) => j.name === "Dock Cafe")?.payroll_day).toBe(20);
+  await expect.poll(async () => (await serverRows(accounts, user)).jobs.find((j) => j.name === "Dock Cafe")?.currency).toBe("€");
+  expect((await serverRows(accounts, user)).jobs.find((j) => j.name === "Dock Cafe")?.payroll_day).toBe(20);
 });
 
 test("pay settings opened with a work date show the rates that applied then", async ({ page, accounts }) => {

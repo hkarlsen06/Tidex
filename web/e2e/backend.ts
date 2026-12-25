@@ -15,7 +15,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { homedir, tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BACKEND_PORT, BACKEND_SITE_PORT, CLERK_PUBLISHABLE_KEY, clerkSecretKey } from "./env";
+import { BACKEND_PORT, BACKEND_SITE_PORT, CLERK_PUBLISHABLE_KEY, clerkSecretKey, SUPERADMIN_CLERK_ID } from "./env";
 import { E2E_ISSUER, e2eAuthProvider } from "./fakeAuth";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
@@ -27,7 +27,7 @@ const BINARY_ZIP = "convex-local-backend-aarch64-apple-darwin.zip";
 const INSTANCE = "tidex-e2e";
 const ORIGIN = `http://127.0.0.1:${BACKEND_PORT}`;
 const SITE = `http://127.0.0.1:${BACKEND_SITE_PORT}`;
-const SUPERADMIN = { id: "032d8c2a-9af6-4777-99f0-24e2c4058bf3", clerk: process.env.E2E_SUPERADMIN_CLERK_ID ?? "user_3KxjwECIchQJibGNM074P22RnQx" };
+const SUPERADMIN = { id: "032d8c2a-9af6-4777-99f0-24e2c4058bf3", clerk: SUPERADMIN_CLERK_ID };
 /** Bump when the seed or the way the template is built changes. */
 const TEMPLATE_VERSION = 2;
 
