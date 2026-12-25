@@ -27,16 +27,6 @@ enum PayLimits {
 
   /// A first day for the daily threshold that the engines read: a real date as YYYY-MM-DD.
   static func isValidDailyThresholdFrom(_ date: String) -> Bool {
-    let parts = date.split(separator: "-", omittingEmptySubsequences: false)
-    guard parts.map(\.count) == [4, 2, 2],
-      parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }),
-      let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2])
-    else { return false }
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-    guard let resolved = calendar.date(from: DateComponents(year: year, month: month, day: day))
-    else { return false }
-    let back = calendar.dateComponents([.year, .month, .day], from: resolved)
-    return back.year == year && back.month == month && back.day == day
+    PayPeriodCalendar.adding(days: 0, to: date) == date
   }
 }

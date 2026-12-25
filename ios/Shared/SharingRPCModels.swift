@@ -145,27 +145,18 @@ enum PauseWindowSupport {
       return false
     }
 
-    let shiftStart = Double(timeToMinutes(shiftStartTime))
-    var shiftEnd = Double(timeToMinutes(shiftEndTime))
-    if shiftEnd <= shiftStart {
-      shiftEnd += 24 * 60
+    let shift = minuteRange(start: shiftStartTime, end: shiftEndTime)
+    let pause = minuteRange(start: normalized.start, end: normalized.end)
+    return [0.0, 24.0 * 60.0].contains { base in
+      pause.start + base >= shift.start && pause.end + base <= shift.end
     }
+  }
 
-    let windowStart = Double(timeToMinutes(normalized.start))
-    var windowEnd = Double(timeToMinutes(normalized.end))
-    if windowEnd <= windowStart {
-      windowEnd += 24 * 60
-    }
-
-    for base in [0.0, 24.0 * 60.0] {
-      let start = windowStart + base
-      let end = windowEnd + base
-      if start >= shiftStart, end <= shiftEnd {
-        return true
-      }
-    }
-
-    return false
+  /// Minutes from the start day's midnight. An end at or before the start is on the next day.
+  private static func minuteRange(start: String, end: String) -> (start: Double, end: Double) {
+    let startMinutes = Double(timeToMinutes(start))
+    let endMinutes = Double(timeToMinutes(end))
+    return (startMinutes, endMinutes <= startMinutes ? endMinutes + 24 * 60 : endMinutes)
   }
 
   private static func clippedIntervals(
@@ -173,26 +164,15 @@ enum PauseWindowSupport {
     shiftStartTime: String,
     shiftEndTime: String
   ) -> [(start: Double, end: Double)] {
-    let shiftStart = Double(timeToMinutes(shiftStartTime))
-    var shiftEnd = Double(timeToMinutes(shiftEndTime))
-    if shiftEnd <= shiftStart {
-      shiftEnd += 24 * 60
-    }
-
+    let shift = minuteRange(start: shiftStartTime, end: shiftEndTime)
     var intervals: [(start: Double, end: Double)] = []
 
     for window in windows {
-      let windowStart = Double(timeToMinutes(window.start))
-      var windowEnd = Double(timeToMinutes(window.end))
-      if windowEnd <= windowStart {
-        windowEnd += 24 * 60
-      }
+      let pause = minuteRange(start: window.start, end: window.end)
 
       for base in [0.0, 24.0 * 60.0] {
-        let start = windowStart + base
-        let end = windowEnd + base
-        let clippedStart = max(start, shiftStart)
-        let clippedEnd = min(end, shiftEnd)
+        let clippedStart = max(pause.start + base, shift.start)
+        let clippedEnd = min(pause.end + base, shift.end)
 
         if clippedEnd > clippedStart {
           intervals.append((start: clippedStart, end: clippedEnd))
@@ -519,11 +499,6 @@ struct SharingRPCOvertimeConfig: Codable, Equatable, Sendable {
   /// The first day (YYYY-MM-DD) the daily threshold counts. Nil means every day.
   var dailyThresholdFrom: String?
 
-  static let disabled = SharingRPCOvertimeConfig(
-    enabled: false,
-    weeklyThresholdHours: 40,
-    rules: []
-  )
 }
 
 struct SharingRPCWageSnapshot: Codable, Sendable {
@@ -550,10 +525,6 @@ struct SharingRPCWageSnapshot: Codable, Sendable {
 
   var effectiveTaxPercentage: Double {
     taxPercentage ?? 0
-  }
-
-  var effectiveOvertime: SharingRPCOvertimeConfig {
-    overtime ?? .disabled
   }
 
   private enum CodingKeys: String, CodingKey {

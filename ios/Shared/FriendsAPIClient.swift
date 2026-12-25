@@ -19,16 +19,6 @@ import Foundation
   import UIKit
 #endif
 
-// MARK: - Widget Shift Status
-
-/// Status of a shift preview
-/// Note: This mirrors the app's ShiftPreviewStatus but is local to shared extension code.
-enum FriendShiftStatus: String, Codable, Sendable {
-  case active
-  case upcoming
-  case past
-}
-
 // MARK: - Combined Friends Data
 
 /// Combined data for a friend with their shift preview
@@ -43,7 +33,7 @@ struct FriendWithShift: Sendable {
   let startTime: String?
   let endTime: String?
   let gross: Double?
-  let status: FriendShiftStatus?
+  let status: ShiftPreviewStatus?
   var ownerTimeZone: String?
 
   var hasShift: Bool {
@@ -162,7 +152,7 @@ enum FriendsAPIClient {
 
     let results = activeSharers.map { sharer in
       let preview = previewMap[sharer.id]
-      let status = preview?.status.flatMap { FriendShiftStatus(rawValue: $0.rawValue) }
+      let status = preview?.status
 
       // No row means no share access or no data.
       let showEarnings = preview?.showEarnings ?? false
@@ -311,7 +301,7 @@ enum FriendsAPIClient {
 
   private static func sortFriends(_ friends: [FriendWithShift]) -> [FriendWithShift] {
     friends.sorted { lhs, rhs in
-      let priorityOrder: [FriendShiftStatus?] = [.active, .upcoming, .past, nil]
+      let priorityOrder: [ShiftPreviewStatus?] = [.active, .upcoming, .past, nil]
       let lhsPriority = priorityOrder.firstIndex(where: { $0 == lhs.status }) ?? 4
       let rhsPriority = priorityOrder.firstIndex(where: { $0 == rhs.status }) ?? 4
 
@@ -470,7 +460,7 @@ enum FriendsAPIClient {
       return lhs.displayName.localizedCaseInsensitiveCompare(rhs.displayName) == .orderedAscending
     }
 
-    private static func shiftStatusPriority(_ status: SharingPreviewStatus?) -> Int {
+    private static func shiftStatusPriority(_ status: ShiftPreviewStatus?) -> Int {
       switch status {
       case .active: return 0
       case .upcoming: return 1

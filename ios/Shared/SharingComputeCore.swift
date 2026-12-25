@@ -43,7 +43,8 @@ struct SharingComputedShift: Identifiable, Equatable, Sendable {
   var calculationContext: SharingShiftCalculationContext?
 }
 
-enum SharingPreviewStatus: String, Codable, Sendable {
+/// Status of a shift preview in the app and extensions.
+enum ShiftPreviewStatus: String, Codable, Sendable {
   case active
   case upcoming
   case past
@@ -52,7 +53,7 @@ enum SharingPreviewStatus: String, Codable, Sendable {
 struct SharingComputedPreview: Sendable {
   let sharerId: String
   let shift: SharingComputedShift?
-  let status: SharingPreviewStatus?
+  let status: ShiftPreviewStatus?
   let showEarnings: Bool
   var ownerTimeZone: String?
 }
@@ -516,7 +517,7 @@ enum SharingComputeCore {
     for shift in shifts {
       let scoped = snapshotsForJob(jobId: shift.jobId, context: context)
       let snapshot = snapshotForDate(shift.shiftDate, from: scoped)
-      let config = runtimeOvertimeConfig(snapshot?.effectiveOvertime)
+      let config = runtimeOvertimeConfig(snapshot?.overtime)
       guard let shiftDayStart = dayCalendar.dayStart(ofISODate: shift.shiftDate) else { continue }
 
       for period in shift.computed.wagePeriods {
@@ -532,7 +533,7 @@ enum SharingComputeCore {
             supplementRate: period.supplementRate,
             supplements: period.supplements
           )
-          let week = dayCalendar.isoDate(of: isoWeekStart(for: partStart))
+          let week = dayCalendar.isoDate(of: dayCalendar.isoWeekStart(for: partStart))
           let key = "\(shift.jobId ?? "__nil__")|\(week)"
           let segment = SharingOvertimeSegment(
             shift: shift,
@@ -887,17 +888,13 @@ enum SharingComputeCore {
     var cursor = start
 
     while cursor < end {
-      let weekEnd = dayCalendar.dayStart(for: isoWeekStart(for: cursor), addingDays: 7)
+      let weekEnd = dayCalendar.dayStart(for: dayCalendar.isoWeekStart(for: cursor), addingDays: 7)
       let partEnd = min(end, weekEnd)
       result.append((cursor, partEnd))
       cursor = partEnd
     }
 
     return result
-  }
-
-  private static func isoWeekStart(for date: Date) -> Date {
-    dayCalendar.isoWeekStart(for: date)
   }
 
   private static func expandedISOWeekRange(startDate: String, endDate: String) -> (
@@ -908,8 +905,8 @@ enum SharingComputeCore {
     else {
       return (startDate, endDate)
     }
-    let expandedStart = isoWeekStart(for: start)
-    let endWeekStart = isoWeekStart(for: end)
+    let expandedStart = dayCalendar.isoWeekStart(for: start)
+    let endWeekStart = dayCalendar.isoWeekStart(for: end)
     let expandedEnd = dayCalendar.dayStart(for: endWeekStart, addingDays: 6)
     let carryInStart = dayCalendar.dayStart(for: expandedStart, addingDays: -1)
     return (dayCalendar.isoDate(of: carryInStart), dayCalendar.isoDate(of: expandedEnd))
@@ -953,12 +950,6 @@ enum SharingComputeCore {
     }
     return merged
   }
-
-  private static let sharingCalendar: Calendar = {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = .current
-    return calendar
-  }()
 
   private static let dayCalendar = PayrollDayCalendar()
 
@@ -1214,8 +1205,7 @@ enum SharingComputeCore {
     let monthEndISO = monthEnd(year: year, month: month)
     let exclusionSet = Set(recurring.exclusions ?? [])
 
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = .current
+    let calendar = Calendar.gregorian(in: .current)
 
     var startComponents = DateComponents()
     startComponents.year = year
@@ -1308,8 +1298,7 @@ enum SharingComputeCore {
       return true
     }
 
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = .current
+    let calendar = Calendar.gregorian(in: .current)
 
     switch endCondition {
     case .months(let value):
@@ -1337,7 +1326,8 @@ enum SharingComputeCore {
   /// midnight then.
   private static func civilDay(_ dateString: String) -> (number: Int, utcOffset: Int)? {
     guard let day = PayrollDayCalendar.dayNumber(ofISODate: dateString),
-      let zone = isoDateFormatter.timeZone, zone == .current, zone == sharingCalendar.timeZone
+      let zone = isoDateFormatter.timeZone, zone == .current,
+      zone == Calendar.gregorian(in: .current).timeZone
     else { return nil }
     // Zones run from UTC-12 to UTC+14, so local midnight falls inside these hours.
     let utcMidnight = Date(timeIntervalSince1970: Double(day) * 86_400)
@@ -1349,14 +1339,15 @@ enum SharingComputeCore {
 
   private static func monthFromISO(_ dateString: String) -> Int? {
     if civilDay(dateString) != nil { return Int(dateString.dropFirst(5).prefix(2)) }
-    return dateFromISO(dateString).map { sharingCalendar.component(.month, from: $0) }
+    return dateFromISO(dateString).map {
+      Calendar.gregorian(in: .current).component(.month, from: $0)
+    }
   }
 
   private static func weekdayFromISO(_ dateString: String) -> Int {
     if let day = civilDay(dateString) { return PayrollDayCalendar.weekday(ofDayNumber: day.number) }
     guard let date = dateFromISO(dateString) else { return 1 }
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = .current
+    let calendar = Calendar.gregorian(in: .current)
     let weekday = calendar.component(.weekday, from: date)
     return weekday == 1 ? 7 : weekday - 1
   }
@@ -1379,8 +1370,7 @@ enum SharingComputeCore {
       return 0
     }
 
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = .current
+    let calendar = Calendar.gregorian(in: .current)
 
     let fromStart = calendar.startOfDay(for: fromDate)
     let toStart = calendar.startOfDay(for: toDate)

@@ -535,7 +535,7 @@ final class SharingService {
             shift.ownerTimeZone = payloadRow.ownerTimeZone
             return shift
           },
-          status: preview.status.flatMap { ShiftPreviewStatus(rawValue: $0.rawValue) },
+          status: preview.status,
           showEarnings: preview.showEarnings,
           currency: previewCurrency,
           hasSharedCalendarContent: hasSharedCalendarContent,

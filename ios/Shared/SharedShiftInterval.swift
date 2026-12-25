@@ -42,7 +42,7 @@ struct SharedShiftInterval: Equatable, Sendable {
     self.timeZone = zone
   }
 
-  func status(at now: Date) -> SharingPreviewStatus {
+  func status(at now: Date) -> ShiftPreviewStatus {
     if now < start { return .upcoming }
     return now < end ? .active : .past
   }
