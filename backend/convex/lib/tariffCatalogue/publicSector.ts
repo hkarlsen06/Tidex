@@ -8,6 +8,24 @@ import {
   type CatalogueEntry,
 } from "./model";
 
+/** Overtime where the hourly premium comes from 1850 hours a year, whatever the job's own year is. */
+function annualHoursOvertime(weeklyHours: number, divisor: number) {
+  const overtime = standardOvertime(weeklyHours, "06:00", "00:00");
+  overtime.premiumBaseMultiplier = divisor / 1850;
+  for (const rule of overtime.rules)
+    if (rule.appliesOnHolidays) rule.percent = 400 / 3;
+  for (const rule of holidayRules(400 / 3, "12:00", true))
+    overtime.rules.push({
+      days: allDays,
+      from: rule.from,
+      to: rule.to,
+      percent: 400 / 3,
+      appliesOnHolidays: true,
+      dates: rule.dates,
+    });
+  return overtime;
+}
+
 const ksSource =
   "https://www.ks.no/globalassets/fagomrader/lonn-og-tariff/tariff-2024/hovedtariffavtalen-2026-2028---interaktiv-til-nettsiden.pdf";
 const ksSupplementSource =
@@ -116,19 +134,7 @@ for (const [hours, rota] of [
           },
         ]) satisfies SupplementRule[]),
   );
-  const overtime = standardOvertime(hours, "06:00", "00:00");
-  overtime.premiumBaseMultiplier = divisor / 1850;
-  for (const rule of overtime.rules)
-    if (rule.appliesOnHolidays) rule.percent = 400 / 3;
-  for (const rule of holidayRules(400 / 3, "12:00", true))
-    overtime.rules.push({
-      days: allDays,
-      from: rule.from,
-      to: rule.to,
-      percent: 400 / 3,
-      appliesOnHolidays: true,
-      dates: rule.dates,
-    });
+  const overtime = annualHoursOvertime(hours, divisor);
   if (rota) overtime.enabled = false;
   publicSectorTariffs.push(
     tariff({
@@ -229,19 +235,7 @@ for (const rota of [false, true]) {
           },
         ]) satisfies SupplementRule[]),
   );
-  const overtime = standardOvertime(37.5, "06:00", "00:00");
-  overtime.premiumBaseMultiplier = 1950 / 1850;
-  for (const rule of overtime.rules)
-    if (rule.appliesOnHolidays) rule.percent = 400 / 3;
-  for (const rule of holidayRules(400 / 3, "12:00", true))
-    overtime.rules.push({
-      days: allDays,
-      from: rule.from,
-      to: rule.to,
-      percent: 400 / 3,
-      appliesOnHolidays: true,
-      dates: rule.dates,
-    });
+  const overtime = annualHoursOvertime(37.5, 1950);
   publicSectorTariffs.push(
     tariff({
       id: `pbl_${rota ? "rota" : "day"}`,
