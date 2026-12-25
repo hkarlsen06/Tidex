@@ -25,30 +25,6 @@ internal struct ShiftHomeWidgetView: View {
   internal let entry: ShiftWidgetEntry
   @Environment(\.widgetRenderingMode) internal var renderingMode: WidgetRenderingMode
 
-  private var daysLabel: String {
-    String(localized: .widgetDays)
-  }
-
-  private var leftLabel: String {
-    String(localized: .widgetLeft)
-  }
-
-  /// Color for start time based on shift state
-  private var startTimeColor: Color {
-    if entry.shiftHasStarted {
-      return renderingMode.secondaryText
-    }
-    return entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText
-  }
-
-  /// Color for end time based on shift state
-  private var endTimeColor: Color {
-    if entry.shiftHasStarted {
-      return entry.hasShift ? renderingMode.primaryText : renderingMode.mutedText
-    }
-    return renderingMode.secondaryText
-  }
-
   /// Whether to use tinted monochrome logo (for accented/vibrant modes)
   private var useTintedLogo: Bool {
     renderingMode != .fullColor
