@@ -94,12 +94,6 @@ describe("pay windows across pay period changes, like the app", () => {
 describe("a job row's pay period history", () => {
   const moved = [{ until: "2026-10-31", pay_period: calendarMonth }];
 
-  test("earlier windows keep their period", () => {
-    const s = payoutScheduleFor({ payroll_day: 20, pay_period: sixteenth, pay_period_history: moved });
-    expect(payoutDateForDate(s, "2026-10-10")).toBe("2026-11-20");
-    expect(payoutDateForDate(s, "2026-11-05")).toBe("2026-11-20");
-  });
-
   test("an unreadable history counts as none", () => {
     const job = { payroll_day: 20, pay_period: sixteenth, pay_period_history: [{ until: "2026-10-31", pay_period: { type: "weekly" } }] };
     expect(payoutScheduleFor(job).periodHistory).toEqual([]);

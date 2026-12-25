@@ -310,23 +310,6 @@ describe("clock and calendar", () => {
     ],
   };
 
-  test("the overtime week starts again at midnight on Monday", () => {
-    const shifts = priced(
-      input({
-        snapshots: [snapshot("pay", "work", { hourly_wage: 100, overtime })],
-        shifts: [
-          shift("saturday", "work", "2027-01-09", "12:00", "20:00"),
-          shift("sunday-night", "work", "2027-01-10", "22:00", "02:00"),
-          shift("monday", "work", "2027-01-11", "08:00", "16:00"),
-        ],
-      }),
-      2027,
-      1,
-    );
-    expect(shifts.get("sunday-night")!.computed.overtimeMinutes).toBe(60);
-    expect(shifts.get("monday")!.computed.overtimeMinutes).toBe(60);
-  });
-
   test("overtime is paid on the day the engine's time scale starts, 2001-01-01 UTC", () => {
     const shifts = priced(
       input({

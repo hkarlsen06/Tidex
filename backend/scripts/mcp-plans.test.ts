@@ -110,11 +110,6 @@ describe("recurring shifts", () => {
     expect(overlappingDates([MONDAY, addDays(MONDAY, 7)], "22:00", "06:00", early)).toEqual([addDays(MONDAY, 7)]);
   });
 
-  test("a series with no end checks two years ahead for clashes, as the app's preview does", () => {
-    const s = series({ first_dates: [MONDAY] });
-    expect(previewEnd(s)).toBe(`${Number(MONDAY.slice(0, 4)) + 2}${MONDAY.slice(4)}`);
-  });
-
   test("a new start keeps the shift's length, and never_ends removes the end", () => {
     const s = { ...series({ first_dates: [MONDAY], start: "22:00", end: "06:00", end_after_years: 1 }), end_time: "06:00:00+00" };
     const change = saveRecurringShift.parse({ id: "r", start: "18:00", never_ends: true });

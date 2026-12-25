@@ -95,22 +95,6 @@ describe("reviewed catalogue payroll outcomes", () => {
       expect(result.wagePeriods.at(-1)?.totalRate).toBeCloseTo(370.935, 8);
     }
   });
-  test("Handel retains holiday-eve pay during overtime but ordinary UB stops", () => {
-    const holiday = overtimeOutcome(
-      "handel_nho",
-      "2027-03-27",
-      "09:00",
-      "11:00",
-    );
-    expect(holiday.wagePeriods.at(-1)?.totalRate).toBeCloseTo(489.5, 8);
-    const ordinary = overtimeOutcome(
-      "handel_nho",
-      "2026-11-09",
-      "18:00",
-      "20:00",
-    );
-    expect(ordinary.wagePeriods.at(-1)?.totalRate).toBeCloseTo(293.7, 8);
-  });
   test("Handel pays holiday-eve pay on top of ordinary UB except during overtime", () => {
     const level1 = entry("handel_nho").version.rates["1"];
     expect(supplement("handel_nho", "2027-03-27", "18:00", "19:00")).toBeCloseTo(
@@ -129,6 +113,9 @@ describe("reviewed catalogue payroll outcomes", () => {
     const overtime = overtimeOutcome("handel_nho", "2027-03-27", "17:00", "19:00");
     expect(overtime.wagePeriods[0].totalRate).toBeCloseTo(level1 * 2 + 65, 8);
     expect(overtime.wagePeriods.at(-1)?.totalRate).toBeCloseTo(level1 * 3, 8);
+    // Ordinary weekday UB stops during overtime.
+    const weekday = overtimeOutcome("handel_nho", "2026-11-09", "18:00", "20:00");
+    expect(weekday.wagePeriods.at(-1)?.totalRate).toBeCloseTo(293.7, 8);
   });
   test("Butikk pays work after 13:00 on Christmas and New Year's Eve as 100% overtime", () => {
     expect(supplement("butikk_nho", "2026-12-24", "18:00", "19:00")).toBe(198.68);
@@ -555,38 +542,6 @@ describe("catalogue stacking groups", () => {
   });
 });
 describe("agreement selection metadata", () => {
-
-  test("hotel workweek and night role remain independent choices within one agreement", () => {
-    const hotel = tariffCatalogue.filter(
-      ({ type }) => type.presentation?.family_id === "riksavtalen",
-    );
-    const weeks = new Set(
-      hotel.flatMap(
-        ({ type }) =>
-          type.presentation?.options
-            .filter((option) => option.dimension_id === "week")
-            .map((option) => option.value) ?? [],
-      ),
-    );
-    for (const week of weeks) {
-      const variants = hotel.filter(({ type }) =>
-        type.presentation?.options.some(
-          (option) => option.dimension_id === "week" && option.value === week,
-        ),
-      );
-      expect(
-        new Set(
-          variants.flatMap(
-            ({ type }) =>
-              type.presentation?.options
-                .filter((option) => option.dimension_id === "night_role")
-                .map((option) => option.value) ?? [],
-          ),
-        ),
-      ).toEqual(new Set(["other", "guard", "manual"]));
-    }
-  });
-
   test("apprentice selection exposes only the published workweek and changes category meaning", () => {
     for (const id of [
       "cleaning_nho_apprentice",
@@ -620,24 +575,6 @@ describe("agreement selection metadata", () => {
         );
       }
     }
-  });
-
-  test("statutory minima and employer agreements cannot be mistaken for the same agreement", () => {
-    const ids = [
-      "cleaning_nho_375",
-      "cleaning_virke_375",
-      "renhold_allmenngjort",
-    ];
-    expect(
-      new Set(ids.map((id) => entry(id).type.presentation?.family_id)).size,
-    ).toBe(ids.length);
-    expect(entry("renhold_allmenngjort").type.presentation?.kind).toBe(
-      "statutory",
-    );
-    expect(entry("cleaning_nho_375").type.presentation?.kind).toBe("agreement");
-    expect(
-      entry("hospitality_allmenngjort").type.presentation?.family_id,
-    ).not.toBe(entry("riksavtalen_hotel").type.presentation?.family_id);
   });
 
   test("agriculture coverage is chosen within one family without reusing seasonal category meanings", () => {

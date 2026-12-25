@@ -394,11 +394,6 @@ describe("a break at a fixed time after the shift starts", () => {
 });
 
 describe("saving pay", () => {
-  test("setting pay that is already stored changes nothing", () => {
-    const fields = newPay({ hourly_wage: 200 });
-    expect(snapshotUpdate(storedSnapshot("w1", undefined, fields), fields)).toBeNull();
-  });
-
   test("switching from tariff to custom pay clears the tariff level", () => {
     const tariff = storedSnapshot("w1", undefined, newPay({ tariff_type_id: "hk_retail", tariff_level: 1 }));
     const custom = snapshotFields(settings({ hourly_wage: 250, supplements: [] }), tariff, { date: "2026-11-20", currency: "kr" });

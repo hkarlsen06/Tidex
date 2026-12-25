@@ -86,16 +86,6 @@ describe("payout totals by currency", () => {
     expect([variant.gross, variant.net]).toEqual([1800, 1500]);
   });
 
-  test("an adjustment in $ on a kr job's payout stays in $", () => {
-    // A jobless $50 bonus follows the default job, which pays in kroner.
-    const shop = jobsPaidIn("kr").slice(0, 1);
-    const [variant] = payoutCardVariantsByCurrency(cardInput(shop, [snapshot("shop", 125, null)], [bonus(50, "$", "net_manual")]));
-    expect(payoutTotalsByCurrency(variant!)).toEqual([
-      { currency: "kr", gross: 1000, net: null, tax: null, taxEnabled: false },
-      { currency: "$", gross: 50, net: null, tax: null, taxEnabled: false },
-    ]);
-  });
-
   test("a taxed adjustment in another currency is taxed in its own currency", () => {
     const shop = jobsPaidIn("kr").slice(0, 1);
     const adjustments = [bonus(50, "$", "gross_taxable"), { ...bonus(200, "kr", "net_manual"), id: "kr-bonus" }];

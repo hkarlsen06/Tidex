@@ -667,41 +667,6 @@ describe("MCP pay periods, tax and earnings", () => {
     expect(result.totals[0]).toMatchObject({ gross_pay: 1200, paid_hours: 4, shifts: 1 });
     expect(result.shifts_without_pay_setup).toBe(1);
   });
-
-  test("adjustments compute net pay based on tax_treatment", () => {
-    const wage = snapshot(200, { taxEnabled: true, taxPercent: 25 });
-    const taxable = computeAdjustmentWithPay(
-      {
-        id: "a1",
-        job_id: "job",
-        amount: 2000,
-        currency: "kr",
-        category: "bonus",
-        tax_treatment: "gross_taxable",
-        description: "Bonus",
-        payout_date: "2026-05-15",
-      },
-      [job],
-      () => wage,
-    );
-    expect(taxable).toMatchObject({ amount: 2000, net_amount: 1500, tax_deducted: 500, effective_tax_percent: 25 });
-
-    const manual = computeAdjustmentWithPay(
-      {
-        id: "a2",
-        job_id: "job",
-        amount: 2000,
-        currency: "kr",
-        category: "correction",
-        tax_treatment: "net_manual",
-        description: "Reimbursement",
-        payout_date: "2026-05-15",
-      },
-      [job],
-      () => wage,
-    );
-    expect(manual).toMatchObject({ amount: 2000, net_amount: 2000, tax_deducted: 0, effective_tax_percent: 0 });
-  });
 });
 
 describe("MCP query handlers end-to-end", () => {

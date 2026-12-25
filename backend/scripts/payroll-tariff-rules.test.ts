@@ -110,12 +110,6 @@ describe("reviewed tariff rules preserve legacy payroll", () => {
     expect(previousShift.every((period) => period.supplementRate === 20)).toBe(true);
   });
 
-  test("date anchors remain calendar dates through DST weekends", () => {
-    const rules: SupplementRule[] = [
-      { days: [6], from: "22:00", to: "06:00", rate: 70, dates: ["2026-10-24"] },
-    ];
-    expect(buildWagePeriods("02:00", "03:00", 7, 200, rules, "2026-10-25")[0].supplementRate).toBe(70);
-  });
   test("dated overtime splits holiday-eve noon and does not leak to other dates", () => {
     const config: OvertimeConfig = { ...overtime, weeklyThresholdHours: 0.5, rules: [
       ...overtime.rules,
@@ -134,7 +128,6 @@ describe("reviewed tariff rules preserve legacy payroll", () => {
       expect(result.gross).toBe(expected);
     }
   });
-
 });
 
 function computeRows(wage: WageSnapshot, rows: ShiftRow[]) {

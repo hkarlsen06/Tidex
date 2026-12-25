@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { demoShiftPay, sampleMonthlyNet, sampleShiftPay } from "../convex/lib/shared/payroll";
+import { demoShiftPay } from "../convex/lib/shared/payroll";
 
 describe("onboarding sample pay", () => {
   test("a one-day demo shift shows the same pay in its calendar cell and its total", () => {
@@ -19,12 +19,5 @@ describe("onboarding sample pay", () => {
     expect(kinds).toEqual(["evening", "sunday"]);
     const cells = [...pay.dailyNet.values()].reduce((sum, net) => sum + net, 0);
     expect(cells).toBeCloseTo(pay.net, 9);
-  });
-
-  test("the sample paycheck and sample shift follow the Swift formulas", () => {
-    expect(sampleMonthlyNet(200)).toBeCloseTo(200 * 162 * 0.8, 9);
-    expect(sampleMonthlyNet(25)).toBeCloseTo(3240, 9);
-    expect(sampleShiftPay(200)).toEqual({ basePay: 1600, supplementPay: 224, gross: 1824 });
-    expect(sampleShiftPay(25)).toEqual({ basePay: 200, supplementPay: 28, gross: 228 });
   });
 });

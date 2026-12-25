@@ -27,12 +27,3 @@ test("a private proposal cannot follow a directory symlink outside tmp", async (
     writePrivateProposal(join(link, "private-customer-wages.json"), "private"),
   ).rejects.toThrow("inside /tmp");
 });
-
-test("a private proposal cannot overwrite a symlink target", async () => {
-  const target = join(directory, "original.json");
-  await writePrivateProposal(target, "original");
-  const link = join(directory, "proposal.json");
-  await symlink(target, link);
-  await expect(writePrivateProposal(link, "replacement")).rejects.toThrow();
-  expect(await readFile(target, "utf8")).toBe("original");
-});

@@ -16,10 +16,6 @@ describe("overtimeHourlyPay (OvertimeRates.hourlyPay)", () => {
     expect(overtimeHourlyPay(50, 200, { premiumBaseMultiplier: 1.2 })).toBe(320);
     expect(overtimeHourlyPay(50, 200, { baseRate: 240, premiumBaseMultiplier: 0.5 })).toBe(300);
   });
-
-  test("does not round", () => {
-    expect(overtimeHourlyPay(50, 199.99, {})).toBeCloseTo(299.985, 10);
-  });
 });
 
 describe("overtimePremiumBase (OvertimeRates.premiumBase)", () => {

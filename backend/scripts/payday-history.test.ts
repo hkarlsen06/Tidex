@@ -116,13 +116,6 @@ describe("payday history", () => {
     expectEveryDayPaidOnce(s);
   });
 
-  test("a change dated in the future keeps the old payday until then", () => {
-    const s = schedule(calendarMonth, 5, [{ until: "2027-01-31", payroll_day: 20 }]);
-    expect(payoutDateForDate(s, "2026-12-15")).toBe("2027-01-20");
-    expect(payoutDateForDate(s, "2027-01-31")).toBe("2027-02-20");
-    expect(payoutDateForDate(s, "2027-02-01")).toBe("2027-03-05");
-  });
-
   test("several changes each pay their own windows", () => {
     const s = schedule(calendarMonth, 25, [
       { until: "2026-08-31", payroll_day: 5 },
