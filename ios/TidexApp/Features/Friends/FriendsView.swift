@@ -222,7 +222,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
         return
       }
       Task {
-        await viewModel.loadSharers(forceRefreshPreviews: true)
+        await viewModel.loadSharers(afterChange: true)
       }
     }
     .onReceive(NotificationCenter.default.publisher(for: .friendsThreadDidUpdate)) { _ in
@@ -515,7 +515,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
         sharedUser: sharer,
         onVisibilityChange: {
           Task {
-            await viewModel.loadSharers(forceRefreshPreviews: true)
+            await viewModel.loadSharers(afterChange: true)
           }
         },
         onFeedPlacementChange: {
@@ -653,7 +653,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
       viewModel.handleBlockedUser(sharedUser.id)
       scheduleChatMetadataRefresh()
       Task {
-        await viewModel.loadSharers(forceRefreshPreviews: true)
+        await viewModel.loadSharers(afterChange: true)
       }
     } catch {
       activeChatHighlightUserId = nil
@@ -1239,7 +1239,7 @@ private struct SharedShiftsDetailView: View {
         sharedUser: sharer,
         onVisibilityChange: {
           Task {
-            await viewModel.loadSharers(forceRefreshPreviews: true)
+            await viewModel.loadSharers(afterChange: true)
           }
         },
         onFeedPlacementChange: onFeedPlacementChange,

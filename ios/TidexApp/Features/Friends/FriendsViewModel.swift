@@ -340,20 +340,25 @@ final class SharingViewModel: MonthNavigable {
   @ObservationIgnored private var sharersLoadTask: Task<Void, Never>?
 
   /// Load initial Friends tab data through the consolidated bootstrap RPC.
-  func loadSharers(forceRefreshPreviews: Bool = false) async {
-    if let sharersLoadTask {
-      await sharersLoadTask.value
+  /// - Parameter afterChange: A load already running may have started before the change, so
+  ///   this waits for it and loads again. Otherwise the running load answers this call too.
+  func loadSharers(afterChange: Bool = false) async {
+    let running = sharersLoadTask
+    if let running, !afterChange {
+      await running.value
       return
     }
-    let task = Task { await performSharersLoad(forceRefreshPreviews: forceRefreshPreviews) }
+    let task = Task {
+      await running?.value
+      await performSharersLoad()
+    }
     sharersLoadTask = task
-    defer { sharersLoadTask = nil }
     await task.value
+    if sharersLoadTask == task { sharersLoadTask = nil }
   }
 
   // swiftlint:disable:next cyclomatic_complexity function_body_length
-  private func performSharersLoad(forceRefreshPreviews: Bool) async {
-    _ = forceRefreshPreviews
+  private func performSharersLoad() async {
     sharersLoadErrorMessage = nil
 
     do {
@@ -465,7 +470,7 @@ final class SharingViewModel: MonthNavigable {
     }
     Haptics.play(.success)
     FriendInvite.didStartSharing()
-    await loadSharers()
+    await loadSharers(afterChange: true)
   }
 
   func applyFriendsTabBootstrap(_ bootstrap: FriendsTabBootstrapData) async {
@@ -646,7 +651,7 @@ final class SharingViewModel: MonthNavigable {
       if hasSelectedSharer {
         await loadShiftsForSelectedSharer()
       } else {
-        await loadSharers(forceRefreshPreviews: true)
+        await loadSharers(afterChange: true)
       }
       let elapsedMs =
         (DispatchTime.now().uptimeNanoseconds - startTime.uptimeNanoseconds) / 1_000_000
@@ -812,6 +817,8 @@ final class SharingViewModel: MonthNavigable {
       let converted = await Self.convertSharedShiftsOffMain(response.shifts)
       freshShiftSets.append(converted)
     }
+    // The conversion runs off the main actor, so another friend or month may be on screen by now.
+    guard !isStale(request) else { return }
     let freshShifts = Self.mergeSharedShifts(
       freshShiftSets,
       visibleRange: request.visibleRange
