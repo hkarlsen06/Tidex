@@ -133,7 +133,6 @@ struct CelebrationOverlay: View {
           if let featuredShift = data.featuredShift {
             FeaturedShiftCard(
               shift: featuredShift,
-              isToday: false,
               isBestShift: isMonthRecord,
               countdownText: nil,
               progress: nil,

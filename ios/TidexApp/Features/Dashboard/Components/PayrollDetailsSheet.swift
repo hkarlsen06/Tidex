@@ -22,7 +22,6 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
   var onShowPreviousPayout: (() -> Void)?  // swiftlint:disable:this explicit_acl
 
   @Environment(\.dismiss) private var dismiss  // swiftlint:disable:this explicit_type_interface
-  @Environment(\.userCurrency) private var currency  // swiftlint:disable:this explicit_type_interface
   @Environment(\.accessibilityReduceMotion) private var reduceMotion  // swiftlint:disable:this explicit_type_interface
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize  // swiftlint:disable:this explicit_type_interface
   @State private var expandedSupplementJobIds: Set<String> = []

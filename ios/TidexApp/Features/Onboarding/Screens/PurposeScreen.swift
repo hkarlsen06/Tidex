@@ -237,7 +237,6 @@ private struct PayPreviewCard: View {
   var body: some View {
     FeaturedShiftCard(
       shift: sampleShift,
-      isToday: false,
       isBestShift: true,
       countdownText: nil,
       progress: nil,

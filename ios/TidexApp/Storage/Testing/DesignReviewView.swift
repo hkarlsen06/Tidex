@@ -237,7 +237,7 @@
           net: 19_680, tax: 4_920, taxEnabled: true, isElevated: false
         )
         FeaturedShiftCard(
-          shift: Self.shifts[0], isToday: false, isBestShift: false,
+          shift: Self.shifts[0], isBestShift: false,
           countdownText: nil, surfaceStyle: .flat
         )
         ForEach(Self.shifts.prefix(2)) { shift in
@@ -297,7 +297,7 @@
           shifts: Self.shifts, year: 2_026, month: 9, jobs: [], currency: "kr",
           excludedFromTotalIds: []
         ),
-        month: month, year: 2_026, monthNumber: 9, currency: "kr",
+        year: 2_026, monthNumber: 9, currency: "kr",
         showEarnings: true, jobs: [], selectedDates: $selectedDates,
         confirmingDelete: false, isDeleting: false, selectedEarnings: nil,
         selectedCurrencyAggregate: nil, selectedHasTaxEnabled: true,

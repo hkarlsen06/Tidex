@@ -6,25 +6,6 @@ import UIKit
 /// Helper functions for filtering applicable supplements by time window
 /// Ported from lib/payroll/applicable-supplements.ts
 enum ApplicableSupplements {
-  /// Get ALL supplement rules for a specific weekday (not filtered by time)
-  /// Used to save non-visible rules alongside user edits
-  static func getAllWeekdaySupplements(
-    weekday: Int,
-    rules: [SupplementRule]
-  ) -> [CustomSupplementRuleWithId] {
-    rules
-      .filter { $0.days.contains(weekday) }
-      .map { rule in
-        CustomSupplementRuleWithId(
-          from: rule.from,
-          to: rule.to,
-          rate: rule.rate,
-          percent: rule.percent,
-          isCustom: false
-        )
-      }
-  }
-
   /// Get applicable supplement rules for a shift's time window
   ///
   /// Returns rules that overlap with the shift's time window.

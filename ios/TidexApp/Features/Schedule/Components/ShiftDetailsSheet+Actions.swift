@@ -384,23 +384,6 @@ extension ShiftDetailsSheet {
     "\(window.start) – \(ShiftCardFormatter.closingTime(window.end))"
   }
 
-  func durationMinutes(for window: PauseWindow) -> Int {
-    let start = minutes(for: window.start)
-    var end = minutes(for: window.end)
-    if end <= start {
-      end += 24 * 60
-    }
-    return end - start
-  }
-
-  func minutes(for hhmm: String) -> Int {
-    let parts = hhmm.split(separator: ":").compactMap { Int($0) }
-    guard parts.count == 2 else {
-      return 0
-    }
-    return (parts[0] * 60) + parts[1]
-  }
-
   private func segmentTimeRange(_ segment: SupplementSegment) -> String {
     let range = segment.timeRange
     guard layoutDirection == .rightToLeft else {

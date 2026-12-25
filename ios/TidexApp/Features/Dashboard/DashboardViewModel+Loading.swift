@@ -382,18 +382,6 @@ extension DashboardViewModel {
     return nil
   }
 
-  private func fetchShiftRows(  // swiftlint:disable:this type_contents_order
-    for userId: String,
-    year: Int,
-    month: Int
-  ) async -> [ShiftRow] {
-    await monthlyPayrollReadService.loadShiftRows(
-      for: userId,
-      year: year,
-      month: month
-    )
-  }
-
   private func fetchMonthRawWindows(  // swiftlint:disable:this type_contents_order
     for userId: String,
     displayYM: (year: Int, month: Int),
@@ -1224,7 +1212,6 @@ extension DashboardViewModel {
       currentMonthTaxEnabled: displayTaxEnabled,
       featuredItem: featuredSelection.item,
       featuredShift: featuredSelection.item?.shift,
-      isFeaturedItemToday: featuredSelection.isToday,
       featuredShiftIsBestShift: featuredSelection.isBestShift,
       currentMonthName: displayMonthName,
       previousMonthName: previousMonthName,
@@ -1373,7 +1360,6 @@ extension DashboardViewModel {
       currentMonthTaxEnabled: displayTaxEnabled,
       featuredItem: featuredSelection.item,
       featuredShift: featuredSelection.item?.shift,
-      isFeaturedItemToday: featuredSelection.isToday,
       featuredShiftIsBestShift: featuredSelection.isBestShift,
       currentMonthName: displayMonthName,
       previousMonthName: previousMonthName,
@@ -1389,21 +1375,5 @@ extension DashboardViewModel {
     components.day = 1
     guard let date = gregorianCalendar.date(from: components) else { return "" }  // swiftlint:disable:this conditional_returns_on_newline line_length
     return FormatterCache.monthNameFormatter(locale: .appLocale).string(from: date)
-  }
-
-  nonisolated private static func findBestShiftStatic(in shifts: [ShiftWithComputations])  // swiftlint:disable:this line_length type_contents_order
-    -> ShiftWithComputations?
-  {
-    guard !shifts.isEmpty else { return nil }  // swiftlint:disable:this conditional_returns_on_newline
-
-    let maxGross = shifts.map(\.grossPay).max() ?? 0  // swiftlint:disable:this explicit_type_interface
-    guard maxGross > 0 else { return shifts.first }  // swiftlint:disable:this conditional_returns_on_newline
-
-    let bestShifts =  // swiftlint:disable:this explicit_type_interface
-      shifts
-      .filter { $0.grossPay == maxGross }
-      .sorted { $0.shiftDate < $1.shiftDate }
-
-    return bestShifts.first
   }
 }

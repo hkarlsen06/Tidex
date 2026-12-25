@@ -93,7 +93,6 @@ extension ShiftsView {
               shifts: viewModel.shifts,
               eventCoverageByDate: viewModel.eventCoverageByDate,
               presentation: viewModel.calendarPresentation,
-              month: displayedMonthDate,
               year: viewModel.committedYear,
               monthNumber: viewModel.committedMonth,
               currency: viewModel.currency,
@@ -366,7 +365,6 @@ extension ShiftsView {
           shifts: viewModel.shifts,
           eventCoverageByDate: viewModel.eventCoverageByDate,
           presentation: viewModel.calendarPresentation,
-          month: displayedMonthDate,
           year: viewModel.committedYear,
           monthNumber: viewModel.committedMonth,
           currency: viewModel.currency,
@@ -1019,16 +1017,6 @@ extension ShiftsView {
       }
     }
     listReady = true
-  }
-
-  /// Convert displayed year/month to a Date for the calendar
-  /// Uses committed values to ensure calendar structure updates atomically with shift data
-  private var displayedMonthDate: Date {
-    var components = DateComponents()
-    components.year = viewModel.committedYear
-    components.month = viewModel.committedMonth
-    components.day = 1
-    return Calendar.gregorianCurrent.date(from: components) ?? Date()
   }
 
   // MARK: - Error View

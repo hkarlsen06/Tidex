@@ -59,14 +59,11 @@ struct StatsView: View {  // swiftlint:disable:this explicit_acl explicit_top_le
     }
   }
 
-  @discardableResult
-  private func refreshWorkSetupPresentationState() -> Bool {  // swiftlint:disable:this type_contents_order
-    let wasShowingPlaceholder: Bool = shouldShowWorkSetupRequiredPlaceholder
+  private func refreshWorkSetupPresentationState() {  // swiftlint:disable:this type_contents_order
     workSetupPresentationViewModel.refresh(
       userId: coordinator.userId,
       initialSyncComplete: coordinator.initialSyncComplete
     )
-    return wasShowingPlaceholder && !shouldShowWorkSetupRequiredPlaceholder
   }
 
   private var shouldShowWorkSetupRequiredPlaceholder: Bool {

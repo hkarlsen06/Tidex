@@ -824,22 +824,4 @@ extension DashboardViewModel {
     guard let date = Self.gregorianCalendar.date(from: components) else { return "" }  // swiftlint:disable:this conditional_returns_on_newline line_length
     return FormatterCache.monthNameFormatter(locale: .appLocale).string(from: date)
   }
-
-  /// Find the best (highest earnings) shift in a collection
-  /// Returns the first shift chronologically if multiple have the same max earnings
-  func findBestShift(in shifts: [ShiftWithComputations]) -> ShiftWithComputations? {
-    guard !shifts.isEmpty else { return nil }  // swiftlint:disable:this conditional_returns_on_newline
-
-    // Find max gross earnings
-    let maxGross = shifts.map(\.grossPay).max() ?? 0  // swiftlint:disable:this explicit_type_interface
-    guard maxGross > 0 else { return shifts.first }  // swiftlint:disable:this conditional_returns_on_newline
-
-    // Get all shifts with max earnings, sorted chronologically
-    let bestShifts =  // swiftlint:disable:this explicit_type_interface
-      shifts
-      .filter { $0.grossPay == maxGross }
-      .sorted { $0.shiftDate < $1.shiftDate }
-
-    return bestShifts.first
-  }
 }

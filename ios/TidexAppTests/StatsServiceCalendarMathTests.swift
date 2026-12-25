@@ -126,7 +126,7 @@ final class StatsServiceCalendarMathTests: XCTestCase {
         shift(date: $0.date, hours: 8, gross: $0.gross, taxPercent: taxPercent)
       }
       return FullYearComputedData(
-        year: year, shiftsByMonth: [:], shifts: computed, includedShifts: computed)
+        year: year, shiftsByMonth: [:], includedShifts: computed)
     }
     let focusYear = try XCTUnwrap(Int(try XCTUnwrap(focus.first?.date.prefix(4))))
     return StatsService.buildYearStats(

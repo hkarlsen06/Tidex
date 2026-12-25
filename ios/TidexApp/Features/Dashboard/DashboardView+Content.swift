@@ -534,7 +534,6 @@ extension DashboardView {
         }
         FeaturedShiftCard(
           shift: temporaryShift,
-          isToday: true,
           isBestShift: false,
           countdownText: String(localized: .commonInProgress),
           progress: 0,
@@ -575,7 +574,6 @@ extension DashboardView {
           }
           FeaturedShiftCard(
             shift: displayedFeaturedShift,
-            isToday: data.isFeaturedItemToday,
             isBestShift: data.featuredShiftIsBestShift,
             countdownText: state?.text,
             progress: shiftProgress,

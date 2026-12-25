@@ -219,12 +219,6 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     shift.isVirtual
   }
 
-  /// Whether editing is allowed
-  /// All shifts can be edited - virtual shifts will be converted to regular shifts
-  private var canEditTimes: Bool {
-    true
-  }
-
   /// Initialize the edit mode from the passed parameter
   init(
     shift: ShiftWithComputations,
@@ -484,14 +478,6 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       return .recurringOccurrence(recurringId: recurringId, date: shift.shiftDate)
     }
     return .standalone(shiftId: shift.id)
-  }
-
-  /// Base wage rate per hour (for showing in supplement rows)
-  private var baseWageRate: Double {
-    guard shift.computed.paidHours > 0 else {
-      return 0
-    }
-    return shift.computed.basePay / shift.computed.paidHours
   }
 
   var supplementSegments: [SupplementSegment] {

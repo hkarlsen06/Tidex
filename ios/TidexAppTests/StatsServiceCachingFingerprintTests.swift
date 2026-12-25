@@ -62,14 +62,15 @@ final class StatsServiceCachingFingerprintTests: XCTestCase {
       independentlyComputed.append(contentsOf: expected)
     }
 
-    XCTAssertEqual(cached.shifts, independentlyComputed)
+    let cachedShifts = (1...12).flatMap { cached.shiftsByMonth[$0] ?? [] }
+    XCTAssertEqual(cachedShifts, independentlyComputed)
     XCTAssertEqual(
       cached.includedShifts,
       ConflictExclusion.partition(shifts: independentlyComputed).includedShifts
     )
-    XCTAssertTrue(cached.shifts.contains { $0.shiftDate == "2024-02-29" })
-    XCTAssertTrue(cached.shifts.contains { $0.computed.overtimeMinutes > 0 })
-    XCTAssertLessThan(cached.includedShifts.count, cached.shifts.count)
+    XCTAssertTrue(cachedShifts.contains { $0.shiftDate == "2024-02-29" })
+    XCTAssertTrue(cachedShifts.contains { $0.computed.overtimeMinutes > 0 })
+    XCTAssertLessThan(cached.includedShifts.count, cachedShifts.count)
   }
 
   func testAnnualPayrollPreservesOvertimeFromPreviousMonthAndYear() throws {

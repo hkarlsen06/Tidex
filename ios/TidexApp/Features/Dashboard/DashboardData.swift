@@ -35,7 +35,6 @@ struct DashboardData: Equatable {  // swiftlint:disable:this explicit_acl explic
   // For other months: best shift (highest earnings) in that month
   let featuredItem: DashboardFeaturedItem?  // swiftlint:disable:this explicit_acl
   let featuredShift: ShiftWithComputations?  // swiftlint:disable:this explicit_acl
-  let isFeaturedItemToday: Bool  // swiftlint:disable:this explicit_acl
   let featuredShiftIsBestShift: Bool  // true = showing best shift, false = showing next shift  // swiftlint:disable:this explicit_acl line_length
 
   // Metadata

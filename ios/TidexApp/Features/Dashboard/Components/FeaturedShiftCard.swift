@@ -12,7 +12,6 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
   }
 
   let shift: ShiftWithComputations  // swiftlint:disable:this explicit_acl
-  let isToday: Bool  // swiftlint:disable:this explicit_acl
   let isBestShift: Bool  // true = showing best shift, false = showing next shift // swiftlint:disable:this explicit_acl
   let countdownText: String?  // Countdown text shown below the amount // swiftlint:disable:this explicit_acl
   /// Progress through the shift (0-100), shows a subtle progress bar when provided (for active shifts)
@@ -29,7 +28,6 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
 
   init(  // swiftlint:disable:this explicit_acl type_contents_order
     shift: ShiftWithComputations,
-    isToday: Bool,
     isBestShift: Bool,
     countdownText: String?,
     progress: Double? = nil,
@@ -40,7 +38,6 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
     surfaceStyle: SurfaceStyle = .standard
   ) {
     self.shift = shift
-    self.isToday = isToday
     self.isBestShift = isBestShift
     self.countdownText = countdownText
     self.progress = progress

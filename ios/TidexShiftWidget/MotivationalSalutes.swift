@@ -10,9 +10,4 @@ internal enum MotivationalSalutes {
       LocalizedStringResource.widgetSaluteKeys.randomElement() ?? "salute.01"
     return String(localized: key)
   }
-
-  /// Returns all salutes from the widget string catalog.
-  internal static func all() -> [String] {
-    LocalizedStringResource.widgetSaluteKeys.map { String(localized: $0) }
-  }
 }

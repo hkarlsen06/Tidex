@@ -335,9 +335,6 @@ final class ShiftsViewModel: MonthNavigable {
   /// The shift being copied or moved (stored when entering copy/move mode)
   var shiftForOperation: ShiftWithComputations?
 
-  /// Single vs multi-selection mode
-  var isMultiSelectMode: Bool { selectedDates.count > 1 }
-
   /// Computed earnings for selected dates (for header display)
   /// Looks across ALL cached months, not just the currently displayed month
   var selectedEarnings: (net: Double, gross: Double)? {

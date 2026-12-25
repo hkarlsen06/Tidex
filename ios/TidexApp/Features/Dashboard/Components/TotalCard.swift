@@ -22,7 +22,6 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
   /// When true, shows skeleton state with shimmer animation (for loading)
   var isLoading: Bool = false  // swiftlint:disable:this explicit_acl type_contents_order
 
-  @Environment(\.userCurrency) private var currency  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
   @Environment(\.accessibilityReduceMotion) private var reduceMotion  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
 

@@ -35,16 +35,6 @@ internal struct ShiftHomeWidgetView: View {
     String(localized: .widgetLeft)
   }
 
-  /// Primary time (large) - start time before shift, end time after shift starts
-  private var primaryTime: String {
-    entry.shiftHasStarted ? entry.endTime : entry.startTime
-  }
-
-  /// Secondary time (small) - end time before shift, start time after shift starts
-  private var secondaryTime: String {
-    entry.shiftHasStarted ? entry.startTime : entry.endTime
-  }
-
   // MARK: - Adaptive Colors for iOS 18 Themes
 
   /// Background color adapts to rendering mode
@@ -426,34 +416,6 @@ internal enum WidgetCurrencyFormatter {
 
     case .suffix:
       return "--- \(currency)"
-    }
-  }
-
-  /// Format an amount in compact form for stats (e.g., "1.5k", "15k")
-  internal static func formatCompact(_ amount: Double, currency: String) -> String {
-    let absAmount = abs(amount)
-    let formatted: String
-
-    let compactThreshold: Double = 1_000.0
-    if absAmount >= compactThreshold {
-      // Format as "Xk" or "X.Xk"
-      let thousands: Double = amount / compactThreshold
-      if thousands.truncatingRemainder(dividingBy: 1) == 0 {
-        formatted = "\(Int(thousands))k"
-      } else {
-        formatted = String(format: "%.1fk", thousands)
-      }
-    } else {
-      // Format as whole number
-      formatted = "\(Int(amount))"
-    }
-
-    switch display(for: currency) {
-    case .prefix:
-      return "\(currency)\(formatted)"
-
-    case .suffix:
-      return "\(formatted) \(currency)"
     }
   }
 }

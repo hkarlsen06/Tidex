@@ -16,7 +16,6 @@ private struct FullYearCacheKey: Hashable {
 struct FullYearComputedData {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
   let year: Int  // swiftlint:disable:this explicit_acl
   let shiftsByMonth: [Int: [ShiftWithComputations]]  // swiftlint:disable:this explicit_acl
-  let shifts: [ShiftWithComputations]
   let includedShifts: [ShiftWithComputations]
 
   /// Reuse payroll already computed for the year, including empty months.
@@ -38,7 +37,6 @@ struct FullYearComputedData {  // swiftlint:disable:this explicit_acl explicit_t
       shiftsByMonth: shiftsByMonth.mapValues { shifts in
         shifts.filter { includedIds.contains($0.id) && job.contains(jobId: $0.shift.job_id) }
       },
-      shifts: shifts.filter { includedIds.contains($0.id) && job.contains(jobId: $0.shift.job_id) },
       includedShifts: includedShifts.filter { job.contains(jobId: $0.shift.job_id) }
     )
   }
@@ -617,7 +615,6 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
     return FullYearComputedData(
       year: year,
       shiftsByMonth: shiftsByMonth,
-      shifts: fullYearShifts,
       includedShifts: ConflictExclusion.partition(shifts: fullYearShifts).includedShifts
     )
   }

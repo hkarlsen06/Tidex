@@ -80,10 +80,4 @@ extension ShiftsViewModel {
   func goToNextMonth() {
     monthContext.goToNextMonth()
   }
-
-  /// Reset to current month (non-blocking)
-  /// Delegates to SharedMonthContext - data reload happens via subscription
-  func goToCurrentMonth() {
-    monthContext.goToCurrentMonth()
-  }
 }

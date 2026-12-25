@@ -16,7 +16,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   let shifts: [ShiftWithComputations]
   let eventCoverageByDate: [String: [EventPresentation]]
   let presentation: ShiftsCalendarPresentation
-  let month: Date
   let year: Int
   let monthNumber: Int  // 1-12
   let currency: String
@@ -132,7 +131,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     shifts: [ShiftWithComputations],
     eventCoverageByDate: [String: [EventPresentation]] = [:],
     presentation: ShiftsCalendarPresentation = .empty(),
-    month: Date,
     year: Int,
     monthNumber: Int,
     currency: String,
@@ -181,7 +179,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     self.shifts = shifts
     self.eventCoverageByDate = eventCoverageByDate
     self.presentation = presentation
-    self.month = month
     self.year = year
     self.monthNumber = monthNumber
     self.currency = currency
@@ -1351,7 +1348,6 @@ struct CalendarDayAccessibilityModifier: ViewModifier {
       ScrollView {
         ShiftsCalendarView(
           shifts: [],
-          month: Date(),
           year: 2_025,
           monthNumber: 1,
           currency: "kr",

@@ -31,26 +31,6 @@ internal enum DayPresentationItem: Identifiable, Equatable {
     }
   }
 
-  internal var anchorDateISO: String {
-    switch self {
-    case .event(let event):
-      return event.anchorDateISO
-
-    case .shift(let shift):
-      return shift.shiftDate
-    }
-  }
-
-  internal var coveredDateISO: String {
-    switch self {
-    case .event(let event):
-      return event.coveredDateISO
-
-    case .shift(let shift):
-      return shift.shiftDate
-    }
-  }
-
   internal var isAllDayEvent: Bool {
     if case .event(let event) = self {
       return event.isAllDay
@@ -117,7 +97,6 @@ internal struct EventPresentation: Identifiable, Equatable {
   internal let coveredDateISO: String
 
   internal var id: String { event.id }
-  internal var anchorDateISO: String { event.start_date }
   internal var isAllDay: Bool { event.is_all_day }
   internal var sortTime: String { event.start_time ?? Self.allDaySortTime }
 }

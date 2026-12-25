@@ -143,12 +143,6 @@ struct CalendarDayCell<Content: View>: View {
   var showSingleUserIndicator: Bool = false
   /// Tint color for the single-person indicator (a neutral identity color, not a status color)
   var singleUserIndicatorColor: Color = .tidexTextPrimary
-  /// SF Symbol for the single-person indicator. When nil, "only you" (the default color) shows
-  /// `person.fill` and any other color, "only the friend", shows `person.crop.circle.fill`, so the
-  /// two are told apart by shape and not by color alone.
-  var singleUserIndicatorSymbol: String?
-  /// Shows a small event-presence indicator in the cell.
-  var showEventIndicator: Bool = false
   /// Number of events on this day. Controls how many segments the bottom indicator shows.
   var eventIndicatorCount: Int = 0
 
@@ -162,8 +156,6 @@ struct CalendarDayCell<Content: View>: View {
     showOverlapIndicator: Bool = false,
     showSingleUserIndicator: Bool = false,
     singleUserIndicatorColor: Color = .tidexTextPrimary,
-    singleUserIndicatorSymbol: String? = nil,
-    showEventIndicator: Bool = false,
     eventIndicatorCount: Int = 0,
     @ViewBuilder customContent: @escaping () -> Content
   ) {
@@ -173,8 +165,6 @@ struct CalendarDayCell<Content: View>: View {
     self.showOverlapIndicator = showOverlapIndicator
     self.showSingleUserIndicator = showSingleUserIndicator
     self.singleUserIndicatorColor = singleUserIndicatorColor
-    self.singleUserIndicatorSymbol = singleUserIndicatorSymbol
-    self.showEventIndicator = showEventIndicator
     self.eventIndicatorCount = eventIndicatorCount
     self.customContent = customContent
   }
@@ -250,18 +240,17 @@ struct CalendarDayCell<Content: View>: View {
           .imageScale(.small)
           .foregroundStyle(Color.tidexBlueText)
       } else if showSingleUserIndicator {
-        Image(systemName: resolvedSingleUserSymbol)
-          .font(.tidexMicro)
-          .imageScale(.small)
-          .foregroundStyle(singleUserIndicatorColor)
+        // "Only you" and "only the friend" differ in shape, not only in color.
+        Image(
+          systemName: singleUserIndicatorColor == .tidexTextPrimary
+            ? "person.fill" : "person.crop.circle.fill"
+        )
+        .font(.tidexMicro)
+        .imageScale(.small)
+        .foregroundStyle(singleUserIndicatorColor)
       }
     }
     .fixedSize()
-  }
-
-  private var resolvedSingleUserSymbol: String {
-    if let singleUserIndicatorSymbol { return singleUserIndicatorSymbol }
-    return singleUserIndicatorColor == .tidexTextPrimary ? "person.fill" : "person.crop.circle.fill"
   }
 
   /// Today's number keeps the size and place of every other day number. Its badge reaches out
@@ -479,14 +468,7 @@ struct CalendarDayCell<Content: View>: View {
   }
 
   private var displayedEventIndicatorSegmentCount: Int {
-    Self.eventIndicatorSegmentCount(for: resolvedEventIndicatorCount)
-  }
-
-  private var resolvedEventIndicatorCount: Int {
-    if eventIndicatorCount > 0 {
-      return eventIndicatorCount
-    }
-    return showEventIndicator ? 1 : 0
+    Self.eventIndicatorSegmentCount(for: eventIndicatorCount)
   }
 
   static func eventIndicatorSegmentCount(for eventCount: Int) -> Int {
@@ -505,8 +487,6 @@ extension CalendarDayCell where Content == EmptyView {
     showOverlapIndicator: Bool = false,
     showSingleUserIndicator: Bool = false,
     singleUserIndicatorColor: Color = .tidexTextPrimary,
-    singleUserIndicatorSymbol: String? = nil,
-    showEventIndicator: Bool = false,
     eventIndicatorCount: Int = 0
   ) {
     self.dayInfo = dayInfo
@@ -515,8 +495,6 @@ extension CalendarDayCell where Content == EmptyView {
     self.showOverlapIndicator = showOverlapIndicator
     self.showSingleUserIndicator = showSingleUserIndicator
     self.singleUserIndicatorColor = singleUserIndicatorColor
-    self.singleUserIndicatorSymbol = singleUserIndicatorSymbol
-    self.showEventIndicator = showEventIndicator
     self.eventIndicatorCount = eventIndicatorCount
     self.customContent = nil
   }
