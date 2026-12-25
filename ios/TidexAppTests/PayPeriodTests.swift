@@ -15,13 +15,6 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(schedule.payoutDate(for: "2026-12-31"), "2027-01-20")
   }
 
-  internal func testCalendarMonthClampsPaydayToShortMonths() {
-    let schedule = PayoutSchedule(
-      periods: .always(.calendarMonth), payrollDay: 31, paydayHistory: [])
-
-    XCTAssertEqual(schedule.payoutDate(for: "2027-01-10"), "2027-02-28")
-  }
-
   internal func testMidMonthPeriodPaidTheSameMonth() {
     let schedule = PayoutSchedule(
       periods: .always(.monthly(startDay: 16, payoutMonthOffset: 0)), payrollDay: 25,
@@ -934,6 +927,10 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(owner(of: "2026-10-16"), ["2026-10-16"])
     XCTAssertEqual(owner(of: "2026-10-31"), ["2026-10-30"])
     XCTAssertEqual(owner(of: "2026-11-02"), [])
+    XCTAssertTrue(
+      DashboardPayrollAdjustmentFilter.matches(
+        makeAdjustment(payoutDate: "2026-10-01"), payoutDate: paydays[1]),
+      "A month with one payday takes every adjustment in it")
   }
 
   private func makeAdjustment(

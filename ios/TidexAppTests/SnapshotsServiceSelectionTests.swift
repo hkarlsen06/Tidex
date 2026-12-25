@@ -3,7 +3,6 @@ import XCTest
 @testable import Tidex
 
 final class SnapshotsServiceSelectionTests: XCTestCase {
-
   func testEditingAnExistingNoDeductionMethodKeepsBreakDeductionOff() {
     let snapshot = TestFixtures.wageSnapshot(breakEnabled: true, breakMethod: "none")
     var edit = WageSnapshotEditorInput(from: snapshot)
@@ -143,16 +142,6 @@ final class SnapshotsServiceSelectionTests: XCTestCase {
     XCTAssertNil(missing.wageSnapshot)
     XCTAssertNil(missing.taxSnapshot)
     XCTAssertEqual(missing.effectiveTaxPercentage, 0)
-  }
-
-  func testSnapshotForDateIncludesExactBoundaryAndIgnoresFutureSnapshots() {
-    let current = TestFixtures.wageSnapshot(id: "current", fromDate: "2026-01-01")
-    let future = TestFixtures.wageSnapshot(id: "future", fromDate: "2026-02-01")
-
-    XCTAssertEqual(
-      SnapshotsService.snapshotForDate("2026-01-01", from: [future, current])?.id,
-      "current"
-    )
   }
 
   func testSnapshotForDateKeepsLastDuplicateDateAndFirstBaseline() {

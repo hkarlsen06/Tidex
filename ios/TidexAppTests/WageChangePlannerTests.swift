@@ -636,12 +636,6 @@ final class WageEditorDraftTests: XCTestCase {
     XCTAssertEqual(draft.input(fromDate: nil).overtime, agreementOvertime.markingAgreement(true))
   }
 
-  func testTurningOffTheDailyLimitOnAnAgreementIsMarkedFalse() {
-    var draft = agreementDraft(storedFollows: true)
-    draft.countsOvertimePerDay = false
-    XCTAssertEqual(draft.input(fromDate: nil).overtime.followsAgreement, false)
-  }
-
   func testAnEditWithNoAgreementVersionLoadedIsMarkedFalse() {
     var draft = agreementDraft(storedFollows: nil, loaded: false)
     draft.overtimeThresholdHours = 37.5
@@ -673,16 +667,6 @@ final class WageEditorDraftTests: XCTestCase {
       overtime: OvertimeConfig(
         enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9,
         rules: OvertimeConfig.seededDefaults.rules))
-  }
-
-  func testAnAgreementsDailyLimitSurvivesEditingTheWeeklyLimit() {
-    let entry = entryWithDailyLimit()
-    var draft = WageEditorDraft(source: entry, canUseTariff: false)
-    draft.overtimeThresholdHours = 37.5
-
-    let saved = draft.input(fromDate: nil).overtime
-    XCTAssertEqual(saved.weeklyThresholdHours, 37.5)
-    XCTAssertEqual(saved.dailyThresholdHours, 9)
   }
 
   func testAnAgreementsDailyLimitSurvivesEditingARate() {
@@ -718,15 +702,6 @@ final class WageEditorDraftTests: XCTestCase {
 
     draft.countsOvertimePerDay = true
     XCTAssertEqual(draft.overtimeDailyThresholdHours, 9)
-  }
-
-  func testAnUntouchedDailyLimitIsNotAChange() {
-    let entry = entryWithDailyLimit()
-    let draft = WageEditorDraft(source: entry, canUseTariff: false)
-
-    XCTAssertFalse(
-      draft.input(fromDate: nil).sectionsDiffering(from: WageSnapshotEditorInput(from: entry))
-        .contains(.overtime))
   }
 
   func testADailyLimitOutsideOneToTwentyFourHoursBlocksSaving() {

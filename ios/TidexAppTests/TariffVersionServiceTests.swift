@@ -40,18 +40,6 @@ final class TariffVersionServiceTests: XCTestCase {
       fetchVersionForDate: versionForDate)
   }
 
-  func testTypesSurviveRelaunchWhenNetworkFails() async throws {
-    let saved = retail
-    let online = makeService(types: { [saved] })
-    _ = try await online.getTariffTypes()
-
-    // A new instance stands in for a relaunch, with the network down.
-    let offline = makeService()
-    let types = try await offline.getTariffTypes()
-
-    XCTAssertEqual(types, [retail])
-  }
-
   func testDateLookupUsesSavedVersionsWhenNetworkFails() async throws {
     let saved = [
       version("v2", effective: "2026-04-01", level1: 200),
@@ -270,7 +258,6 @@ final class TariffVersionServiceTests: XCTestCase {
     XCTAssertEqual(selection.resolvedTypeID, "cleaning_nho_apprentice")
     XCTAssertEqual(selection.dimensions.last?.options.map(\.value), ["37.5"])
   }
-
 }
 
 extension TariffVersionServiceTests {

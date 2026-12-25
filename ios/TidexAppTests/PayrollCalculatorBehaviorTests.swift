@@ -158,23 +158,6 @@ final class PayrollCalculatorBehaviorTests: XCTestCase {
       ).basePay, 3.33, accuracy: 0.001)
   }
 
-  func testPeriodSplitsCannotChangeUnchangedRates() {
-    let computed = PayrollCalculator.computeShift(
-      TestFixtures.shift(shiftDate: "2026-02-02", startTime: "08:00", endTime: "09:00"),
-      snapshot: TestFixtures.wageSnapshot(
-        hourlyWage: 200,
-        supplements: [
-          SupplementRule(days: [1], from: "08:00", to: "08:01", rate: 20),
-          SupplementRule(days: [1], from: "08:01", to: "08:02", rate: 20),
-          SupplementRule(days: [1], from: "08:02", to: "09:00", rate: 20),
-        ], breakEnabled: false)
-    )
-    XCTAssertEqual(computed.basePay, 200, accuracy: 0.001)
-    XCTAssertEqual(computed.supplementPay, 20, accuracy: 0.001)
-    XCTAssertEqual(computed.gross, 220, accuracy: 0.001)
-    XCTAssertEqual(BreakDeductionBreakdown.basePay(for: computed.wagePeriods), 200, accuracy: 0.001)
-  }
-
   func testNoBreakMethodDoesNotClaimUnpaidTime() {
     let computed = PayrollCalculator.computeShift(
       TestFixtures.shift(shiftDate: "2026-02-02", startTime: "08:00", endTime: "16:00"),

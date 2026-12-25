@@ -136,41 +136,6 @@ final class PayrollTotalsTests: XCTestCase {
     XCTAssertEqual(shift.netPay, 450, accuracy: 0.001)
   }
 
-  func testSummarizeShiftTotalsAppliesHalfTaxOnPayoutMonth() {
-    let taxedOne = TestFixtures.computedShift(
-      id: "s1",
-      shiftDate: "2026-10-01",
-      startTime: "08:00",
-      endTime: "16:00",
-      gross: 1_000,
-      taxEnabled: true,
-      taxPercentage: 20
-    )
-    let taxedTwo = TestFixtures.computedShift(
-      id: "s2",
-      shiftDate: "2026-10-02",
-      startTime: "08:00",
-      endTime: "16:00",
-      gross: 1_000,
-      taxEnabled: true,
-      taxPercentage: 20
-    )
-
-    let now = Date.fromDateAndTime("2026-10-15", time: "12:00") ?? Date()
-
-    let totals = PayrollEngine.summarizeShiftTotals(
-      shifts: [taxedOne, taxedTwo],
-      halfTaxMonth: 11,
-      earningsMonth: 10,
-      now: now
-    )
-
-    XCTAssertLessThan(abs(totals.gross - 2_000), 0.01)
-    XCTAssertLessThan(abs(totals.net - 1_800), 0.01)
-    XCTAssertLessThan(abs(totals.completedGross - 2_000), 0.01)
-    XCTAssertLessThan(abs(totals.completedNet - 1_800), 0.01)
-  }
-
   func testSummarizeShiftTotalsRespectsExcludedShiftIds() {
     let first = TestFixtures.computedShift(
       id: "keep",

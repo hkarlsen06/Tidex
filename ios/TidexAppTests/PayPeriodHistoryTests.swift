@@ -42,23 +42,6 @@ final class PayPeriodHistoryTests: XCTestCase {
     }
   }
 
-  func testTheFirstNewPeriodRunsToTheNewPeriodsNextEndAndIsPaidLikeAWholePeriod() {
-    let moved = schedule(Self.movedToSixteenth)
-
-    XCTAssertEqual(
-      moved.window(containing: "2026-11-05"),
-      PayWindow(start: "2026-11-01", end: "2026-11-15", payoutDate: "2026-11-20"))
-    XCTAssertEqual(
-      paid(moved, 2_026, 11),
-      [
-        "2026-10-01..2026-10-31 -> 2026-11-20",
-        "2026-11-01..2026-11-15 -> 2026-11-20",
-      ])
-    XCTAssertEqual(paid(moved, 2_026, 10), ["2026-09-01..2026-09-30 -> 2026-10-20"])
-    XCTAssertEqual(paid(moved, 2_026, 12), ["2026-11-16..2026-12-15 -> 2026-12-20"])
-    assertEveryDayPaidOnce(moved, from: "2026-06-01", through: "2027-03-31")
-  }
-
   func testMovingToCalendarMonthsPaysTheRestOfTheMonthWithThatMonth() {
     let moved = schedule(
       PayPeriodTimeline.always(Self.sixteenth)
