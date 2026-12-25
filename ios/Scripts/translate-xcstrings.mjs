@@ -852,8 +852,8 @@ async function syncXcodeProjectLanguages() {
       .map((r) => r.trim().replace(/"/g, ""))
       .filter((r) => r.length > 0);
 
-    // Build desired regions list: en + all target languages
-    const desiredRegions = new Set(["en"]);
+    // Keep the regions already there, such as Base, and add en and every target language
+    const desiredRegions = new Set([...existingRegions, "en"]);
     for (const lang of TARGET_LANGUAGES) {
       desiredRegions.add(lang.code);
     }
@@ -927,8 +927,8 @@ function generateInfoPlistStrings(langName, strings) {
   for (const [key, value] of Object.entries(strings)) {
     if (key === "CFBundleDisplayName" || key === "CFBundleName") continue;
     lines.push(`/* ${INFO_PLIST_COMMENTS[key] ?? key} */`);
-    // Escape any quotes in the value
-    const escapedValue = value.replace(/"/g, '\\"');
+    // Values read from a file keep their escapes, so escape only the bare quotes a translation adds
+    const escapedValue = value.replace(/(?<!\\)"/g, '\\"');
     lines.push(`"${key}" = "${escapedValue}";`);
     lines.push("");
   }
