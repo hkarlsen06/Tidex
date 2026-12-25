@@ -13,7 +13,7 @@ case "$PROJECT" in
   tidex) source /srv/backup/tidex-convex.conf ;;   # OFFSITE_REMOTE
   *) echo "usage: prune-upgrade-copies.sh paeonia|tidex" >&2; exit 2 ;;
 esac
-DAYS=${UPGRADE_KEEP_DAYS:-14}
+DAYS=${UPGRADE_KEEP_DAYS:-10}
 CUTOFF=$(date -u -d "$DAYS days ago" +%Y%m%d-%H%M%S)
 RUNTIME=/srv/convex-runtime
 

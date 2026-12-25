@@ -1,4 +1,4 @@
-# Sourced by backup.sh, paeonia-backup.sh and tidex-convex-backup.sh.
+# Sourced by paeonia-backup.sh and tidex-convex-backup.sh.
 # offsite_push <folder> <file>... copies the files to R2 through the rclone crypt
 # remote r2crypt, which encrypts file names and contents, and deletes copies older
 # than OFFSITE_KEEP_DAYS. /srv/backup/one-s-backup-crypt.env defines that remote and

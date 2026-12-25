@@ -7,21 +7,27 @@ STATE=/var/tmp/backend-watchdog.state
 touch "$STATE"
 declare -a PROBLEMS=()
 
+# check_backend <label> <host> <container> <backup folder>. Leaves the HTTP status in $code.
+check_backend() {
+  local latest
+  code=$(curl -s -m 15 -o /dev/null -w "%{http_code}" https://$2/version)
+  [ "$code" = "200" ] || PROBLEMS+=("$1: $2/version returned $code")
+  docker ps --format '{{.Names}} {{.Status}}' | grep -q "^$3 Up .*(healthy)" || PROBLEMS+=("$1: $3 is not healthy")
+  latest=$(ls -t "$4"/export-[0-9]*.zip 2>/dev/null | head -1)
+  if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((26*3600)) ]; then
+    PROBLEMS+=("$1: nightly backup older than 26h")
+  fi
+  latest=$(ls -t "$4"/export-hourly-*.zip 2>/dev/null | head -1)
+  if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((3*3600)) ]; then
+    PROBLEMS+=("$1: hourly backup older than 3h")
+  fi
+}
+
 if ! health=$(timeout 45 python3 /srv/tidex/healthcheck.py 2>&1); then
   PROBLEMS+=("${health:-tidex: production healthcheck failed without a diagnostic}")
 fi
 # Paeonia: self-hosted Convex in /srv/paeonia/convex. Backups by paeonia-backup.sh.
-code=$(curl -s -m 15 -o /dev/null -w "%{http_code}" https://api.paeonia.no/version)
-[ "$code" = "200" ] || PROBLEMS+=("paeonia: api.paeonia.no/version returned $code")
-docker ps --format '{{.Names}} {{.Status}}' | grep -q '^convex-backend-1 Up .*(healthy)' || PROBLEMS+=("paeonia: convex-backend-1 is not healthy")
-latest=$(ls -t /srv/paeonia/backups/export-[0-9]*.zip 2>/dev/null | head -1)
-if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((26*3600)) ]; then
-  PROBLEMS+=("paeonia: nightly backup older than 26h")
-fi
-latest=$(ls -t /srv/paeonia/backups/export-hourly-*.zip 2>/dev/null | head -1)
-if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((3*3600)) ]; then
-  PROBLEMS+=("paeonia: hourly backup older than 3h")
-fi
+check_backend paeonia api.paeonia.no convex-backend-1 /srv/paeonia/backups
 
 # Paeonia: what waits for the operator and nothing in the app finishes by itself. Reports (the
 # privacy policy promises an answer within three working days, and a report keeps its copy of the
@@ -203,17 +209,7 @@ fi
 docker logs --since 6m convex-backend-1 2>&1 | grep -q -E "Too many concurrent requests|SystemTimeout|Query execution time out" \
   && PROBLEMS+=("paeonia: convex-backend-1 turned away or timed out requests in the last few minutes")
 # Tidex Convex in /srv/tidex/convex. Backups by tidex-convex-backup.sh.
-code=$(curl -s -m 15 -o /dev/null -w "%{http_code}" https://convex.tidex.no/version)
-[ "$code" = "200" ] || PROBLEMS+=("tidex-convex: convex.tidex.no/version returned $code")
-docker ps --format '{{.Names}} {{.Status}}' | grep -q '^tidex-convex-backend-1 Up .*(healthy)' || PROBLEMS+=("tidex-convex: tidex-convex-backend-1 is not healthy")
-latest=$(ls -t /srv/tidex/convex-backups/export-[0-9]*.zip 2>/dev/null | head -1)
-if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((26*3600)) ]; then
-  PROBLEMS+=("tidex-convex: nightly backup older than 26h")
-fi
-latest=$(ls -t /srv/tidex/convex-backups/export-hourly-*.zip 2>/dev/null | head -1)
-if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((3*3600)) ]; then
-  PROBLEMS+=("tidex-convex: hourly backup older than 3h")
-fi
+check_backend tidex-convex convex.tidex.no tidex-convex-backend-1 /srv/tidex/convex-backups
 USE=$(df --output=pcent / | tail -1 | tr -dc '0-9')
 [ "$USE" -ge 85 ] && PROBLEMS+=("down-south: root disk at ${USE}%")
 MEMFREE=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)

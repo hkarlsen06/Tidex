@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from status_snapshot import PRODUCTS, ROOT
 
 
 def render(upstream, address, asset_root, bind="0.0.0.0"):
@@ -12,7 +12,7 @@ def render(upstream, address, asset_root, bind="0.0.0.0"):
     routes = []
     for service in services:
         slug, domain = service["slug"], service["domain"]
-        public = slug in {"paeonia", "tidex"}
+        public = slug in PRODUCTS
         page = f"""
         @page path / /status/{slug} /status/{slug}/
         handle @page {{

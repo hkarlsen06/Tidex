@@ -780,13 +780,6 @@ footer.shell {
   .switch button {
     flex: 1;
   }
-  .row b {
-    flex: 1;
-    margin-right: auto;
-  }
-  .row > svg:first-child {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   #refresh:disabled svg {
