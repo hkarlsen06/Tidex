@@ -166,8 +166,9 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
     guard !shouldShowWorkSetupRequiredPlaceholder else {
       return
     }
-    await calendarSubscriptionStore.refreshIfNeeded()
+    // Shifts are on the phone, so they never wait for this request.
     await viewModel.loadShifts()
+    await calendarSubscriptionStore.refreshIfNeeded()
   }
 
   private func handleSuccessfulSyncSummary(_ summary: SyncCompletionSummary?) {
