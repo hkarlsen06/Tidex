@@ -695,7 +695,7 @@ extension DashboardView {
           try await viewModel.commitTemporaryClockOut(start: start, end: end, jobId: jobId)
           temporaryClockReviewSession = nil
         } catch {
-          // The review sheet remains dismissed; the repository guard prevents an invalid shift.
+          showEndShiftError(error)
         }
       }
 
