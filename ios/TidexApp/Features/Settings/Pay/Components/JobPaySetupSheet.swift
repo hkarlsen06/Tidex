@@ -94,8 +94,6 @@ struct JobPaySetupSheet: View {
       payrollDay: $payrollDay,
       halfTaxMonth: $halfTaxMonth,
       dismissTitle: dismissTitle,
-      isSaving: isSaving,
-      saveError: saveError,
       onCancel: {
         dismiss()
       },
@@ -170,8 +168,6 @@ private struct JobPayScheduleSetupScreen: View {
   @Binding var payrollDay: Int
   @Binding var halfTaxMonth: Int?
   let dismissTitle: String
-  let isSaving: Bool
-  let saveError: String?
   let onCancel: () -> Void
   let onContinue: () -> Void
 
@@ -195,17 +191,6 @@ private struct JobPayScheduleSetupScreen: View {
 
             payrollSettingsCard
 
-            if let saveError {
-              Text(saveError)
-                .font(.tidexFootnote)
-                .foregroundStyle(Color.tidexError)
-                .padding(.horizontal, Spacing.lg)
-                .padding(.top, Spacing.sm)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .adaptiveContentWidth()
-                .announcesToVoiceOver(saveError)
-            }
-
             Spacer()
               .frame(height: Spacing.md)
           }
@@ -226,7 +211,6 @@ private struct JobPayScheduleSetupScreen: View {
       .foregroundStyle(Color.tidexBlueText)
       .frame(minWidth: 44, minHeight: 44, alignment: .leading)
       .contentShape(Rectangle())
-      .disabled(isSaving)
 
       Spacer()
     }
@@ -265,12 +249,9 @@ private struct JobPayScheduleSetupScreen: View {
 
   private var payrollSettingsCard: some View {
     GlobalPaySettingsCard(
-      jobId: job.id,
       currency: currency,
-      payrollDay: payrollDay,
-      halfTaxMonth: halfTaxMonth,
-      onUpdatePayrollDay: { payrollDay = $0 },
-      onUpdateHalfTaxMonth: { halfTaxMonth = $0 }
+      payrollDay: $payrollDay,
+      halfTaxMonth: $halfTaxMonth
     )
     .tidexContainerMargins()
     .adaptiveContentWidth()
@@ -279,7 +260,7 @@ private struct JobPayScheduleSetupScreen: View {
   private var continueBar: some View {
     OnboardingButton(
       title: String(localized: .commonContinue),
-      isEnabled: !isSaving,
+      isEnabled: true,
       action: {
         Haptics.play(.success)
         onContinue()

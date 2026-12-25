@@ -17,18 +17,6 @@ import Foundation
 /// - Moveable: Based on Easter (calculated via Computus algorithm)
 enum NorwegianHolidays {
 
-  // MARK: - Easter Dates
-
-  /// Pre-computed Easter Sunday dates for 2025-2030
-  private static let easterDates: [Int: (month: Int, day: Int)] = [
-    2_025: (month: 4, day: 20),  // April 20, 2025
-    2_026: (month: 4, day: 5),  // April 5, 2026
-    2_027: (month: 3, day: 28),  // March 28, 2027
-    2_028: (month: 4, day: 16),  // April 16, 2028
-    2_029: (month: 4, day: 1),  // April 1, 2029
-    2_030: (month: 4, day: 21),  // April 21, 2030
-  ]
-
   // MARK: - Public API
 
   /// Check if a date is a Norwegian public holiday
@@ -201,29 +189,20 @@ enum NorwegianHolidays {
 
   /// Calculate Easter Sunday for a given year using the Computus algorithm
   private static func calculateEaster(year: Int) -> Date {
-    let month: Int
-    let day: Int
-
-    if let precomputed = easterDates[year] {
-      month = precomputed.month
-      day = precomputed.day
-    } else {
-      // Computus algorithm (Anonymous Gregorian algorithm) for years beyond precomputed range
-      let a = year % 19
-      let b = year / 100
-      let c = year % 100
-      let d = b / 4
-      let e = b % 4
-      let f = (b + 8) / 25
-      let g = (b - f + 1) / 3
-      let h = (19 * a + b - d - g + 15) % 30
-      let i = c / 4
-      let k = c % 4
-      let l = (32 + 2 * e + 2 * i - h - k) % 7
-      let m = (a + 11 * h + 22 * l) / 451
-      month = (h + l - 7 * m + 114) / 31
-      day = ((h + l - 7 * m + 114) % 31) + 1
-    }
+    let a = year % 19
+    let b = year / 100
+    let c = year % 100
+    let d = b / 4
+    let e = b % 4
+    let f = (b + 8) / 25
+    let g = (b - f + 1) / 3
+    let h = (19 * a + b - d - g + 15) % 30
+    let i = c / 4
+    let k = c % 4
+    let l = (32 + 2 * e + 2 * i - h - k) % 7
+    let m = (a + 11 * h + 22 * l) / 451
+    let month = (h + l - 7 * m + 114) / 31
+    let day = ((h + l - 7 * m + 114) % 31) + 1
 
     var components = DateComponents()
     components.year = year

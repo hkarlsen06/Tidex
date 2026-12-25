@@ -109,19 +109,7 @@ final class PaySettingsViewModel {
     do {
       let userId = try await AuthSessionManager.shared.localDataUserId()
       self.userId = userId
-      let jobs = jobsRepository.getActiveJobs(for: userId)
-      activeJobs = jobs
-      applySelection(from: jobs)
-
-      if let selectedJobId {
-        snapshots = snapshotsRepository.getSnapshots(for: userId, jobId: selectedJobId)
-      } else {
-        snapshots = []
-      }
-      updateSelectedJobConfiguration()
-      globalSettings = settingsRepository.getSettings(for: userId)
-
-      processTimelineEntries()
+      refreshData()
 
       logger.info("Loaded \(self.snapshots.count) snapshots for pay settings")
     } catch {

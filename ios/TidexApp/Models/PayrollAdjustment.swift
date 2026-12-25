@@ -5,12 +5,30 @@ enum PayrollAdjustmentCategory: String, Codable, CaseIterable {
   case bonus
   case correction
   case other
+
+  var title: String {
+    switch self {
+    case .retroPay: String(localized: .dashboardPayrollDetailsAdjustmentRetroPay)
+    case .bonus: String(localized: .dashboardPayrollDetailsAdjustmentBonus)
+    case .correction: String(localized: .dashboardPayrollDetailsAdjustmentCorrection)
+    case .other: String(localized: .dashboardPayrollDetailsAdjustmentOther)
+    }
+  }
 }
 
 enum PayrollAdjustmentTaxTreatment: String, Codable, CaseIterable {
   case grossTaxable = "gross_taxable"
   case netManual = "net_manual"
   case excludedFromTaxEstimate = "excluded_from_tax_estimate"
+
+  var title: String {
+    switch self {
+    case .grossTaxable: String(localized: .dashboardPayrollDetailsAdjustmentGrossTaxable)
+    case .netManual: String(localized: .dashboardPayrollDetailsAdjustmentNetManual)
+    case .excludedFromTaxEstimate:
+      String(localized: .dashboardPayrollDetailsAdjustmentExcludedFromTax)
+    }
+  }
 }
 
 struct PayrollAdjustment: Codable, Identifiable, Equatable {

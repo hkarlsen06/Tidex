@@ -126,7 +126,8 @@ private struct SupplementRuleWindow {
   private static func weekdays(of dates: [String], spread: Int) -> Set<Int> {
     var result = Set<Int>()
     for date in dates {
-      guard let weekday = isoWeekday(date) else { continue }
+      guard let day = PayrollDayCalendar.dayNumber(ofISODate: date) else { continue }
+      let weekday = PayrollDayCalendar.weekday(ofDayNumber: day)
       for offset in -spread...spread {
         result.insert(((weekday - 1 + offset) % 7 + 7) % 7 + 1)
       }
@@ -134,24 +135,4 @@ private struct SupplementRuleWindow {
     return result
   }
 
-  /// Monday is 1. Nil for text that is not a calendar date.
-  private static func isoWeekday(_ date: String) -> Int? {
-    let parts = date.split(separator: "-", omittingEmptySubsequences: false)
-    guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
-      parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }),
-      let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]),
-      (1...12).contains(month)
-    else { return nil }
-    let isLeapYear = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
-    let daysInMonth = [31, isLeapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-    guard (1...daysInMonth[month - 1]).contains(day) else { return nil }
-    // Days since 1970-01-01, a Thursday.
-    let shiftedYear = month <= 2 ? year - 1 : year
-    let era = Int((Double(shiftedYear) / 400).rounded(.down))
-    let yearOfEra = shiftedYear - era * 400
-    let dayOfYear = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1
-    let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
-    let daysSinceEpoch = era * 146_097 + dayOfEra - 719_468
-    return ((daysSinceEpoch + 3) % 7 + 7) % 7 + 1
-  }
 }

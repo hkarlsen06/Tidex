@@ -54,29 +54,12 @@ enum PayrollAdjustmentCalculator {
   ) -> (net: Double, usesTaxEstimate: Bool) {
     switch adjustment.tax_treatment {
     case .grossTaxable:
-      let net = netAmount(
-        from: adjustment.amount,
-        taxEnabled: settings.enabled,
-        taxPercentage: settings.percentage,
-        halfTaxMonth: halfTaxMonth,
-        payoutMonth: payoutMonth
-      )
+      let net = settings.adjusted(payoutMonth: payoutMonth, halfTaxMonth: halfTaxMonth)
+        .netAmount(from: adjustment.amount)
       return (net, settings.enabled)
 
     case .netManual, .excludedFromTaxEstimate:
       return (adjustment.amount, false)
     }
-  }
-
-  private static func netAmount(
-    from gross: Double,
-    taxEnabled: Bool,
-    taxPercentage: Double,
-    halfTaxMonth: Int?,
-    payoutMonth: Int
-  ) -> Double {
-    PayoutTaxSettings(enabled: taxEnabled, percentage: taxPercentage)
-      .adjusted(payoutMonth: payoutMonth, halfTaxMonth: halfTaxMonth)
-      .netAmount(from: gross)
   }
 }

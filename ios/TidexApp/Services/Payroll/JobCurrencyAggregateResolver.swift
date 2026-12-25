@@ -174,24 +174,7 @@ enum JobCurrencyAggregateResolver {
   ) -> JobCurrencyAggregateEntry {
     let currency = representative.currency
     let currencyEntries = entries.filter { $0.currency == currency }
-    guard currencyEntries.count > 1 else {
-      return currencyEntries.first
-        ?? entries.first(where: { $0.currency == currency })
-        ?? entries.first
-        ?? JobCurrencyAggregateEntry(
-          key: "\(currencyAggregateKeyPrefix)\(currency)",
-          jobId: "",
-          jobName: "",
-          currency: currency,
-          grossAmount: 0,
-          netAmount: 0,
-          displayAmount: 0,
-          shiftCount: 0,
-          completedShiftCount: 0,
-          plannedShiftCount: 0,
-          hasTaxEnabled: false
-        )
-    }
+    guard currencyEntries.count > 1 else { return representative }
 
     let gross = currencyEntries.reduce(0) { $0 + $1.grossAmount }
     let net = currencyEntries.reduce(0) { $0 + $1.netAmount }

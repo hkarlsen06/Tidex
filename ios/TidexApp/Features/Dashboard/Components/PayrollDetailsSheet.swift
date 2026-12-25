@@ -628,7 +628,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
     onEdit: @escaping () -> Void
   ) -> some View {
     let isLargeText = dynamicTypeSize.isAccessibilitySize  // swiftlint:disable:this explicit_type_interface
-    let title = Text(adjustmentSubtitle(adjustment))
+    let title = Text(adjustment.category.title)
       .font(.tidexLabelStrong)
       .foregroundStyle(Color.tidexTextPrimary)
       .lineLimit(isLargeText ? nil : 1)
@@ -805,22 +805,6 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
 
   private func showsTaxDeduction(for breakdown: PayrollCardJobBreakdown) -> Bool {
     breakdown.taxEnabled && (breakdown.tax ?? 0) > 0
-  }
-
-  private func adjustmentSubtitle(_ adjustment: PayrollAdjustment) -> String {
-    switch adjustment.category {
-    case .retroPay:
-      return String(localized: .dashboardPayrollDetailsAdjustmentRetroPay)
-
-    case .bonus:
-      return String(localized: .dashboardPayrollDetailsAdjustmentBonus)
-
-    case .correction:
-      return String(localized: .dashboardPayrollDetailsAdjustmentCorrection)
-
-    case .other:
-      return String(localized: .dashboardPayrollDetailsAdjustmentOther)
-    }
   }
 
   private func formatCurrency(_ amount: Double, currency: String) -> String {
@@ -1263,22 +1247,6 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
     }
   }
 
-  private func label(for category: PayrollAdjustmentCategory) -> String {
-    switch category {
-    case .retroPay:
-      return String(localized: .dashboardPayrollDetailsAdjustmentRetroPay)
-
-    case .bonus:
-      return String(localized: .dashboardPayrollDetailsAdjustmentBonus)
-
-    case .correction:
-      return String(localized: .dashboardPayrollDetailsAdjustmentCorrection)
-
-    case .other:
-      return String(localized: .dashboardPayrollDetailsAdjustmentOther)
-    }
-  }
-
   private func choiceCheckmark(isSelected: Bool) -> some View {
     Image(systemName: "checkmark")
       .font(.tidexLabel)
@@ -1293,7 +1261,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
       category = option
     } label: {
       HStack {
-        Text(label(for: option))
+        Text(option.title)
           .font(.tidexBodyMedium)
           .foregroundStyle(Color.tidexTextPrimary)
         Spacer()
@@ -1303,19 +1271,6 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
     }
     .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(category == option ? .isSelected : [])
-  }
-
-  private func label(for taxTreatment: PayrollAdjustmentTaxTreatment) -> String {
-    switch taxTreatment {
-    case .grossTaxable:
-      return String(localized: .dashboardPayrollDetailsAdjustmentGrossTaxable)
-
-    case .netManual:
-      return String(localized: .dashboardPayrollDetailsAdjustmentNetManual)
-
-    case .excludedFromTaxEstimate:
-      return String(localized: .dashboardPayrollDetailsAdjustmentExcludedFromTax)
-    }
   }
 
   private func helpText(for taxTreatment: PayrollAdjustmentTaxTreatment) -> String {
@@ -1330,7 +1285,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
     } label: {
       HStack(spacing: Spacing.sm) {
         VStack(alignment: .leading, spacing: Spacing.xxxs) {
-          Text(label(for: option))
+          Text(option.title)
             .font(.tidexBodyMedium)
             .foregroundStyle(Color.tidexTextPrimary)
           Text(helpText(for: option))

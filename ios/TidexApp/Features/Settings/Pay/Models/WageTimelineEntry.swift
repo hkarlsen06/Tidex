@@ -12,11 +12,11 @@ struct WageTimelineEntry: Identifiable {
   let changes: [WageChange]
 
   var wageChange: String? {
-    changes.first { $0.type == .wage }?.description
+    changes.first { $0.isWage }?.description
   }
 
   var otherChanges: [String] {
-    changes.filter { $0.type != .wage }.map(\.description)
+    changes.filter { !$0.isWage }.map(\.description)
   }
 
   /// Type of timeline entry based on temporal position
@@ -32,16 +32,7 @@ struct WageTimelineEntry: Identifiable {
 /// Describes a change between consecutive snapshots
 struct WageChange {
   let description: String
-  let type: ChangeType
-
-  enum ChangeType {
-    case wage
-    case tariffLevel
-    case tax
-    case breaks
-    case supplements
-    case overtime
-  }
+  var isWage = false
 }
 
 // MARK: - Timeline Processing
@@ -70,12 +61,11 @@ enum WageTimelineProcessor {
     var foundCurrent = false
 
     for (index, snapshot) in snapshots.enumerated() {
-      let previousSnapshot = index > 0 ? snapshots[index - 1] : nil
       let nextSnapshot = index < snapshots.count - 1 ? snapshots[index + 1] : nil
 
       let entryType = entryType(for: snapshot, today: today, foundCurrent: &foundCurrent)
 
-      let endDate = calculateEndDate(for: snapshot, previousSnapshot: previousSnapshot)
+      let endDate = endDate(of: snapshot, in: snapshots)
 
       let dateRange = formatDateRange(
         fromDate: snapshot.from_date,
@@ -197,22 +187,6 @@ enum WageTimelineProcessor {
     return entryType
   }
 
-  /// Calculate the end date for a snapshot (one day before the next snapshot starts)
-  private static func calculateEndDate(
-    for _: WageSnapshot,
-    previousSnapshot: WageSnapshot?
-  ) -> String? {
-    guard let previousFromDate = previousSnapshot?.from_date else { return nil }
-
-    guard let date = Date.fromISODateString(previousFromDate),
-      let oneDayBefore = Calendar.gregorianCurrent.date(byAdding: .day, value: -1, to: date)
-    else {
-      return nil
-    }
-
-    return oneDayBefore.toISODateString()
-  }
-
   /// Format date range for display
   private static func formatDateRange(
     fromDate: String?,
@@ -267,14 +241,13 @@ enum WageTimelineProcessor {
     var changes: [WageChange] = []
 
     if current.hourly_wage != previous.hourly_wage {
-      let oldWage = CurrencyConfig.formatPlain(previous.hourly_wage, includeDecimals: true)
-      let newWage = CurrencyConfig.formatPlain(current.hourly_wage, includeDecimals: true)
+      let summary = PaySettingsSummary(currency: currency)
 
       changes.append(
         WageChange(
           description:
-            "\(formatHourlyAmount(oldWage, currency: currency)) \u{2192} \(formatHourlyAmount(newWage, currency: currency))",
-          type: .wage
+            "\(summary.hourlyWage(previous)) \u{2192} \(summary.hourlyWage(current))",
+          isWage: true
         ))
     }
 
@@ -282,21 +255,18 @@ enum WageTimelineProcessor {
       if current.wage_level == nil, previous.wage_level != nil {
         changes.append(
           WageChange(
-            description: String(localized: .timelineSwitchedToCustom),
-            type: .tariffLevel
+            description: String(localized: .timelineSwitchedToCustom)
           ))
       } else if current.wage_level != nil, previous.wage_level == nil {
         changes.append(
           WageChange(
-            description: String(localized: .timelineSwitchedToTariff),
-            type: .tariffLevel
+            description: String(localized: .timelineSwitchedToTariff)
           ))
       } else if let currentLevel = current.wage_level, let previousLevel = previous.wage_level {
         changes.append(
           WageChange(
             description: String(
-              localized: .timelineLevelChange(Int32(previousLevel), Int32(currentLevel))),
-            type: .tariffLevel
+              localized: .timelineLevelChange(Int32(previousLevel), Int32(currentLevel)))
           ))
       }
     }
@@ -306,8 +276,7 @@ enum WageTimelineProcessor {
         WageChange(
           description: current.effectiveTaxEnabled
             ? String(localized: .timelineTaxEnabled)
-            : String(localized: .timelineTaxDisabled),
-          type: .tax
+            : String(localized: .timelineTaxDisabled)
         ))
     } else if current.effectiveTaxEnabled,
       current.effectiveTaxPercentage != previous.effectiveTaxPercentage
@@ -317,8 +286,7 @@ enum WageTimelineProcessor {
           description: String(
             localized: .timelineTaxChange(
               Self.taxPercentage(previous.effectiveTaxPercentage),
-              Self.taxPercentage(current.effectiveTaxPercentage))),
-          type: .tax
+              Self.taxPercentage(current.effectiveTaxPercentage)))
         ))
     }
 
@@ -327,8 +295,7 @@ enum WageTimelineProcessor {
         WageChange(
           description: current.effectiveBreakEnabled
             ? String(localized: .timelineBreakEnabled)
-            : String(localized: .timelineBreakDisabled),
-          type: .breaks
+            : String(localized: .timelineBreakDisabled)
         ))
     } else if current.effectiveBreakEnabled,
       current.breakMethod != previous.breakMethod
@@ -339,8 +306,7 @@ enum WageTimelineProcessor {
     {
       changes.append(
         WageChange(
-          description: String(localized: .timelineBreakSettingsChanged),
-          type: .breaks
+          description: String(localized: .timelineBreakSettingsChanged)
         ))
     }
 
@@ -351,27 +317,25 @@ enum WageTimelineProcessor {
       if diff > 0 {
         changes.append(
           WageChange(
-            description: String(localized: .timelineSupplementsAdded(Int32(diff))),
-            type: .supplements
+            description: String(localized: .timelineSupplementsAdded(Int32(diff)))
           ))
       } else {
         changes.append(
           WageChange(
-            description: String(localized: .timelineSupplementsRemoved(Int32(abs(diff)))),
-            type: .supplements
+            description: String(localized: .timelineSupplementsRemoved(Int32(abs(diff))))
           ))
       }
     } else if current.supplements != previous.supplements {
       changes.append(
         WageChange(
-          description: String(localized: .timelineSupplementsChanged), type: .supplements
+          description: String(localized: .timelineSupplementsChanged)
         ))
     }
 
     if current.overtime != previous.overtime {
       changes.append(
         WageChange(
-          description: String(localized: .timelineOvertimeChanged), type: .overtime
+          description: String(localized: .timelineOvertimeChanged)
         ))
     }
 
@@ -380,7 +344,7 @@ enum WageTimelineProcessor {
     {
       changes.append(
         WageChange(
-          description: String(localized: .timelineTariffChanged), type: .tariffLevel
+          description: String(localized: .timelineTariffChanged)
         ))
     }
 
@@ -390,18 +354,5 @@ enum WageTimelineProcessor {
   /// A tax rate as it was entered: 22 %, or 22.5 % when it has a fraction.
   private static func taxPercentage(_ value: Double) -> String {
     (value / 100).formatted(.percent.precision(.fractionLength(0...2)).locale(Locale.appLocale))
-  }
-
-  private static func formatHourlyAmount(_ amount: String, currency: String) -> String {
-    let currencyConfig = CurrencyConfig.get(currency)
-    let perHour = String(localized: .commonPerHourShort)
-
-    switch currencyConfig.display {
-    case .prefix:
-      return "\(currency)\(amount)\(perHour)"
-
-    case .suffix:
-      return "\(amount) \(currency)\(perHour)"
-    }
   }
 }

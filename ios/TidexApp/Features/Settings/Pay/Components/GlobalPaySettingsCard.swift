@@ -4,38 +4,23 @@ import SwiftUI
 
 /// Payday, half-tax month and currency for a job being set up.
 struct GlobalPaySettingsCard: View {
-  let jobId: String?
   let currency: String
-  let payrollDay: Int
-  let halfTaxMonth: Int?
-  let onUpdatePayrollDay: (Int) -> Void
-  let onUpdateHalfTaxMonth: (Int?) -> Void
-
-  @State private var selectedPayrollDay: Int = 1
-  @State private var selectedHalfTaxMonth: Int?
+  @Binding var payrollDay: Int
+  @Binding var halfTaxMonth: Int?
 
   var body: some View {
     VStack(spacing: Spacing.lg) {
       PaySettingsSection(
         title: .settingsPayGlobalPayrollDay, footer: Text(.settingsPayGlobalPayrollDayHelper)
       ) {
-        DayOfMonthGrid(selection: $selectedPayrollDay, label: PaydayText.everyMonth)
+        DayOfMonthGrid(selection: $payrollDay, label: PaydayText.everyMonth)
       }
       PaySettingsSection(title: nil) {
-        HalfTaxMonthPicker(selection: $selectedHalfTaxMonth)
+        HalfTaxMonthPicker(selection: $halfTaxMonth)
         PaySettingsRowDivider()
         currencyRow
       }
     }
-    .onAppear(perform: load)
-    .onChange(of: jobId) { _, _ in load() }
-    .onChange(of: selectedPayrollDay) { _, newValue in onUpdatePayrollDay(newValue) }
-    .onChange(of: selectedHalfTaxMonth) { _, newValue in onUpdateHalfTaxMonth(newValue) }
-  }
-
-  private func load() {
-    selectedPayrollDay = payrollDay
-    selectedHalfTaxMonth = halfTaxMonth
   }
 
   /// Shown without a picker, because the server keeps the currency a job was created with.
@@ -153,12 +138,9 @@ private struct CurrencyRow: View {
 #Preview {
   ScrollView {
     GlobalPaySettingsCard(
-      jobId: "test-job",
       currency: "kr",
-      payrollDay: 15,
-      halfTaxMonth: nil,
-      onUpdatePayrollDay: { _ in },
-      onUpdateHalfTaxMonth: { _ in }
+      payrollDay: .constant(15),
+      halfTaxMonth: .constant(nil)
     )
     .padding()
   }

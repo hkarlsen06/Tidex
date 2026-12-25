@@ -95,7 +95,7 @@ struct BreakDeductionSection: View {
             .font(.tidexLabel)
             .foregroundStyle(Color.tidexTextPrimary)
 
-          Text(methodTitle(for: method))
+          Text(method.title)
             .font(.tidexCaptionRegular)
             .foregroundStyle(Color.tidexTextSecondary)
         }
@@ -272,25 +272,6 @@ struct BreakDeductionSection: View {
       : AnyLayout(HStackLayout(spacing: Spacing.sm))
   }
 
-  private func methodTitle(for method: BreakMethod) -> String {
-    switch method {
-    case .proportional:
-      return String(localized: .settingsPayBreakMethodProportional)
-
-    case .baseOnly:
-      return String(localized: .settingsPayBreakMethodBaseOnly)
-
-    case .endOfShift:
-      return String(localized: .settingsPayBreakMethodEndOfShift)
-
-    case .fixedOffset:
-      return String(localized: .settingsPayBreakMethodFixedOffset)
-
-    case .none:
-      return String(localized: .settingsPayBreakMethodNone)
-    }
-  }
-
   private var selectableBreakMethods: [BreakMethod] {
     BreakMethod.allCases.filter { $0 != .none }
   }
@@ -312,7 +293,7 @@ private struct BreakMethodRow: View {
     Button(action: action) {
       HStack {
         VStack(alignment: .leading, spacing: Spacing.micro) {
-          Text(methodTitle)
+          Text(method.title)
             .font(isSelected ? .tidexLabelStrong : .tidexLabel)
             .foregroundStyle(Color.tidexTextPrimary)
 
@@ -344,25 +325,6 @@ private struct BreakMethodRow: View {
     }
     .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(isSelected ? .isSelected : [])
-  }
-
-  private var methodTitle: String {
-    switch method {
-    case .proportional:
-      return String(localized: .settingsPayBreakMethodProportional)
-
-    case .baseOnly:
-      return String(localized: .settingsPayBreakMethodBaseOnly)
-
-    case .endOfShift:
-      return String(localized: .settingsPayBreakMethodEndOfShift)
-
-    case .fixedOffset:
-      return String(localized: .settingsPayBreakMethodFixedOffset)
-
-    case .none:
-      return String(localized: .settingsPayBreakMethodNone)
-    }
   }
 
   private var methodDescription: String {
@@ -399,4 +361,25 @@ private struct BreakMethodRow: View {
     .padding()
   }
   .background(Color.tidexBackground)
+}
+
+extension BreakMethod {
+  fileprivate var title: String {
+    switch self {
+    case .proportional:
+      return String(localized: .settingsPayBreakMethodProportional)
+
+    case .baseOnly:
+      return String(localized: .settingsPayBreakMethodBaseOnly)
+
+    case .endOfShift:
+      return String(localized: .settingsPayBreakMethodEndOfShift)
+
+    case .fixedOffset:
+      return String(localized: .settingsPayBreakMethodFixedOffset)
+
+    case .none:
+      return String(localized: .settingsPayBreakMethodNone)
+    }
+  }
 }
