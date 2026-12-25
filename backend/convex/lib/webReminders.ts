@@ -1,4 +1,4 @@
-import { addDays } from "./shared/payroll/dates";
+import { addDays, zonedISODate, zonedWallClock } from "./shared/payroll/dates";
 // Which shift and event reminders fire in a time window, and what they say. Ports
 // ShiftReminderPlanner, EventReminderPlanner and the two schedulers' notification text
 // from ios/TidexApp/Services/Notification, with wall-clock times read in the user's
@@ -63,34 +63,12 @@ export const sameReminder = (a: ReminderKey, b: ReminderKey) =>
 
 // ---------- Wall clock ----------
 
-const dateFormatters = new Map<string, Intl.DateTimeFormat>();
-function localParts(ms: number, timeZone: string) {
-  let format = dateFormatters.get(timeZone);
-  if (format === undefined) {
-    format = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-    });
-    dateFormatters.set(timeZone, format);
-  }
-  return Object.fromEntries(format.formatToParts(new Date(ms)).filter((p) => p.type !== "literal").map((p) => [p.type, Number(p.value)]));
-}
-
-export function localDate(ms: number, timeZone: string) {
-  const p = localParts(ms, timeZone);
-  return `${String(p.year).padStart(4, "0")}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
-}
+export const localDate = (ms: number, timeZone: string) => zonedISODate(new Date(ms), timeZone);
 
 /** The local wall-clock time as if it were UTC, so whole days between two instants count like Calendar does. */
 function wallClock(ms: number, timeZone: string) {
-  const p = localParts(ms, timeZone);
-  return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!, p.second!);
+  const p = zonedWallClock(new Date(ms), timeZone);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
 }
 
 /** Date.fromDateAndTime: a stored date and time in the zone, or null when the time doesn't parse. */

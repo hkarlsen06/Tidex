@@ -3,7 +3,7 @@ import type {
   CustomSupplementsData,
   ShiftRow,
 } from "./payroll/types";
-import { zonedInstant } from "./payroll/dates";
+import { addDays, formatYMD, zonedInstant, zonedWallClock } from "./payroll/dates";
 import type { EndCondition, RecurringDraft, SelectedDays } from "./recurring/types";
 import { generateVirtualShiftsForMonth } from "./recurring/utils";
 
@@ -43,36 +43,9 @@ function timeMinutes(value: string): number {
 }
 
 export function localClock(now: Date, timeZone: string): LocalClock {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(now);
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((candidate) => candidate.type === type)?.value;
-  const year = part("year");
-  const month = part("month");
-  const day = part("day");
-  const hour = Number(part("hour"));
-  const minute = Number(part("minute"));
-  if (
-    !year || !month || !day || !Number.isFinite(hour) ||
-    !Number.isFinite(minute)
-  ) {
-    throw new Error(`Unable to resolve local clock for ${timeZone}`);
-  }
-  const date = `${year}-${month}-${day}`;
-  const previousDate = new Date(`${date}T00:00:00Z`);
-  previousDate.setUTCDate(previousDate.getUTCDate() - 1);
-  return {
-    date,
-    previousDate: previousDate.toISOString().slice(0, 10),
-    minuteOfDay: hour * 60 + minute,
-  };
+  const { year, month, day, hour, minute } = zonedWallClock(now, timeZone);
+  const date = formatYMD(year, month, day);
+  return { date, previousDate: addDays(date, -1), minuteOfDay: hour * 60 + minute };
 }
 
 export function isShiftOngoingAtLocalClock(

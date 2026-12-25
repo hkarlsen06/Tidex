@@ -1,5 +1,5 @@
 import * as shared from "../shared/payroll/payPeriod";
-import { daysInMonth, formatYMD } from "../shared/payroll/dates";
+import { daysInMonth, formatYMD, zonedWallClock } from "../shared/payroll/dates";
 import { ToolError } from "./shiftTimes";
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
@@ -38,29 +38,11 @@ export function weekdayName(dateISO: string): (typeof WEEKDAYS)[number] {
 
 /** Current local date (YYYY-MM-DD) and clock time (HH:mm) in an IANA time zone (UTC fallback). */
 export function localNowInTimeZone(timeZone: string | null | undefined, at: Date = new Date()): { today: string; now: string } {
-  if (!timeZone) {
-    return { today: at.toISOString().slice(0, 10), now: at.toISOString().slice(11, 16) };
-  }
+  const pad = (n: number) => String(n).padStart(2, "0");
   try {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(at);
-    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-    const hour = get("hour") === "24" ? "00" : get("hour");
-    return {
-      today: `${get("year")}-${get("month")}-${get("day")}`,
-      now: `${hour}:${get("minute")}`,
-    };
+    const { year, month, day, hour, minute } = zonedWallClock(at, timeZone || "UTC");
+    return { today: formatYMD(year, month, day), now: `${pad(hour)}:${pad(minute)}` };
   } catch {
-    return {
-      today: at.toISOString().slice(0, 10),
-      now: at.toISOString().slice(11, 16),
-    };
+    return { today: at.toISOString().slice(0, 10), now: at.toISOString().slice(11, 16) };
   }
 }
