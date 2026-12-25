@@ -63,6 +63,7 @@ import type * as lib_shared_dateUtils from "../lib/shared/dateUtils.js";
 import type * as lib_shared_liveActivityPay from "../lib/shared/liveActivityPay.js";
 import type * as lib_shared_liveActivityPayload from "../lib/shared/liveActivityPayload.js";
 import type * as lib_shared_liveActivityScheduling from "../lib/shared/liveActivityScheduling.js";
+import type * as lib_shared_objectionable from "../lib/shared/objectionable.js";
 import type * as lib_shared_payroll_adjustments from "../lib/shared/payroll/adjustments.js";
 import type * as lib_shared_payroll_breakdown from "../lib/shared/payroll/breakdown.js";
 import type * as lib_shared_payroll_breaks from "../lib/shared/payroll/breaks.js";
@@ -201,6 +202,7 @@ declare const fullApi: ApiFromModules<{
   "lib/shared/liveActivityPay": typeof lib_shared_liveActivityPay;
   "lib/shared/liveActivityPayload": typeof lib_shared_liveActivityPayload;
   "lib/shared/liveActivityScheduling": typeof lib_shared_liveActivityScheduling;
+  "lib/shared/objectionable": typeof lib_shared_objectionable;
   "lib/shared/payroll/adjustments": typeof lib_shared_payroll_adjustments;
   "lib/shared/payroll/breakdown": typeof lib_shared_payroll_breakdown;
   "lib/shared/payroll/breaks": typeof lib_shared_payroll_breaks;
