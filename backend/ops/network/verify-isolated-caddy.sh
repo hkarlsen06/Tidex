@@ -47,26 +47,31 @@ class Handler(BaseHTTPRequestHandler):
   else:self.send_header('Content-Length','0')
   self.end_headers()
  do_POST=do_GET
-for p in [3210,3211,3220,3221,8000]:
+for p in [3210,3211,3220,3221]:
  srv=ThreadingHTTPServer(('127.0.0.1',p),Handler)
  threading.Thread(target=srv.serve_forever,daemon=True).start()
 ctx=ssl.create_default_context(cafile='origin.crt')
-for h,port in [('api.paeonia.no',3210),('actions.paeonia.no',3211),('convex.tidex.no',3220),('actions.tidex.no',3221),('api.tidex.no',8000),('identity.tidex.no',8000)]:
+for h,port in [('api.paeonia.no',3210),('actions.paeonia.no',3211),('convex.tidex.no',3220),('actions.tidex.no',3221),('api.tidex.no',3221),('identity.tidex.no',3221),('api.tidex.no',None),('identity.tidex.no',None)]:
  for ws in ([False,True] if port in [3210,3220] else [False]):
-  req='POST /auth/v1/token?grant_type=refresh_token' if port==8000 else 'GET /version'
+  # The retired sign-in hosts still serve calendar feeds, and Caddy itself refuses a session refresh.
+  retired=h in ('api.tidex.no','identity.tidex.no')
+  req='POST /auth/v1/token?grant_type=refresh_token' if port is None else 'GET /functions/v1/calendar-feed/x.ics' if retired else 'GET /version'
   lines=[f'{req} HTTP/1.1',f'Host: {h}','CF-Connecting-IP: 192.0.2.7','Content-Length: 0']
   if ws:lines+=['Connection: Upgrade','Upgrade: websocket','Sec-WebSocket-Version: 13','Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==']
   else: lines+=['Connection: close']
   with ctx.wrap_socket(socket.create_connection(('127.0.0.1',443),timeout=3),server_hostname=h) as sock:
    sock.sendall(('\r\n'.join(lines)+'\r\n\r\n').encode())
    buf=b''
-   while b'\r\n\r\n' not in buf:
+   while b'\r\n\r\n' not in buf or port is None and b'refresh_token_not_found' not in buf:
     part=sock.recv(4096)
     assert part
     buf+=part
    answer=buf.decode().lower()
+   if port is None:
+    assert ' 400 ' in answer, answer[:360]
+    print('isolated',h,'refresh refused OK')
+    continue
    assert all(x in answer for x in [' 101 ' if ws else ' 200 ',f'x-test-port: {port}',f'x-test-host: {h}','x-test-ip: 192.0.2.7','x-test-tls: https']), answer[:360]
-   if port==8000:assert 'x-test-xff: 192.0.2.7' in answer
    print('isolated',h,'WebSocket' if ws else 'HTTP','OK')
 PY
 echo "No tailscale0, no default routes and no live upstreams in isolated network test."
