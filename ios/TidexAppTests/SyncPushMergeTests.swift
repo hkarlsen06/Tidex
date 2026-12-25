@@ -659,7 +659,8 @@ private actor FakeShiftServer {
       var columns = columns
       columns["updated_at"] = .string("2026-03-01T12:00:00.000Z")
       columns["revision"] = .integer(saved.count + 1)
-      let row: SyncShiftRow = try AnyJSON.object(columns).decode()
+      let row = try JSONDecoder().decode(
+        SyncShiftRow.self, from: JSONEncoder().encode(AnyJSON.object(columns)))
       if rejectedIds.contains(row.id) {
         throw ConvexAPI.Failure.server(code: "job_not_available", message: "rejected")
       }
