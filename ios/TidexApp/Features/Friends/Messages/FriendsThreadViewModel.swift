@@ -1470,6 +1470,11 @@ internal final class FriendsThreadViewModel {
     lastTypingPushQueuedAt = nil
   }
 
+  /// Saving an edit empties the composer at once. Text typed while the save runs must stay.
+  private var composerIsUntouched: Bool {
+    draft.isEmpty && composerState == .normal
+  }
+
   private func saveEditedMessage(content: String) async -> Bool {
     guard let originalMessage = draftEditTarget,
       let currentMessage = repository.getMessage(
@@ -1510,15 +1515,23 @@ internal final class FriendsThreadViewModel {
         body: normalizedContent
       )
       await repository.saveMessages([updatedMessage], in: route.threadId, for: viewerUserId)
-      await restoreSuspendedComposerAfterEdit()
+      if composerIsUntouched {
+        await restoreSuspendedComposerAfterEdit()
+      } else {
+        suspendedComposerSnapshot = nil
+      }
       loadFromCache()
       Haptics.play(.light)
       return true
     } catch {
       await repository.saveMessages([currentMessage], in: route.threadId, for: viewerUserId)
-      draft = normalizedContent
-      composerState = .edit(currentMessage)
-      composerFocusRequestToken += 1
+      if composerIsUntouched {
+        draft = normalizedContent
+        composerState = .edit(currentMessage)
+        composerFocusRequestToken += 1
+      } else {
+        suspendedComposerSnapshot = nil
+      }
       loadFromCache()
       sendErrorMessage =
         isConnectivityError(error)
