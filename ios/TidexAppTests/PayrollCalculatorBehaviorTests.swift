@@ -557,7 +557,7 @@ extension PayrollCalculatorBehaviorTests {
     let encoder = JSONEncoder()
     let decoder = JSONDecoder()
     let payload = SharingRPCPayloadInput(
-      ownerId: try XCTUnwrap(row.user_id), showEarnings: true,
+      showEarnings: true,
       settings: try decoder.decode(SharingRPCUserSettings.self, from: Data("{}".utf8)),
       shifts: [try decoder.decode(SharingRPCShiftRow.self, from: encoder.encode(row))],
       recurringShifts: [],

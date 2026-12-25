@@ -573,7 +573,9 @@ struct SharingRPCWageSnapshot: Codable, Sendable {
   }
 }
 
-struct SharingRPCPreviewPayloadRow: Codable, Sendable {
+/// One friend's schedule data. `previewPayloads` rows name the friend `sharer_id`, and
+/// `sharing:sharedMonth` names them `owner_id`.
+struct SharingRPCPayloadRow: Decodable, Sendable {
   let sharerId: String
   let ownerTimeZone: String?
   let showEarnings: Bool
@@ -585,7 +587,6 @@ struct SharingRPCPreviewPayloadRow: Codable, Sendable {
 
   var payloadInput: SharingRPCPayloadInput {
     SharingRPCPayloadInput(
-      ownerId: sharerId,
       showEarnings: showEarnings,
       settings: settings,
       shifts: shifts,
@@ -597,63 +598,6 @@ struct SharingRPCPreviewPayloadRow: Codable, Sendable {
 
   private enum CodingKeys: String, CodingKey {
     case sharerId = "sharer_id"
-    case ownerTimeZone = "owner_time_zone"
-    case showEarnings = "show_earnings"
-    case settings
-    case shifts
-    case recurringShifts = "recurring_shifts"
-    case snapshots
-    case jobs
-  }
-
-  init(from decoder: Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-    sharerId = try container.decode(String.self, forKey: .sharerId)
-    ownerTimeZone = try container.decodeIfPresent(String.self, forKey: .ownerTimeZone)
-    showEarnings = try container.decode(Bool.self, forKey: .showEarnings)
-    settings =
-      try container.decodeIfPresent(SharingRPCUserSettings.self, forKey: .settings)
-      ?? SharingRPCUserSettings(
-        monthlyGoal: nil,
-        monthlyGoalsByMonth: nil,
-        payrollDay: nil,
-        halfTaxMonth: nil,
-        currency: nil
-      )
-    shifts = try container.decodeIfPresent([SharingRPCShiftRow].self, forKey: .shifts) ?? []
-    recurringShifts =
-      try container.decodeIfPresent([SharingRPCRecurringShiftRow].self, forKey: .recurringShifts)
-      ?? []
-    snapshots =
-      try container.decodeIfPresent([SharingRPCWageSnapshot].self, forKey: .snapshots)
-      ?? []
-    jobs = try container.decodeIfPresent([SharingRPCJobRow].self, forKey: .jobs) ?? []
-  }
-}
-
-struct SharingRPCMonthPayloadRow: Codable, Sendable {
-  let ownerId: String
-  let ownerTimeZone: String?
-  let showEarnings: Bool
-  let settings: SharingRPCUserSettings
-  let shifts: [SharingRPCShiftRow]
-  let recurringShifts: [SharingRPCRecurringShiftRow]
-  let snapshots: [SharingRPCWageSnapshot]
-  let jobs: [SharingRPCJobRow]
-
-  var payloadInput: SharingRPCPayloadInput {
-    SharingRPCPayloadInput(
-      ownerId: ownerId,
-      showEarnings: showEarnings,
-      settings: settings,
-      shifts: shifts,
-      recurringShifts: recurringShifts,
-      snapshots: snapshots,
-      jobs: jobs
-    )
-  }
-
-  private enum CodingKeys: String, CodingKey {
     case ownerId = "owner_id"
     case ownerTimeZone = "owner_time_zone"
     case showEarnings = "show_earnings"
@@ -666,7 +610,9 @@ struct SharingRPCMonthPayloadRow: Codable, Sendable {
 
   init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
-    ownerId = try container.decode(String.self, forKey: .ownerId)
+    sharerId =
+      try container.decodeIfPresent(String.self, forKey: .sharerId)
+      ?? container.decode(String.self, forKey: .ownerId)
     ownerTimeZone = try container.decodeIfPresent(String.self, forKey: .ownerTimeZone)
     showEarnings = try container.decode(Bool.self, forKey: .showEarnings)
     settings =
@@ -690,7 +636,6 @@ struct SharingRPCMonthPayloadRow: Codable, Sendable {
 }
 
 struct SharingRPCPayloadInput: Sendable {
-  let ownerId: String
   let showEarnings: Bool
   let settings: SharingRPCUserSettings
   let shifts: [SharingRPCShiftRow]

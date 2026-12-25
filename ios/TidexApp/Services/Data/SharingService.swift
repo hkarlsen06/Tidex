@@ -135,7 +135,7 @@ struct FriendsTabBootstrapRPCResponse: Decodable {
   let sharers: [SharedUser]
   let friends: [Friend]
   let blockedFriends: [Friend]?
-  let previewPayloads: [SharingRPCPreviewPayloadRow]
+  let previewPayloads: [SharingRPCPayloadRow]
 }
 
 // MARK: - Sharing Service
@@ -255,7 +255,7 @@ final class SharingService {
         logger.info("Fetching shared month payload for owner \(ownerId, privacy: .private)")
 
         // Null means no share access or the share is hidden from the viewer.
-        let result: SharingRPCMonthPayloadRow? = try await ConvexAPI.app.query(
+        let result: SharingRPCPayloadRow? = try await ConvexAPI.app.query(
           "sharing:sharedMonth", params)
         guard let payloadRow = result else { throw SharingServiceError.noShareAccess }
 
@@ -427,7 +427,7 @@ final class SharingService {
   }
 
   nonisolated static func computeSharedShiftsResponseOffMain(
-    payloadRow: SharingRPCMonthPayloadRow,
+    payloadRow: SharingRPCPayloadRow,
     year: Int,
     month: Int
   ) async -> SharedShiftsResponse {
@@ -490,7 +490,7 @@ final class SharingService {
 
   private nonisolated static func computeShiftPreviewsOffMain(
     uncachedIds: [String],
-    payloadBySharerId: [String: SharingRPCPreviewPayloadRow],
+    payloadBySharerId: [String: SharingRPCPayloadRow],
     startDate: String,
     endDate: String,
     now: Date

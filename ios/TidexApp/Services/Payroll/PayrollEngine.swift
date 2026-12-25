@@ -35,9 +35,8 @@ struct PayrollEngine {
 
   /// The shared Foundation-only core owns pay math for the app and extensions.
   static func computeShiftsForMonth(_ request: MonthComputationRequest) -> [ShiftWithComputations] {
-    let ownerId = request.settings?.user_id ?? ""
     let payload = SharingRPCPayloadInput(
-      ownerId: ownerId, showEarnings: true,
+      showEarnings: true,
       settings: SharingRPCUserSettings(
         monthlyGoal: nil, monthlyGoalsByMonth: nil, payrollDay: request.settings?.payroll_day,
         halfTaxMonth: request.settings?.half_tax_month, currency: nil),

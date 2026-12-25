@@ -252,7 +252,7 @@ enum FriendsAPIClient {
 
   private struct FriendsTabBootstrapRPCResponse: Decodable, Sendable {
     let sharers: [BootstrapSharerRow]
-    let previewPayloads: [SharingRPCPreviewPayloadRow]
+    let previewPayloads: [SharingRPCPayloadRow]
   }
 
   private struct BootstrapSharerRow: Decodable, Sendable {
@@ -681,7 +681,7 @@ enum FriendsAPIClient {
     }
 
     private static func makeShiftPreviews(
-      from payloadRows: [SharingRPCPreviewPayloadRow],
+      from payloadRows: [SharingRPCPayloadRow],
       startDate: String,
       endDate: String,
       now: Date
@@ -871,7 +871,7 @@ enum FriendsAPIClient {
 
     private struct ShareFriendsResponse: Decodable {
       let friends: [ShareFriendRow]
-      let previewPayloads: [SharingRPCPreviewPayloadRow]
+      let previewPayloads: [SharingRPCPayloadRow]
     }
 
     private struct ShareThreadSummaryRow: Decodable {

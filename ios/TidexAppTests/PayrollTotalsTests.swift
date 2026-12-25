@@ -54,7 +54,7 @@ final class PayrollTotalsTests: XCTestCase {
     let encoder = JSONEncoder()
     let decoder = JSONDecoder()
     let payload = SharingRPCPayloadInput(
-      ownerId: try XCTUnwrap(row.user_id), showEarnings: true,
+      showEarnings: true,
       settings: try decoder.decode(SharingRPCUserSettings.self, from: encoder.encode(settings)),
       shifts: [try decoder.decode(SharingRPCShiftRow.self, from: encoder.encode(row))],
       recurringShifts: [],
@@ -308,7 +308,7 @@ extension PayrollTotalsTests {
     let encoder = JSONEncoder()
     let decoder = JSONDecoder()
     let payload = SharingRPCPayloadInput(
-      ownerId: "user-1", showEarnings: false,
+      showEarnings: false,
       settings: try decoder.decode(SharingRPCUserSettings.self, from: Data("{}".utf8)),
       shifts: [
         try decoder.decode(

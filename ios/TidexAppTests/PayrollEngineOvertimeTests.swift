@@ -523,7 +523,7 @@ extension PayrollEngineOvertimeTests {
     let restored = try decoder.decode(WageSnapshot.self, from: encoder.encode(wage))
     let owner = compute(rows, snapshots: [restored], month: month, year: year)
     let payload = SharingRPCPayloadInput(
-      ownerId: "user-1", showEarnings: true,
+      showEarnings: true,
       settings: try decoder.decode(SharingRPCUserSettings.self, from: Data("{}".utf8)),
       shifts: try rows.map {
         try decoder.decode(SharingRPCShiftRow.self, from: encoder.encode($0))

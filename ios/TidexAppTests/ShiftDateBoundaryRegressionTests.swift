@@ -124,7 +124,7 @@ extension ShiftDateBoundaryRegressionTests {
       let encoder = JSONEncoder()
       let decoder = JSONDecoder()
       let payload = SharingRPCPayloadInput(
-        ownerId: "user-1", showEarnings: true,
+        showEarnings: true,
         settings: try decoder.decode(SharingRPCUserSettings.self, from: Data("{}".utf8)),
         shifts: [],
         recurringShifts: [
