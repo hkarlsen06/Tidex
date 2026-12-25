@@ -1191,7 +1191,12 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     actionBarLayout {
       Button {
         toggleHaptic.impactOccurred()
-        showMultiSelectionDeleteConfirm = true
+        // With no shift left on the selected days, onDelete only clears the selection.
+        if shiftsToDelete.isEmpty {
+          onDelete?()
+        } else {
+          showMultiSelectionDeleteConfirm = true
+        }
       } label: {
         HStack(spacing: Spacing.xxxs) {
           deleteIcon
