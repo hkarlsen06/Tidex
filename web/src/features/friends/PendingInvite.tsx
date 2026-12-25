@@ -13,7 +13,6 @@ export function PendingInvite() {
       key={inviterId}
       inviterId={inviterId}
       viewerId={viewer.id}
-      onShared={() => {}}
       onClose={() => {
         // A newer link opened while this one was up stays for next time.
         if (pendingInvite.for(viewer.id)?.inviterId === inviterId) pendingInvite.clear();

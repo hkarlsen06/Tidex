@@ -108,9 +108,9 @@ export function useFriendWrites() {
       setHidden: (friendId: string, hidden: boolean) => updateSharer({ owner_id: friendId, hidden }),
       removeShare: (friendId: string) => removeShare({ viewer_id: friendId }),
       removeSharer: (friendId: string) => removeSharer({ owner_id: friendId }),
-      shareBack: (friendId: string, showEarnings = false) => {
+      shareBack: (friendId: string) => {
         askForNotifications();
-        return shareBack({ recipient_id: friendId, show_earnings: showEarnings });
+        return shareBack({ recipient_id: friendId, show_earnings: false });
       },
       block: (friendId: string) => blockUser({ other_user_id: friendId }),
       unblock: (friendId: string) => unblockUser({ other_user_id: friendId }),

@@ -70,17 +70,11 @@ const HIGHLIGHT_MS = 1200;
 /** One side inset for the header, the shift card, the messages and the composer, so their edges and button columns share lines. */
 const CHAT_INSET = "[--chat-inset:--spacing(3)] md:[--chat-inset:--spacing(4)]";
 
-export type ChatThreadProps = {
-  threadId: string;
-  /** "page" fills the screen with a back link on phones; "pane" sits beside a list on wide screens. */
-  variant?: "page" | "pane";
-};
-
 /**
  * A direct chat, like FriendsThreadView: header with the other person and a menu, the live
- * message list, and the composer. Works as a full page or as the right pane of a two-pane layout.
+ * message list, and the composer.
  */
-export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
+export function ChatThread({ threadId }: { threadId: string }) {
   const viewer = useViewer();
   const model = useChatThread(threadId);
   const typingOut = useTypingSender(threadId);
@@ -229,7 +223,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
     const denied = errorCode(model.error) === "thread_access_denied";
     return (
       <div className={cn(CHAT_INSET, "flex h-full flex-col")}>
-        <ThreadHeader variant={variant} name="" avatar={null} />
+        <ThreadHeader name="" avatar={null} />
         <EmptyState icon={MessageCircleOff} title={t("friends.chat.openFailed")} message={denied ? t("web.chat.unavailable") : undefined} className="my-auto" />
       </div>
     );
@@ -239,7 +233,6 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
     <MessageMenuProvider resolve={resolveTarget} viewerId={viewer.id} readOnly={model.readOnly} onAction={onAction} onReact={model.toggleReaction}>
       <div className={cn(CHAT_INSET, "flex h-full min-h-0 flex-col bg-background")}>
         <ThreadHeader
-          variant={variant}
           name={name}
           avatar={avatar}
           counterpartId={counterpartId}
@@ -324,7 +317,6 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
         />
 
         <Composer
-          key={threadId}
           threadId={threadId}
           viewerId={viewer.id}
           viewerName={viewer.displayName}
@@ -400,14 +392,12 @@ function ExternalRow({ href, label }: { href: string; label: string }) {
 }
 
 function ThreadHeader({
-  variant,
   name,
   avatar,
   counterpartId,
   loading,
   menu,
 }: {
-  variant: "page" | "pane";
   name: string;
   avatar: string | null;
   counterpartId?: string | null;
@@ -415,11 +405,10 @@ function ThreadHeader({
   menu?: React.ReactNode;
 }) {
   // The thread's name heads the screen; beside the Friends list it sits under that page's h1.
-  const Heading = variant === "page" ? "h1" : "h2";
   const person = (
     <>
       <Avatar src={avatar} fallback={chatInitials(name)} size={36} decorative />
-      <Heading dir="auto" className="min-w-0 truncate text-headline text-text">{firstName(name)}</Heading>
+      <h1 dir="auto" className="min-w-0 truncate text-headline text-text">{firstName(name)}</h1>
     </>
   );
   const back = useBackToList();
@@ -433,7 +422,6 @@ function ThreadHeader({
         className={cn(
           "relative grid size-10 shrink-0 place-items-center rounded-full text-link before:absolute before:-inset-0.5 before:content-[''] hover:bg-surface-2",
           "press-control",
-          variant === "pane" && "md:hidden",
         )}
       >
         <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />

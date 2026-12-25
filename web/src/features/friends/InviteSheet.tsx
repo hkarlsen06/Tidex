@@ -41,14 +41,11 @@ export function InviteSheet({
   inviterId,
   viewerId,
   onClose,
-  onShared,
 }: {
   inviterId: string;
   viewerId: string;
   /** Runs once the sheet closes, however it closes. */
   onClose: () => void;
-  /** Runs after a share started and the person pressed Done. */
-  onShared: () => void;
 }) {
   const convex = useConvex();
   const shareBack = useMutation(api.sharing.shareBack);
@@ -105,8 +102,8 @@ export function InviteSheet({
       {t("sharing.invite.notNow")}
     </Button>
   );
-  const done = (after?: () => void) => (
-    <Button block onClick={() => close(after)}>
+  const done = () => (
+    <Button block onClick={() => close()}>
       {t("common.done")}
     </Button>
   );
@@ -211,7 +208,7 @@ export function InviteSheet({
           <p className="text-body text-text-2">{t("sharing.askedToShareBack")}</p>
         </div>
       );
-      actions = done(onShared);
+      actions = done();
       break;
   }
 

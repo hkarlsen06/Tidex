@@ -6,7 +6,7 @@ import { relativeCountdown } from "@/features/home/model";
 import { DEFAULT_CURRENCY } from "@/ui/currency";
 import { formatMoney } from "@/ui/format";
 import { useFriendsBootstrap } from "./data";
-import { displayName, firstNameOnly } from "./model";
+import { firstNameOnly } from "./model";
 import { priceShifts } from "./pay";
 import {
   addDays,
@@ -51,12 +51,12 @@ export function useCounterpartPreview(friendId: string | null | undefined, now: 
     const pay = priced?.pay ?? null;
     const job = payload.jobs.find((j) => j.id === found.shift.jobId);
     return {
-      friendName: firstNameOnly(friend) || displayName(friend),
+      friendName: firstNameOnly(friend),
       shift: found.shift,
       interval: found.interval,
       showEarnings: payload.show_earnings,
       currency: job?.currency ?? payload.settings.currency ?? DEFAULT_CURRENCY.value,
-      amount: payload.show_earnings && pay ? pay.gross : null,
+      amount: pay?.gross ?? null,
     };
   }, [bootstrap, friendId, minute]);
 }

@@ -25,7 +25,6 @@ const groupable = (m: ChatMessage) => ({
   sender_user_id: m.sender_user_id,
   message_type: m.message_type,
   created_at: m.created_at,
-  deleted_at: null,
   reply_to_message_id: m.reply_to_message_id,
   body: m.body,
   attachmentCount: m.attachments.length,
@@ -68,7 +67,7 @@ export function MessageList(props: MessageListProps) {
   const pinnedRef = useRef(true);
   const [pinned, setPinned] = useState(true);
   const [unread, setUnread] = useState(0);
-  const [pill, setPill] = useState(false);
+  const pill = unread > 0;
   const visible = useRef(new Set<string>());
   const readTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -186,7 +185,6 @@ export function MessageList(props: MessageListProps) {
       const newest = messages.at(-1)!;
       if (newest.sender_user_id === viewerId) {
         setUnread(0);
-        setPill(false);
         pinnedRef.current = true;
         setPinned(true);
         scrollToBottom();
@@ -194,7 +192,6 @@ export function MessageList(props: MessageListProps) {
         scrollToBottom();
       } else if (noteNewest(before.sentAt, newest.created_at).arrived) {
         setUnread((n) => n + 1);
-        setPill(true);
       }
     } else if (pinnedRef.current) {
       scrollToBottom();
@@ -240,7 +237,6 @@ export function MessageList(props: MessageListProps) {
       setPinned(isPinned);
       if (isPinned) {
         setUnread(0);
-        setPill(false);
         reportNewestVisible();
       }
     }
@@ -337,7 +333,6 @@ export function MessageList(props: MessageListProps) {
                 type="button"
                 onClick={() => {
                   setUnread(0);
-                  setPill(false);
                   pinnedRef.current = true;
                   setPinned(true);
                   const el = scroller.current;
@@ -355,7 +350,7 @@ export function MessageList(props: MessageListProps) {
               >
                 <ChevronDown className="size-[18px]" strokeWidth={2.5} aria-hidden />
                 {pill && <span className="text-footnote font-medium">{t("friends.chat.newMessages")}</span>}
-                {pill && unread > 0 && (
+                {pill && (
                   <span className="rounded-full bg-brand px-1.5 py-0.5 text-caption2 font-semibold text-on-brand tabular">{Math.min(unread, PILL_CAP)}</span>
                 )}
               </motion.button>

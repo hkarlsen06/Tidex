@@ -118,7 +118,7 @@ export function FriendShiftSheet({ shift, open, onOpenChange, ownerZone, display
         </div>
       </Sheet>
       {priced && (
-        <Sheet open={open && (panel === "destination" || panel === "image")} onOpenChange={(next) => !next && setPanel(null)} size="sm" title={t("shifts.shareTitle")}>
+        <Sheet open={open && panel !== null} onOpenChange={(next) => !next && setPanel(null)} size="sm" title={t("shifts.shareTitle")}>
           <Swap id={panel === "image" ? "image" : "destination"} resize={false}>
             {panel === "image" ? (
               <ShareShiftOptions shift={priced} currency={currency} withEarnings={showEarnings} onShared={() => setPanel(null)} />

@@ -45,14 +45,12 @@ function Row({
   thread,
   viewerId,
   typing,
-  selected,
   now,
   onSelect,
 }: {
   thread: ThreadSummary;
   viewerId: string;
   typing: boolean;
-  selected: boolean;
   now: Date;
   onSelect: (threadId: string) => void;
 }) {
@@ -69,11 +67,7 @@ function Row({
       <button
         type="button"
         onClick={() => onSelect(thread.thread_id)}
-        aria-current={selected ? "true" : undefined}
-        className={cn(
-          "row-interactive flex min-h-[72px] w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start",
-          selected && "bg-surface-2",
-        )}
+        className="row-interactive flex min-h-[72px] w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start"
       >
         <Avatar src={avatar} fallback={chatInitials(name)} size={48} decorative />
         <span className="min-w-0 flex-1">
@@ -129,9 +123,9 @@ function Row({
 /**
  * The viewer's direct conversations, newest first, from threads:inbox: name, last message,
  * relative time, unread count (9+ above nine) and a typing indicator. Selecting a row opens
- * the thread, or calls `onSelect` when a two-pane layout shows it beside the list.
+ * the thread.
  */
-export function ChatInboxList({ selectedThreadId, onSelect }: { selectedThreadId?: string; onSelect?: (threadId: string) => void }) {
+export function ChatInboxList() {
   const viewer = useViewer();
   const inbox = useInbox();
   const typing = useTypingThreadIds();
@@ -139,7 +133,7 @@ export function ChatInboxList({ selectedThreadId, onSelect }: { selectedThreadId
   const now = useNow();
 
   const threads = inbox?.threads.filter((thread) => thread.kind === "direct");
-  const select = onSelect ?? ((threadId: string) => void navigate({ to: "/friends/chat/$threadId", params: { threadId } }));
+  const select = (threadId: string) => void navigate({ to: "/friends/chat/$threadId", params: { threadId } });
   return (
     // No height glide: the page ends with the list, which a gliding box would clip below the fold while it moves.
     <Swap id={!threads ? "loading" : threads.length === 0 ? "empty" : "list"} resize={false}>
@@ -159,7 +153,6 @@ export function ChatInboxList({ selectedThreadId, onSelect }: { selectedThreadId
               thread={thread}
               viewerId={viewer.id}
               typing={typing.has(thread.thread_id)}
-              selected={thread.thread_id === selectedThreadId}
               now={now}
               onSelect={select}
             />

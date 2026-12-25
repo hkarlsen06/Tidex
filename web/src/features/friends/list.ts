@@ -154,8 +154,6 @@ function messagePriority(e: FriendEntry): number {
       return 2;
     case "outgoingSending":
       return 3;
-    case "incomingUnread":
-      return 1;
     case undefined:
       return 5;
     default:

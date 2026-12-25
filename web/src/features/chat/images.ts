@@ -39,7 +39,6 @@ export async function encodeImage(file: Blob): Promise<EncodedImage | null> {
   }
   try {
     const longSide = Math.max(bitmap.width, bitmap.height);
-    if (longSide === 0) return null;
     let limit = Math.min(longSide, MAX_DIMENSION);
     const canvas = document.createElement("canvas");
     for (;;) {
@@ -59,9 +58,7 @@ export async function encodeImage(file: Blob): Promise<EncodedImage | null> {
         }
       }
       if (limit <= MIN_DIMENSION) return null;
-      const next = Math.floor(limit * DOWNSCALE);
-      if (next >= limit) return null;
-      limit = Math.max(MIN_DIMENSION, next);
+      limit = Math.max(MIN_DIMENSION, Math.floor(limit * DOWNSCALE));
     }
   } finally {
     bitmap.close();

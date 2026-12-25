@@ -185,7 +185,7 @@ function FriendSettings({ friend, connection, message }: { friend: Friend; conne
 
   async function shareBack() {
     await run(async () => {
-      const result = await writes.shareBack(friend.id, false);
+      const result = await writes.shareBack(friend.id);
       if (!result.success) toast.error(t("sharing.error.shareBack"), { description: shareFailureMessage(result.code) });
     }, "sharing.error.shareBack");
   }

@@ -224,7 +224,7 @@ type MenuProviderProps = {
   resolve: (target: MenuTarget) => ChatMessage | null;
   viewerId: string;
   readOnly: boolean;
-  onAction: (action: MessageAction, message: ChatMessage, target: MenuTarget) => void;
+  onAction: (action: MessageAction, message: ChatMessage) => void;
   onReact: (message: ChatMessage, emoji: string, attachmentId: string | null) => void;
 };
 
@@ -262,7 +262,7 @@ export function MessageMenuProvider({ children, resolve, viewerId, readOnly, onA
           if (!message) return;
           if (value.startsWith("react:")) react(target, value.slice(6));
           else if (value === "more-emoji") setEmojiTarget(target);
-          else onAction(value as MessageAction, message, target);
+          else onAction(value as MessageAction, message);
         }}
       >
         <MenuContent
@@ -331,7 +331,7 @@ export function MessageMenuProvider({ children, resolve, viewerId, readOnly, onA
                     type="button"
                     onClick={() => {
                       setSheetTarget(null);
-                      onAction(action, sheetMessage, sheetTarget);
+                      onAction(action, sheetMessage);
                     }}
                     className={cn("row-interactive flex min-h-12 w-full items-center gap-3 px-4 py-2 text-start text-body wrap-anywhere", destructive ? "text-danger" : "text-text")}
                   >

@@ -141,7 +141,6 @@ function TileContent({ entry, now }: { entry: FriendEntry; now: number }) {
         <span className="line-clamp-3">{empty}</span>
       </span>
     );
-  if (!entry.calendarAvailable) return null;
   return (
     <span className="flex flex-1 flex-col items-center justify-center gap-1 text-center text-caption font-semibold text-link contain-inline-size">
       <Calendar className="size-5" aria-hidden />
@@ -390,7 +389,7 @@ function ShareBackRow({ entry }: { entry: FriendEntry }) {
   async function shareBack() {
     setBusy(true);
     try {
-      const result = await writes.shareBack(entry.friend.id, false);
+      const result = await writes.shareBack(entry.friend.id);
       if (!result.success) toast.error(t("sharing.error.shareBack"), { description: shareFailureMessage(result.code) });
     } catch (error) {
       toast.error(t("sharing.error.shareBack"), { description: errorMessage(error, "sharing.error.shareBack") });
