@@ -1,12 +1,8 @@
-#!/usr/bin/env swift  // swiftlint:disable:next blanket_disable_command  // swiftlint:disable:next blanket_disable_command  // swiftlint:disable conditional_returns_on_newline cyclomatic_complexity
-// swiftlint:disable:next blanket_disable_command
-// swiftlint:disable discouraged_optional_collection explicit_type_interface file_types_order
-// swiftlint:disable:next blanket_disable_command
-// swiftlint:disable function_body_length multiline_arguments_brackets no_direct_print
-// swiftlint:disable:next blanket_disable_command
-// swiftlint:disable sorted_enum_cases switch_case_on_newline
-
+#!/usr/bin/env swift
 import Foundation
+
+// swiftlint:disable:next blanket_disable_command
+// swiftlint:disable function_body_length no_direct_print
 
 // MARK: - Models
 
@@ -160,7 +156,7 @@ private func parseArgs() throws -> Config {
 }
 
 private func generateSymbolName(from key: String) -> String {
-  let parts = key.split(separator: ".")
+  let parts = key.split(whereSeparator: { $0 == "." || $0 == "_" })
   guard let first = parts.first else { return key }
   let rest = parts.dropFirst().map { part in
     part.prefix(1).uppercased() + part.dropFirst()

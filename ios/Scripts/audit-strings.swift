@@ -98,7 +98,11 @@ private let allowedPatterns: [NSRegularExpression] = {
 
     // SF Symbols
     #"Image\(systemName:\s*"[^"]+""#,
-    #"Label\([^,]+,\s*systemImage:\s*"[^"]+""#,
+    #"Label\(\s*[^",][^,]*,\s*systemImage:\s*"[^"]+""#,
+
+    // Interpolated values, and a label only debug builds show
+    #"Label\(\s*"\\\("#,
+    #"Label\(\s*"Debug""#,
 
     // Asset names
     #"Image\(\s*"[^"]+""#,
