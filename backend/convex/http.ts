@@ -97,7 +97,8 @@ http.route({
 
 /**
  * POST /profile-picture with `Authorization: Bearer <Clerk token>` and the image as the
- * body. Replaces the caller's profile picture and returns `{ url }`.
+ * body. Replaces the caller's profile picture and returns `{ url }`. Older iOS
+ * builds send HEIC, which is stored as JPEG.
  */
 http.route({
   path: "/profile-picture",
@@ -110,8 +111,20 @@ http.route({
     }
     // Stored files are served from the web app's site, so only the formats the apps send. An SVG can run script.
     if (!ATTACHMENT_TYPES.has(blob.type)) return new Response("Not a supported image", { status: 415 });
-    const storageId = await ctx.storage.store(blob);
+    let storageId = await ctx.storage.store(blob);
     try {
+      if (blob.type === "image/heic" || blob.type === "image/heif") {
+        // A HEIC that can't be converted is kept, since iPhones and Safari can still show it.
+        const copy = await ctx.runAction(internal.images.jpegCopy, { storage_id: storageId }).catch((error: unknown) => {
+          console.warn("HEIC conversion did not run", error);
+          return null;
+        });
+        if (copy !== null) {
+          const original = storageId;
+          storageId = copy;
+          await ctx.storage.delete(original);
+        }
+      }
       const url = await ctx.runMutation(internal.userSettings.storeProfilePicture, { storage_id: storageId });
       return Response.json({ url });
     } catch (error) {

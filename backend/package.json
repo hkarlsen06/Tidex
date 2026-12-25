@@ -9,9 +9,12 @@
   },
   "dependencies": {
     "convex": "^1.49.0",
-    "jose": "^6.2.18"
+    "heic-decode": "^2.1.0",
+    "jose": "^6.2.18",
+    "jpeg-js": "^0.4.4"
   },
   "devDependencies": {
+    "@types/heic-decode": "2.0.1",
     "@types/node": "^26.6.6",
     "convex-test": "^0.0.76",
     "http_ece": "1.2.1",

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
+import jpeg from "jpeg-js";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
 import { modules } from "./convex-test-helpers";
@@ -45,6 +46,25 @@ test("the profile picture route takes the apps' picture formats and refuses an S
     expect(await pictureUrl(user)).toBe(((await response.json()) as { url: string }).url);
   }
   expect(await storedFiles(t)).toEqual(["image/webp"]);
+});
+
+test("a HEIC profile picture from an older iOS build is stored as a JPEG with its color profile", async () => {
+  const t = convexTest(schema, modules);
+  const user = await addUser(t);
+  const body = await Bun.file(new URL("./fixtures/display-p3.heic", import.meta.url)).arrayBuffer();
+  const response = await user.as.fetch("/profile-picture", { method: "POST", headers: { "Content-Type": "image/heic" }, body });
+  expect(response.status).toBe(200);
+  expect(await pictureUrl(user)).toBe(((await response.json()) as { url: string }).url);
+  expect(await storedFiles(t)).toEqual(["image/jpeg"]);
+
+  const bytes = await t.run(async (ctx) => {
+    const [stored] = await ctx.db.system.query("_storage").collect();
+    return await (await ctx.storage.get(stored._id))!.arrayBuffer();
+  });
+  const file = Buffer.from(bytes);
+  const { width, height } = jpeg.decode(file);
+  expect([width, height]).toEqual([64, 64]);
+  expect(file.includes("ICC_PROFILE")).toBe(true);
 });
 
 test("the web's profile picture upload refuses an SVG too", async () => {

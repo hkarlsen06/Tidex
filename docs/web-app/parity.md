@@ -457,7 +457,7 @@ The council's launch checklist, at this commit:
 - One convex version. Done. Web and backend both run 1.49.0.
 - Reload on vite:preloadError, backend deployed before web. The reload runs only online and once per build. The deploy order is written in the `tidex-web` skill and not enforced.
 - payroll_update_required shows a reload screen. Done for reads. A refused write shows generic copy.
-- Uploads re-encoded to JPEG, avatar fallback. Done. The server still accepts any image type for a profile picture, and JPEG, PNG, WebP, HEIC or HEIF for a chat image, as it does for iOS.
+- Uploads re-encoded to JPEG, avatar fallback. Done. The server accepts JPEG, PNG, WebP, HEIC or HEIF for profile pictures and chat images, as it does for iOS. It stores a HEIC profile picture from an older iOS build as JPEG, because Chrome and Firefox can't show HEIC.
 - attachments:record returns metadata for send(). Done.
 - Orphan storage sweep. Done, with a cursor instead of a fixed window, logged 04:22.
 - Open-on-the-web link on the marketing invite page. Done.
