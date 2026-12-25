@@ -99,8 +99,6 @@ private enum SenderAvatarLoader {
       urlCache.storeCachedResponse(CachedURLResponse(response: response, data: data), for: request)
       storeSharedImageData(data, for: url)
       return data
-    } catch is CancellationError {
-      return nil
     } catch {
       logger.debug(
         "Sender avatar fetch failed for \(url.absoluteString, privacy: .private(mask: .hash)): \(error.localizedDescription, privacy: .public)"
@@ -381,8 +379,7 @@ private struct CommunicationNotificationPayload {
       ?? "Tidex"
 
     if let avatarURLString = userInfo["sender_avatar_url"] as? String,
-      let avatarUrl = URL(string: avatarURLString),
-      !avatarURLString.isEmpty
+      let avatarUrl = URL(string: avatarURLString)
     {
       self.senderAvatarUrl = avatarUrl
     } else {
@@ -390,7 +387,8 @@ private struct CommunicationNotificationPayload {
     }
 
     self.targetContentIdentifier = "friend-chat:\(threadId)"
-    self.messageCreatedAt = Self.date(from: userInfo["message_created_at"] as? String)
+    self.messageCreatedAt = (userInfo["message_created_at"] as? String)
+      .flatMap(ISO8601Timestamp.date(from:))
   }
 
   private static let supportedTypes: Set<String> = [
@@ -400,11 +398,6 @@ private struct CommunicationNotificationPayload {
     "thread_screenshot",
     "shifts_screenshotted",
   ]
-
-  private static func date(from iso8601: String?) -> Date? {
-    guard let iso8601, !iso8601.isEmpty else { return nil }
-    return ISO8601Timestamp.date(from: iso8601)
-  }
 }
 
 extension String {

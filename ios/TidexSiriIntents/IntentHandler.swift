@@ -27,7 +27,7 @@ private final class SendMessageIntentHandler: NSObject, INSendMessageIntentHandl
     for intent: INSendMessageIntent,
     with completion: @escaping (INStringResolutionResult) -> Void
   ) {
-    let content = normalizedContent(intent.content)
+    let content = normalizedNonEmpty(intent.content)
     guard let content else {
       completion(.needsValue())
       return
@@ -46,7 +46,7 @@ private final class SendMessageIntentHandler: NSObject, INSendMessageIntentHandl
       return
     }
 
-    guard normalizedContent(intent.content) != nil else {
+    guard normalizedNonEmpty(intent.content) != nil else {
       completion(INSendMessageIntentResponse(code: .failure, userActivity: nil))
       return
     }
@@ -63,7 +63,7 @@ private final class SendMessageIntentHandler: NSObject, INSendMessageIntentHandl
     let recipientUserIds = resolvedRecipientUserIds(from: intent)
     guard recipientUserIds.count == 1,
       let recipientUserId = recipientUserIds.first,
-      let content = normalizedContent(intent.content)
+      let content = normalizedNonEmpty(intent.content)
     else {
       return INSendMessageIntentResponse(code: .failure, userActivity: nil)
     }
@@ -177,10 +177,6 @@ private final class SendMessageIntentHandler: NSObject, INSendMessageIntentHandl
 
     guard userIds.count == recipients.count else { return [] }
     return userIds
-  }
-
-  private func normalizedContent(_ value: String?) -> String? {
-    normalizedNonEmpty(value)
   }
 
   private func normalizedIdentifier(_ value: String?) -> String? {

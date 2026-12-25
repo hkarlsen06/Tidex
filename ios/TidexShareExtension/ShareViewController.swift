@@ -125,13 +125,7 @@ private final class ShareExtensionViewModel {
     } catch {
       Logger(subsystem: "no.tidex.app", category: "ShareExtension")
         .error("Share operation failed: \(error.localizedDescription, privacy: .private)")
-      if !Task.isCancelled, !UserFacingError.isCancellation(error),
-        let loadingError = error as? ShareLoadingError
-      {
-        errorMessage = loadingError.errorDescription
-      } else {
-        errorMessage = UserFacingError.message(for: error)
-      }
+      errorMessage = UserFacingError.message(for: error)
       isSending = false
     }
   }
