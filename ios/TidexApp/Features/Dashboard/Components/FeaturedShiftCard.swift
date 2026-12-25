@@ -106,10 +106,6 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
     )
   }
 
-  private var startTimeText: String {
-    ShiftCardFormatter.localizedTime(shift.startTime, locale: Locale.appLocale)
-  }
-
   private var shouldShowLiveEndTimeIndicator: Bool {
     hasProgress(progress)
   }
