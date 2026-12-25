@@ -750,7 +750,7 @@ private func printHelp() {
     """
     audit-strings - Audit localization strings in Swift code
 
-    Usage: swift run audit-strings [options]
+    Usage: bun run ios:l10n:audit [options]
 
     Options:
       --path, -p <path>      Directory to scan (default: ios/)
