@@ -54,16 +54,7 @@ extension ShiftsViewModel {
     let previousShifts = shifts
 
     do {
-      if cachedUserId == nil {
-        guard let userId = try await getCurrentUserId() else {
-          throw ShiftsError.notAuthenticated
-        }
-        cachedUserId = userId
-      }
-
-      guard let userId = cachedUserId else {
-        throw ShiftsError.notAuthenticated
-      }
+      let userId = try await resolveCachedUserId()
 
       let syncResult = await syncCoordinator.sync(reason: .manualRefresh, userId: userId)
 
@@ -476,80 +467,20 @@ extension ShiftsViewModel {
     let loadMonth = targetMonth ?? displayMonth
 
     do {
-      if cachedUserId == nil {
-        guard let userId = try await getCurrentUserId() else {
-          throw ShiftsError.notAuthenticated
-        }
-        cachedUserId = userId
-      }
-
-      guard let userId = cachedUserId else {
-        throw ShiftsError.notAuthenticated
-      }
+      let userId = try await resolveCachedUserId()
 
       await loadScheduleDependencies(for: userId)
 
-      // Calculate date range for displayed month (includes out-of-month padding days visible in calendar)
-      let displayYM = (year: loadYear, month: loadMonth)
-      let visibleRange = Date.visibleCalendarRange(year: displayYM.year, month: displayYM.month)
+      let window = await loadVisibleMonthWindow(for: userId, year: loadYear, month: loadMonth)
 
-      let displayWindowData = await monthlyPayrollReadService.loadRawWindow(
-        for: userId,
-        window: .visibleCalendarMonth(year: displayYM.year, month: displayYM.month)
-      )
-      let displayShifts = displayWindowData.shifts
-      let displayEvents = displayWindowData.events
-
-      // Ensure settings are available
-      guard let currentSettings = self.settings else {
+      guard let settings else {
         kScheduleLogger.info("📭 No local settings yet - waiting for sync")
         self.isLoading = false
         return
       }
 
-      let recurringSnapshot = recurringShifts  // swiftlint:disable:this explicit_type_interface
-      let snapshotsSnapshot = snapshots  // swiftlint:disable:this explicit_type_interface
-      let activeJobsSnapshot = activeJobs  // swiftlint:disable:this explicit_type_interface
-      let computedShifts = try await Self.computeShiftsForMonthOffMain(
-        MonthComputationInput(
-          year: displayYM.year,
-          month: displayYM.month,
-          shifts: displayShifts,
-          recurringShifts: recurringSnapshot,
-          snapshots: snapshotsSnapshot,
-          settings: currentSettings,
-          visibleRange: visibleRange,
-          jobs: activeJobsSnapshot
-        )
-      )
-      try Task.checkCancellation()
-
-      let displayKey = "\(displayYM.year)-\(displayYM.month)"
-      monthCache[displayKey] = MonthCacheEntry(
-        year: displayYM.year,
-        month: displayYM.month,
-        shifts: computedShifts,
-        events: displayEvents,
-        visibleRange: visibleRange,
-        timestamp: Date()
-      )
-
-      evictCacheIfNeeded()
-
-      // Reaching a cached month does not cancel this load. When the user has moved on, this
-      // month stays cached for their return and the month on screen keeps its own shifts.
-      guard displayYear == loadYear, displayMonth == loadMonth else {
-        self.isLoading = false
-        return
-      }
-
-      // ATOMIC UPDATE: Set shifts, events, and committed state together.
-      applyCommittedMonthSnapshot(
-        shifts: computedShifts,
-        events: displayEvents,
-        year: loadYear,
-        month: loadMonth
-      )
+      _ = try await computeAndCommitMonth(
+        year: loadYear, month: loadMonth, window: window, payrollSettings: settings)
 
       self.isLoading = false
 
