@@ -3,6 +3,7 @@ import type {
   CustomSupplementsData,
   ShiftRow,
 } from "./payroll/types";
+import { zonedInstant } from "./payroll/dates";
 import type { EndCondition, SelectedDays } from "./recurring/types";
 import { generateVirtualShiftsForMonth } from "./recurring/utils";
 
@@ -80,7 +81,7 @@ export function isShiftOngoingAtLocalClock(
 ): boolean {
   const start = timeMinutes(shift.start_time);
   const end = timeMinutes(shift.end_time);
-  if (end >= start) {
+  if (end > start) {
     return shift.shift_date === clock.date &&
       clock.minuteOfDay >= start && clock.minuteOfDay < end;
   }
@@ -149,14 +150,10 @@ export function findOngoingShift(
   const relevantRegular = regularShifts.filter((shift) =>
     shift.shift_date === clock.date || shift.shift_date === clock.previousDate
   );
-  const regularDates = new Set(
-    relevantRegular.map((shift) => shift.shift_date),
-  );
   const virtual = projectedRecurringShifts(recurringShifts, [
     clock.previousDate,
     clock.date,
-  ])
-    .filter((shift) => !regularDates.has(shift.shift_date));
+  ]);
 
   return [...relevantRegular, ...virtual]
     .filter((shift) => isShiftOngoingAtLocalClock(shift, clock))
@@ -169,49 +166,19 @@ export function findOngoingShift(
     )[0] ?? null;
 }
 
-function zonedParts(date: Date, timeZone: string): Record<string, number> {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  return Object.fromEntries(
-    parts.filter((part) => part.type !== "literal")
-      .map((part) => [part.type, Number(part.value)]),
-  );
-}
-
 export function zonedShiftRange(
   shift: Pick<ShiftRow, "shift_date" | "start_time" | "end_time">,
   timeZone: string,
 ): { startDate: Date; endDate: Date } {
   const toInstant = (date: string, time: string): Date => {
-    const normalized = normalizeStoredTime(time);
-    const utcGuess = Date.parse(`${date}T${normalized}:00Z`);
-    let instant = utcGuess;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const parts = zonedParts(new Date(instant), timeZone);
-      const representedAsUTC = Date.UTC(
-        parts.year,
-        parts.month - 1,
-        parts.day,
-        parts.hour,
-        parts.minute,
-        parts.second,
-      );
-      instant = utcGuess - (representedAsUTC - instant);
-    }
-    return new Date(instant);
+    const [year, month, day] = date.split("-").map(Number);
+    const minutes = timeMinutes(time);
+    return zonedInstant(timeZone, year, month, day, Math.floor(minutes / 60), minutes % 60);
   };
 
   const startDate = toInstant(shift.shift_date, shift.start_time);
   let endDateString = shift.shift_date;
-  if (timeMinutes(shift.end_time) < timeMinutes(shift.start_time)) {
+  if (timeMinutes(shift.end_time) <= timeMinutes(shift.start_time)) {
     const nextDate = new Date(`${shift.shift_date}T00:00:00Z`);
     nextDate.setUTCDate(nextDate.getUTCDate() + 1);
     endDateString = nextDate.toISOString().slice(0, 10);
