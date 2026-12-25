@@ -467,7 +467,7 @@ struct AnimatedMonthHeader: View {
       pillNavigationButton(icon: nextIcon, label: .commonNextMonth, action: onNext)
     }
     .contentShape(Rectangle())
-    .gesture(swipeGesture)
+    .onHorizontalSwipe(previous: onPrevious, next: onNext)
   }
 
   // MARK: - Default Layout (for Dashboard/Shifts)
@@ -484,15 +484,17 @@ struct AnimatedMonthHeader: View {
     }
     .frame(maxWidth: .infinity)
     .overlay(alignment: .leading) {
-      edgeNavigationButton(icon: previousIcon, label: .commonPreviousMonth, action: onPrevious)
+      EdgeChevronButton(icon: previousIcon, label: .commonPreviousMonth, action: onPrevious)
+        .opacity(isLoading ? 0.7 : 1.0)
     }
     .overlay(alignment: .trailing) {
-      edgeNavigationButton(icon: nextIcon, label: .commonNextMonth, action: onNext)
+      EdgeChevronButton(icon: nextIcon, label: .commonNextMonth, action: onNext)
+        .opacity(isLoading ? 0.7 : 1.0)
     }
     .padding(.horizontal, Spacing.xsm)
     .frame(minHeight: MonthPickerLayout.height)
     .contentShape(Rectangle())
-    .gesture(swipeGesture)
+    .onHorizontalSwipe(previous: onPrevious, next: onNext)
   }
 
   // MARK: - Shared Helpers
@@ -599,22 +601,6 @@ struct AnimatedMonthHeader: View {
     }
   }
 
-  private var swipeGesture: some Gesture {
-    DragGesture(minimumDistance: 30)
-      .onEnded { value in
-        let horizontal = value.translation.width
-        let vertical = abs(value.translation.height)
-
-        guard abs(horizontal) > vertical else { return }
-
-        if horizontal > 0 {
-          onPrevious()
-        } else {
-          onNext()
-        }
-      }
-  }
-
   // MARK: - Subviews
 
   @ViewBuilder
@@ -640,25 +626,6 @@ struct AnimatedMonthHeader: View {
     .buttonStyle(TidexPressStyle())
     // Navigation is always enabled - data loading happens in background
     // Visual feedback via subtle opacity when loading
-    .opacity(isLoading ? 0.7 : 1.0)
-    .buttonRepeatBehavior(.enabled)
-  }
-
-  @ViewBuilder
-  private func edgeNavigationButton(
-    icon: String, label: LocalizedStringResource, action: @escaping () -> Void
-  ) -> some View {
-    Button {
-      action()
-    } label: {
-      Image(systemName: icon)
-        .font(.system(size: min(navIconSize, Spacing.iconSize), weight: .semibold))
-        .foregroundStyle(Color.tidexBlueText)
-        .accessibilityLabel(Text(label))
-        .frame(width: navTapTargetSize, height: navTapTargetSize)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(TidexPressStyle())
     .opacity(isLoading ? 0.7 : 1.0)
     .buttonRepeatBehavior(.enabled)
   }
@@ -696,5 +663,41 @@ extension View {
     config: MonthTransitionConfig = .default
   ) -> some View {
     modifier(CardTransitionModifier(phase: phase, index: index, config: config))
+  }
+}
+
+/// The chevron at either edge of the month and year headers.
+struct EdgeChevronButton: View {
+  let icon: String
+  let label: LocalizedStringResource
+  let action: () -> Void
+
+  @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 16
+  private let tapTargetSize: CGFloat = 44
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: icon)
+        .font(.system(size: min(iconSize, Spacing.iconSize), weight: .semibold))
+        .foregroundStyle(Color.tidexBlueText)
+        .frame(width: tapTargetSize, height: tapTargetSize)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(TidexPressStyle())
+    .buttonRepeatBehavior(.enabled)
+    .accessibilityLabel(Text(label))
+  }
+}
+
+extension View {
+  /// A swipe to the right goes back, one to the left goes forward.
+  func onHorizontalSwipe(previous: @escaping () -> Void, next: @escaping () -> Void) -> some View {
+    gesture(
+      DragGesture(minimumDistance: 30)
+        .onEnded { value in
+          let horizontal = value.translation.width
+          guard abs(horizontal) > abs(value.translation.height) else { return }
+          horizontal > 0 ? previous() : next()
+        })
   }
 }

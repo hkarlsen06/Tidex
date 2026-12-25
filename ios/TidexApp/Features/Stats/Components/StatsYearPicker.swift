@@ -10,7 +10,6 @@ struct StatsYearPicker: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.layoutDirection) private var layoutDirection
-  @ScaledMetric(relativeTo: .body) private var navIconSize: CGFloat = 16
 
   private var year: Int { monthContext.displayYear }
 
@@ -49,13 +48,13 @@ struct StatsYearPicker: View {
       .accessibilityIdentifier("stats.year-picker")
       .frame(maxWidth: .infinity)
       .overlay(alignment: .leading) {
-        chevron(
+        EdgeChevronButton(
           icon: layoutDirection == .rightToLeft ? "chevron.right" : "chevron.left",
           label: .commonPreviousYear
         ) { goToYear(year - 1) }
       }
       .overlay(alignment: .trailing) {
-        chevron(
+        EdgeChevronButton(
           icon: layoutDirection == .rightToLeft ? "chevron.left" : "chevron.right",
           label: .commonNextYear
         ) { goToYear(year + 1) }
@@ -63,32 +62,8 @@ struct StatsYearPicker: View {
       .padding(.horizontal, Spacing.xsm)
       .frame(minHeight: MonthPickerLayout.height)
       .contentShape(Rectangle())
-      .gesture(swipeGesture)
+      .onHorizontalSwipe(previous: { goToYear(year - 1) }, next: { goToYear(year + 1) })
       .sensoryFeedback(.impact(weight: .medium), trigger: year)
-  }
-
-  private func chevron(
-    icon: String, label: LocalizedStringResource, action: @escaping () -> Void
-  ) -> some View {
-    Button(action: action) {
-      Image(systemName: icon)
-        .font(.system(size: min(navIconSize, Spacing.iconSize), weight: .semibold))
-        .foregroundStyle(Color.tidexBlueText)
-        .frame(width: navTapTargetSize, height: navTapTargetSize)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(TidexPressStyle())
-    .buttonRepeatBehavior(.enabled)
-    .accessibilityLabel(Text(label))
-  }
-
-  private var swipeGesture: some Gesture {
-    DragGesture(minimumDistance: 30)
-      .onEnded { value in
-        let horizontal = value.translation.width
-        guard abs(horizontal) > abs(value.translation.height) else { return }
-        goToYear(horizontal > 0 ? year - 1 : year + 1)
-      }
   }
 
   private func goToYear(_ target: Int) {
