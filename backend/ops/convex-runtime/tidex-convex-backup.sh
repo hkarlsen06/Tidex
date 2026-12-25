@@ -18,6 +18,8 @@ convex() { (cd "$CLI_DIR" && ./node_modules/.bin/convex "$@"); }
 
 TS=$(date +%Y%m%d-%H%M%S)
 mkdir -p "$DEST"
+# Convex keeps every export it serves in local storage and never deletes it; the CLI has already downloaded each one.
+find "$STACK_DIR/data/storage/exports" -type f -mmin +1440 -delete
 
 if [ "$MODE" = "db-only" ]; then
   OUT="$DEST/export-hourly-$TS.zip"
@@ -53,7 +55,16 @@ gzip -t "$CONFIG_OUT"
 
 ls -t "$DEST"/export-[0-9]*.zip | tail -n +$((KEEP+1)) | xargs -r rm
 ls -t "$DEST"/config-*.tar.gz | tail -n +$((KEEP+1)) | xargs -r rm
+# Self-hosted Convex never deletes a deleted file's blob, and upgrades leave full copies of the
+# database. A failed deletion runs the offsite copy anyway and fails the run at the end, which alerts.
+PRUNE_FAILED=0
+/srv/backup/prune-tidex-orphans.py --apply || PRUNE_FAILED=1
+/srv/backup/prune-upgrade-copies.sh tidex || PRUNE_FAILED=1
 if [ -n "${OFFSITE_REMOTE:-}" ]; then
   offsite_push tidex-convex "$OUT" "$CONFIG_OUT"
+fi
+if [ "$PRUNE_FAILED" = 1 ]; then
+  echo "FAILED tidex-convex pruning; see the lines above" >&2
+  exit 1
 fi
 echo "OK tidex-convex export=$(du -h "$OUT" | cut -f1) config=$(du -h "$CONFIG_OUT" | cut -f1)"

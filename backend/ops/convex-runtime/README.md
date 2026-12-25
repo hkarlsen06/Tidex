@@ -95,16 +95,18 @@ export and config under `before/`, also copied to the immutable offsite upgrade 
 Paeonia, import `postgres-move.py strip before/export.zip <out.zip>` instead of the export itself:
 its component data would wedge the workpools.
 
-The tracked `paeonia-backup.sh`, `tidex-convex-backup.sh` and `offsite.sh` are deployed to
+The tracked `paeonia-backup.sh`, `tidex-convex-backup.sh`, `offsite.sh` and `prune-upgrade-copies.sh`
+are copies of what runs in
 `/srv/backup/`. Their nightly offsite copies are encrypted with the keys in
 `/srv/backup/one-s-backup-crypt.env`, and `/srv/backup/README.md` says how to read one back.
 The upgrade copies that `backup.py` writes go to `r2crypt:convex-upgrades/`, encrypted like the nightly copies.
 Regular nightly config archives include `/srv/convex-runtime/source` and the
 active build's `images.json`. Keep the old images and upgrade checkpoints until the
-new release has had a sufficient observation period. Paeonia's checkpoints, rehearsal
-copies, `/srv/paeonia/upgrades` folders and offsite upgrade copies are deleted after
-`UPGRADE_KEEP_DAYS` (10) days by `prune-upgrade-copies.sh`, which the nightly backup runs, because the privacy policy
-promises that deleted data leaves backups within 14 days. Tidex's copies are not pruned.
+new release has had a sufficient observation period. Checkpoints, rehearsal copies, `upgrades`
+folders and offsite upgrade copies are deleted by `prune-upgrade-copies.sh`, which both nightly
+backups run, because the privacy policies promise that deleted data leaves the backups within 14
+(Paeonia) and 28 (Tidex) days. `UPGRADE_KEEP_DAYS` sets the limit: 10 days for Paeonia, and 14 for
+a project that doesn't set it.
 
 ## Check the tools locally
 

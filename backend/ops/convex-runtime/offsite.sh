@@ -11,11 +11,7 @@ offsite_push() {
     for file in "$@"; do
       rclone copy "$file" "r2crypt:$folder/" --s3-no-check-bucket
     done
-    rclone delete "r2crypt:$folder/" --min-age "${days}d" 2>/dev/null || true
+    rclone delete "r2crypt:$folder/" --min-age "${days}d" --s3-no-check-bucket
   )
-  # 2026-11-18: copies made before encryption are plain files in $OFFSITE_REMOTE/$folder/.
-  # The last of them passes OFFSITE_KEEP_DAYS on 2026-11-22. Delete this line once
-  # `rclone lsf $OFFSITE_REMOTE/$folder/` prints nothing.
-  rclone delete "$OFFSITE_REMOTE/$folder/" --min-age "${days}d" 2>/dev/null || true
   echo "offsite: synced to r2crypt:$folder/ (encrypted)"
 }
