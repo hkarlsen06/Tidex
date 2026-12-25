@@ -430,6 +430,11 @@ No markdown, no explanation, just the JSON object.`;
       if (text) return extractJson(text.trim());
     } catch (parseError) {
       if (attempt === maxAttempts - 1) throw parseError;
+      continue;
+    }
+    if (attempt === maxAttempts - 1) {
+      const reason = response?.incomplete_details?.reason;
+      throw new Error(`The response has no translation (status ${response?.status}${reason ? `, ${reason}` : ""})`);
     }
   }
 }
@@ -440,12 +445,9 @@ No markdown, no explanation, just the JSON object.`;
 function enforceCharacterLimits(metadata, locale) {
   const errors = [];
 
-  if (metadata.subtitle && metadata.subtitle.length > FIELD_LIMITS.subtitle) {
-    errors.push(`subtitle is ${metadata.subtitle.length}/${FIELD_LIMITS.subtitle} chars: "${metadata.subtitle}"`);
-  }
-
-  if (metadata.keywords && metadata.keywords.length > FIELD_LIMITS.keywords) {
-    errors.push(`keywords is ${metadata.keywords.length}/${FIELD_LIMITS.keywords} chars`);
+  for (const [field, limit] of Object.entries(FIELD_LIMITS)) {
+    const length = metadata[field]?.length ?? 0;
+    if (length > limit) errors.push(`${field} is ${length}/${limit} chars`);
   }
 
   if (errors.length > 0) {
@@ -467,6 +469,10 @@ async function processLocale(locale, folderName, sourceMetadata, norwegianMetada
   }
 
   const existingFields = await readExistingFields(folderName, TRANSLATED_FIELDS);
+  // A field over its limit is translated again, as App Store Connect would refuse it.
+  for (const field of TRANSLATED_FIELDS) {
+    if (existingFields[field]?.length > FIELD_LIMITS[field]) delete existingFields[field];
+  }
   const missingFields = TRANSLATED_FIELDS.filter((f) => !(f in existingFields));
 
   // Skip if all fields exist (unless --force)
@@ -497,9 +503,6 @@ async function processLocale(locale, folderName, sourceMetadata, norwegianMetada
     // Merge: preserve existing fields, overlay new translations
     translated = { ...existingFields, ...translated };
 
-    // Enforce character limits
-    translated = enforceCharacterLimits(translated, locale);
-
     // Set app name — use "Tidex" unless it's taken on this locale's App Store
     if (NAME_TAKEN_LOCALES.has(locale)) {
       try {
@@ -515,6 +518,8 @@ async function processLocale(locale, folderName, sourceMetadata, norwegianMetada
     } else {
       translated.name = "Tidex";
     }
+
+    translated = enforceCharacterLimits(translated, locale);
 
     // Validate (should pass now after enforcement)
     const errors = validateMetadata(translated, locale, TRANSLATED_FIELDS);
@@ -571,7 +576,18 @@ async function main() {
   }
 
   const seededFrom = await seedVersionMetadata(METADATA_OUTPUT_PATH, VERSION);
-  if (seededFrom) console.log(`Preserved translations and URLs from ${seededFrom} for ${VERSION}\n`);
+  if (seededFrom) {
+    // What's New belongs to one version. Without it, each translated locale gets this version's text.
+    const seeded = path.join(METADATA_OUTPUT_PATH, "version", VERSION);
+    for (const name of await fs.readdir(seeded)) {
+      if (!name.endsWith(".json")) continue;
+      const file = path.join(seeded, name);
+      const data = await readMetadataJSON(file);
+      delete data[VERSION_FIELDS.release_notes];
+      await fs.writeFile(file, JSON.stringify(data, null, 2) + "\n", "utf8");
+    }
+    console.log(`Preserved translations and URLs from ${seededFrom} for ${VERSION}\n`);
+  }
 
   // Write source locale metadata
   console.log("Writing source locale metadata...");
@@ -669,7 +685,7 @@ async function main() {
     })
   );
 
-  await Promise.all(promises);
+  const results = await Promise.all(promises);
 
   // Cleanup
   multibar.stop();
@@ -688,6 +704,13 @@ async function main() {
     if (stats.errors.length > 10) {
       console.log(`  ... and ${stats.errors.length - 10} more`);
     }
+  }
+
+  const failed = results.filter((result) => result?.status === "error").length;
+  if (failed > 0) {
+    console.error(`\n❌ ${failed} locales were not translated`);
+    process.exitCode = 1;
+    return;
   }
 
   console.log("\n✓ Done!");
