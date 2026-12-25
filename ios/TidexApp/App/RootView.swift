@@ -87,7 +87,7 @@ private struct RootContent: View {
   @State private var showAuthAfterOnboarding = false
   @State private var authDestination: AuthDestination = .login
   /// The shift saved in the pre-auth demo, shown on the sign-up screen.
-  @State private var demoShift: PreAuthDemoShift?
+  @State private var demoShift: CarriedDemoShift?
 
   @State private var activeChatToast: InAppChatToastPayload?
   @State private var chatToastDismissTask: Task<Void, Never>?

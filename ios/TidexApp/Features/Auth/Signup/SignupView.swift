@@ -6,7 +6,7 @@ struct SignupView: View {
   @Bindable var viewModel: SignupViewModel
   let currency: String
   /// The shift saved in the pre-auth demo. The screen then says the account is for saving it.
-  var demoShift: PreAuthDemoShift?
+  var demoShift: CarriedDemoShift?
   var onNavigateToLogin: (() -> Void)?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -19,7 +19,7 @@ struct SignupView: View {
   init(
     viewModel: SignupViewModel,
     currency: String = OnboardingCurrencyCarryoverStore.preferredOrDetected,
-    demoShift: PreAuthDemoShift? = nil,
+    demoShift: CarriedDemoShift? = nil,
     onNavigateToLogin: (() -> Void)? = nil
   ) {
     self.viewModel = viewModel

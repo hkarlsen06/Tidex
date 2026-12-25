@@ -15,19 +15,11 @@ enum OnboardingCompletionMode: Equatable {
 final class OnboardingSaveManager {
   private static let startupTabCacheKey = "defaultStartupTab"
 
-  nonisolated static func defaultJobName(locale: Locale? = nil) -> String {
-    guard let locale else {
-      return String(
-        localized: String.LocalizationValue("jobs.defaultPlaceholderName"),
-        table: "Localizable"
-      )
-    }
-
-    if locale.isNorwegian {
-      return "Jobb"
-    }
-
-    return "Job"
+  nonisolated static func defaultJobName() -> String {
+    String(
+      localized: String.LocalizationValue("jobs.defaultPlaceholderName"),
+      table: "Localizable"
+    )
   }
 
   // MARK: - Published State

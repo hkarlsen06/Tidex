@@ -1,10 +1,14 @@
 import Foundation
 
 /// One row in the `onboarding_funnel_steps` table.
-struct OnboardingFunnelStepRow: Encodable, Equatable {
-  let user_id: String  // swiftlint:disable:this identifier_name
+struct OnboardingFunnelStepRow: Encodable, Equatable, Sendable {
   let step: String
-  let reached_at: String  // swiftlint:disable:this identifier_name
+  let reachedAt: String
+
+  enum CodingKeys: String, CodingKey {
+    case step
+    case reachedAt = "reached_at"
+  }
 }
 
 /// Records the first time a user reaches each onboarding step, for funnel analysis.
@@ -33,7 +37,8 @@ final class OnboardingFunnelRecorder {
   /// never write test rows into the production funnel.
   struct Transport: Sendable {
     let send: @Sendable ([OnboardingFunnelStepRow]) async throws -> Void
-    let sendPreAuth: @Sendable (_ installId: String, _ step: String, _ reachedAt: String) async throws -> Void
+    let sendPreAuth:
+      @Sendable (_ installId: String, _ step: String, _ reachedAt: String) async throws -> Void
 
     /// Built in every configuration, so a Debug build also compiles what Release sends.
     static let production = Transport(send: sendSteps, sendPreAuth: sendPreAuthStep)
@@ -45,20 +50,14 @@ final class OnboardingFunnelRecorder {
     #endif
 
     private static func sendSteps(_ rows: [OnboardingFunnelStepRow]) async throws {
-      struct Step: Encodable, Sendable {
-        let step: String
-        let reachedAt: String
-        enum CodingKeys: String, CodingKey {
-          case step
-          case reachedAt = "reached_at"
-        }
-      }
-      struct Args: Encodable, Sendable { let steps: [Step] }
-      let args = Args(steps: rows.map { Step(step: $0.step, reachedAt: $0.reached_at) })
-      _ = try await ConvexAPI.app.mutation("onboarding:recordSteps", args, as: ConvexAPI.Ignored.self)
+      struct Args: Encodable, Sendable { let steps: [OnboardingFunnelStepRow] }
+      _ = try await ConvexAPI.app.mutation(
+        "onboarding:recordSteps", Args(steps: rows), as: ConvexAPI.Ignored.self)
     }
 
-    private static func sendPreAuthStep(installId: String, step: String, reachedAt: String) async throws {
+    private static func sendPreAuthStep(installId: String, step: String, reachedAt: String)
+      async throws
+    {
       struct Args: Encodable, Sendable {
         let installId: String
         let step: String
@@ -106,7 +105,8 @@ final class OnboardingFunnelRecorder {
     where step.hasPrefix(Self.preAuthPrefix) && !anonymousSent.contains(step) {
       Task {
         do {
-          try await transport.sendPreAuth(installId, String(step.dropFirst(Self.preAuthPrefix.count)), reachedAt)
+          try await transport.sendPreAuth(
+            installId, String(step.dropFirst(Self.preAuthPrefix.count)), reachedAt)
           let sent = Set(defaults.stringArray(forKey: Self.anonymousSentDefaultsKey) ?? [])
           defaults.set(Array(sent.union([step])), forKey: Self.anonymousSentDefaultsKey)
         } catch {
@@ -185,7 +185,7 @@ final class OnboardingFunnelRecorder {
     let rows =
       snapshot
       .filter { !sent.contains($0.key) }
-      .map { OnboardingFunnelStepRow(user_id: userId, step: $0.key, reached_at: $0.value) }
+      .map { OnboardingFunnelStepRow(step: $0.key, reachedAt: $0.value) }
     guard !rows.isEmpty else {
       removePending(snapshot.keys)
       return

@@ -6,13 +6,13 @@
   struct DesignReviewPreAuthFlow: View {
     @State private var signupModel = SignupViewModel()
     /// Set on reaching sign-up. The inner value is the saved shift, nil after Skip.
-    @State private var exit: PreAuthDemoShift??
+    @State private var exit: CarriedDemoShift??
 
     init(startsAtSignup: Bool) {
       _exit = State(
         initialValue: startsAtSignup
           ? .some(
-            PreAuthDemoShift(
+            CarriedDemoShift(
               dates: [
                 "2026-11-13", "2026-11-14", "2026-11-20", "2026-11-21", "2026-11-27", "2026-11-28",
               ],

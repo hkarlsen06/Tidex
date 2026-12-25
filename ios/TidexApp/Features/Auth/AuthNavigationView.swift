@@ -3,7 +3,7 @@ import SwiftUI
 /// Navigation container for all authentication screens
 /// Handles routing between login, signup, and reset password flows
 struct AuthNavigationView: View {
-  let demoShift: PreAuthDemoShift?
+  let demoShift: CarriedDemoShift?
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var currentScreen: AuthScreen
@@ -17,7 +17,7 @@ struct AuthNavigationView: View {
     case resetPassword
   }
 
-  init(initialScreen: AuthScreen = .login, demoShift: PreAuthDemoShift? = nil) {
+  init(initialScreen: AuthScreen = .login, demoShift: CarriedDemoShift? = nil) {
     self.demoShift = demoShift
     self._currentScreen = State(initialValue: initialScreen)
     self._authCurrency = State(

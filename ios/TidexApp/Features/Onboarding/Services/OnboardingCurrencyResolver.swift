@@ -114,10 +114,6 @@ internal enum OnboardingCurrencyResolver {
     return "$"
   }
 
-  internal static func defaultHourlyWage(for currency: String) -> Double {
-    CurrencyConfig.get(currency).wageRangeTier.defaultValue
-  }
-
   internal static func isSupportedCurrency(_ symbol: String) -> Bool {
     CurrencyConfig.all.contains(where: { $0.value == symbol })
   }

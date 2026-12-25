@@ -49,7 +49,6 @@ final class OnboardingFunnelRecorderTests: XCTestCase {
     XCTAssertEqual(anonymousSteps, ["demo_skipped"])
     XCTAssertEqual(
       Set(accountRows.map(\.step)), ["preauth_demo_skipped", "postauth_purpose"])
-    XCTAssertEqual(Set(accountRows.map(\.user_id)), ["user-1"])
   }
 
   private func makeDefaults() -> (defaults: UserDefaults, suiteName: String) {

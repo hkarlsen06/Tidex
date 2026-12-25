@@ -4,7 +4,7 @@ import SwiftUI
 /// before the screen shows what the shift pays and offers to save it.
 struct PreAuthAddShiftSimulatorScreen: View {
   let onCurrencyChanged: (String) -> Void
-  let onSave: (PreAuthDemoShift) -> Void
+  let onSave: (CarriedDemoShift) -> Void
   let onSkip: () -> Void
   let onBack: () -> Void
 
@@ -26,7 +26,7 @@ struct PreAuthAddShiftSimulatorScreen: View {
   init(
     initialCurrency: String,
     onCurrencyChanged: @escaping (String) -> Void,
-    onSave: @escaping (PreAuthDemoShift) -> Void,
+    onSave: @escaping (CarriedDemoShift) -> Void,
     onSkip: @escaping () -> Void,
     onBack: @escaping () -> Void
   ) {

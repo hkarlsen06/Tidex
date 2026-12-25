@@ -4,7 +4,7 @@ import SwiftUI
 /// header and buttons, so a page change moves them with the page.
 struct OnboardingView: View {
   /// Gets the demo shift when the user saved one, nil when they skipped.
-  let onNavigateToSignup: (PreAuthDemoShift?) -> Void
+  let onNavigateToSignup: (CarriedDemoShift?) -> Void
   var onNavigateToLogin: () -> Void = {}
 
   private enum Page {
@@ -21,7 +21,7 @@ struct OnboardingView: View {
 
   /// Set when the user leaves for sign-up. The pages fade out before the hand-off.
   private struct Exit: Equatable {
-    let shift: PreAuthDemoShift?
+    let shift: CarriedDemoShift?
   }
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -92,7 +92,7 @@ struct OnboardingView: View {
     OnboardingCurrencyCarryoverStore.writePreferredCurrency(newCurrency)
   }
 
-  private func leave(with shift: PreAuthDemoShift?) {
+  private func leave(with shift: CarriedDemoShift?) {
     guard exit == nil else { return }
     guard !reduceMotion else {
       onNavigateToSignup(shift)

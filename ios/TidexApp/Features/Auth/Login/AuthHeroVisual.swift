@@ -44,7 +44,7 @@ struct PaycheckPreview: View {
   var compact = false
 
   private var amount: String {
-    let hourlyWage = OnboardingCurrencyResolver.defaultHourlyWage(for: currency)
+    let hourlyWage = CurrencyConfig.get(currency).wageRangeTier.defaultValue
     let estimatedMonthlyHours = 162.0
     let estimatedNet = hourlyWage * estimatedMonthlyHours * 0.8
     return CurrencyConfig.format(estimatedNet, currency: currency)

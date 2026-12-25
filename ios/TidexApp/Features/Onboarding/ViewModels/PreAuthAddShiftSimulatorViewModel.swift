@@ -1,15 +1,6 @@
 import Foundation
 import Observation
 
-/// The shift built in the pre-auth demo, carried to the sign-up screen.
-struct PreAuthDemoShift: Equatable {
-  /// Sorted `yyyy-MM-dd` dates.
-  let dates: [String]
-  /// `HH:mm`.
-  let startTime: String
-  let endTime: String
-}
-
 /// What the demo shift pays at the example rate, split the way the payroll calculator computed it.
 /// The lines add up to `net`.
 struct PreAuthDemoPay: Equatable {
@@ -45,7 +36,8 @@ enum PreAuthDemoSupplement: CaseIterable, Hashable {
 
   var rule: SupplementRule {
     switch self {
-    case .evening: SupplementRule(days: [1, 2, 3, 4, 5], from: "18:00", to: "24:00", percent: percent)
+    case .evening:
+      SupplementRule(days: [1, 2, 3, 4, 5], from: "18:00", to: "24:00", percent: percent)
     case .saturday: SupplementRule(days: [6], from: "13:00", to: "24:00", percent: percent)
     case .sunday: SupplementRule(days: [7], from: "00:00", to: "24:00", percent: percent)
     }
@@ -105,16 +97,16 @@ final class PreAuthAddShiftSimulatorViewModel: AddShiftCalendarViewModeling {
   }
 
   var hourlyRate: Double {
-    OnboardingCurrencyResolver.defaultHourlyWage(for: currency)
+    CurrencyConfig.get(currency).wageRangeTier.defaultValue
   }
 
   /// Set once the user has picked dates and both times.
-  var shift: PreAuthDemoShift? {
+  var shift: CarriedDemoShift? {
     guard let startTime, let endTime, !selectedDates.isEmpty else { return nil }
     let start = startTime.toHourMinuteString()
     var end = endTime.toHourMinuteString()
     if end == "00:00", start != "00:00" { end = "24:00" }
-    return PreAuthDemoShift(dates: selectedDates.sorted(), startTime: start, endTime: end)
+    return CarriedDemoShift(dates: selectedDates.sorted(), startTime: start, endTime: end)
   }
 
   var pay: PreAuthDemoPay? {
@@ -149,7 +141,9 @@ final class PreAuthAddShiftSimulatorViewModel: AddShiftCalendarViewModeling {
     }
     if breakHours > 0 {
       lines.append(
-        .init(kind: .unpaidBreak(minutes: Int((breakHours * 60).rounded())), amount: gross - preBreakGross))
+        .init(
+          kind: .unpaidBreak(minutes: Int((breakHours * 60).rounded())),
+          amount: gross - preBreakGross))
     }
     lines.append(.init(kind: .tax(percent: Self.taxPercentage), amount: -tax))
     return PreAuthDemoPay(lines: lines, net: gross - tax)
@@ -179,7 +173,7 @@ final class PreAuthAddShiftSimulatorViewModel: AddShiftCalendarViewModeling {
     currency = symbol
   }
 
-  private func computedShifts(_ shift: PreAuthDemoShift) -> [String: ShiftComputed] {
+  private func computedShifts(_ shift: CarriedDemoShift) -> [String: ShiftComputed] {
     let snapshot = Self.snapshot(hourlyWage: hourlyRate)
     var result: [String: ShiftComputed] = [:]
     for dateISO in shift.dates {

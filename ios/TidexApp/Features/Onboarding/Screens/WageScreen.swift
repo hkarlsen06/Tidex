@@ -262,10 +262,8 @@ extension WageScreen {
 
     do {
       let types = try await TariffVersionService.shared.getTariffTypes()
-      await MainActor.run {
-        data.availableTariffTypes = types
-        tariffLoadFailed = false
-      }
+      data.availableTariffTypes = types
+      tariffLoadFailed = false
 
       await loadTariffVersion(for: data.selectedTariffTypeId)
     } catch {
@@ -281,11 +279,9 @@ extension WageScreen {
       let version = try await TariffVersionService.shared.getLatestTariffVersion(
         tariffType: tariffTypeId)
       guard data.selectedTariffTypeId == tariffTypeId else { return }
-      await MainActor.run {
-        data.currentTariffVersion = version
-        if let version, version.rate(forLevel: data.selectedTariffLevel) == nil {
-          data.selectedTariffLevel = 0
-        }
+      data.currentTariffVersion = version
+      if let version, version.rate(forLevel: data.selectedTariffLevel) == nil {
+        data.selectedTariffLevel = 0
       }
       tariffLoadFailed = version == nil
     } catch {

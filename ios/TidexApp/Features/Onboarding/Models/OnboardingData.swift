@@ -84,10 +84,10 @@ final class OnboardingData {
   }
 
   /// User-facing job name, falling back only when older drafts did not collect one.
-  func resolvedJobName(locale: Locale? = nil) -> String {
+  func resolvedJobName() -> String {
     let trimmedName = jobName.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmedName.isEmpty else {
-      return OnboardingSaveManager.defaultJobName(locale: locale)
+      return OnboardingSaveManager.defaultJobName()
     }
     return trimmedName
   }

@@ -212,7 +212,7 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
   }
 
   private var displayedRate: RateText {
-    let number = formatValueWithDecimals(value)
+    let number = HourlyRateInputFormatter.display(value)
     let rate = isCurrencyPrefix ? "\(currencySymbol)\(number)" : "\(number) \(currencySymbol)"
     return RateText(number: number, withCurrency: rate)
   }
@@ -264,11 +264,6 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
     return "\(number) \(currencySymbol)"
   }
 
-  /// Format value for display, preserving manually entered decimal rates.
-  private func formatValueWithDecimals(_ amount: Double) -> String {
-    HourlyRateInputFormatter.display(amount)
-  }
-
   // MARK: - Tappable Value Views
 
   /// The amount is tappable too, but nothing shows that, so this says it in words.
@@ -296,7 +291,7 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
 
   private func beginTypingRate() {
     Haptics.play(.light)
-    inputText = formatValueWithDecimals(value)
+    inputText = HourlyRateInputFormatter.display(value)
     showingCustomInput = true
   }
 
