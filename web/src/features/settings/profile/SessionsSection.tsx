@@ -6,9 +6,7 @@ import { t } from "@/i18n";
 import { confirm } from "@/ui/Confirm";
 import { ListRow, ListSection } from "@/ui/List";
 import { Spinner } from "@/ui/Spinner";
-
-/** The row's icon while it signs out, as iOS swaps the icon for a ProgressView. */
-const SigningOut = ({ className }: { className?: string }) => <Spinner className={className} />;
+import { toast } from "@/ui/Toast";
 
 /** ProfileSettingsView.sessionsSection: log out here, or on every device. */
 export function SessionsSection() {
@@ -33,19 +31,20 @@ export function SessionsSection() {
       await signOut({ everywhere });
     } catch {
       setSigningOut(null);
+      toast.error(t("common.error.generic"));
     }
   };
 
   return (
     <ListSection header={t("profile.sessions.title")} footer={acting ? t("web.settings.impersonating") : undefined}>
       <ListRow
-        icon={signingOut === "here" ? SigningOut : LogOut}
+        icon={signingOut === "here" ? Spinner : LogOut}
         title={signingOut === "here" ? t("userMenu.loggingOut") : t("userMenu.logout")}
         onClick={() => void logOut(false)}
         disabled={signingOut !== null}
       />
       <ListRow
-        icon={signingOut === "everywhere" ? SigningOut : LogOut}
+        icon={signingOut === "everywhere" ? Spinner : LogOut}
         title={signingOut === "everywhere" ? t("userMenu.logoutEverywhereLoading") : t("userMenu.logoutEverywhere")}
         onClick={() => void logOut(true)}
         disabled={signingOut !== null || acting}
