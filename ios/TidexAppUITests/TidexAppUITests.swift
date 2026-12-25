@@ -458,18 +458,19 @@ final class TidexAppUITests: XCTestCase {
       "TIDEX_SCREENSHOT_CURRENCY": spec.currency,
       "TIDEX_SCREENSHOT_HOURLY_WAGE": String(spec.hourlyWage),
       "TIDEX_SCREENSHOT_SUPPLEMENT": String(spec.supplement),
-      "TZ": Self.screenshotTimeZone(),
+      // The fixture's 09:00 to 17:00 shift today is then in progress whenever the capture runs.
+      "TZ": Self.timeZone(whereItIs: 11),
     ]
     app.launch()
     return app
   }
 
-  /// A whole-hour UTC offset where it is now 11 o'clock, so the fixture's 09:00 to 17:00 shift
-  /// today is in progress whenever the capture runs. Etc/GMT names flip the sign.
-  private static func screenshotTimeZone() -> String {
+  /// A time zone where the clock now reads `hour`, for tests whose result depends on the time of
+  /// day. Etc/GMT names flip the sign.
+  internal static func timeZone(whereItIs hour: Int) -> String {
     var utc = Calendar(identifier: .gregorian)
     utc.timeZone = .gmt
-    var offset = 11 - utc.component(.hour, from: .now)
+    var offset = hour - utc.component(.hour, from: .now)
     if offset < -12 { offset += 24 }
     if offset > 14 { offset -= 24 }
     return offset == 0 ? "Etc/GMT" : "Etc/GMT\(offset > 0 ? "-" : "+")\(abs(offset))"

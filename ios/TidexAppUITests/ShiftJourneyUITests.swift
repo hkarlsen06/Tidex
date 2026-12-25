@@ -64,6 +64,8 @@ final class ShiftJourneyUITests: XCTestCase {
       "-defaultStartupTab", "home",
     ]
     app.launchEnvironment["TIDEX_UI_TEST_SCENARIO"] = "app-store-screenshots"
+    // While the shift is in progress, Home shows the current time in place of its end.
+    app.launchEnvironment["TZ"] = TidexAppUITests.timeZone(whereItIs: 6)
     app.launch()
 
     func featuredShift(from start: String) -> XCUIElement {
