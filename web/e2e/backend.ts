@@ -138,7 +138,9 @@ function start(dir: string): ChildProcess {
   mkdirSync(join(dir, "storage"), { recursive: true });
   // Every write bumps the one revision_counter document, so parallel tests conflict on it far more often
   // than people do; more retries keep a test's write from failing on that alone.
-  const env = { ...process.env, RUST_LOG: "warn", UDF_EXECUTOR_OCC_MAX_RETRIES: "20" };
+  // A function may run for 1 second, which a query overran on a Mac busy with Xcode builds. The app
+  // then showed its error screen and the test failed, so the limit is higher here.
+  const env = { ...process.env, RUST_LOG: "warn", UDF_EXECUTOR_OCC_MAX_RETRIES: "20", DATABASE_UDF_USER_TIMEOUT_SECONDS: "10" };
   return spawn(BINARY, dbArgs(dir), { stdio: ["ignore", "ignore", "inherit"], env });
 }
 
