@@ -117,13 +117,7 @@ enum AppDeepLinkResolver {
       // Dates of all changes, deleted ones included.
       dates = Array(Set(changes.map(\.date)))
     } else if let datesArray = userInfo["shift_dates"] as? [String] {
-      // Legacy format: APNs sends arrays as-is
       dates = datesArray
-    } else if let datesString = userInfo["shift_dates"] as? String {
-      // Legacy format: FCM sends comma-separated strings
-      dates = datesString.components(separatedBy: ",").map {
-        $0.trimmingCharacters(in: .whitespaces)
-      }
     }
 
     return .sharing(

@@ -22,9 +22,7 @@ function sharedShiftDates(data: Payload): string[] | null {
     ? data.changes.flatMap((c) => (c !== null && typeof c === "object" && str((c as Payload).shift_id) && str((c as Payload).op) && str((c as Payload).date) ? [str((c as Payload).date)!] : []))
     : [];
   if (changes.length > 0) return [...new Set(changes)];
-  if (Array.isArray(data.shift_dates)) return data.shift_dates.flatMap((d) => (str(d) === null ? [] : [str(d)!]));
-  const text = str(data.shift_dates);
-  return text === null ? null : text.split(",").map((d) => d.trim()).filter((d) => d !== "");
+  return Array.isArray(data.shift_dates) ? data.shift_dates.flatMap((d) => (str(d) === null ? [] : [str(d)!])) : null;
 }
 
 const friend = (ownerId: string | null, dates: string[] | null = null) =>

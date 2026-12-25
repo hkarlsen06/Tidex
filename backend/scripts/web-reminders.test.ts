@@ -215,7 +215,7 @@ describe("web routes for pushes", () => {
         ],
       }),
     ).toBe("/friends/o1?dates=2026-12-02%2C2026-12-03");
-    expect(webRouteForPush("shared_shift_added", { owner_id: "o1", shift_dates: "2026-12-01, 2026-12-04" })).toBe(
+    expect(webRouteForPush("shared_shift_added", { owner_id: "o1", shift_dates: ["2026-12-01", "2026-12-04"] })).toBe(
       "/friends/o1?dates=2026-12-01%2C2026-12-04",
     );
     expect(webRouteForPush("feedback_responded", {})).toBe("/settings/feedback");

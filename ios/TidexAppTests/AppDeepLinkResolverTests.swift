@@ -119,18 +119,6 @@ internal final class AppDeepLinkResolverTests: XCTestCase {
     XCTAssertEqual(changes?.map(\.shiftId), ["a", "b", "c"])
   }
 
-  internal func testNotificationSharedShiftFallsBackToLegacyDateString() {
-    let userInfo: [AnyHashable: Any] = [
-      "type": "shared_shift_created", "owner_id": "owner_1",
-      "shift_dates": "2026-06-01, 2026-06-02",
-    ]
-
-    XCTAssertEqual(
-      AppDeepLinkResolver.resolve(notificationUserInfo: userInfo),
-      .sharing(sharerId: "owner_1", highlightDates: ["2026-06-01", "2026-06-02"], changes: nil)
-    )
-  }
-
   internal func testNotificationTypingOpensChatWithTypingSender() {
     let userInfo: [AnyHashable: Any] = [
       "type": "thread_typing", "thread_id": "thread_1", "sender_user_id": "friend_1",
