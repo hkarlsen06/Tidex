@@ -38,17 +38,7 @@ final class ShiftJourneyUITests: XCTestCase {
     XCTAssertTrue(savedDay.label.contains("after tax"), savedDay.label)
 
     savedDay.tap()
-    let edit = app.buttons["shift-details.edit"]
-    XCTAssertTrue(edit.waitForExistence(timeout: timeout), app.debugDescription)
-    edit.tap()
-    let start = app.textFields["Start"]
-    XCTAssertTrue(start.waitForExistence(timeout: timeout), app.debugDescription)
-    // The time is right-aligned, so a tap at the trailing edge puts the cursor after it.
-    start.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-    start.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "1000")
-    app.buttons["Save"].tap()
-    let done = app.buttons["Done"]
-    if done.waitForExistence(timeout: 5) { done.tap() }
+    changeStart(to: "1000", in: app)
     let editedDay = app.descendants(matching: .any).matching(
       NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", date, "10:00 to 17:00")
     ).firstMatch
@@ -64,6 +54,29 @@ final class ShiftJourneyUITests: XCTestCase {
 
     XCTAssertTrue(emptyDay.waitForExistence(timeout: timeout), app.debugDescription)
     XCTAssertFalse(savedDay.exists, "The deleted shift must leave the schedule")
+  }
+
+  /// Changes the start of the shift Home features, from its details, and sees the new time there.
+  func testTheFeaturedShiftIsEditedFromHome() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+      "-defaultStartupTab", "home",
+    ]
+    app.launchEnvironment["TIDEX_UI_TEST_SCENARIO"] = "app-store-screenshots"
+    app.launch()
+
+    func featuredShift(from start: String) -> XCUIElement {
+      app.buttons.matching(
+        NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", start, "17:00")
+      ).firstMatch
+    }
+    let shift = featuredShift(from: "09:00")
+    XCTAssertTrue(shift.waitForExistence(timeout: timeout), app.debugDescription)
+    shift.tap()
+    changeStart(to: "1000", in: app)
+    XCTAssertTrue(
+      featuredShift(from: "10:00").waitForExistence(timeout: timeout), app.debugDescription)
   }
 
   /// A user with a job and no shifts adds a first shift from the Home prompt, and saving it
@@ -248,6 +261,21 @@ final class ShiftJourneyUITests: XCTestCase {
     if ProcessInfo.processInfo.environment["TIDEX_QA_LARGE"] == "1" {
       app.buttons["Show calendar"].tap()
     }
+  }
+
+  /// Edits the start in the open shift details, saves and closes them.
+  private func changeStart(to digits: String, in app: XCUIApplication) {
+    let edit = app.buttons["shift-details.edit"]
+    XCTAssertTrue(edit.waitForExistence(timeout: timeout), app.debugDescription)
+    edit.tap()
+    let start = app.textFields["Start"]
+    XCTAssertTrue(start.waitForExistence(timeout: timeout), app.debugDescription)
+    // The time is right-aligned, so a tap at the trailing edge puts the cursor after it.
+    start.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+    start.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + digits)
+    app.buttons["Save"].tap()
+    let done = app.buttons["Done"]
+    if done.waitForExistence(timeout: 5) { done.tap() }
   }
 
   private func retainScreenshot(_ app: XCUIApplication, name: String) {
