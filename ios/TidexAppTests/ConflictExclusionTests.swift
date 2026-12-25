@@ -110,6 +110,22 @@ final class ConflictExclusionTests: XCTestCase {
     XCTAssertEqual(analysis.conflictDates, Set(["2026-02-10"]))
   }
 
+  func testCopyConflictsWithTheNightShiftFromTheDayBeforeTheMonth() throws {
+    let recurring = try JSONDecoder().decode(
+      RecurringShiftRow.self,
+      from: Data(
+        """
+        {"id": "r", "user_id": "u", "start_time": "22:00", "end_time": "06:00",
+         "repeat_interval_weeks": 0, "selected_days": {"1": "2026-08-31"}}
+        """.utf8))
+
+    let conflicts = ShiftConflictDetector.detectConflicts(
+      dates: ["2026-09-01"], startTime: "05:00:00", endTime: "09:00:00",
+      existingShifts: [], existingRecurringShifts: [recurring])
+
+    XCTAssertEqual(conflicts, ["2026-09-01"])
+  }
+
   func testShiftsOverlapReturnsFalseWhenIntervalsOnlyTouchBoundary() {
     let first = TestFixtures.computedShift(
       id: "first",

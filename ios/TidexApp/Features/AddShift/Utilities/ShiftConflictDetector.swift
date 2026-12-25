@@ -22,14 +22,20 @@ struct ShiftConflictDetector {
     existingRecurringShifts: [RecurringShiftRow] = []
   ) -> Set<String> {
     guard !dates.isEmpty else { return [] }
+    // A stored time can carry seconds.
+    let startTime = String(startTime.prefix(5))
+    let endTime = String(endTime.prefix(5))
     guard isValidTime(startTime), isValidTime(endTime) else { return [] }
 
     var conflicts = Set<String>()
 
     // Build interval map from existing shifts
-    // Include next day for cross-midnight check
+    // Include the next day for a new shift past midnight, and the day before for an existing one
     var expandedDates = dates
     for dateISO in dates {
+      if let previousDay = addDays(to: dateISO, days: -1) {
+        expandedDates.append(previousDay)
+      }
       if let nextDay = addDays(to: dateISO, days: 1) {
         expandedDates.append(nextDay)
       }
