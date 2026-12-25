@@ -56,7 +56,7 @@ struct FriendEntityQuery: EntityQuery {
       }
 
       // Update App Group cache for future use
-      updateAppGroupCache(friends: friends)
+      FriendWidgetCache.saveSharers(friends)
 
       return entities
     } catch {
@@ -66,42 +66,12 @@ struct FriendEntityQuery: EntityQuery {
   }
 
   private func loadFriendsFromAppGroup() -> [FriendEntity] {
-    guard let userDefaults = WidgetAppGroup.sharedUserDefaults(),
-      let jsonString = userDefaults.string(forKey: WidgetAppGroup.friendSharersKey),
-      let data = jsonString.data(using: .utf8),
-      let sharers = try? JSONDecoder().decode([WidgetSharer].self, from: data)
-    else {
-      return []
-    }
-
-    return sharers.map { sharer in
+    FriendWidgetCache.loadSharers().map { sharer in
       FriendEntity(
         id: sharer.id,
         displayName: sharer.displayName,
         initials: sharer.initials
       )
-    }
-  }
-
-  /// Update App Group with fresh friends data for future widget loads
-  private func updateAppGroupCache(friends: [FriendWithShift]) {
-    guard let userDefaults = WidgetAppGroup.sharedUserDefaults() else { return }
-
-    // Convert to WidgetSharer format
-    let sharers = friends.map { friend in
-      WidgetSharer(
-        id: friend.id,
-        displayName: friend.displayName,
-        initials: friend.initials,
-        showEarnings: friend.showEarnings
-      )
-    }
-
-    // Encode and save
-    if let data = try? JSONEncoder().encode(sharers),
-      let jsonString = String(data: data, encoding: .utf8)
-    {
-      userDefaults.set(jsonString, forKey: WidgetAppGroup.friendSharersKey)
     }
   }
 }
@@ -184,21 +154,7 @@ struct FriendShiftTimelineProvider: AppIntentTimelineProvider {
   private func updateAppGroupCache(friends: [FriendWithShift]) {
     guard let userDefaults = WidgetAppGroup.sharedUserDefaults() else { return }
 
-    // Convert to WidgetSharer format and save
-    let sharers = friends.map { friend in
-      WidgetSharer(
-        id: friend.id,
-        displayName: friend.displayName,
-        initials: friend.initials,
-        showEarnings: friend.showEarnings
-      )
-    }
-
-    if let data = try? JSONEncoder().encode(sharers),
-      let jsonString = String(data: data, encoding: .utf8)
-    {
-      userDefaults.set(jsonString, forKey: WidgetAppGroup.friendSharersKey)
-    }
+    FriendWidgetCache.saveSharers(friends)
 
     // Convert to StoredFriendShift format and save
     let currency = userDefaults.string(forKey: WidgetAppGroup.currencyKey) ?? "kr"
@@ -240,15 +196,7 @@ struct FriendShiftTimelineProvider: AppIntentTimelineProvider {
   }
 
   private func loadFriendShift(for friendId: String) -> StoredFriendShift? {
-    guard let userDefaults = WidgetAppGroup.sharedUserDefaults(),
-      let jsonString = userDefaults.string(forKey: WidgetAppGroup.friendShiftsKey),
-      let data = jsonString.data(using: .utf8),
-      let shifts = try? JSONDecoder().decode([StoredFriendShift].self, from: data)
-    else {
-      return nil
-    }
-
-    return shifts.first { $0.sharerId == friendId }
+    FriendWidgetCache.loadShifts().first { $0.sharerId == friendId }
   }
 
   /// Create a widget entry for a friend
@@ -368,40 +316,6 @@ struct FriendShiftTimelineProvider: AppIntentTimelineProvider {
       shiftEnd: interval.end,
       showsConvertedClock: interval.differs()
     )
-  }
-
-  // MARK: - Date Formatting (parsing & layout logic live in ShiftWidgetProviderHelper)
-
-  private func formatShiftDate(_ dateString: String, daysRemaining: Int) -> String {
-    guard let shiftDate = parseShiftDate(dateString) else { return dateString }
-
-    let calendar = Calendar.gregorianCurrent
-    let today = calendar.startOfDay(for: Date())
-    let shiftDay = calendar.startOfDay(for: shiftDate)
-
-    // Past shift
-    if daysRemaining < 0 {
-      let daysAgo = abs(daysRemaining)
-      if daysAgo == 1 {
-        return String(localized: .commonYesterday)
-      }
-      return formattedWeekday(shiftDate, style: .abbreviatedDay)
-    }
-
-    // Today
-    if calendar.isDate(shiftDay, inSameDayAs: today) {
-      return String(localized: .widgetToday)
-    }
-
-    // Tomorrow
-    if let tomorrow = calendar.date(byAdding: .day, value: 1, to: today),
-      calendar.isDate(shiftDay, inSameDayAs: tomorrow)
-    {
-      return String(localized: .widgetTomorrow)
-    }
-
-    // Weekday + day
-    return formattedWeekday(shiftDate, style: .abbreviatedDay)
   }
 }
 
@@ -603,42 +517,17 @@ struct FriendShiftWidgetView: View {
 
   private var topHeaderRow: some View {
     Group {
-      if let countdownTarget = entry.upcomingStartToday {
-        // Timer countdown to shift start + earnings
-        if entry.showEarnings {
-          Text("\(countdownTarget, style: .timer)  \(entry.netEarnings)")
-            .font(.system(size: 15, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(accentColor)
-            .multilineTextAlignment(.center)
-            .widgetAccentable()
-            .lineLimit(1)
-        } else {
-          Text(countdownTarget, style: .timer)
-            .font(.system(size: 15, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(accentColor)
-            .widgetAccentable()
-            .lineLimit(1)
-        }
-      } else if let shiftEnd = entry.activeShiftEnd {
-        // Timer countdown to shift end + earnings
-        if entry.showEarnings {
-          Text("\(shiftEnd, style: .timer)  \(entry.netEarnings)")
-            .font(.system(size: 15, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(accentColor)
-            .multilineTextAlignment(.center)
-            .widgetAccentable()
-            .lineLimit(1)
-        } else {
-          Text(shiftEnd, style: .timer)
-            .font(.system(size: 15, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(accentColor)
-            .widgetAccentable()
-            .lineLimit(1)
-        }
+      if let countdownTarget = entry.upcomingStartToday ?? entry.activeShiftEnd {
+        // Countdown to the shift start or end, with the earnings when they are shared
+        (entry.showEarnings
+          ? Text("\(countdownTarget, style: .timer)  \(entry.netEarnings)")
+          : Text(countdownTarget, style: .timer))
+          .font(.system(size: 15, weight: .semibold))
+          .monospacedDigit()
+          .foregroundStyle(accentColor)
+          .multilineTextAlignment(.center)
+          .widgetAccentable()
+          .lineLimit(1)
       } else {
         HStack(spacing: 6) {
           Text(entry.shiftDate)

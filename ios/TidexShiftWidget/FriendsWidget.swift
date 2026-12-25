@@ -103,8 +103,8 @@ struct FriendsWidgetProvider: TimelineProvider {
 
   internal func getTimeline(in _: Context, completion: (Timeline<FriendsWidgetEntry>) -> Void) {
     let now = Date()
-    let shifts = loadShifts()
-    let sharers = loadSharers()
+    let shifts = FriendWidgetCache.loadShifts()
+    let sharers = FriendWidgetCache.loadSharers()
     let avatars = loadAvatars(for: sharers)
     let nextMidnight =
       Calendar.gregorianCurrent.nextDate(
@@ -130,17 +130,6 @@ struct FriendsWidgetProvider: TimelineProvider {
     completion(Timeline(entries: entries, policy: .after(nextMidnight)))
   }
 
-  private func loadSharers() -> [WidgetSharer] {
-    guard let defaults = WidgetAppGroup.sharedUserDefaults(),
-      let json = defaults.string(forKey: WidgetAppGroup.friendSharersKey),
-      let data = json.data(using: .utf8),
-      let sharers = try? JSONDecoder().decode([WidgetSharer].self, from: data)
-    else {
-      return []
-    }
-    return sharers
-  }
-
   /// Loaded once per timeline, so every entry shares the same images.
   private func loadAvatars(for sharers: [WidgetSharer]) -> [String: UIImage] {
     guard
@@ -154,17 +143,6 @@ struct FriendsWidgetProvider: TimelineProvider {
         contentsOfFile: directory.appendingPathComponent("\(sharer.id).jpg").path)
     }
     return avatars
-  }
-
-  private func loadShifts() -> [StoredFriendShift] {
-    guard let defaults = WidgetAppGroup.sharedUserDefaults(),
-      let json = defaults.string(forKey: WidgetAppGroup.friendShiftsKey),
-      let data = json.data(using: .utf8),
-      let shifts = try? JSONDecoder().decode([StoredFriendShift].self, from: data)
-    else {
-      return []
-    }
-    return shifts
   }
 
   private func createEntry(
@@ -822,4 +800,28 @@ struct FriendsWidget: Widget {
     FriendsWidgetEntry.empty()
   }
 #endif
+
+/// The friends and their shifts that the app and the widgets keep in the App Group.
+enum FriendWidgetCache {
+  static func loadSharers() -> [WidgetSharer] { load(WidgetAppGroup.friendSharersKey) }
+
+  static func loadShifts() -> [StoredFriendShift] { load(WidgetAppGroup.friendShiftsKey) }
+
+  static func saveSharers(_ friends: [FriendWithShift]) {
+    let sharers = friends.map {
+      WidgetSharer(
+        id: $0.id, displayName: $0.displayName, initials: $0.initials,
+        showEarnings: $0.showEarnings)
+    }
+    guard let data = try? JSONEncoder().encode(sharers) else { return }
+    WidgetAppGroup.sharedUserDefaults()?
+      .set(String(decoding: data, as: UTF8.self), forKey: WidgetAppGroup.friendSharersKey)
+  }
+
+  private static func load<Row: Decodable>(_ key: String) -> [Row] {
+    guard let json = WidgetAppGroup.sharedUserDefaults()?.string(forKey: key) else { return [] }
+    return (try? JSONDecoder().decode([Row].self, from: Data(json.utf8))) ?? []
+  }
+}
+
 // swiftlint:enable file_length function_body_length cyclomatic_complexity type_body_length

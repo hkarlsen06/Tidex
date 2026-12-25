@@ -185,18 +185,9 @@ internal struct ShiftHomeWidgetView: View {
   /// Top header row: Date and Earnings centered
   private var topHeaderRow: some View {
     Group {
-      if let countdownTarget = entry.upcomingStartToday {
-        // Timer countdown to shift start + earnings
+      if let countdownTarget = entry.upcomingStartToday ?? entry.activeShiftEnd {
+        // Countdown to the shift start or end, with the earnings
         Text("\(countdownTarget, style: .timer)  \(entry.netEarnings)")
-          .font(.system(size: 15, weight: .semibold))
-          .monospacedDigit()
-          .foregroundStyle(accentColor)
-          .multilineTextAlignment(.center)
-          .widgetAccentable()
-          .lineLimit(1)
-      } else if let shiftEnd = entry.activeShiftEnd {
-        // Timer countdown to shift end + earnings
-        Text("\(shiftEnd, style: .timer)  \(entry.netEarnings)")
           .font(.system(size: 15, weight: .semibold))
           .monospacedDigit()
           .foregroundStyle(accentColor)
@@ -697,8 +688,7 @@ internal struct ShiftWidgetProviderHelper {
     // Format date (pass daysRemaining for past shift formatting)
     let formattedDate: String = formatShiftDate(
       shift.shiftDate,
-      daysRemaining: daysRemaining,
-      parseDate: parseShiftDate
+      daysRemaining: daysRemaining
     )
 
     // Get random salute
@@ -787,12 +777,8 @@ internal struct ShiftWidgetProviderHelper {
 
 // MARK: - App Locale Helper
 
-private func formatShiftDate(
-  _ dateString: String,
-  daysRemaining: Int,
-  parseDate: (String) -> Date?
-) -> String {
-  guard let shiftDate = parseDate(dateString) else {
+func formatShiftDate(_ dateString: String, daysRemaining: Int) -> String {
+  guard let shiftDate = parseShiftDate(dateString) else {
     return dateString
   }
 
