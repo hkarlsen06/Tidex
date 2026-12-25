@@ -173,6 +173,7 @@ function strip(s, range) {
     hint.style.top = (box.top < hint.offsetHeight + 16 ? box.bottom + 10 : box.top - hint.offsetHeight - 10) + "px";
   }
   select(i, false);
+  el.select = select;
   el.onfocus = () => select(i);
   el.onpointerdown = el.onpointermove = (e) =>
     select(Math.floor((count * (e.clientX - el.getBoundingClientRect().left)) / el.offsetWidth));
@@ -293,7 +294,7 @@ function incident(e, pinned) {
     summary = make("summary");
   card.id = "incident-" + e.id;
   card.lang = "en";
-  card.open = pinned || location.hash === "#" + card.id || document.getElementById(card.id)?.open;
+  card.open = document.getElementById(card.id)?.open ?? (pinned || location.hash === "#" + card.id);
   function meta(item) {
     const line = make("div", "meta");
     line.dataset.tone = item.stage === "resolved" ? "ok" : "warn";
@@ -349,8 +350,11 @@ function render() {
   }
   const previous = document.activeElement;
   const focus = [...$("services").querySelectorAll(".row,.strip")].indexOf(previous);
+  const selected = previous?.getAttribute("aria-valuenow");
   $("services").replaceChildren(...current.services.map(row));
-  if (focus >= 0) $("services").querySelectorAll(".row,.strip")[focus]?.focus({ preventScroll: true });
+  const next = $("services").querySelectorAll(".row,.strip")[focus];
+  next?.focus({ preventScroll: true });
+  if (selected && focus >= 0) next?.select(selected - 1);
   $("method").textContent = t(
     "Availability is the share of successful checks.",
     "Tilgjengelighet viser andelen vellykkede sjekker.",
