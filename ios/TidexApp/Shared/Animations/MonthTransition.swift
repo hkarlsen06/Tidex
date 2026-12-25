@@ -456,38 +456,12 @@ struct AnimatedMonthHeader: View {
 
       // Month and Year - vertically stacked, centered, takes available space
       // Shows full year when space allows, truncates to 2 digits if needed
-      ViewThatFits(in: .horizontal) {
+      monthTitle {
         // Try full year first
         compactMonthYearLabel(yearText: String(year))
         // Fall back to short year if needed
         compactMonthYearLabel(yearText: shortYear)
       }
-      .frame(maxWidth: .infinity, minHeight: navTapTargetSize)
-      .contentShape(Rectangle())
-      .id("month-\(phase.id)")
-      .transition(textTransition)
-      .scaleEffect(monthScale)
-      .animation(
-        reduceMotion
-          ? nil : .spring(response: config.springResponse, dampingFraction: config.dampingFraction),
-        value: phase.id
-      )
-      .highPriorityGesture(
-        LongPressGesture(minimumDuration: 0.35)
-          .onEnded { _ in
-            Haptics.play(.heavy)
-            jumpToCurrentMonth()
-          }
-      )
-      .onTapGesture {
-        Haptics.play(.light)
-        showMonthPicker()
-      }
-      .accessibilityElement(children: .combine)
-      .accessibilityAddTraits([.isButton, .isHeader])
-      .accessibilityHint(Text(.commonAccessibilityMonthPickerHint))
-      .accessibilityAction(named: Text(.commonThisMonth)) { jumpToCurrentMonth() }
-      .accessibilityIdentifier("month-header.title")
 
       // Next button
       pillNavigationButton(icon: nextIcon, label: .commonNextMonth, action: onNext)
@@ -502,38 +476,11 @@ struct AnimatedMonthHeader: View {
     ZStack {
       // Center section: Month and Year (fills available space, text centered)
       // A narrow pill shortens the month before the year.
-      ViewThatFits(in: .horizontal) {
+      monthTitle(inset: navTextSafeInset) {
         monthYearLabel(month: monthName, yearText: String(year))
         monthYearLabel(month: shortMonthName, yearText: String(year))
         monthYearLabel(month: shortMonthName, yearText: shortYear)
       }
-      .frame(maxWidth: .infinity, minHeight: navTapTargetSize)
-      .padding(.horizontal, navTextSafeInset)
-      .contentShape(Rectangle())
-      .id("month-\(phase.id)")
-      .transition(textTransition)
-      .scaleEffect(monthScale)
-      .animation(
-        reduceMotion
-          ? nil : .spring(response: config.springResponse, dampingFraction: config.dampingFraction),
-        value: phase.id
-      )
-      .highPriorityGesture(
-        LongPressGesture(minimumDuration: 0.35)
-          .onEnded { _ in
-            Haptics.play(.heavy)
-            jumpToCurrentMonth()
-          }
-      )
-      .onTapGesture {
-        Haptics.play(.light)
-        showMonthPicker()
-      }
-      .accessibilityElement(children: .combine)
-      .accessibilityAddTraits([.isButton, .isHeader])
-      .accessibilityHint(Text(.commonAccessibilityMonthPickerHint))
-      .accessibilityAction(named: Text(.commonThisMonth)) { jumpToCurrentMonth() }
-      .accessibilityIdentifier("month-header.title")
     }
     .frame(maxWidth: .infinity)
     .overlay(alignment: .leading) {
@@ -549,6 +496,41 @@ struct AnimatedMonthHeader: View {
   }
 
   // MARK: - Shared Helpers
+
+  /// The widest of `labels` that fits. A tap opens the month picker and a long press returns to
+  /// the current month.
+  private func monthTitle<Labels: View>(
+    inset: CGFloat = 0, @ViewBuilder labels: () -> Labels
+  ) -> some View {
+    ViewThatFits(in: .horizontal) { labels() }
+      .frame(maxWidth: .infinity, minHeight: navTapTargetSize)
+      .padding(.horizontal, inset)
+      .contentShape(Rectangle())
+      .id("month-\(phase.id)")
+      .transition(textTransition)
+      .scaleEffect(monthScale)
+      .animation(
+        reduceMotion
+          ? nil : .spring(response: config.springResponse, dampingFraction: config.dampingFraction),
+        value: phase.id
+      )
+      .highPriorityGesture(
+        LongPressGesture(minimumDuration: 0.35)
+          .onEnded { _ in
+            Haptics.play(.heavy)
+            jumpToCurrentMonth()
+          }
+      )
+      .onTapGesture {
+        Haptics.play(.light)
+        showMonthPicker()
+      }
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits([.isButton, .isHeader])
+      .accessibilityHint(Text(.commonAccessibilityMonthPickerHint))
+      .accessibilityAction(named: Text(.commonThisMonth)) { jumpToCurrentMonth() }
+      .accessibilityIdentifier("month-header.title")
+  }
 
   /// Reusable month/year label for ViewThatFits (default layout - horizontal)
   @ViewBuilder
