@@ -19,8 +19,6 @@ actor TariffVersionService {
 
   typealias FetchTypes = @Sendable () async throws -> [TariffType]
   typealias FetchVersions = @Sendable (_ tariffType: String) async throws -> [TariffVersion]
-  typealias FetchVersionForDate =
-    @Sendable (_ tariffType: String, _ date: String) async throws -> TariffVersion?
 
   // MARK: - Cache
 
@@ -40,18 +38,15 @@ actor TariffVersionService {
   private let cacheURL: URL?
   private let fetchTypes: FetchTypes
   private let fetchVersions: FetchVersions
-  private let fetchVersionForDate: FetchVersionForDate
 
   init(
     cacheURL: URL? = TariffVersionService.defaultCacheURL,
     fetchTypes: @escaping FetchTypes = TariffVersionService.remoteTypes,
-    fetchVersions: @escaping FetchVersions = TariffVersionService.remoteVersions,
-    fetchVersionForDate: @escaping FetchVersionForDate = TariffVersionService.remoteVersionForDate
+    fetchVersions: @escaping FetchVersions = TariffVersionService.remoteVersions
   ) {
     self.cacheURL = cacheURL
     self.fetchTypes = fetchTypes
     self.fetchVersions = fetchVersions
-    self.fetchVersionForDate = fetchVersionForDate
 
     // Disk data has no timestamp, so it counts as expired: the next call tries the network
     // first and only falls back to the disk copy when that fails.
@@ -101,13 +96,7 @@ actor TariffVersionService {
     return try await ConvexAPI.app.query("tariffs:versions", VersionsArgs(tariffType: tariffType))
   }
 
-  /// Convex has no lookup by date. The list is small and sorted newest first, so this
-  /// picks the newest version that is effective on `date`. ISO dates compare as strings.
-  nonisolated static let remoteVersionForDate: FetchVersionForDate = { tariffType, date in
-    let versions = try await remoteVersions(tariffType)
-    return applicableVersion(in: versions, on: date)
-  }
-
+  /// The newest version that is effective on `date`. ISO dates compare as strings.
   nonisolated static func applicableVersion(in versions: [TariffVersion], on date: String)
     -> TariffVersion?
   {
@@ -213,35 +202,7 @@ actor TariffVersionService {
   /// - Returns: The applicable tariff version, or nil if none found
   /// - Throws: Error if the request fails
   func getTariffVersionForDate(tariffType: String, date: String) async throws -> TariffVersion? {
-    logger.info("Fetching tariff version for \(tariffType) at date \(date)")
-
-    do {
-      guard let version = try await fetchVersionForDate(tariffType, date),
-        version.tariff_type_id == tariffType, version.isApplicable(on: date)
-      else {
-        logger.info("No tariff version found for \(tariffType) at date \(date)")
-        return nil
-      }
-
-      logger.info(
-        "Found tariff version \(version.id) (effective \(version.effective_date)) for date \(date)")
-
-      // Offline lookups resolve the date against the full version list, so make sure it is saved.
-      if cachedVersions[tariffType] == nil {
-        Task { _ = try? await getTariffVersions(tariffType: tariffType) }
-      }
-      return version
-    } catch {
-      logger.error("Failed to fetch tariff version for date: \(error.localizedDescription)")
-
-      // Resolve the date from the saved version list. ISO dates compare correctly as strings.
-      if let cached = cachedVersions[tariffType] {
-        logger.warning("Resolving tariff version for \(date) from saved versions due to error")
-        return Self.applicableVersion(in: cached, on: date)
-      }
-
-      throw error
-    }
+    Self.applicableVersion(in: try await getTariffVersions(tariffType: tariffType), on: date)
   }
 
   /// Get the latest (most recent) tariff version for a tariff type

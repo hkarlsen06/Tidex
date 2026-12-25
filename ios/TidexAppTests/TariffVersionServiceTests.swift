@@ -30,14 +30,10 @@ final class TariffVersionServiceTests: XCTestCase {
 
   private func makeService(
     types: @escaping TariffVersionService.FetchTypes = { throw OfflineError() },
-    versions: @escaping TariffVersionService.FetchVersions = { _ in throw OfflineError() },
-    versionForDate: @escaping TariffVersionService.FetchVersionForDate = { _, _ in
-      throw OfflineError()
-    }
+    versions: @escaping TariffVersionService.FetchVersions = { _ in throw OfflineError() }
   ) -> TariffVersionService {
     TariffVersionService(
-      cacheURL: cacheURL, fetchTypes: types, fetchVersions: versions,
-      fetchVersionForDate: versionForDate)
+      cacheURL: cacheURL, fetchTypes: types, fetchVersions: versions)
   }
 
   func testDateLookupUsesSavedVersionsWhenNetworkFails() async throws {
