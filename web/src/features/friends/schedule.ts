@@ -1,7 +1,7 @@
 import type { api } from "@convex/_generated/api";
 import { generateVirtualShiftsForMonth } from "@convex/lib/shared/recurring/utils";
 import type { EndCondition, SelectedDays } from "@convex/lib/shared/recurring/types";
-import { addDays, monthsInRange, type PricedShift, zonedInstant } from "@payroll";
+import { addDays, monthsInRange, type PricedShift, zonedInstant, zonedISODate, zonedWallClock } from "@payroll";
 import type { FunctionReturnType } from "convex/server";
 
 // A friend's shared schedule, as SharingComputeCore, SharedShiftInterval and
@@ -103,39 +103,21 @@ export function scheduleZone(id: string | null | undefined): string | null {
 
 export const viewerZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const partsFormatters = new Map<string, Intl.DateTimeFormat>();
-function wallParts(ms: number, zone: string) {
-  let format = partsFormatters.get(zone);
-  if (!format) {
-    format = new Intl.DateTimeFormat("en-US", {
-      timeZone: zone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-    partsFormatters.set(zone, format);
-  }
-  const parts = Object.fromEntries(format.formatToParts(ms).map((p) => [p.type, p.value]));
-  return {
-    date: `${parts.year}-${parts.month}-${parts.day}`,
-    clock: `${parts.hour}:${parts.minute}`,
-    utc: Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second)),
-  };
-}
-
 /** The zone's UTC offset in ms at an instant. */
-export const offsetAt = (ms: number, zone: string) => wallParts(ms, zone).utc - Math.floor(ms / 1000) * 1000;
+export function offsetAt(ms: number, zone: string) {
+  const wall = zonedWallClock(new Date(ms), zone);
+  return Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second) - Math.floor(ms / 1000) * 1000;
+}
 
 /** The instant a wall-clock time on `date` has in `zone`. */
 const instantOf = (date: string, hour: number, minute: number, zone: string) =>
   zonedInstant(zone, Number(date.slice(0, 4)), Number(date.slice(5, 7)), Number(date.slice(8, 10)), hour, minute).getTime();
 
-export const dateIn = (ms: number, zone: string) => wallParts(ms, zone).date;
-export const clockIn = (ms: number, zone: string) => wallParts(ms, zone).clock;
+export const dateIn = (ms: number, zone: string) => zonedISODate(new Date(ms), zone);
+export function clockIn(ms: number, zone: string) {
+  const { hour, minute } = zonedWallClock(new Date(ms), zone);
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
 
 function parseClock(clock: string): { hour: number; minute: number } | null {
   const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(clock);
