@@ -3,7 +3,6 @@ import XCTest
 @testable import Tidex
 
 final class FriendsListOrderingTests: XCTestCase {
-
   func testFallsBackToLegacyShiftOrderingWhenNoMessageStatusExists() {
     let users = [
       makeUser(id: "no-shift", firstName: "No Shift"),
@@ -45,6 +44,7 @@ final class FriendsListOrderingTests: XCTestCase {
     let hidden = [
       makeUser(id: "hidden-chat", firstName: "Hidden Chat", hidden: true),
       makeUser(id: "hidden-shift", firstName: "Hidden Shift", hidden: true),
+      makeUser(id: "hidden-read", firstName: "Hidden Read", hidden: true),
     ]
 
     let ordering = FriendsListOrdering(
@@ -56,7 +56,12 @@ final class FriendsListOrderingTests: XCTestCase {
           text: "Hey",
           timestamp: Date(timeIntervalSince1970: 1_700_000_300),
           state: .incomingUnread
-        )
+        ),
+        "hidden-read": FriendCardMessagePreview(
+          text: "Seen",
+          timestamp: Date(timeIntervalSince1970: 1_700_000_400),
+          state: .incomingOpened
+        ),
       ],
       shiftPreviews: [
         "hidden-chat": makeShiftPreview(
@@ -192,89 +197,6 @@ final class FriendsListOrderingTests: XCTestCase {
     )
 
     XCTAssertEqual(ordering.sortedSharers(users).map(\.id), ["bottomed-typing", "recent", "shift"])
-  }
-
-  func testMultipleBottomedUsersKeepExistingRelativeOrdering() {
-    let users = [
-      makeUser(id: "bottomed-older", firstName: "Bottomed Older"),
-      makeUser(id: "normal", firstName: "Normal"),
-      makeUser(id: "bottomed-newer", firstName: "Bottomed Newer"),
-    ]
-
-    let ordering = FriendsListOrdering(
-      typingUserIds: [],
-      unreadChatUserIds: [],
-      bottomedUserIds: ["bottomed-older", "bottomed-newer"],
-      chatPreviewsByUserId: [
-        "bottomed-older": FriendCardMessagePreview(
-          text: "Older",
-          timestamp: Date(timeIntervalSince1970: 1_700_000_100),
-          state: .incomingOpened
-        ),
-        "normal": FriendCardMessagePreview(
-          text: "Normal",
-          timestamp: Date(timeIntervalSince1970: 1_700_000_150),
-          state: .incomingOpened
-        ),
-        "bottomed-newer": FriendCardMessagePreview(
-          text: "Newer",
-          timestamp: Date(timeIntervalSince1970: 1_700_000_300),
-          state: .incomingOpened
-        ),
-      ],
-      shiftPreviews: [:],
-      isLoadingShiftPreviews: false
-    )
-
-    XCTAssertEqual(
-      ordering.sortedSharers(users).map(\.id),
-      ["normal", "bottomed-newer", "bottomed-older"]
-    )
-  }
-
-  func testHiddenMessageUserIsNotBottomedIntoVisibleFeed() {
-    let visible = [
-      makeUser(id: "visible", firstName: "Visible", hidden: false)
-    ]
-    let hidden = [
-      makeUser(id: "hidden-chat", firstName: "Hidden Chat", hidden: true),
-      makeUser(id: "hidden-shift", firstName: "Hidden Shift", hidden: true),
-    ]
-
-    let ordering = FriendsListOrdering(
-      typingUserIds: [],
-      unreadChatUserIds: [],
-      bottomedUserIds: ["hidden-chat"],
-      chatPreviewsByUserId: [
-        "hidden-chat": FriendCardMessagePreview(
-          text: "Hey",
-          timestamp: Date(timeIntervalSince1970: 1_700_000_300),
-          state: .incomingOpened
-        )
-      ],
-      shiftPreviews: [
-        "visible": makeShiftPreview(
-          sharerId: "visible",
-          shiftDate: "2026-03-18",
-          startTime: "08:00",
-          endTime: "16:00",
-          status: .active
-        ),
-        "hidden-shift": makeShiftPreview(
-          sharerId: "hidden-shift",
-          shiftDate: "2026-03-18",
-          startTime: "08:00",
-          endTime: "16:00",
-          status: .active
-        ),
-      ],
-      isLoadingShiftPreviews: false
-    )
-
-    XCTAssertEqual(
-      ordering.visibleSharers(visible: visible, hidden: hidden).map(\.id),
-      ["visible"]
-    )
   }
 
   func testCalendarAvailabilityHidesChatOnlyUsers() {

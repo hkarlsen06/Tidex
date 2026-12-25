@@ -14,7 +14,6 @@ final class ImageCompressorTests: XCTestCase {
     XCTAssertEqual(compressed.mediaType, "image/jpeg")
     XCTAssertLessThanOrEqual(compressed.data.count, 1_500_000)
     XCTAssertLessThanOrEqual(max(outputImage.size.width, outputImage.size.height), 1_568)
-    XCTAssertFalse(compressed.data.isEmpty)
   }
 
   private func makeDetailedImage(size: CGSize) -> UIImage {

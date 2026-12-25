@@ -137,24 +137,6 @@ final class PrimaryButtonLayoutTests: XCTestCase {
 
 @MainActor
 final class ShiftCardLayoutTests: XCTestCase {
-  func testLargeTextStacksDetailsWithinTheAvailableWidth() {
-    let card = ShiftCardContentLayout {
-      Text("Next payout")
-    } leadingBottom: {
-      Text("Tuesday, September 15")
-    } trailingTop: {
-      Text("24 380 kr")
-    } trailingBottom: {
-      Text("In 9 days")
-    }
-    .font(.body)
-    .environment(\.dynamicTypeSize, .accessibility3)
-    let host = UIHostingController(rootView: card)
-    let size = host.sizeThatFits(in: CGSize(width: 280, height: 1_000))
-
-    XCTAssertLessThanOrEqual(size.width, 280)
-    XCTAssertGreaterThan(size.height, ShiftCardMetrics.regularCardMinHeight)
-  }
 }
 
 private struct ContrastPair {

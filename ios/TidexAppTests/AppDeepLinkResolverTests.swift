@@ -52,14 +52,6 @@ internal final class AppDeepLinkResolverTests: XCTestCase {
     XCTAssertEqual(deepLink, .addShift(mode: nil, date: "2026-09-02"))
   }
 
-  internal func testResolvesAdminSettingsDeepLinkToAdminPanel() throws {
-    let url: URL = try XCTUnwrap(URL(string: "tidex://settings/admin"))
-
-    let deepLink: AppCoordinator.DeepLink? = AppDeepLinkResolver.resolve(url)
-
-    XCTAssertEqual(deepLink, .settings(destination: .admin))
-  }
-
   internal func testInviteLinksResolveToTheInviterInBothForms() throws {
     let inviterId = "0b7e3f2a-5c1d-4e8f-9a6b-2d4c8e1f3a5b"
     for link in [

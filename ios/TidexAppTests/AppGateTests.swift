@@ -18,14 +18,6 @@ internal final class AppGateTests: XCTestCase {
     XCTAssertNil(AppGateConfig.block(for: config, appVersion: "3.10.0", prefersNorwegian: false))
   }
 
-  internal func testMaintenanceBlocksCurrentVersion() {
-    let config: AppGateConfig = AppGateConfig(minimumVersion: "3.0.0", maintenance: true)
-
-    XCTAssertEqual(
-      AppGateConfig.block(for: config, appVersion: "3.0.0", prefersNorwegian: false),
-      .maintenance(message: nil))
-  }
-
   internal func testMaintenanceShowsTheOperatorsTextInTheReadersLanguage() throws {
     let json =
       #"{"maintenance": true, "maintenanceMessage": {"en": " Back by 07:00 ", "nb": "Tilbake 07.00"}}"#

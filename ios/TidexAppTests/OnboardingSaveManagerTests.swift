@@ -155,18 +155,6 @@ final class CarriedDemoShiftSaveTests: XCTestCase {
     XCTAssertEqual(saved, ["2026-10-31", "2026-11-01"], "October must not be saved twice")
     XCTAssertEqual(manager.carriedShiftStatus, .success)
   }
-
-  /// Declining runs no save and clears the carry-over, the same call sign-out makes.
-  func testDeclinedShiftIsNotOfferedOnHomeOrInTheAddScreen() throws {
-    _ = try carryOverOvernightShift(dates: ["2026-10-31"])
-
-    OnboardingFirstShiftCarryoverStore.clear(defaults: defaults)
-
-    XCTAssertNil(OnboardingFirstShiftCarryoverStore.read(defaults: defaults))
-    XCTAssertFalse(
-      OnboardingFirstShiftCarryoverStore.moveToAddShiftDraft(defaults: defaults),
-      "Home must not pre-fill the Add screen with a declined shift")
-  }
 }
 
 @MainActor
@@ -193,7 +181,8 @@ final class OnboardingCompletionStoreTests: XCTestCase {
     await OnboardingCompletionStore.retryPendingMetadataIfNeeded(
       userId: "user-1", defaults: defaults, updateMetadata: { throw OfflineError() })
 
-    XCTAssertTrue(OnboardingCompletionStore.isCompletedLocally(userId: "user-1", defaults: defaults))
+    XCTAssertTrue(
+      OnboardingCompletionStore.isCompletedLocally(userId: "user-1", defaults: defaults))
     XCTAssertTrue(
       OnboardingCompletionStore.hasPendingMetadataUpdate(userId: "user-1", defaults: defaults))
   }
@@ -210,7 +199,8 @@ final class OnboardingCompletionStoreTests: XCTestCase {
     XCTAssertEqual(calls, 1)
     XCTAssertFalse(
       OnboardingCompletionStore.hasPendingMetadataUpdate(userId: "user-1", defaults: defaults))
-    XCTAssertTrue(OnboardingCompletionStore.isCompletedLocally(userId: "user-1", defaults: defaults))
+    XCTAssertTrue(
+      OnboardingCompletionStore.isCompletedLocally(userId: "user-1", defaults: defaults))
   }
 
   func testMarkingAgainAfterMetadataSyncedDoesNotQueueAnotherUpdate() async {

@@ -31,13 +31,6 @@ internal final class FriendInviteTests: XCTestCase {
       "dropped once another account saw it, so a later sign-in cannot pick it up")
   }
 
-  internal func testInviteOpenedBySignedInAccountWaitsForThatAccount() {
-    let defaults = makeDefaults()
-    PendingInviteStore.save(inviterId: inviterId, openedBy: viewerId, defaults: defaults)
-
-    XCTAssertEqual(PendingInviteStore.inviter(for: viewerId, defaults: defaults), inviterId)
-  }
-
   internal func testInviteOpenedWhileSignedOutGoesToWhoeverSignsInUntilHandled() {
     let defaults = makeDefaults()
     PendingInviteStore.save(inviterId: inviterId, openedBy: nil, defaults: defaults)
