@@ -27,12 +27,7 @@ final class SharedShiftsRepository {
   /// - Parameter viewerId: The current user's ID
   /// - Returns: Array of SharedUser objects
   func getSharers(for viewerId: String) -> [SharedUser] {
-    getSharers(for: viewerId, includeHidden: false)
-  }
-
-  /// Get cached sharers for a viewer, optionally including hidden rows.
-  func getSharers(for viewerId: String, includeHidden: Bool) -> [SharedUser] {
-    let snapshot = getCachedFriends(for: viewerId, includeHidden: includeHidden)
+    let snapshot = getCachedFriends(for: viewerId, includeHidden: false)
     return snapshot.sharers.filter { !snapshot.chatOnlyUserIds.contains($0.id) }
   }
 

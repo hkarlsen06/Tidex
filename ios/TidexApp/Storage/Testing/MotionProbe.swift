@@ -8,12 +8,6 @@ import SwiftUI
 extension View {
   /// Logs every value SwiftUI computes for `value` while it animates, for `scripts/motion-check`.
   /// Records only in Debug builds launched with `-motion-probe`. Release builds return `self`.
-  func motionProbe(_ name: String, _ value: CGFloat) -> some View {
-    motionProbe(name, Double(value))
-  }
-
-  /// Logs every value SwiftUI computes for `value` while it animates, for `scripts/motion-check`.
-  /// Records only in Debug builds launched with `-motion-probe`. Release builds return `self`.
   func motionProbe(_ name: String, _ value: Double) -> some View {
     #if DEBUG
       background(

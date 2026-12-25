@@ -59,7 +59,7 @@ final class LocalNotificationPreferences {
   init(
     userId: String,
     shiftRemindersEnabled: Bool = true,
-    shiftReminderMinutesArray: [Int] = [300],
+    shiftReminderMinutesArray: [Int] = LocalNotificationPreferences.defaultReminderMinutes,
     sharedShiftsEnabled: Bool = true,
     smartNotificationsEnabled: Bool = true,
     serverUpdatedAt: Date = Date(),
@@ -86,16 +86,7 @@ final class LocalNotificationPreferences {
   /// the preferences before the first pull. Pushed, the defaults would replace the ones the
   /// user saved on the server.
   static func defaults(for userId: String) -> LocalNotificationPreferences {
-    LocalNotificationPreferences(
-      userId: userId.uppercased(),
-      shiftRemindersEnabled: true,
-      shiftReminderMinutesArray: defaultReminderMinutes,
-      sharedShiftsEnabled: true,
-      smartNotificationsEnabled: true,
-      serverUpdatedAt: Date(),
-      syncStatus: .clean,
-      localUpdatedAt: Date()
-    )
+    LocalNotificationPreferences(userId: userId.uppercased())
   }
 }
 

@@ -2,10 +2,6 @@ import Foundation
 import SwiftData
 
 extension LocalStoreActor {
-  private var payrollAdjustmentDateFormatter: DateFormatter {
-    FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone)
-  }
-
   func getPayrollAdjustment(id: String) throws -> LocalPayrollAdjustment? {
     let descriptor = FetchDescriptor<LocalPayrollAdjustment>(
       predicate: #Predicate { $0.id == id }
@@ -78,9 +74,9 @@ extension LocalStoreActor {
       curatedDescription: nil,
       curatedLink: nil,
       curatedLinkTitle: nil,
-      earnedFromDate: earnedFromDate.map { payrollAdjustmentDateFormatter.string(from: $0) },
-      earnedToDate: earnedToDate.map { payrollAdjustmentDateFormatter.string(from: $0) },
-      payoutDate: payrollAdjustmentDateFormatter.string(from: payoutDate),
+      earnedFromDate: earnedFromDate.map { isoDateFormatter.string(from: $0) },
+      earnedToDate: earnedToDate.map { isoDateFormatter.string(from: $0) },
+      payoutDate: isoDateFormatter.string(from: payoutDate),
       updatedAt: now,
       revision: 0,
       deletedAt: nil
@@ -188,7 +184,7 @@ extension LocalStoreActor {
     func merge(_ field: PayrollAdjustmentField, _ apply: () -> Void) {
       if !keep.contains(field) { apply() }
     }
-    let formatter = payrollAdjustmentDateFormatter
+    let formatter = isoDateFormatter
     merge(.jobId) { existing.jobId = serverRow.job_id }
     merge(.amount) { existing.amount = serverRow.amount }
     merge(.currency) { existing.currency = serverRow.currency }
@@ -313,7 +309,7 @@ extension LocalStoreActor {
     guard let existing = try? getPayrollAdjustment(id: id) else {
       return
     }
-    let formatter = payrollAdjustmentDateFormatter
+    let formatter = isoDateFormatter
     existing.jobId = serverSnapshot.jobId
     existing.amount = serverSnapshot.amount
     existing.currency = serverSnapshot.currency

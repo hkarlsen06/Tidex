@@ -88,18 +88,6 @@ extension ShiftChangeNotificationPayload {
     affecting(months: [ShiftChangeAffectedMonth(date: date, timeZone: timeZone)])
   }
 
-  static func affecting(isoDate: String) -> ShiftChangeNotificationPayload {
-    guard let month = ShiftChangeAffectedMonth(dateISO: isoDate) else {
-      return .fullReload
-    }
-    return affecting(months: [month])
-  }
-
-  static func affecting<S: Sequence>(isoDates: S) -> ShiftChangeNotificationPayload
-  where S.Element == String {
-    affecting(months: Set(isoDates.compactMap(ShiftChangeAffectedMonth.init(dateISO:))))
-  }
-
   static func affecting(
     dateRangeStart: Date,
     end: Date,

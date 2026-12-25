@@ -166,11 +166,7 @@ extension LocalStoreActor {
     updateWageAddition: Bool = false,
     commit: Bool = true
   ) throws -> WageSnapshot {
-    let descriptor = FetchDescriptor<LocalWageSnapshot>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localSnapshot = try modelContext.fetch(descriptor).first else {
+    guard let localSnapshot = try getWageSnapshot(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 
@@ -332,11 +328,7 @@ extension LocalStoreActor {
   }
 
   internal func markWageSnapshotPendingDelete(id: String) throws {
-    let descriptor = FetchDescriptor<LocalWageSnapshot>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localSnapshot = try modelContext.fetch(descriptor).first else {
+    guard let localSnapshot = try getWageSnapshot(id: id) else {
       throw LocalStoreWriteError.notFound
     }
 

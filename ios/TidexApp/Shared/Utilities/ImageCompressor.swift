@@ -115,7 +115,6 @@ enum ImageCompressor {
     guard maxSide > 0 else { return nil }
 
     var currentMaxDimension = min(maxSide, maxDimension)
-    var bestAttempt: Data?
 
     while true {
       let scaledImage = resize(image, maxDimension: currentMaxDimension)
@@ -125,7 +124,6 @@ enum ImageCompressor {
           continue
         }
 
-        bestAttempt = data
         if data.count <= maxUploadBytes {
           return data
         }
@@ -142,11 +140,7 @@ enum ImageCompressor {
       currentMaxDimension = max(minimumDimension, nextDimension)
     }
 
-    guard let bestAttempt, bestAttempt.count <= maxUploadBytes else {
-      return nil
-    }
-
-    return bestAttempt
+    return nil
   }
 
   private static func compressionQualities(startingAt preferredQuality: CGFloat) -> [CGFloat] {

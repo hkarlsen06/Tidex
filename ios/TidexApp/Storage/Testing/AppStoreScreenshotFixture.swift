@@ -96,7 +96,7 @@
       SharedMonthContext.shared.navigateTo(year: year, month: month)
       // Add a shift on the next free day, so the add screen does not warn about an overlap.
       let freeDay: Int =
-        (today...daysIn(year: year, month: month)).first { !days.contains($0) }
+        (today...Date.daysInMonth(year: year, month: month)).first { !days.contains($0) }
         ?? (1...today).first { !days.contains($0) } ?? 1
       SharedMonthContext.shared.preselectedDate = String(
         format: "%04d-%02d-%02d", year, month, freeDay)
@@ -106,7 +106,7 @@
     /// so the local time is about 11:00, which puts today's 09:00 to 17:00 shift in progress.
     private static func shiftDays(year: Int, month: Int, today: Int) -> Set<Int> {
       let pattern: [Int] = [1, 3, 5, 9, 10, 12, 15, 17, 19, 22, 24, 26, 28, 30]
-      var days: Set<Int> = Set(pattern.filter { $0 <= daysIn(year: year, month: month) })
+      var days: Set<Int> = Set(pattern.filter { $0 <= Date.daysInMonth(year: year, month: month) })
       if !days.contains(today), let nearest = days.min(by: { abs($0 - today) < abs($1 - today) }) {
         days.remove(nearest)
         days.insert(today)
@@ -117,14 +117,6 @@
         extra += 2
       }
       return days
-    }
-
-    private static func daysIn(year: Int, month: Int) -> Int {
-      let calendar: Calendar = Calendar(identifier: .gregorian)
-      guard let date = calendar.date(from: DateComponents(year: year, month: month)) else {
-        return 28
-      }
-      return calendar.range(of: .day, in: .month, for: date)?.count ?? 28
     }
 
     /// The current month has 14 shifts and the eight months before it have 12 each.

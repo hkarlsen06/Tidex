@@ -9,19 +9,11 @@ private let logger = Logger(subsystem: "com.tidex.app", category: "EventsReposit
 final class EventsRepository {
   static let shared = EventsRepository()
 
-  private let localStore: LocalStore
-  private let syncCoordinator: SyncCoordinator
-  private let eventReminderScheduler: EventReminderScheduler
+  private let localStore = LocalStore.shared
+  private let syncCoordinator = SyncCoordinator.shared
+  private let eventReminderScheduler = EventReminderScheduler.shared
 
-  private init(
-    localStore: LocalStore? = nil,
-    syncCoordinator: SyncCoordinator? = nil,
-    eventReminderScheduler: EventReminderScheduler? = nil
-  ) {
-    self.localStore = localStore ?? LocalStore.shared
-    self.syncCoordinator = syncCoordinator ?? SyncCoordinator.shared
-    self.eventReminderScheduler = eventReminderScheduler ?? .shared
-  }
+  private init() {}
 
   private func triggerSync(userId: String) {
     Task {
