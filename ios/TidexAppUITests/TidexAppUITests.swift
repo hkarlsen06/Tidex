@@ -739,7 +739,7 @@ final class TidexAppUITests: XCTestCase {
     if app.buttons[commonCancelLabel].waitForExistence(timeout: 1) {
       app.buttons[commonCancelLabel].firstMatch.tap()
     } else {
-      app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
+      app.otherElements["PopoverDismissRegion"].firstMatch.tap()
     }
     let question = text(containingLabel: "Delete this message for everyone?", in: app)
     XCTAssertTrue(question.waitForNonExistence(timeout: defaultTimeout), app.debugDescription)
