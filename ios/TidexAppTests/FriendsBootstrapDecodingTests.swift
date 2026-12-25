@@ -19,7 +19,7 @@ final class FriendsBootstrapDecodingTests: XCTestCase {
             "profilePictureUrl": null,
             "oauthAvatarUrl": null,
             "sharesWithMe": {
-              "blocked": true,
+              "hidden": true,
               "showEarningsToMe": true,
               "sharedAt": "2026-03-09T00:00:00Z",
               "notificationFrequency": "instant"
