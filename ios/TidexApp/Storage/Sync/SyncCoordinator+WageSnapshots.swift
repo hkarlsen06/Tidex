@@ -7,62 +7,18 @@ extension SyncCoordinator {
 
   func pushWageSnapshots(userId: String) async throws -> TablePushResult {
     let storeActor = await MainActor.run { LocalStore.shared.storeActor }
-    let dirtySnapshots = try await storeActor.dirtyWageSnapshotCopies(userId: userId)
-
-    if dirtySnapshots.isEmpty {
-      return TablePushResult(table: .wageSnapshots, rowsPushed: 0, newConflicts: 0, rebased: 0)
-    }
-
-    var rowsPushed = 0
-    var failedRows = 0
-    var newConflicts = 0
-    var rebased = 0
-
     // Deletes go first. The unique indexes on (job, from date) skip deleted rows, so a snapshot
     // that replaces a deleted one on the same date can only insert after the delete.
-    let deletesFirst = dirtySnapshots.sorted {
+    let deletesFirst = try await storeActor.dirtyWageSnapshotCopies(userId: userId).sorted {
       $0.syncStatus == .pendingDelete && $1.syncStatus != .pendingDelete
     }
-    for snapshot in deletesFirst {
-      let snapshotId = snapshot.id
-      let result: PushResult
-      do {
-        result = try await pushWageSnapshot(
-          snapshot, userId: userId, storeActor: storeActor, isRetry: false)
-      } catch let error where Self.isRowRejection(error) {
-        syncCoordinatorLogger.error(
-          "Server rejected wage snapshot \(snapshotId.prefix(8)): \(error.localizedDescription)")
-        await storeActor.markWageSnapshotConflict(id: snapshotId, serverSnapshot: nil)
-        result = .conflict
-      } catch {
-        try await skipRowUnlessFatal(error, table: .wageSnapshots, id: snapshotId)
-        failedRows += 1
-        result = .noChange
-      }
-      switch result {
-      case .success, .deleted:
-        rowsPushed += 1
-
-      case .conflict:
-        newConflicts += 1
-
-      case .rebased:
-        rebased += 1
-        rowsPushed += 1
-
-      case .noChange:
-        break
-      }
-    }
-
-    try await storeActor.save()
-    return TablePushResult(
-      table: .wageSnapshots,
-      rowsPushed: rowsPushed,
-      newConflicts: newConflicts,
-      rebased: rebased,
-      failedRows: failedRows
-    )
+    return try await pushRows(
+      deletesFirst, table: .wageSnapshots, storeActor: storeActor,
+      markConflict: { await storeActor.markWageSnapshotConflict(id: $0, serverSnapshot: nil) },
+      push: {
+        try await pushWageSnapshot(
+          $0, userId: userId, storeActor: storeActor, isRetry: false)
+      })
   }
 
   /// Columns of a partial wage snapshot UPDATE, limited to the fields marked dirty.

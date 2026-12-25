@@ -9,30 +9,6 @@ extension SyncCoordinator {
   /// whole request is one transaction with Convex's limits.
   static let newShiftBatchSize = 50
 
-  private struct PushTally {
-    var rowsPushed = 0
-    var failedRows = 0
-    var newConflicts = 0
-    var rebased = 0
-
-    mutating func count(_ result: PushResult) {
-      switch result {
-      case .success, .deleted:
-        rowsPushed += 1
-
-      case .conflict:
-        newConflicts += 1
-
-      case .rebased:
-        rebased += 1
-        rowsPushed += 1
-
-      case .noChange:
-        break
-      }
-    }
-  }
-
   func pushUserShifts(userId: String) async throws -> TablePushResult {
     let storeActor = await MainActor.run { LocalStore.shared.storeActor }
     return try await pushUserShifts(userId: userId, storeActor: storeActor, inserts: .server)
@@ -65,46 +41,22 @@ extension SyncCoordinator {
     }
 
     for shift in otherShifts {
-      try await pushIsolated(shift.id, storeActor: storeActor, tally: &tally) {
-        try await pushUserShift(
-          shift, userId: userId, storeActor: storeActor, isRetry: false, inserts: inserts)
-      }
+      try await pushIsolated(
+        shift.id, table: .userShifts, tally: &tally,
+        markConflict: { await storeActor.markShiftConflict(id: shift.id, serverSnapshot: nil) },
+        push: {
+          try await pushUserShift(
+            shift, userId: userId, storeActor: storeActor, isRetry: false, inserts: inserts)
+        })
     }
 
     try await storeActor.save()
-    return TablePushResult(
-      table: .userShifts,
-      rowsPushed: tally.rowsPushed,
-      newConflicts: tally.newConflicts,
-      rebased: tally.rebased,
-      failedRows: tally.failedRows
-    )
+    return tally.result(for: .userShifts)
   }
 
   /// A shift made on this device that no server reply has settled, so it can go in a batch.
   private static func isUnsentNewShift(_ shift: LocalUserShift) -> Bool {
     shift.serverRevision == 0 && shift.syncStatus == .dirty && !shift.dirtyFieldKeys.isEmpty
-  }
-
-  /// Pushes one shift. A refused shift is marked as a conflict and any other error skips it,
-  /// unless the error stops the sync.
-  private func pushIsolated(
-    _ shiftId: String,
-    storeActor: LocalStoreActor,
-    tally: inout PushTally,
-    _ push: () async throws -> PushResult
-  ) async throws {
-    do {
-      tally.count(try await push())
-    } catch let error where Self.isRowRejection(error) {
-      syncCoordinatorLogger.error(
-        "Server rejected shift \(shiftId.prefix(8)): \(error.localizedDescription)")
-      await storeActor.markShiftConflict(id: shiftId, serverSnapshot: nil)
-      tally.count(.conflict)
-    } catch {
-      try await skipRowUnlessFatal(error, table: .userShifts, id: shiftId)
-      tally.failedRows += 1
-    }
   }
 
   /// Creates a batch of new shifts in one request. When the server refuses the batch, it saved
@@ -130,10 +82,13 @@ extension SyncCoordinator {
       syncCoordinatorLogger.warning(
         "Sending \(shifts.count) new shifts one by one: \(error.localizedDescription)")
       for shift in shifts {
-        try await pushIsolated(shift.id, storeActor: storeActor, tally: &tally) {
-          try await insertUserShift(
-            shift, userId: userId, storeActor: storeActor, inserts: inserts)
-        }
+        try await pushIsolated(
+          shift.id, table: .userShifts, tally: &tally,
+          markConflict: { await storeActor.markShiftConflict(id: shift.id, serverSnapshot: nil) },
+          push: {
+            try await insertUserShift(
+              shift, userId: userId, storeActor: storeActor, inserts: inserts)
+          })
       }
       return
     }
@@ -149,10 +104,13 @@ extension SyncCoordinator {
     for (index, outcome) in outcomes.enumerated() {
       guard case .exists(let serverRow) = outcome else { continue }
       let shift = shifts[index]
-      try await pushIsolated(shift.id, storeActor: storeActor, tally: &tally) {
-        try await mergeExistingShift(
-          shift, serverRow: serverRow, userId: userId, storeActor: storeActor)
-      }
+      try await pushIsolated(
+        shift.id, table: .userShifts, tally: &tally,
+        markConflict: { await storeActor.markShiftConflict(id: shift.id, serverSnapshot: nil) },
+        push: {
+          try await mergeExistingShift(
+            shift, serverRow: serverRow, userId: userId, storeActor: storeActor)
+        })
     }
   }
 

@@ -79,19 +79,27 @@ extension SyncCoordinator {
   {
     switch page {
     case .jobs(let page):
-      return try await pullJobsPage(userId: userId, page: page)
+      return try await applyPage(page, table: .jobs, id: \.id) {
+        try await self.applyJobRow($0, storeActor: $1)
+      }
     case .userShifts(let page):
-      return try await pullUserShiftsPage(userId: userId, page: page)
+      return try await pullUserShiftsPage(page)
     case .events(let page):
-      return try await pullEventsPage(userId: userId, page: page)
+      return try await pullEventsPage(page)
     case .recurringShifts(let page):
-      return try await pullRecurringShiftsPage(userId: userId, page: page)
+      return try await applyPage(page, table: .recurringShifts, id: \.id) {
+        try await self.applyRecurringShiftRow($0, storeActor: $1)
+      }
     case .wageSnapshots(let page):
-      return try await pullWageSnapshotsPage(userId: userId, page: page)
+      return try await applyPage(page, table: .wageSnapshots, id: \.id) {
+        try await self.applyWageSnapshotRow($0, storeActor: $1)
+      }
     case .payrollAdjustments(let page):
-      return try await pullPayrollAdjustmentsPage(userId: userId, page: page)
+      return try await pullPayrollAdjustmentsPage(page)
     case .userSettings(let page):
-      return try await pullUserSettingsPage(userId: userId, page: page)
+      return try await applyPage(page, table: .userSettings, id: \.user_id) {
+        try await self.applyUserSettingsRow($0, storeActor: $1)
+      }
     case .notificationPreferences(let page):
       return try await pullNotificationPreferencesPage(userId: userId, page: page)
     }
@@ -133,11 +141,14 @@ extension SyncCoordinator {
     Set(rows.compactMap { ShiftChangeAffectedMonth(dateISO: $0.payout_date) })
   }
 
-  // MARK: - Jobs Pull
-
-  private func pullJobsPage(userId: String, page: SyncPullPage<SyncJobRow>) async throws
-    -> PagePullResult
-  {
+  /// Applies a page row by row and saves it. The cursor moves only after the whole page is saved,
+  /// so the saves in between just keep partial progress.
+  func applyPage<Row>(
+    _ page: SyncPullPage<Row>,
+    table: SyncTable,
+    id: (Row) -> String,
+    apply: (Row, LocalStoreActor) async throws -> ApplyResult
+  ) async throws -> PagePullResult {
     try Task.checkCancellation()
     let rows = page.rows
 
@@ -157,24 +168,23 @@ extension SyncCoordinator {
     let pageStartTime = Date()
 
     for (index, row) in rows.enumerated() {
-      let result = try await applyIsolated(table: .jobs, id: row.id) {
-        try await self.applyJobRow(row, storeActor: storeActor)
+      let result = try await applyIsolated(table: table, id: id(row)) {
+        try await apply(row, storeActor)
       }
       if result == .conflict { newConflicts += 1 }
       if result == .autoMerged { autoMerged += 1 }
 
-      let rowNumber = index + 1
-      if rowNumber.isMultiple(of: pullSaveBatchSize) {
+      if (index + 1).isMultiple(of: pullSaveBatchSize) {
         try await storeActor.save()
-        syncCoordinatorLogger.debug("jobs: saved batch at row \(rowNumber)/\(rows.count)")
       }
     }
 
-    try await storeActor.save()
+    try await savePulledPage(storeActor: storeActor, table: table)
 
     let duration = Date().timeIntervalSince(pageStartTime)
     syncCoordinatorLogger.info(
-      "jobs: page complete - \(rows.count) rows in \(String(format: "%.2f", duration))s")
+      "\(table.rawValue): page complete - \(rows.count) rows in \(String(format: "%.2f", duration))s"
+    )
 
     return PagePullResult(
       rowsProcessed: rows.count,
@@ -266,66 +276,20 @@ extension SyncCoordinator {
     }
   }
 
-  // MARK: - User Shifts Pull
-
-  private func pullUserShiftsPage(userId: String, page: SyncPullPage<SyncShiftRow>) async throws
+  private func pullUserShiftsPage(_ page: SyncPullPage<SyncShiftRow>) async throws
     -> PagePullResult
   {
-    try Task.checkCancellation()
-    let rows = page.rows
-
-    if rows.isEmpty {
-      return PagePullResult(
-        rowsProcessed: 0,
-        cursor: page.cursor,
-        newConflicts: 0,
-        autoMerged: 0,
-        hasMore: false
-      )
-    }
-
-    let storeActor = await MainActor.run { LocalStore.shared.storeActor }
-    var newConflicts = 0
-    var autoMerged = 0
-    var affectedMonths = Self.affectedMonths(forShiftRows: rows)
-    let pageStartTime = Date()
-
-    for (index, row) in rows.enumerated() {
+    var affectedMonths = Self.affectedMonths(forShiftRows: page.rows)
+    var result = try await applyPage(page, table: .userShifts, id: \.id) { row, storeActor in
       if let existing = try await storeActor.userShiftCopy(id: row.id),
         let month = ShiftChangeAffectedMonth(dateISO: existing.shiftDateString)
       {
         affectedMonths.insert(month)
       }
-
-      let result = try await applyIsolated(table: .userShifts, id: row.id) {
-        try await self.applyShiftRow(row, storeActor: storeActor)
-      }
-      if result == .conflict { newConflicts += 1 }
-      if result == .autoMerged { autoMerged += 1 }
-
-      // Batch save for durability: persist partial progress every N rows
-      // Cursor is NOT advanced here - only after full page success
-      let rowNumber = index + 1
-      if rowNumber.isMultiple(of: pullSaveBatchSize) {
-        try await storeActor.save()
-        syncCoordinatorLogger.debug("user_shifts: saved batch at row \(rowNumber)/\(rows.count)")
-      }
+      return try await self.applyShiftRow(row, storeActor: storeActor)
     }
-
-    try await savePulledPage(storeActor: storeActor, table: .userShifts)
-
-    let duration = Date().timeIntervalSince(pageStartTime)
-    syncCoordinatorLogger.info(
-      "user_shifts: page complete - \(rows.count) rows in \(String(format: "%.2f", duration))s")
-
-    return PagePullResult(
-      rowsProcessed: rows.count,
-      cursor: page.cursor,
-      newConflicts: newConflicts,
-      autoMerged: autoMerged,
-      hasMore: !page.done,
-      affectedMonths: affectedMonths
-    )
+    result.affectedMonths = affectedMonths
+    return result
   }
 
   /// Apply a server shift row to local storage
@@ -461,31 +425,9 @@ extension SyncCoordinator {
     try await storeActor.upsertUserShift(localShift)
   }
 
-  // MARK: - Events Pull
-
-  private func pullEventsPage(userId: String, page: SyncPullPage<SyncEventRow>) async throws
-    -> PagePullResult
-  {
-    try Task.checkCancellation()
-    let rows = page.rows
-
-    if rows.isEmpty {
-      return PagePullResult(
-        rowsProcessed: 0,
-        cursor: page.cursor,
-        newConflicts: 0,
-        autoMerged: 0,
-        hasMore: false
-      )
-    }
-
-    let storeActor = await MainActor.run { LocalStore.shared.storeActor }
-    var newConflicts = 0
-    var autoMerged = 0
-    var affectedMonths = Self.affectedMonths(forEventRows: rows)
-    let pageStartTime = Date()
-
-    for (index, row) in rows.enumerated() {
+  private func pullEventsPage(_ page: SyncPullPage<SyncEventRow>) async throws -> PagePullResult {
+    var affectedMonths = Self.affectedMonths(forEventRows: page.rows)
+    var result = try await applyPage(page, table: .events, id: \.id) { row, storeActor in
       if let existing = try await storeActor.eventCopy(id: row.id) {
         affectedMonths.formUnion(
           ShiftChangeContext.affecting(
@@ -494,34 +436,10 @@ extension SyncCoordinator {
           ).affectedMonths
         )
       }
-
-      let result = try await applyIsolated(table: .events, id: row.id) {
-        try await self.applyEventRow(row, storeActor: storeActor)
-      }
-      if result == .conflict { newConflicts += 1 }
-      if result == .autoMerged { autoMerged += 1 }
-
-      let rowNumber = index + 1
-      if rowNumber.isMultiple(of: pullSaveBatchSize) {
-        try await storeActor.save()
-        syncCoordinatorLogger.debug("events: saved batch at row \(rowNumber)/\(rows.count)")
-      }
+      return try await self.applyEventRow(row, storeActor: storeActor)
     }
-
-    try await savePulledPage(storeActor: storeActor, table: .events)
-
-    let duration = Date().timeIntervalSince(pageStartTime)
-    syncCoordinatorLogger.info(
-      "events: page complete - \(rows.count) rows in \(String(format: "%.2f", duration))s")
-
-    return PagePullResult(
-      rowsProcessed: rows.count,
-      cursor: page.cursor,
-      newConflicts: newConflicts,
-      autoMerged: autoMerged,
-      hasMore: !page.done,
-      affectedMonths: affectedMonths
-    )
+    result.affectedMonths = affectedMonths
+    return result
   }
 
   private func applyEventRow(_ serverRow: SyncEventRow, storeActor: LocalStoreActor) async throws
@@ -660,62 +578,6 @@ extension SyncCoordinator {
     try await storeActor.upsertEvent(localEvent)
   }
 
-  // MARK: - Recurring Shifts Pull
-
-  private func pullRecurringShiftsPage(userId: String, page: SyncPullPage<SyncRecurringShiftRow>)
-    async throws
-    -> PagePullResult
-  {
-    try Task.checkCancellation()
-    let rows = page.rows
-
-    if rows.isEmpty {
-      return PagePullResult(
-        rowsProcessed: 0,
-        cursor: page.cursor,
-        newConflicts: 0,
-        autoMerged: 0,
-        hasMore: false
-      )
-    }
-
-    let storeActor = await MainActor.run { LocalStore.shared.storeActor }
-    var newConflicts = 0
-    var autoMerged = 0
-    let pageStartTime = Date()
-
-    for (index, row) in rows.enumerated() {
-      let result = try await applyIsolated(table: .recurringShifts, id: row.id) {
-        try await self.applyRecurringShiftRow(row, storeActor: storeActor)
-      }
-      if result == .conflict { newConflicts += 1 }
-      if result == .autoMerged { autoMerged += 1 }
-
-      // Batch save for durability
-      let rowNumber = index + 1
-      if rowNumber.isMultiple(of: pullSaveBatchSize) {
-        try await storeActor.save()
-        syncCoordinatorLogger.debug(
-          "recurring_shifts: saved batch at row \(rowNumber)/\(rows.count)")
-      }
-    }
-
-    try await savePulledPage(storeActor: storeActor, table: .recurringShifts)
-
-    let duration = Date().timeIntervalSince(pageStartTime)
-    syncCoordinatorLogger.info(
-      "recurring_shifts: page complete - \(rows.count) rows in \(String(format: "%.2f", duration))s"
-    )
-
-    return PagePullResult(
-      rowsProcessed: rows.count,
-      cursor: page.cursor,
-      newConflicts: newConflicts,
-      autoMerged: autoMerged,
-      hasMore: !page.done
-    )
-  }
-
   private func applyRecurringShiftRow(
     _ serverRow: SyncRecurringShiftRow, storeActor: LocalStoreActor
   ) async throws -> ApplyResult {
@@ -845,60 +707,6 @@ extension SyncCoordinator {
     )
 
     try await storeActor.upsertRecurringShift(localShift)
-  }
-
-  // MARK: - Wage Snapshots Pull
-
-  private func pullWageSnapshotsPage(userId: String, page: SyncPullPage<SyncWageSnapshotRow>)
-    async throws
-    -> PagePullResult
-  {
-    try Task.checkCancellation()
-    let rows = page.rows
-
-    if rows.isEmpty {
-      return PagePullResult(
-        rowsProcessed: 0,
-        cursor: page.cursor,
-        newConflicts: 0,
-        autoMerged: 0,
-        hasMore: false
-      )
-    }
-
-    let storeActor = await MainActor.run { LocalStore.shared.storeActor }
-    var newConflicts = 0
-    var autoMerged = 0
-    let pageStartTime = Date()
-
-    for (index, row) in rows.enumerated() {
-      let result = try await applyIsolated(table: .wageSnapshots, id: row.id) {
-        try await self.applyWageSnapshotRow(row, storeActor: storeActor)
-      }
-      if result == .conflict { newConflicts += 1 }
-      if result == .autoMerged { autoMerged += 1 }
-
-      // Batch save for durability
-      let rowNumber = index + 1
-      if rowNumber.isMultiple(of: pullSaveBatchSize) {
-        try await storeActor.save()
-        syncCoordinatorLogger.debug("wage_snapshots: saved batch at row \(rowNumber)/\(rows.count)")
-      }
-    }
-
-    try await savePulledPage(storeActor: storeActor, table: .wageSnapshots)
-
-    let duration = Date().timeIntervalSince(pageStartTime)
-    syncCoordinatorLogger.info(
-      "wage_snapshots: page complete - \(rows.count) rows in \(String(format: "%.2f", duration))s")
-
-    return PagePullResult(
-      rowsProcessed: rows.count,
-      cursor: page.cursor,
-      newConflicts: newConflicts,
-      autoMerged: autoMerged,
-      hasMore: !page.done
-    )
   }
 
   func applyWageSnapshotRow(_ serverRow: SyncWageSnapshotRow, storeActor: LocalStoreActor)
@@ -1035,60 +843,6 @@ extension SyncCoordinator {
     )
 
     try await storeActor.upsertWageSnapshot(localSnapshot)
-  }
-
-  // MARK: - User Settings Pull
-
-  private func pullUserSettingsPage(userId: String, page: SyncPullPage<SyncUserSettingsRow>)
-    async throws
-    -> PagePullResult
-  {
-    try Task.checkCancellation()
-    let rows = page.rows
-
-    if rows.isEmpty {
-      return PagePullResult(
-        rowsProcessed: 0,
-        cursor: page.cursor,
-        newConflicts: 0,
-        autoMerged: 0,
-        hasMore: false
-      )
-    }
-
-    let storeActor = await MainActor.run { LocalStore.shared.storeActor }
-    var newConflicts = 0
-    var autoMerged = 0
-    let pageStartTime = Date()
-
-    for (index, row) in rows.enumerated() {
-      let result = try await applyIsolated(table: .userSettings, id: row.user_id) {
-        try await self.applyUserSettingsRow(row, storeActor: storeActor)
-      }
-      if result == .conflict { newConflicts += 1 }
-      if result == .autoMerged { autoMerged += 1 }
-
-      // Batch save for durability
-      let rowNumber = index + 1
-      if rowNumber.isMultiple(of: pullSaveBatchSize) {
-        try await storeActor.save()
-        syncCoordinatorLogger.debug("user_settings: saved batch at row \(rowNumber)/\(rows.count)")
-      }
-    }
-
-    try await savePulledPage(storeActor: storeActor, table: .userSettings)
-
-    let duration = Date().timeIntervalSince(pageStartTime)
-    syncCoordinatorLogger.info(
-      "user_settings: page complete - \(rows.count) rows in \(String(format: "%.2f", duration))s")
-
-    return PagePullResult(
-      rowsProcessed: rows.count,
-      cursor: page.cursor,
-      newConflicts: newConflicts,
-      autoMerged: autoMerged,
-      hasMore: !page.done
-    )
   }
 
   private func applyUserSettingsRow(_ serverRow: SyncUserSettingsRow, storeActor: LocalStoreActor)

@@ -52,6 +52,37 @@ internal struct TablePushResult {
   internal var failedRows: Int = 0
 }
 
+/// Counts what became of the rows a push sent.
+internal struct PushTally {
+  private var rowsPushed = 0
+  private var newConflicts = 0
+  private var rebased = 0
+  internal var failedRows = 0
+
+  internal mutating func count(_ result: PushResult) {
+    switch result {
+    case .success, .deleted:
+      rowsPushed += 1
+
+    case .conflict:
+      newConflicts += 1
+
+    case .rebased:
+      rebased += 1
+      rowsPushed += 1
+
+    case .noChange:
+      break
+    }
+  }
+
+  internal func result(for table: SyncTable) -> TablePushResult {
+    TablePushResult(
+      table: table, rowsPushed: rowsPushed, newConflicts: newConflicts, rebased: rebased,
+      failedRows: failedRows)
+  }
+}
+
 // MARK: - Sync Completion Summary
 
 internal struct SyncTableChange: Equatable {

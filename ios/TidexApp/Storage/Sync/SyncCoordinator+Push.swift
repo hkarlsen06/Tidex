@@ -36,78 +36,65 @@ extension SyncCoordinator {
     }
   }
 
-  // swiftlint:disable:next cyclomatic_complexity
   private func pushJobs(userId: String) async throws -> TablePushResult {
     let storeActor = await MainActor.run { LocalStore.shared.storeActor }
-    let dirtyJobs = try await storeActor.dirtyJobCopies(userId: userId)
-
-    if dirtyJobs.isEmpty {
-      return TablePushResult(table: .jobs, rowsPushed: 0, newConflicts: 0, rebased: 0)
-    }
-
-    var rowsPushed = 0
-    var failedRows = 0
-    var newConflicts = 0
-    var rebased = 0
 
     // Keep default-workplace updates constraint-safe:
     // 1) push rows unsetting is_default first
     // 2) push regular updates
     // 3) push rows setting is_default=true last
-    let orderedDirtyJobs = dirtyJobs.sorted { lhs, rhs in
-      let lhsPriority = jobPushPriority(lhs)
-      let rhsPriority = jobPushPriority(rhs)
-
-      if lhsPriority != rhsPriority {
-        return lhsPriority < rhsPriority
-      }
-
-      if lhs.localUpdatedAt != rhs.localUpdatedAt {
-        return lhs.localUpdatedAt < rhs.localUpdatedAt
-      }
-
-      return lhs.id < rhs.id
+    let orderedDirtyJobs = try await storeActor.dirtyJobCopies(userId: userId).sorted {
+      (jobPushPriority($0), $0.localUpdatedAt, $0.id)
+        < (jobPushPriority($1), $1.localUpdatedAt, $1.id)
     }
+    return try await pushRows(
+      orderedDirtyJobs, table: .jobs, storeActor: storeActor,
+      markConflict: { await storeActor.markJobConflict(id: $0, serverSnapshot: nil) },
+      push: { try await pushJob($0, userId: userId, storeActor: storeActor, isRetry: false) })
+  }
 
-    for job in orderedDirtyJobs {
-      let jobId = job.id
-      let result: PushResult
-      do {
-        result = try await pushJob(job, userId: userId, storeActor: storeActor, isRetry: false)
-      } catch let error where Self.isRowRejection(error) {
-        syncCoordinatorLogger.error(
-          "Server rejected job \(jobId.prefix(8)): \(error.localizedDescription)")
-        await storeActor.markJobConflict(id: jobId, serverSnapshot: nil)
-        result = .conflict
-      } catch {
-        try await skipRowUnlessFatal(error, table: .jobs, id: jobId)
-        failedRows += 1
-        result = .noChange
-      }
-      switch result {
-      case .success, .deleted:
-        rowsPushed += 1
+  /// Pushes dirty rows one at a time, in the given order.
+  func pushRows<Row: Identifiable>(
+    _ rows: [Row],
+    table: SyncTable,
+    storeActor: LocalStoreActor,
+    markConflict: (String) async -> Void,
+    push: (Row) async throws -> PushResult
+  ) async throws -> TablePushResult where Row.ID == String {
+    var tally = PushTally()
+    guard !rows.isEmpty else { return tally.result(for: table) }
 
-      case .conflict:
-        newConflicts += 1
-
-      case .rebased:
-        rebased += 1
-        rowsPushed += 1
-
-      case .noChange:
-        break
-      }
+    for row in rows {
+      let id = row.id
+      try await pushIsolated(
+        id, table: table, tally: &tally, markConflict: { await markConflict(id) },
+        push: { try await push(row) })
     }
 
     try await storeActor.save()
-    return TablePushResult(
-      table: .jobs,
-      rowsPushed: rowsPushed,
-      newConflicts: newConflicts,
-      rebased: rebased,
-      failedRows: failedRows
-    )
+    return tally.result(for: table)
+  }
+
+  /// Pushes one row. A refused row is marked as a conflict and any other error skips it,
+  /// unless the error stops the sync.
+  func pushIsolated(
+    _ id: String,
+    table: SyncTable,
+    tally: inout PushTally,
+    markConflict: () async -> Void,
+    push: () async throws -> PushResult
+  ) async throws {
+    do {
+      tally.count(try await push())
+    } catch let error where Self.isRowRejection(error) {
+      syncCoordinatorLogger.error(
+        "Server rejected \(table.displayName) row \(id.prefix(8)): \(error.localizedDescription)")
+      await markConflict()
+      tally.count(.conflict)
+    } catch {
+      try await skipRowUnlessFatal(error, table: table, id: id)
+      tally.failedRows += 1
+    }
   }
 
   private func jobPushPriority(_ job: LocalJob) -> Int {

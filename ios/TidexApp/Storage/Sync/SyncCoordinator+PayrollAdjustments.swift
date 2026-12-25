@@ -7,66 +7,13 @@ extension SyncCoordinator {
 
   func pushPayrollAdjustments(userId: String) async throws -> TablePushResult {
     let storeActor = await MainActor.run { LocalStore.shared.storeActor }
-    let dirtyAdjustments = try await storeActor.dirtyPayrollAdjustmentCopies(userId: userId)
-
-    if dirtyAdjustments.isEmpty {
-      return TablePushResult(
-        table: .payrollAdjustments,
-        rowsPushed: 0,
-        newConflicts: 0,
-        rebased: 0
-      )
-    }
-
-    var rowsPushed = 0
-    var failedRows = 0
-    var newConflicts = 0
-    var rebased = 0
-
-    for adjustment in dirtyAdjustments {
-      let adjustmentId = adjustment.id
-      let result: PushResult
-      do {
-        result = try await pushPayrollAdjustment(
-          adjustment,
-          userId: userId,
-          storeActor: storeActor
-        )
-      } catch let error where Self.isRowRejection(error) {
-        syncCoordinatorLogger.error(
-          "Server rejected payroll adjustment \(adjustmentId.prefix(8)): \(error.localizedDescription)"
-        )
-        await storeActor.markPayrollAdjustmentConflict(id: adjustmentId, serverSnapshot: nil)
-        result = .conflict
-      } catch {
-        try await skipRowUnlessFatal(error, table: .payrollAdjustments, id: adjustmentId)
-        failedRows += 1
-        result = .noChange
-      }
-      switch result {
-      case .success, .deleted:
-        rowsPushed += 1
-
-      case .conflict:
-        newConflicts += 1
-
-      case .rebased:
-        rowsPushed += 1
-        rebased += 1
-
-      case .noChange:
-        break
-      }
-    }
-
-    try await storeActor.save()
-    return TablePushResult(
-      table: .payrollAdjustments,
-      rowsPushed: rowsPushed,
-      newConflicts: newConflicts,
-      rebased: rebased,
-      failedRows: failedRows
-    )
+    return try await pushRows(
+      try await storeActor.dirtyPayrollAdjustmentCopies(userId: userId), table: .payrollAdjustments,
+      storeActor: storeActor,
+      markConflict: { await storeActor.markPayrollAdjustmentConflict(id: $0, serverSnapshot: nil) },
+      push: {
+        try await pushPayrollAdjustment($0, userId: userId, storeActor: storeActor)
+      })
   }
 
   func pushPayrollAdjustment(
@@ -308,52 +255,19 @@ extension SyncCoordinator {
     )
   }
 
-  // MARK: - Payroll Adjustments Pull
-
-  func pullPayrollAdjustmentsPage(userId: String, page: SyncPullPage<SyncPayrollAdjustmentRow>)
-    async throws
+  func pullPayrollAdjustmentsPage(_ page: SyncPullPage<SyncPayrollAdjustmentRow>) async throws
     -> PagePullResult
   {
-    try Task.checkCancellation()
-    let rows = page.rows
-
-    if rows.isEmpty {
-      return PagePullResult(
-        rowsProcessed: 0,
-        cursor: page.cursor,
-        newConflicts: 0,
-        autoMerged: 0,
-        hasMore: false
-      )
-    }
-
-    let storeActor = await MainActor.run { LocalStore.shared.storeActor }
-    var newConflicts = 0
-    var autoMerged = 0
-    var affectedMonths = Self.affectedMonths(forPayrollAdjustmentRows: rows)
-
-    for row in rows {
+    var affectedMonths = Self.affectedMonths(forPayrollAdjustmentRows: page.rows)
+    var result = try await applyPage(page, table: .payrollAdjustments, id: \.id) {
+      row, storeActor in
       if let existing = try await storeActor.payrollAdjustmentCopy(id: row.id) {
         affectedMonths.insert(ShiftChangeAffectedMonth(date: existing.payoutDate))
       }
-
-      let result = try await applyIsolated(table: .payrollAdjustments, id: row.id) {
-        try await self.applyPayrollAdjustmentRow(row, storeActor: storeActor)
-      }
-      if result == .conflict { newConflicts += 1 }
-      if result == .autoMerged { autoMerged += 1 }
+      return try await self.applyPayrollAdjustmentRow(row, storeActor: storeActor)
     }
-
-    try await storeActor.save()
-
-    return PagePullResult(
-      rowsProcessed: rows.count,
-      cursor: page.cursor,
-      newConflicts: newConflicts,
-      autoMerged: autoMerged,
-      hasMore: !page.done,
-      affectedMonths: affectedMonths
-    )
+    result.affectedMonths = affectedMonths
+    return result
   }
 
   private func applyPayrollAdjustmentRow(

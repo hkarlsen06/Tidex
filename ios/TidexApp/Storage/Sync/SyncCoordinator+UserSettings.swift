@@ -10,7 +10,7 @@ extension SyncCoordinator {
     // The profile picture is server owned, so it never counts as a local edit.
     await storeActor.dropServerOwnedSettingsFields(userId: userId)
     guard let settings = try await storeActor.dirtyUserSettingsCopy(userId: userId) else {
-      return TablePushResult(table: .userSettings, rowsPushed: 0, newConflicts: 0, rebased: 0)
+      return PushTally().result(for: .userSettings)
     }
 
     let result: PushResult
@@ -23,28 +23,10 @@ extension SyncCoordinator {
       result = .conflict
     }
 
-    var rowsPushed = 0
-    var newConflicts = 0
-    var rebased = 0
-
-    switch result {
-    case .success:
-      rowsPushed = 1
-
-    case .conflict:
-      newConflicts = 1
-
-    case .rebased:
-      rebased = 1
-      rowsPushed = 1
-
-    case .noChange, .deleted:
-      break
-    }
-
+    var tally = PushTally()
+    tally.count(result)
     try await storeActor.save()
-    return TablePushResult(
-      table: .userSettings, rowsPushed: rowsPushed, newConflicts: newConflicts, rebased: rebased)
+    return tally.result(for: .userSettings)
   }
 
   /// Columns of a partial user settings UPDATE, limited to the fields marked dirty.

@@ -7,57 +7,14 @@ extension SyncCoordinator {
 
   func pushRecurringShifts(userId: String) async throws -> TablePushResult {
     let storeActor = await MainActor.run { LocalStore.shared.storeActor }
-    let dirtyShifts = try await storeActor.dirtyRecurringShiftCopies(userId: userId)
-
-    if dirtyShifts.isEmpty {
-      return TablePushResult(table: .recurringShifts, rowsPushed: 0, newConflicts: 0, rebased: 0)
-    }
-
-    var rowsPushed = 0
-    var failedRows = 0
-    var newConflicts = 0
-    var rebased = 0
-
-    for shift in dirtyShifts {
-      let shiftId = shift.id
-      let result: PushResult
-      do {
-        result = try await pushRecurringShift(
-          shift, userId: userId, storeActor: storeActor, isRetry: false)
-      } catch let error where Self.isRowRejection(error) {
-        syncCoordinatorLogger.error(
-          "Server rejected recurring shift \(shiftId.prefix(8)): \(error.localizedDescription)")
-        await storeActor.markRecurringShiftConflict(id: shiftId, serverSnapshot: nil)
-        result = .conflict
-      } catch {
-        try await skipRowUnlessFatal(error, table: .recurringShifts, id: shiftId)
-        failedRows += 1
-        result = .noChange
-      }
-      switch result {
-      case .success, .deleted:
-        rowsPushed += 1
-
-      case .conflict:
-        newConflicts += 1
-
-      case .rebased:
-        rebased += 1
-        rowsPushed += 1
-
-      case .noChange:
-        break
-      }
-    }
-
-    try await storeActor.save()
-    return TablePushResult(
-      table: .recurringShifts,
-      rowsPushed: rowsPushed,
-      newConflicts: newConflicts,
-      rebased: rebased,
-      failedRows: failedRows
-    )
+    return try await pushRows(
+      try await storeActor.dirtyRecurringShiftCopies(userId: userId), table: .recurringShifts,
+      storeActor: storeActor,
+      markConflict: { await storeActor.markRecurringShiftConflict(id: $0, serverSnapshot: nil) },
+      push: {
+        try await pushRecurringShift(
+          $0, userId: userId, storeActor: storeActor, isRetry: false)
+      })
   }
 
   func pushRecurringShift(

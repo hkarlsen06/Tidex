@@ -7,57 +7,12 @@ extension SyncCoordinator {
 
   func pushEvents(userId: String) async throws -> TablePushResult {
     let storeActor = await MainActor.run { LocalStore.shared.storeActor }
-    let dirtyEvents = try await storeActor.dirtyEventCopies(userId: userId)
-
-    if dirtyEvents.isEmpty {
-      return TablePushResult(table: .events, rowsPushed: 0, newConflicts: 0, rebased: 0)
-    }
-
-    var rowsPushed = 0
-    var failedRows = 0
-    var newConflicts = 0
-    var rebased = 0
-
-    for event in dirtyEvents {
-      let eventId = event.id
-      let result: PushResult
-      do {
-        result = try await pushEvent(
-          event, userId: userId, storeActor: storeActor, isRetry: false)
-      } catch let error where Self.isRowRejection(error) {
-        syncCoordinatorLogger.error(
-          "Server rejected event \(eventId.prefix(8)): \(error.localizedDescription)")
-        await storeActor.markEventConflict(id: eventId, serverSnapshot: nil)
-        result = .conflict
-      } catch {
-        try await skipRowUnlessFatal(error, table: .events, id: eventId)
-        failedRows += 1
-        result = .noChange
-      }
-      switch result {
-      case .success, .deleted:
-        rowsPushed += 1
-
-      case .conflict:
-        newConflicts += 1
-
-      case .rebased:
-        rebased += 1
-        rowsPushed += 1
-
-      case .noChange:
-        break
-      }
-    }
-
-    try await storeActor.save()
-    return TablePushResult(
-      table: .events,
-      rowsPushed: rowsPushed,
-      newConflicts: newConflicts,
-      rebased: rebased,
-      failedRows: failedRows
-    )
+    return try await pushRows(
+      try await storeActor.dirtyEventCopies(userId: userId), table: .events, storeActor: storeActor,
+      markConflict: { await storeActor.markEventConflict(id: $0, serverSnapshot: nil) },
+      push: {
+        try await pushEvent($0, userId: userId, storeActor: storeActor, isRetry: false)
+      })
   }
 
   func pushEvent(
