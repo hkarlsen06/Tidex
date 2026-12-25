@@ -801,13 +801,4 @@ extension DashboardViewModel {
   }
 
   // MARK: - Helper Methods
-
-  func monthName(year: Int, month: Int) -> String {
-    var components = DateComponents()  // swiftlint:disable:this explicit_type_interface
-    components.year = year
-    components.month = month
-    components.day = 1
-    guard let date = Self.gregorianCalendar.date(from: components) else { return "" }  // swiftlint:disable:this conditional_returns_on_newline line_length
-    return FormatterCache.monthNameFormatter(locale: .appLocale).string(from: date)
-  }
 }

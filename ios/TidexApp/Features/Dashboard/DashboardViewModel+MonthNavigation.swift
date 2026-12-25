@@ -179,7 +179,8 @@ extension DashboardViewModel {
     let laterCaches = laterYMs.compactMap { monthCache[monthCacheKey($0)] }
 
     // Require every month used to calculate the payout cards.
-    if var displayCache = monthCache[displayKey],
+    if let currentSettings = settings,
+      var displayCache = monthCache[displayKey],
       var previousCache = monthCache[previousKey],
       let earlierCache = monthCache[earlierKey],
       laterCaches.count == laterYMs.count
@@ -213,72 +214,67 @@ extension DashboardViewModel {
       monthCache[displayKey] = displayCache
       monthCache[previousKey] = previousCache
 
-      if let currentSettings = settings {
-        let capturedDisplay = displayCache.shifts  // swiftlint:disable:this explicit_type_interface
-        let capturedDisplayEvents = displayCache.events  // swiftlint:disable:this explicit_type_interface
-        let capturedPrevious = previousCache.shifts  // swiftlint:disable:this explicit_type_interface
-        let capturedEarlier = earlierCache.shifts  // swiftlint:disable:this explicit_type_interface
-        let capturedLater = laterCaches.map(\.shifts)
-        let capturedCurrency = currentSettings.currency ?? "kr"  // swiftlint:disable:this explicit_type_interface
-        let capturedJobs = displayJobs  // swiftlint:disable:this explicit_type_interface
-        let capturedAdjustments = previousPayrollAdjustments  // swiftlint:disable:this explicit_type_interface
-        let capturedAdjustmentsByPayoutMonth = payrollAdjustmentsByPayoutMonth  // swiftlint:disable:this explicit_type_interface line_length
-        let capturedSnapshots = snapshots  // swiftlint:disable:this explicit_type_interface
+      let capturedDisplay = displayCache.shifts  // swiftlint:disable:this explicit_type_interface
+      let capturedDisplayEvents = displayCache.events  // swiftlint:disable:this explicit_type_interface
+      let capturedPrevious = previousCache.shifts  // swiftlint:disable:this explicit_type_interface
+      let capturedEarlier = earlierCache.shifts  // swiftlint:disable:this explicit_type_interface
+      let capturedLater = laterCaches.map(\.shifts)
+      let capturedCurrency = currentSettings.currency ?? "kr"  // swiftlint:disable:this explicit_type_interface
+      let capturedJobs = displayJobs  // swiftlint:disable:this explicit_type_interface
+      let capturedAdjustments = previousPayrollAdjustments  // swiftlint:disable:this explicit_type_interface
+      let capturedAdjustmentsByPayoutMonth = payrollAdjustmentsByPayoutMonth  // swiftlint:disable:this explicit_type_interface line_length
+      let capturedSnapshots = snapshots  // swiftlint:disable:this explicit_type_interface
 
-        Task.detached(priority: .userInitiated) {  // swiftlint:disable:this closure_body_length
-          [
-            displayYM = (year: targetYear, month: targetMonth), previousYM, currentSettings,
-            capturedCurrency, capturedJobs, capturedDisplay, capturedDisplayEvents,
-            capturedPrevious, capturedEarlier, capturedLater, capturedAdjustments,
-            capturedAdjustmentsByPayoutMonth, capturedSnapshots
-          ] in
-          let data = Self.buildDashboardDataOffMain(  // swiftlint:disable:this explicit_type_interface
-            .init(
-              displayedMonthShifts: capturedDisplay,
-              displayedMonthEvents: capturedDisplayEvents,
-              previousMonthShifts: capturedPrevious,
-              previousPayrollAdjustments: capturedAdjustments,
-              snapshots: capturedSnapshots,
-              settings: currentSettings,
-              displayYM: displayYM,
-              previousYM: previousYM,
-              currency: capturedCurrency,
-              jobs: capturedJobs
-            ))  // swiftlint:disable:this multiline_arguments_brackets
-          let payrollCardSnapshot = Self.buildHomePayrollCards(  // swiftlint:disable:this explicit_type_interface
-            .init(
-              displayedMonthShifts: capturedDisplay,
-              previousMonthShifts: capturedPrevious,
-              earlierMonthShifts: capturedEarlier,
-              laterMonthShifts: capturedLater,
-              payrollAdjustmentsByPayoutMonth: capturedAdjustmentsByPayoutMonth,
-              previousPayrollAdjustments: capturedAdjustments,
-              snapshots: capturedSnapshots,
-              settings: currentSettings,
-              jobs: capturedJobs,
-              displayYM: displayYM,
-              fallbackCurrency: data.currency,
-              fallbackPayrollDate: data.payrollDate,
-              fallbackPreviousGross: data.previousMonthGross,
-              fallbackPreviousNet: data.previousMonthNet,
-              fallbackPreviousTax: data.previousMonthTax,
-              fallbackPreviousTaxEnabled: data.previousMonthTaxEnabled,
-              fallbackPreviousHasPayrollAdjustments: data.previousMonthHasPayrollAdjustments,
-              now: now
-            ))  // swiftlint:disable:this multiline_arguments_brackets
-          await MainActor.run {
-            guard self.displayYear == targetYear, self.displayMonth == targetMonth else {
-              dashboardViewModelLogger.info(
-                "⏭️ Skipping stale cached dashboard payload for \(displayKey)")
-              return
-            }
-            self.applyDashboardData(data, payrollCardSnapshot: payrollCardSnapshot)
-            self.maybeTriggerCelebration()
+      Task.detached(priority: .userInitiated) {  // swiftlint:disable:this closure_body_length
+        [
+          displayYM = (year: targetYear, month: targetMonth), previousYM, currentSettings,
+          capturedCurrency, capturedJobs, capturedDisplay, capturedDisplayEvents,
+          capturedPrevious, capturedEarlier, capturedLater, capturedAdjustments,
+          capturedAdjustmentsByPayoutMonth, capturedSnapshots
+        ] in
+        let data = Self.buildDashboardDataOffMain(  // swiftlint:disable:this explicit_type_interface
+          .init(
+            displayedMonthShifts: capturedDisplay,
+            displayedMonthEvents: capturedDisplayEvents,
+            previousMonthShifts: capturedPrevious,
+            previousPayrollAdjustments: capturedAdjustments,
+            snapshots: capturedSnapshots,
+            settings: currentSettings,
+            displayYM: displayYM,
+            previousYM: previousYM,
+            currency: capturedCurrency,
+            jobs: capturedJobs
+          ))  // swiftlint:disable:this multiline_arguments_brackets
+        let payrollCardSnapshot = Self.buildHomePayrollCards(  // swiftlint:disable:this explicit_type_interface
+          .init(
+            displayedMonthShifts: capturedDisplay,
+            previousMonthShifts: capturedPrevious,
+            earlierMonthShifts: capturedEarlier,
+            laterMonthShifts: capturedLater,
+            payrollAdjustmentsByPayoutMonth: capturedAdjustmentsByPayoutMonth,
+            previousPayrollAdjustments: capturedAdjustments,
+            snapshots: capturedSnapshots,
+            settings: currentSettings,
+            jobs: capturedJobs,
+            displayYM: displayYM,
+            fallbackCurrency: data.currency,
+            fallbackPayrollDate: data.payrollDate,
+            fallbackPreviousGross: data.previousMonthGross,
+            fallbackPreviousNet: data.previousMonthNet,
+            fallbackPreviousTax: data.previousMonthTax,
+            fallbackPreviousTaxEnabled: data.previousMonthTaxEnabled,
+            fallbackPreviousHasPayrollAdjustments: data.previousMonthHasPayrollAdjustments,
+            now: now
+          ))  // swiftlint:disable:this multiline_arguments_brackets
+        await MainActor.run {
+          guard self.displayYear == targetYear, self.displayMonth == targetMonth else {
+            dashboardViewModelLogger.info(
+              "⏭️ Skipping stale cached dashboard payload for \(displayKey)")
+            return
           }
+          self.applyDashboardData(data, payrollCardSnapshot: payrollCardSnapshot)
+          self.maybeTriggerCelebration()
         }
-      } else {
-        self.applyDashboardData(buildDashboardData())
-        self.maybeTriggerCelebration()
       }
 
       // Still prefetch neighbors in background
