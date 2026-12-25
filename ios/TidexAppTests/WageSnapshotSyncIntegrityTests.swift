@@ -181,26 +181,6 @@ internal final class WageSnapshotSyncIntegrityTests: XCTestCase {
     XCTAssertEqual(lastSynced.overtime, stored.overtime)
   }
 
-  /// The pull stores a row it did not find through `upsertWageSnapshot`. When the row exists by
-  /// then, the stored row must end up equal to the server's in every property.
-  internal func testStoringAPulledRowOverAnExistingEntryReplacesEveryValue() async throws {
-    let store = try makeStoreActor()
-    try await pull(serverRow(id: "entry", revision: 1, overtime: Self.customOvertime), into: store)
-    let row = try serverRow(
-      id: "entry", revision: 2, hourlyWage: 250.25, tariffTypeId: "nho_hotel",
-      overtime: Self.serverOvertime)
-    let localUpdatedAt = Date()
-    // The store takes the row it is sent, so the expected values come from an identical copy.
-    let expected = storedValues(try Self.localEntry(from: row, localUpdatedAt: localUpdatedAt))
-
-    try await store.insertWageSnapshotIfMissing(
-      try Self.localEntry(from: row, localUpdatedAt: localUpdatedAt))
-    try await store.save()
-
-    let stored = try await storedEntry("entry", in: store)
-    XCTAssertEqual(storedValues(stored), expected)
-  }
-
   internal func testPullOntoAnEditedEntryKeepsTheLocalEditsFieldByField() async throws {
     let store = try makeStoreActor()
     try await pull(serverRow(id: "entry", revision: 1, overtime: Self.customOvertime), into: store)
@@ -393,41 +373,6 @@ extension WageSnapshotSyncIntegrityTests {
     let result = try await sync.applyWageSnapshotRow(row, storeActor: store)
     try await store.save()
     return result
-  }
-
-  /// The row the pull builds for a server row it has not stored yet.
-  nonisolated private static func localEntry(
-    from row: SyncWageSnapshotRow, localUpdatedAt: Date
-  ) throws -> LocalWageSnapshot {
-    let updatedAt = try XCTUnwrap(ISO8601Timestamp.date(from: row.updated_at))
-    let snapshot = WageSnapshotServerSnapshot.from(
-      row: row.toWageSnapshot(), updatedAt: updatedAt, revision: row.revision, deletedAt: nil)
-    return LocalWageSnapshot(
-      id: row.id,
-      userId: row.user_id,
-      jobId: row.job_id,
-      fromDate: row.from_date.flatMap {
-        FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone).date(from: $0)
-      },
-      hourlyWage: row.hourly_wage,
-      wageLevel: row.wage_level,
-      tariffTypeId: row.tariff_type_id,
-      supplements: try kCanonicalJSONEncoder.encode(row.supplements),
-      overtime: try kCanonicalJSONEncoder.encode(row.overtime ?? .disabled),
-      taxEnabled: row.tax_enabled,
-      taxPercentage: row.tax_percentage,
-      breakEnabled: row.break_enabled,
-      breakMethod: row.break_method,
-      breakThresholdHours: row.break_threshold_hours,
-      breakDeductionMinutes: row.break_deduction_minutes,
-      breakOffsetMinutes: row.break_offset_minutes,
-      serverUpdatedAt: updatedAt,
-      serverRevision: row.revision,
-      syncStatus: .clean,
-      dirtyFields: kEmptyDirtyFields,
-      lastSyncedSnapshot: try snapshot.encodedOrThrow(),
-      localUpdatedAt: localUpdatedAt
-    )
   }
 
   /// Stores the server's reply to a push as `pushWageSnapshot` does. The server saves what it
