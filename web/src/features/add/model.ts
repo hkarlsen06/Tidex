@@ -150,12 +150,11 @@ function eventDayTapped(state: FormState, date: string): FormState {
   } else {
     const first = event.startDate <= event.endDate ? event.startDate : event.endDate;
     const last = event.startDate <= event.endDate ? event.endDate : event.startDate;
-    const anchor = state.rangeAnchor || first;
-    if (first < last && date >= first && date <= last && date !== anchor) {
+    if (first < last && date >= first && date <= last && date !== state.rangeAnchor) {
       next = { ...event, startDate: date, endDate: date };
       rangeAnchor = date;
-    } else if (date >= anchor) next = { ...event, startDate: anchor, endDate: date };
-    else next = { ...event, startDate: date, endDate: anchor };
+    } else if (date >= state.rangeAnchor) next = { ...event, startDate: state.rangeAnchor, endDate: date };
+    else next = { ...event, startDate: date, endDate: state.rangeAnchor };
   }
   return { ...state, draft: { ...state.draft, event: next }, rangeAnchor, eventCalendarEdited: true };
 }

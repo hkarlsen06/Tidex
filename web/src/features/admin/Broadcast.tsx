@@ -298,7 +298,6 @@ export function Broadcast() {
         id={detailId}
         open={!!openId}
         opens={opened.count}
-        summary={history?.broadcasts.find((b) => b.id === detailId)}
         onClose={() => void navigate({ to: "/settings/admin/broadcast", search: (s) => ({ ...s, broadcast: undefined }) })}
       />
     </div>
@@ -321,7 +320,7 @@ function Delivery({ b }: { b: AdminBroadcast }) {
 }
 
 /** AdminBroadcastDetailView: the texts that went out and each recipient's delivery. */
-function BroadcastDetail({ id, open, opens, summary, onClose }: { id: string | undefined; open: boolean; opens: number; summary: AdminBroadcast | undefined; onClose: () => void }) {
+function BroadcastDetail({ id, open, opens, onClose }: { id: string | undefined; open: boolean; opens: number; onClose: () => void }) {
   const detail = useRead(api.admin.broadcastDetail, id ? { broadcast_id: id } : null, opens);
   const d = detail.data;
   const recipients = d?.recipients ?? [];
@@ -341,7 +340,6 @@ function BroadcastDetail({ id, open, opens, summary, onClose }: { id: string | u
                 <Fact label="Sent">{dateTimeText(d.createdAt)}</Fact>
                 {d.adminEmail && <Fact label="Sent by">{d.adminEmail}</Fact>}
               </FactGroup>
-              {summary === undefined && null}
               {([["English", d.title, d.body, d.deeplink], ["Norwegian", d.titleNo, d.bodyNo, d.deeplinkNo]] as const).map(
                 ([language, title, body, deeplink]) =>
                   title && body ? (

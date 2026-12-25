@@ -58,12 +58,9 @@ export function parseCelebrationState(raw: string | null): CelebrationState | nu
 }
 
 const isVirtual = (shift: PricedShift) => shift.shift.recurring_id != null;
-const considered = (shift: PricedShift, includeVirtual: boolean) => includeVirtual || !isVirtual(shift);
 
-export function completedShiftIds(shifts: PricedShift[], now: Date, timeZone: string, includeVirtual = true): Set<string> {
-  return new Set(
-    shifts.filter((s) => considered(s, includeVirtual) && hasShiftEnded(s.shift, now, timeZone)).map((s) => s.shift.id),
-  );
+export function completedShiftIds(shifts: PricedShift[], now: Date, timeZone: string): Set<string> {
+  return new Set(shifts.filter((s) => hasShiftEnded(s.shift, now, timeZone)).map((s) => s.shift.id));
 }
 
 /**
@@ -97,10 +94,9 @@ export function celebrationMessage(
 }
 
 /** The next end of a shift still running or ahead, for the timed re-check. */
-export function nextShiftEnd(shifts: PricedShift[], now: Date, timeZone: string, includeVirtual = true): Date | null {
+export function nextShiftEnd(shifts: PricedShift[], now: Date, timeZone: string): Date | null {
   let next: Date | null = null;
   for (const s of shifts) {
-    if (!considered(s, includeVirtual)) continue;
     const end = shiftEndInstant(s.shift.shift_date, s.shift.start_time, s.shift.end_time, timeZone);
     if (end !== null && end > now && (next === null || end < next)) next = end;
   }
@@ -131,10 +127,8 @@ export function evaluateCelebration(input: {
   currency: string;
   now: Date;
   timeZone: string;
-  includeVirtual?: boolean;
 }): CelebrationResult {
-  const includeVirtual = input.includeVirtual ?? true;
-  const completed = completedShiftIds(input.shifts, input.now, input.timeZone, includeVirtual);
+  const completed = completedShiftIds(input.shifts, input.now, input.timeZone);
   const state: CelebrationState = {
     lastDisplayValue: input.displayValue,
     completedShiftIds: [...completed].sort(),

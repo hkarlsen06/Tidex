@@ -65,16 +65,16 @@ export function Shares() {
       </div>
       <CountLine>{page ? `${number(page.totalCount)} shares` : ""}</CountLine>
       <div aria-busy={stale || undefined} className={cn("transition-opacity duration-200", stale && "opacity-60 delay-300")}>
-        <Swap id={shown === undefined ? "loading" : (shown.page.shares ?? []).length === 0 ? "empty" : `list-${shown.query}`}>
+        <Swap id={shown === undefined ? "loading" : shown.page.shares.length === 0 ? "empty" : `list-${shown.query}`}>
           <Present>
             {page === undefined ? (
               <LoadingRows />
-            ) : (page.shares ?? []).length === 0 ? (
+            ) : page.shares.length === 0 ? (
               <EmptyState icon={Share2} title="No shares" />
             ) : (
               <DataTable
                 caption="Shares"
-                rows={page.shares ?? []}
+                rows={page.shares}
                 rowKey={(s) => s.id}
                 columns={columns}
                 onOpen={editing.show}

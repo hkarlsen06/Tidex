@@ -153,9 +153,6 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
     return {
       insertShift: async (row: NewShiftRow & { id?: string }, keepId?: (id: string) => void) =>
         created(await insert("user_shifts", row as NewRow<"user_shifts">, keepId)),
-      insertShifts,
-      updateShift: (row: RowVersion, set: RowChanges<"user_shifts">, clear?: ClearableColumn<"user_shifts">[]) =>
-        update("user_shifts", row, set, clear),
       updateRecurring: (
         row: RowVersion,
         set: RowChanges<"recurring_shifts">,
@@ -169,7 +166,6 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
       updateEvent: (row: RowVersion, set: RowChanges<"events">, clear?: ClearableColumn<"events">[]) => update("events", row, set, clear),
       removeEvent: (row: RowVersion) => remove("events", row),
 
-      excludeDates,
       stopAfter: (recurringId: string, date: string) => {
         const row = pattern(recurringId);
         return row ? update("recurring_shifts", row, { end_condition: stopAfterCondition(date) }) : missing();
@@ -271,5 +267,3 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
   );
   return { ...actions, sheets };
 }
-
-export type ShiftWrites = ReturnType<typeof useShiftWrites>;

@@ -31,11 +31,11 @@ export function clerkCode(error: unknown): string | null {
 export const isWrongCode = (code: string | null) =>
   code === "form_code_incorrect" || code === "verification_expired" || code === "verification_failed";
 
-export function clerkMessage(error: unknown, fallback: MessageKey = "common.error.generic"): string {
+export function clerkMessage(error: unknown): string {
   const code = clerkCode(error);
   const known = code && MESSAGES[code];
   if (known) return t(known);
-  return t(isOffline(error) ? "data.export.error.network" : fallback);
+  return t(isOffline(error) ? "data.export.error.network" : "common.error.generic");
 }
 
 /**

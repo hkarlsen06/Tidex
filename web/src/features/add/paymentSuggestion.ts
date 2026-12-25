@@ -60,7 +60,7 @@ export function usePaymentSuggestion(draft: AddDraft, job: JobRow | null, data: 
     const own = data.shifts.filter((shift) => shift.job_id === job.id).map((shift) => shift.shift_date).sort();
     if (own.length < MIN_COMPARABLE_SHIFTS) return null;
     const comparable = computeShiftsInRange(input, own[0]!, own[own.length - 1]!, browserTimeZone())
-      .filter((shift) => shift.jobId === job.id && !shift.shift.id.startsWith("virtual-") && !shift.shift.id.startsWith("draft:"))
+      .filter((shift) => shift.jobId === job.id && !shift.shift.id.startsWith("virtual-"))
       .map(shiftGrossPay)
       .filter((amount) => Number.isFinite(amount) && amount > 0);
     return isUnusuallyLarge(gross, comparable) ? { reason: "addShift.payment.largeReason", gross } : null;

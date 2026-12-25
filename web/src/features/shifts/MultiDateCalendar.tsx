@@ -42,7 +42,6 @@ export type MultiDateCalendarProps = {
   checkmark?: boolean;
   today?: string;
   label: string;
-  className?: string;
 };
 
 const dayOf = (date: string) => Number(date.slice(8, 10));
@@ -97,7 +96,6 @@ export function MultiDateCalendar({
   checkmark = true,
   today,
   label,
-  className,
 }: MultiDateCalendarProps) {
   const days = useMemo(() => monthGridDays(year, month), [year, month]);
   const inMonth = useMemo(() => days.filter((d) => d.inMonth).map((d) => d.date), [days]);
@@ -197,7 +195,7 @@ export function MultiDateCalendar({
   };
 
   return (
-    <div className={cn("w-full select-none", className)}>
+    <div className="w-full select-none">
       <WeekdayHeader compact />
       {/* A new month slides in, clipped 4 px outside the grid so focus rings at its edges stay whole,
           and the grid glides between five and six weeks. */}

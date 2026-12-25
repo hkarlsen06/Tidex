@@ -23,7 +23,6 @@ type Item = {
 };
 type Section = { title: string; items: Item[] };
 
-const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short" });
 const weekFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
 /** AdminStatsView: the server picks the sections and items; each item is drawn by its kind. */
@@ -269,7 +268,7 @@ function Cohorts({ title, cohorts }: { title: string | null; cohorts: Cohort[] }
                   <BarFill share={share(c.active, c.total)} className="bg-purple" />
                 </div>
               </div>
-              <div aria-hidden className="truncate">{monthLabel(c.label)}</div>
+              <div aria-hidden className="truncate">{c.label}</div>
               <div className="text-text-3 tabular">{c.total}</div>
             </li>
           );
@@ -277,9 +276,4 @@ function Cohorts({ title, cohorts }: { title: string | null; cohorts: Cohort[] }
       </ol>
     </div>
   );
-}
-
-/** "2026-09" reads as "Sep"; anything else shows as the server sent it. */
-function monthLabel(label: string) {
-  return /^\d{4}-\d{2}$/.test(label) ? monthFormat.format(new Date(`${label}-15T12:00:00`)) : label;
 }

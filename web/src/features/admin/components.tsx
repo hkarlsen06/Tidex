@@ -76,7 +76,6 @@ export function StatTile({
   tint = "text-link",
   accessory,
   to,
-  search,
 }: {
   label: string;
   value: number | string | null | undefined;
@@ -85,7 +84,6 @@ export function StatTile({
   tint?: string;
   accessory?: ReactNode;
   to?: LinkProps["to"];
-  search?: LinkProps["search"];
 }) {
   const missing = value === null || value === undefined;
   const body = (
@@ -103,7 +101,7 @@ export function StatTile({
   );
   const box = "block min-w-0 rounded-lg bg-surface p-3 text-start wrap-anywhere shadow-subtle";
   return to ? (
-    <Link to={to} search={search} className={cn(box, "pressable hover:bg-surface-2/60 active:bg-surface-2")}>
+    <Link to={to} className={cn(box, "pressable hover:bg-surface-2/60 active:bg-surface-2")}>
       {body}
     </Link>
   ) : (

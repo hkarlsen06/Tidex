@@ -109,7 +109,6 @@ export function ShiftDetailsSheet({
 
   async function save(next: EditDraft) {
     const schedule = draftSchedule(next);
-    if (!shown) return;
     if (!schedule) {
       toast.error(t("shifts.save.error.invalidDate"));
       return;

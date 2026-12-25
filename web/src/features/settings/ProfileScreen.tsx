@@ -38,7 +38,7 @@ export function ProfileScreen() {
   const acting = viewer.is_impersonating;
   const email = (acting ? null : user?.primaryEmailAddress?.emailAddress) ?? viewer.email ?? "";
   const oauthOnly = user && !acting ? !user.passwordEnabled && user.verifiedExternalAccounts.length > 0 : false;
-  const canChangeEmail = !!user && !acting && user.passwordEnabled && !oauthOnly;
+  const canChangeEmail = !!user && !acting && user.passwordEnabled;
   const avatar = settings?.profile_picture_url ?? viewer.avatar_url;
   const close = (open: boolean) => !open && setEditing(null);
 

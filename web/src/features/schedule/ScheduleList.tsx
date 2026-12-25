@@ -23,7 +23,7 @@ export type RowActions = {
   onMove: (shift: PricedShift) => void;
   onDeleteShift: (shift: PricedShift) => void;
   onOpenEvent: (event: EventData) => void;
-  onEditEvent?: (event: EventData) => void;
+  onEditEvent: (event: EventData) => void;
   onDeleteEvent: (event: EventData) => void;
   onAddOn: (date: string) => void;
 };
@@ -72,7 +72,7 @@ function shiftEntries(shift: PricedShift, actions: RowActions): Entry[] {
 
 function eventEntries(event: EventData, actions: RowActions): Entry[] {
   return [
-    { label: t("shifts.editButton"), icon: <Pencil className={icon} aria-hidden />, run: () => (actions.onEditEvent ?? actions.onOpenEvent)(event) },
+    { label: t("shifts.editButton"), icon: <Pencil className={icon} aria-hidden />, run: () => actions.onEditEvent(event) },
     { label: t("shifts.actions.delete"), icon: <Trash2 className={icon} aria-hidden />, run: () => actions.onDeleteEvent(event), destructive: true },
   ];
 }

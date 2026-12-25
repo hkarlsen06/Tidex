@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { TextField } from "@/ui/Field";
@@ -14,7 +14,6 @@ export function TextEditSheet({
   initial,
   sanitize,
   save,
-  hint,
   inputProps,
 }: {
   open: boolean;
@@ -27,7 +26,6 @@ export function TextEditSheet({
   sanitize?: (value: string) => string;
   /** Resolves to an error message, or null when saved. */
   save: (value: string) => Promise<string | null>;
-  hint?: ReactNode;
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 }) {
   // A sheet closed mid-save would lose the error, and the late success would close whichever sheet is open by then.
@@ -41,7 +39,6 @@ export function TextEditSheet({
           initial={initial}
           sanitize={sanitize}
           save={save}
-          hint={hint}
           inputProps={inputProps}
           saving={saving}
           setSaving={setSaving}
@@ -58,7 +55,6 @@ function Editor({
   initial,
   sanitize,
   save,
-  hint,
   inputProps,
   saving,
   setSaving,
@@ -69,7 +65,6 @@ function Editor({
   initial: string;
   sanitize?: (value: string) => string;
   save: (value: string) => Promise<string | null>;
-  hint?: ReactNode;
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
   saving: boolean;
   setSaving: (saving: boolean) => void;
@@ -100,7 +95,6 @@ function Editor({
         placeholder={placeholder}
         value={value}
         error={error}
-        hint={hint}
         autoFocus
         onChange={(event) => {
           setValue(sanitize ? sanitize(event.target.value) : event.target.value);

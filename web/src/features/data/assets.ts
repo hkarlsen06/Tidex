@@ -19,7 +19,8 @@ export async function loadPdfFonts(): Promise<PdfFonts> {
 }
 
 /** The app icon as a PNG data URL for the PDF letterhead; null if the browser cannot draw it. */
-export async function loadLogo(size = 96): Promise<string | null> {
+export async function loadLogo(): Promise<string | null> {
+  const size = 96;
   try {
     const image = new Image();
     image.src = "/favicon.svg";

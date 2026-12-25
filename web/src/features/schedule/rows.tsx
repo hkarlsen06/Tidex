@@ -61,7 +61,7 @@ function rowLabel(shift: PricedShift, flags: ShiftRowFlags): string {
 }
 
 /** ShiftRowCard: one shift or recurring occurrence. `actions` sits beside the card's tap target. */
-export function ShiftRow({ shift, flags, onOpen, actions, className }: { shift: PricedShift; flags: ShiftRowFlags; onOpen: () => void; actions?: ReactNode; className?: string }) {
+export function ShiftRow({ shift, flags, onOpen, actions }: { shift: PricedShift; flags: ShiftRowFlags; onOpen: () => void; actions?: ReactNode }) {
   const { shift: row, taxEnabled } = shift;
   const net = shiftNetPay(shift);
   const showBreakdown = taxEnabled && shiftTaxAmount(shift) > 0;
@@ -72,7 +72,7 @@ export function ShiftRow({ shift, flags, onOpen, actions, className }: { shift: 
       data-shift-id={row.id}
       data-conflict={flags.conflict || undefined}
       data-today={flags.today || undefined}
-      className={cn(card, "@container group border-2 border-transparent", flags.conflict ? conflictTone : plainTone, flags.today && "border-brand", className)}
+      className={cn(card, "@container group border-2 border-transparent", flags.conflict ? conflictTone : plainTone, flags.today && "border-brand")}
     >
       <button type="button" className={shiftButton} aria-label={rowLabel(shift, flags)} onClick={onOpen}>
         <DateLine date={row.shift_date} today={flags.today} />
@@ -101,14 +101,14 @@ export function ShiftRow({ shift, flags, onOpen, actions, className }: { shift: 
 }
 
 /** EventRowCard: one event on a date it covers. */
-export function EventRow({ event, date, today, onOpen, actions, className }: { event: EventRow; date: string; today: boolean; onOpen: () => void; actions?: ReactNode; className?: string }) {
+export function EventRow({ event, date, today, onOpen, actions }: { event: EventRow; date: string; today: boolean; onOpen: () => void; actions?: ReactNode }) {
   const continuing = date !== event.start_date;
   const subtitle = event.is_all_day ? t("addShift.event.allDay") : formatTimeRange(event.start_time ?? "00:00", event.end_time ?? "00:00");
   const range = new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short", timeZone: "UTC" });
   const span = event.start_date === event.end_date ? null : `${range.format(new Date(`${event.start_date}T00:00:00Z`))} – ${range.format(new Date(`${event.end_date}T00:00:00Z`))}`;
   const label = [formatDate(date, { weekday: "long", day: "numeric", month: "long" }), ...(today ? [t("common.today")] : []), event.note, subtitle, ...(continuing && span ? [span] : [])].join(", ");
   return (
-    <div data-testid="event-row" data-event-id={event.id} data-today={today || undefined} className={cn(card, "@container group border-2 border-transparent", plainTone, today && "border-brand", className)}>
+    <div data-testid="event-row" data-event-id={event.id} data-today={today || undefined} className={cn(card, "@container group border-2 border-transparent", plainTone, today && "border-brand")}>
       <button type="button" className={mainButton} aria-label={label} onClick={onOpen}>
         <span className="flex min-w-0 flex-col gap-1">
           <DateLine date={date} today={today} />

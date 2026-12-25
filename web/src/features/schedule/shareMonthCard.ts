@@ -28,7 +28,7 @@ export type MonthCardInput = {
   days: readonly GridDay[];
   summaries: ReadonlyMap<string, DaySummary>;
   today: string;
-  totals: Pick<HeaderTotals, "currency" | "primary" | "secondary"> | null;
+  totals: Pick<HeaderTotals, "currency" | "primary" | "secondary">;
 };
 
 /** Renders the month as a PNG. Without earnings the pay is replaced by bars. */
@@ -75,9 +75,9 @@ export async function renderMonthCard(input: MonthCardInput, includeEarnings: bo
 
   const { totals } = input;
   if (includeEarnings) {
-    const primary = totals?.primary ?? null;
-    text(primary === null ? "—" : formatMoney(primary, totals!.currency), edgeEnd, y + (totals?.secondary ? 13 : HEADER / 2), 17, 600, colors.text, end);
-    if (totals?.secondary) text(formatMoney(totals.secondary, totals.currency), edgeEnd, y + 31, 13, 400, colors.text3, end);
+    const { primary } = totals;
+    text(primary === null ? "—" : formatMoney(primary, totals.currency), edgeEnd, y + (totals.secondary ? 13 : HEADER / 2), 17, 600, colors.text, end);
+    if (totals.secondary) text(formatMoney(totals.secondary, totals.currency), edgeEnd, y + 31, 13, 400, colors.text3, end);
   } else {
     const bar = (width: number, barHeight: number, top: number, alpha: number) => {
       ctx.globalAlpha = alpha;
@@ -87,7 +87,7 @@ export async function renderMonthCard(input: MonthCardInput, includeEarnings: bo
       ctx.fill();
       ctx.globalAlpha = 1;
     };
-    const tax = (totals?.secondary ?? null) !== null;
+    const tax = totals.secondary !== null;
     bar(72, 17, y + (tax ? 4 : 11), 0.3);
     if (tax) bar(56, 13, y + 25, 0.2);
   }

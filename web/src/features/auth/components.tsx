@@ -88,25 +88,21 @@ const oauthButton = cn(methodButton, "gap-3 border border-black/16 bg-black text
 export function OAuthButtons({
   onSelect,
   disabled,
-  appleLabel = "oauth.continueWithApple",
-  googleLabel = "oauth.continueWithGoogle",
 }: {
   onSelect: (strategy: "oauth_apple" | "oauth_google") => void;
   disabled?: boolean;
-  appleLabel?: MessageKey;
-  googleLabel?: MessageKey;
 }) {
   return (
     <div className="flex flex-col gap-3">
       <button type="button" className={oauthButton} disabled={disabled} onClick={() => onSelect("oauth_apple")}>
         <AppleLogo />
-        {t(appleLabel)}
+        {t("oauth.continueWithApple")}
       </button>
       <button type="button" className={oauthButton} disabled={disabled} onClick={() => onSelect("oauth_google")}>
         <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white">
           <GoogleLogo />
         </span>
-        {t(googleLabel)}
+        {t("oauth.continueWithGoogle")}
       </button>
     </div>
   );

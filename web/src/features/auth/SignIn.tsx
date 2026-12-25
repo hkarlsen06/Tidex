@@ -109,18 +109,15 @@ export function SignIn() {
       return;
     }
     if (signIn.status === "complete") return finish();
-    if (signIn.status === "needs_second_factor" || signIn.status === "needs_client_trust") {
-      const hasEmailCode = needsEmailCode(signIn.status, signIn.supportedSecondFactors);
-      const { error: sendError } = hasEmailCode ? await signIn.mfa.sendEmailCode() : { error: null };
+    if (!needsEmailCode(signIn.status, signIn.supportedSecondFactors)) {
       setLoading(false);
-      if (!hasEmailCode) return setError(t("auth.error.sessionMissing"));
-      if (sendError) return setError(clerkMessage(sendError));
-      setCode("");
-      setStep("code");
-      return;
+      return setError(t("auth.error.sessionMissing"));
     }
+    const { error: sendError } = await signIn.mfa.sendEmailCode();
     setLoading(false);
-    setError(t("auth.error.sessionMissing"));
+    if (sendError) return setError(clerkMessage(sendError));
+    setCode("");
+    setStep("code");
   };
 
   const verify = async (value = code) => {

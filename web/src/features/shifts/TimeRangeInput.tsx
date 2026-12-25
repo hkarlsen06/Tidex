@@ -18,10 +18,9 @@ type TimeTextInputProps = {
   /** Backspace in an emptied field hands focus back. */
   onRetreat?: () => void;
   inputRef: Ref<HTMLInputElement>;
-  disabled?: boolean;
 };
 
-function TimeTextInput({ field, label, value, onValueChange, onAdvance, onRetreat, inputRef, disabled }: TimeTextInputProps) {
+function TimeTextInput({ field, label, value, onValueChange, onAdvance, onRetreat, inputRef }: TimeTextInputProps) {
   const id = useId();
   const { focused, invalid, inputProps } = useTimeText({ field, value, onValueChange, onAdvance, onRetreat, inputRef });
 
@@ -32,7 +31,6 @@ function TimeTextInput({ field, label, value, onValueChange, onAdvance, onRetrea
         // The focus ring is the border itself, thickened, so the box never draws a second ring around it.
         invalid ? "border-danger" : focused ? "border-focus" : "border-transparent hover:not-has-disabled:border-border",
         focused && (invalid ? "ring-1 ring-danger" : "ring-1 ring-focus"),
-        disabled && "opacity-60",
       )}
     >
       <div className="flex flex-col items-stretch gap-0.5 @min-[7.5rem]:flex-row @min-[7.5rem]:items-center @min-[7.5rem]:gap-3">
@@ -43,7 +41,6 @@ function TimeTextInput({ field, label, value, onValueChange, onAdvance, onRetrea
           id={id}
           {...inputProps}
           placeholder="00:00"
-          disabled={disabled}
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? `${id}-error` : undefined}
           className="min-w-0 flex-1 bg-transparent text-center text-title3 font-medium tabular-nums text-text outline-none placeholder:text-text-3 @min-[7.5rem]:min-w-[5ch]"
@@ -65,12 +62,10 @@ export type TimeRangeInputProps = {
   onChange: (times: { start: Hhmm | null; end: Hhmm | null }) => void;
   /** The most used start and end pairs; tapping the active one clears the times. */
   chips?: readonly TimePair[];
-  disabled?: boolean;
-  className?: string;
 };
 
 /** TimeRangePicker: start and end typed as digits, with the user's usual shift times as chips above. */
-export function TimeRangeInput({ start, end, onChange, chips = [], disabled, className }: TimeRangeInputProps) {
+export function TimeRangeInput({ start, end, onChange, chips = [] }: TimeRangeInputProps) {
   const startInput = useRef<HTMLInputElement | null>(null);
   const endInput = useRef<HTMLInputElement | null>(null);
 
@@ -80,7 +75,7 @@ export function TimeRangeInput({ start, end, onChange, chips = [], disabled, cla
   };
 
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div className="flex flex-col gap-2">
       {chips.length > 0 && (
         <ul className="-m-1 flex snap-x gap-2 overflow-x-auto p-1 sm:flex-wrap">
           {chips.map((pair) => {
@@ -89,12 +84,11 @@ export function TimeRangeInput({ start, end, onChange, chips = [], disabled, cla
               <li key={`${pair.start}-${pair.end}`} className="shrink-0 snap-start">
                 <button
                   type="button"
-                  disabled={disabled}
                   aria-pressed={active}
                   onClick={() => choose(pair)}
                   dir="ltr"
                   className={cn(
-                    "press-control min-h-11 rounded-md px-2.5 text-footnote font-medium tabular-nums disabled:opacity-50",
+                    "press-control min-h-11 rounded-md px-2.5 text-footnote font-medium tabular-nums",
                     active ? "bg-brand text-on-brand" : "bg-brand/10 text-link hover:bg-brand/15",
                   )}
                 >
@@ -113,7 +107,6 @@ export function TimeRangeInput({ start, end, onChange, chips = [], disabled, cla
           onValueChange={(next) => onChange({ start: next, end })}
           onAdvance={() => endInput.current?.focus()}
           inputRef={startInput}
-          disabled={disabled}
         />
         <TimeTextInput
           field="end"
@@ -123,7 +116,6 @@ export function TimeRangeInput({ start, end, onChange, chips = [], disabled, cla
           onAdvance={() => endInput.current?.blur()}
           onRetreat={() => startInput.current?.focus()}
           inputRef={endInput}
-          disabled={disabled}
         />
       </div>
     </div>
