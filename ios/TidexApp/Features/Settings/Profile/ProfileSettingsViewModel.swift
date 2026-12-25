@@ -159,8 +159,8 @@ final class ProfileSettingsViewModel {
         username = name ?? ""
         originalUsername = username
       } catch {
-        username = ""
-        originalUsername = ""
+        // Keep the last known name. Empty would read as having no username.
+        username = originalUsername
       }
 
       // Determine authentication capabilities
@@ -237,6 +237,7 @@ final class ProfileSettingsViewModel {
 
     let normalizedDisplayName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
     if UserGeneratedContentFilter.containsBlockedText(normalizedDisplayName) {
+      displayName = originalDisplayName
       errorMessage = String(localized: .profileErrorsNameSafetyFilter)
       return
     }
@@ -264,6 +265,7 @@ final class ProfileSettingsViewModel {
       }
 
     } catch {
+      displayName = originalDisplayName
       errorMessage = ErrorTranslations.translate(error, fallback: .profileErrorsSaveFailed)
     }
 
@@ -324,6 +326,7 @@ final class ProfileSettingsViewModel {
       username = saved ?? ""
       originalUsername = username
     } catch {
+      username = originalUsername
       if let message = ErrorTranslations.translate(
         error, fallback: .profileErrorsUsernameSaveFailed)
       {
@@ -335,6 +338,7 @@ final class ProfileSettingsViewModel {
   }
 
   private func setUsernameError(_ message: String) {
+    username = originalUsername
     usernameErrorMessage = message
     errorMessage = message
   }
@@ -386,9 +390,20 @@ extension ProfileSettingsViewModel {
 
     do {
       guard let user = Clerk.shared.user else { throw AuthError.sessionMissing }
-      let address = try await user.createEmailAddress(newEmail)
-      pendingEmailAddress = try await address.sendCode()
-      awaitingEmailCode = true
+      // An earlier attempt that stopped halfway leaves its address on the account, and Clerk
+      // won't add it twice.
+      let existing = user.emailAddresses.first {
+        $0.emailAddress.lowercased() == newEmail.lowercased()
+      }
+      if let existing, existing.verification?.status == .verified {
+        try await makePrimary(existing, for: user)
+      } else if let existing {
+        pendingEmailAddress = try await existing.sendCode()
+        awaitingEmailCode = true
+      } else {
+        pendingEmailAddress = try await user.createEmailAddress(newEmail).sendCode()
+        awaitingEmailCode = true
+      }
     } catch {
       errorMessage = AuthService.message(for: error)
     }
@@ -406,18 +421,12 @@ extension ProfileSettingsViewModel {
     errorMessage = nil
 
     do {
-      let verified = try await pending.verifyCode(emailCode)
-      let oldAddress = user.primaryEmailAddress
-      _ = try await user.update(.init(primaryEmailAddressId: verified.id))
-      // Best-effort: a leftover old address still works for sign-in until it is removed.
-      if let oldAddress, oldAddress.id != verified.id {
-        _ = try? await oldAddress.destroy()
-      }
-      _ = try await ConvexAPI.app.action("users:syncFromClerk", as: ConvexAPI.Ignored.self)
-      _ = try? await AuthSessionManager.shared.forceRefresh()
-      email = verified.emailAddress
-      Haptics.play(.success)
-      resetEmailChangeState()
+      // A retry after a later step failed must not check the code again: Clerk refuses a used one.
+      let verified =
+        pending.verification?.status == .verified
+        ? pending : try await pending.verifyCode(emailCode)
+      pendingEmailAddress = verified
+      try await makePrimary(verified, for: user)
     } catch {
       emailCode = ""
       errorMessage =
@@ -426,6 +435,21 @@ extension ProfileSettingsViewModel {
     }
 
     isChangingEmail = false
+  }
+
+  private func makePrimary(_ address: EmailAddress, for user: User) async throws {
+    let oldAddress = user.primaryEmailAddress
+    _ = try await user.update(.init(primaryEmailAddressId: address.id))
+    // The change is made. A leftover old address still works for sign-in until it is removed, and
+    // the server reads the new address from Clerk again later if this sync fails.
+    if let oldAddress, oldAddress.id != address.id {
+      _ = try? await oldAddress.destroy()
+    }
+    _ = try? await ConvexAPI.app.action("users:syncFromClerk", as: ConvexAPI.Ignored.self)
+    _ = try? await AuthSessionManager.shared.forceRefresh()
+    email = address.emailAddress
+    Haptics.play(.success)
+    resetEmailChangeState()
   }
 
   /// Reset email change state
