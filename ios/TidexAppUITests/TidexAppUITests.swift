@@ -26,7 +26,6 @@ final class TidexAppUITests: XCTestCase {
 
   /// Drags the wage slider to its top end and returns the wage the screen then shows. XCTest
   /// can stop a drag a step short of the end, so callers compare the saved wage with this one.
-  @MainActor
   private func raiseWage(with slider: XCUIElement, in app: XCUIApplication) throws -> Double {
     slider.adjust(toNormalizedSliderPosition: 1)
     let label = app.staticTexts["pay-settings.hourly-wage"].firstMatch.label
@@ -38,7 +37,6 @@ final class TidexAppUITests: XCTestCase {
 
   /// Three wage changes on one Jobs & Pay screen: the wage alone, the wage with tax, and a
   /// correction of a scheduled entry. Each must save from the right day and keep the rest.
-  @MainActor
   func testWageChangesSaveFromTheRightDayAndKeepTheOtherSettings() throws {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
@@ -91,7 +89,6 @@ final class TidexAppUITests: XCTestCase {
   }
 
   /// Saves the open editor and waits until it closes with `result` as what it wrote.
-  @MainActor
   private func savePayChange(in app: XCUIApplication, expecting result: String) {
     let save = app.buttons["Save"]
     save.tap()
@@ -99,7 +96,6 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertEqual(app.staticTexts["pay-history.saved-result"].label, result)
   }
 
-  @MainActor
   func testPaydayAndPayPeriodChangesStartFromTheChosenPeriod() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
@@ -175,7 +171,6 @@ final class TidexAppUITests: XCTestCase {
       in: app, expecting: "period|monthly(startDay: 16, payoutMonthOffset: 0)|2026-11-30")
   }
 
-  @MainActor
   private func removePaydayChange(in app: XCUIApplication) {
     let remove = app.buttons["pay-history.payday.remove"]
     XCTAssertTrue(remove.waitForExistence(timeout: defaultTimeout), app.debugDescription)
@@ -189,7 +184,6 @@ final class TidexAppUITests: XCTestCase {
     confirm.tap()
   }
 
-  @MainActor
   private func changePayday(
     in app: XCUIApplication, to day: String, startingWithPeriodPaid payout: String
   ) {
@@ -206,7 +200,6 @@ final class TidexAppUITests: XCTestCase {
     app.buttons["Save"].tap()
   }
 
-  @MainActor
   func testSwitchingAnAgreementJobToCustomPayShowsWhichCopiedRulesAddOnTop() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "agreement-to-custom"
@@ -223,7 +216,6 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertEqual(saved.label, "custom|top,highest,highest")
   }
 
-  @MainActor
   private func openChange(in app: XCUIApplication, screenshot: String? = nil) {
     let proceed = app.buttons["pay-setup.change"]
     XCTAssertTrue(proceed.waitForExistence(timeout: defaultTimeout), app.debugDescription)
@@ -233,7 +225,6 @@ final class TidexAppUITests: XCTestCase {
     proceed.tap()
   }
 
-  @MainActor
   func testOvertimeRateChangeKeepsTheOtherRatesAndAddsANightRate() {
     let app = launchOvertimeEditor("overtime-rates")
     let day = app.buttons["pay-settings.overtime-rate.1"]
@@ -394,7 +385,6 @@ final class TidexAppUITests: XCTestCase {
   /// Captures the App Store screens for every locale, or the comma-separated
   /// TIDEX_SCREENSHOT_LOCALES (set TEST_RUNNER_TIDEX_SCREENSHOT_LOCALES on xcodebuild).
   /// With several simulators listed in TIDEX_SCREENSHOT_SHARDS, each takes every nth locale.
-  @MainActor
   func testAppStoreScreenshots() {
     // All 32 locales run in this one test, about 50 seconds each, so the test wrapper's five-minute limit is too short.
     executionTimeAllowance = 3_600
@@ -442,7 +432,6 @@ final class TidexAppUITests: XCTestCase {
     }
   }
 
-  @MainActor
   private func assertHomeContentInsets(_ app: XCUIApplication) {
     let clockIn = app.buttons["Clock in"]
     let clockOut = app.buttons["Clock out"]
@@ -459,7 +448,6 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertEqual(payout.frame.minX, clockIn.frame.minX, accuracy: 1)
   }
 
-  @MainActor
   private func launchScreenshotApp(_ spec: ScreenshotLocale, avatar: String) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [
@@ -490,7 +478,6 @@ final class TidexAppUITests: XCTestCase {
     return offset == 0 ? "Etc/GMT" : "Etc/GMT\(offset > 0 ? "-" : "+")\(abs(offset))"
   }
 
-  @MainActor
   private func capturePayrollScreenshot(_ app: XCUIApplication, id: String) {
     // The card's title; other parts of the card, such as the date, open popovers instead.
     let payroll = app.staticTexts.matching(identifier: "home.payroll-card").firstMatch
@@ -526,7 +513,6 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(done.waitForNonExistence(timeout: defaultTimeout), app.debugDescription)
   }
 
-  @MainActor
   private func captureAddScreenshot(_ app: XCUIApplication, id: String, total: String) {
     openAddShift(in: app)
     let recentTime = app.buttons.matching(
@@ -544,7 +530,6 @@ final class TidexAppUITests: XCTestCase {
     app.terminate()
   }
 
-  @MainActor
   private func attachAppStoreScreenshot(_ app: XCUIApplication, name: String) {
     // Currency transitions can still be animating after their accessibility value updates.
     Thread.sleep(forTimeInterval: 1)
@@ -559,7 +544,6 @@ final class TidexAppUITests: XCTestCase {
 
   /// Home, Stats and Schedule show the same month's pay and say what it is, and Profile leads
   /// to that job's pay.
-  @MainActor
   func testTheTabsAgreeOnTheMonthsPayAndLeadToPaySettings() {
     let app = makeApp(scenario: "app-store-screenshots")
     app.launchArguments += [
@@ -610,7 +594,6 @@ final class TidexAppUITests: XCTestCase {
 
   /// Renaming the workplace keeps the drafted times. A drafted event then doesn't decide the
   /// month or date when Add opens from an empty month.
-  @MainActor
   func testAnAddDraftSurvivesSettingsAndLeavesTheMonthOnScreen() {
     let app = makeApp(scenario: "app-store-screenshots")
     app.launchArguments += ["-defaultStartupTab", "home", "-shiftsViewMode", "YES"]
@@ -678,7 +661,6 @@ final class TidexAppUITests: XCTestCase {
   }
 
   /// Opens the Nord workplace from the jobs list and renames it.
-  @MainActor
   private func renameNordWorkplace(in app: XCUIApplication, to newName: String) {
     // Skip the Add sheet's own job chip, which stays in the hierarchy under this sheet.
     let workplace = app.buttons.matching(
@@ -699,7 +681,6 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(edit.waitForExistence(timeout: defaultTimeout))
   }
 
-  @MainActor
   func testSignInReachesTheEmailFormAtTheLargestTextSize() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "login-accessibility"
@@ -727,7 +708,6 @@ final class TidexAppUITests: XCTestCase {
 
   /// Cancelling a delete keeps the message, confirming removes it for everyone, and a new
   /// message then shows in the thread.
-  @MainActor
   func testChatDeletesAMessageOnlyWhenConfirmedAndSendsANewOne() {
     let app = makeApp(scenario: "friends-chat")
     app.launch()
@@ -765,7 +745,6 @@ final class TidexAppUITests: XCTestCase {
   }
 
   /// Opens the message's menu, picks delete and waits for the question.
-  @MainActor
   private func askToDelete(_ message: XCUIElement, in app: XCUIApplication) {
     message.press(forDuration: 1)
     let delete = text(containingLabel: "Delete for everyone", in: app)
@@ -780,7 +759,6 @@ final class TidexAppUITests: XCTestCase {
 
   /// A friend's 05:00 shift in another zone sits on the viewer's day and clock, moves back to
   /// the recorded ones with Their time, and its details name both.
-  @MainActor
   func testAFriendsScheduleShowsTheirShiftOnEitherClock() {
     let reference = DateComponents(
       calendar: Calendar(identifier: .gregorian), timeZone: .current, year: 2_026, month: 9,
@@ -860,7 +838,6 @@ final class TidexAppUITests: XCTestCase {
     return app
   }
 
-  @MainActor
   private func scrollUp(in element: XCUIElement) {
     element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
       .press(
@@ -868,7 +845,6 @@ final class TidexAppUITests: XCTestCase {
         thenDragTo: element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
   }
 
-  @MainActor
   private func navigationTab(named title: String, in app: XCUIApplication) -> XCUIElement {
     let bottomTab = app.tabBars.buttons[title]
     return bottomTab.exists ? bottomTab : app.buttons[title].firstMatch
@@ -876,7 +852,6 @@ final class TidexAppUITests: XCTestCase {
 
   /// Finds a tab by position, for screenshot locales whose tab titles differ.
   /// Floating and vertical tab bars may expose the symbol on the image, not the button.
-  @MainActor
   private func localizedTab(at index: Int, symbol: String, in app: XCUIApplication) -> XCUIElement {
     let tabBar = app.tabBars.firstMatch
     if tabBar.waitForExistence(timeout: 2) { return tabBar.buttons.element(boundBy: index) }
@@ -892,7 +867,6 @@ final class TidexAppUITests: XCTestCase {
   }
 
   /// Opens the Add screen from the plus button beside the month picker.
-  @MainActor
   private func openAddShift(in app: XCUIApplication) {
     let add = app.buttons["month-accessory.add-shift"]
     XCTAssertTrue(add.waitForExistence(timeout: 30), app.debugDescription)

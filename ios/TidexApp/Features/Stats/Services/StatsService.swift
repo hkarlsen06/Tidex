@@ -97,31 +97,10 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
   // MARK: - Initialization
 
   init(  // swiftlint:disable:this explicit_acl
-    shiftsRepository: ShiftsRepository? = nil,
-    settingsRepository: SettingsRepository? = nil,
-    snapshotsRepository: SnapshotsRepository? = nil,
-    recurringShiftsRepository: RecurringShiftsRepository? = nil,
-    jobsRepository: JobsRepository? = nil,
-    monthlyPayrollReadService: MonthlyPayrollReadService? = nil,
     userIdProvider: (@MainActor () async throws -> String)? = nil
   ) {
     self.userIdProvider = userIdProvider ?? Self.resolveUserIdForLocalStats
-    let resolvedShiftsRepository = shiftsRepository ?? ShiftsRepository.shared  // swiftlint:disable:this explicit_type_interface line_length
-    let resolvedSettingsRepository = settingsRepository ?? SettingsRepository.shared  // swiftlint:disable:this explicit_type_interface line_length
-    let resolvedSnapshotsRepository = snapshotsRepository ?? SnapshotsRepository.shared  // swiftlint:disable:this explicit_type_interface line_length
-    let resolvedRecurringShiftsRepository =  // swiftlint:disable:this explicit_type_interface
-      recurringShiftsRepository ?? RecurringShiftsRepository.shared
-    let resolvedJobsRepository = jobsRepository ?? JobsRepository.shared  // swiftlint:disable:this explicit_type_interface line_length
-
-    self.monthlyPayrollReadService =
-      monthlyPayrollReadService
-      ?? MonthlyPayrollReadService(
-        shiftsRepository: resolvedShiftsRepository,
-        settingsRepository: resolvedSettingsRepository,
-        snapshotsRepository: resolvedSnapshotsRepository,
-        recurringShiftsRepository: resolvedRecurringShiftsRepository,
-        jobsRepository: resolvedJobsRepository
-      )
+    monthlyPayrollReadService = MonthlyPayrollReadService()
   }
 
   // MARK: - Public API

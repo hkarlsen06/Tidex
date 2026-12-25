@@ -227,7 +227,7 @@ struct AdminUserDetailView: View {
         Haptics.play(.success)
       } catch {
         Haptics.play(.error)
-        errorMessage = AdminError(error).message
+        errorMessage = error.localizedDescription
       }
     }
   }

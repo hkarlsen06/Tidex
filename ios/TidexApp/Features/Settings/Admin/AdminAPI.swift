@@ -169,21 +169,12 @@ enum AdminAPI {
   private static func read<T: Decodable & Sendable>(
     _ path: String, _ args: [String: AnyJSON] = [:]
   ) async throws -> T {
-    do {
-      return try await ConvexAPI.app.query(path, args)
-    } catch {
-      throw AdminError(error)
-    }
+    try await ConvexAPI.app.query(path, args)
   }
 
   /// Runs a mutation that answers `{ success, message?, error? }`.
   private static func write(_ path: String, _ args: [String: AnyJSON]) async throws {
-    let result: ActionResult
-    do {
-      result = try await ConvexAPI.app.mutation(path, args)
-    } catch {
-      throw AdminError(error)
-    }
+    let result: ActionResult = try await ConvexAPI.app.mutation(path, args)
     guard result.success else {
       throw AdminError(message: result.error ?? result.message ?? "The server rejected the action")
     }
@@ -196,19 +187,4 @@ struct AdminError: LocalizedError {
   let message: String
 
   var errorDescription: String? { message }
-
-  init(message: String) {
-    self.message = message
-  }
-
-  /// Pulls the server's own message out of a Convex error.
-  init(_ error: Error) {
-    switch error {
-    case let error as AdminError:
-      message = error.message
-
-    default:
-      message = error.localizedDescription
-    }
-  }
 }
