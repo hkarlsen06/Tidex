@@ -70,15 +70,6 @@ struct ShareableCalendarView: View {
     countedShifts.contains(where: \.taxEnabled)
   }
 
-  /// Shifts grouped by ISO date string
-  private var shiftsByDate: [String: [ShiftWithComputations]] {
-    var result: [String: [ShiftWithComputations]] = [:]
-    for shift in shifts {
-      result[shift.shiftDate, default: []].append(shift)
-    }
-    return result
-  }
-
   // MARK: - Body
 
   var body: some View {

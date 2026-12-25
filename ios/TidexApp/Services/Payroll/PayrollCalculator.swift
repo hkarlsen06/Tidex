@@ -4,12 +4,6 @@ import Foundation
 /// Port of lib/payroll/calc.ts
 struct PayrollCalculator {
 
-  /// Preset wage rates by tariff level
-  static let presetWageRates: [String: Double] = [
-    "-1": 129.91, "-2": 132.90, "1": 184.54, "2": 185.38,
-    "3": 187.46, "4": 193.05, "5": 210.81, "6": 256.14,
-  ]
-
   static let presetSupplementRules = SharingComputeCore.presetSupplementRules.map {
     SupplementRule(days: $0.days, from: $0.from, to: $0.to, rate: $0.rate, percent: $0.percent)
   }

@@ -126,26 +126,6 @@ final class MonthlyPayrollReadService {
     Self.rawWindowCache = Self.rawWindowCache.filter { $0.key.userId != userId }
   }
 
-  func loadContext(for userId: String, jobId: String? = nil) -> PayrollReadContext {
-    let key: ContextCacheKey = ContextCacheKey(userId: userId, jobId: jobId)
-    if usesSharedCache, let cached = Self.cachedContext(for: key) {
-      return cached.value
-    }
-    let generation: Int = Self.cacheGenerationSnapshot()
-
-    let context: PayrollReadContext = PayrollReadContext(
-      userId: userId,
-      settings: settingsRepository.getSettings(for: userId),
-      snapshots: snapshotsRepository.getSnapshots(for: userId, jobId: jobId),
-      recurringShifts: recurringShiftsRepository.getRecurringShifts(for: userId, jobId: jobId),
-      jobs: jobsRepository.getNonDeletedJobs(for: userId)
-    )
-    if usesSharedCache {
-      Self.storeContext(context, for: key, generation: generation)
-    }
-    return context
-  }
-
   internal func loadContextUsingStoreActor(  // swiftlint:disable:this type_contents_order
     for userId: String,
     jobId: String? = nil
@@ -213,25 +193,6 @@ final class MonthlyPayrollReadService {
       endDate: expandedWindow.endDate,
       jobId: jobId
     )
-  }
-
-  func loadShiftRows(
-    for userId: String,
-    months: [PayrollReadMonth],
-    jobId: String? = nil
-  ) async -> [PayrollReadMonth: [ShiftRow]] {
-    var results: [PayrollReadMonth: [ShiftRow]] = [:]
-
-    for month in months {
-      results[month] = await loadShiftRows(
-        for: userId,
-        year: month.year,
-        month: month.month,
-        jobId: jobId
-      )
-    }
-
-    return results
   }
 
   func loadRawWindow(

@@ -30,20 +30,6 @@ struct WorkPatternAnalyzer {
   private static let analysisWeeks = 26
   private static let frequencyThreshold = 0.45
 
-  /// Analyze shift history for typical work patterns
-  /// - Parameter userId: User ID
-  /// - Returns: WorkPattern if sufficient data exists, otherwise nil
-  @MainActor
-  static func analyze(for userId: String) -> WorkPattern? {
-    switch analyzeDetailed(for: userId) {
-    case .success(let pattern):
-      return pattern
-
-    default:
-      return nil
-    }
-  }
-
   /// Async variant that runs heavy analysis work off the main actor.
   @MainActor
   static func analyzeAsync(for userId: String) async -> WorkPattern? {

@@ -1,9 +1,5 @@
 /// Adapts recurring app models to the generator used by payroll and sharing.
 struct RecurringShiftGenerator {
-  static func isInPhase(dateISO: String, anchorISO: String, interval: Int) -> Bool {
-    SharingComputeCore.isInPhase(dateISO: dateISO, anchorISO: anchorISO, interval: interval)
-  }
-
   static func generateVirtualShiftsForMonth(
     year: Int,
     month: Int,

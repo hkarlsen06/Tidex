@@ -12,20 +12,6 @@ enum SyncIndicatorStatus: Equatable {
   case syncing
   case failed(message: String, lastSync: Date?)
   case offline
-
-  var isIdle: Bool {
-    switch self {
-    case .synced: return true
-    default: return false
-    }
-  }
-
-  var showsIndicator: Bool {
-    switch self {
-    case .synced: return false
-    default: return true
-    }
-  }
 }
 
 /// Observable manager for app-wide sync status
@@ -102,13 +88,6 @@ final class SyncStatusManager {
   /// Called when the network returns. Drops a stale offline status and lets the next sync result decide.
   func connectivityRestored() {
     if status == .offline {
-      status = .synced
-    }
-  }
-
-  /// Clear failed status (e.g., user dismissed banner)
-  func clearFailure() {
-    if case .failed = status {
       status = .synced
     }
   }

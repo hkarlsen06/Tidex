@@ -185,10 +185,6 @@ final class EventReminderScheduler {
     }
   }
 
-  func cancelReminders(for event: EventRow) async {
-    await cancelReminders(forEventId: event.id)
-  }
-
   func cancelReminders(forEventId eventId: String) async {
     let center = UNUserNotificationCenter.current()
     let pendingRequests = await center.pendingNotificationRequests()

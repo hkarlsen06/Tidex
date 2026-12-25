@@ -21,12 +21,6 @@ enum APIConfiguration {
 
   // MARK: - App Configuration
 
-  /// App Group identifier for shared storage with widget
-  static let appGroupID = "group.no.tidex.app"
-
   /// Keychain service identifier
   static let keychainService = "no.tidex.app"
-
-  /// UserDefaults key for locale preference
-  static let localeKey = "tidex-locale"
 }

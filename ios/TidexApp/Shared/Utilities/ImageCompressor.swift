@@ -17,7 +17,6 @@ enum ImageCompressor {
   struct CompressedImage {
     let data: Data
     let mediaType: String
-    let fileExtension: String
   }
 
   /// Maximum dimension for compressed images
@@ -105,42 +104,8 @@ enum ImageCompressor {
 
     return CompressedImage(
       data: jpegData,
-      mediaType: "image/jpeg",
-      fileExtension: "jpg"
+      mediaType: "image/jpeg"
     )
-  }
-
-  /// Compress image data using the best available format.
-  /// Tries WebP first (smallest), then HEIC, then JPEG as fallback.
-  /// Use this for local storage where format flexibility is allowed.
-  ///
-  /// - Parameters:
-  ///   - imageData: Source image data
-  ///   - quality: Compression quality (0.0 - 1.0), defaults to 0.8
-  /// - Returns: Compressed image with metadata, or nil if compression fails
-  static func compressBestFormat(_ imageData: Data, quality: CGFloat = defaultQuality)
-    -> CompressedImage?
-  {
-    // Try WebP first (best compression)
-    if let webpData = convertToWebP(imageData, quality: quality) {
-      return CompressedImage(
-        data: webpData,
-        mediaType: "image/webp",
-        fileExtension: "webp"
-      )
-    }
-
-    // Try HEIC (good compression, iOS native)
-    if let heicData = convertToHEIC(imageData, quality: quality) {
-      return CompressedImage(
-        data: heicData,
-        mediaType: "image/heic",
-        fileExtension: "heic"
-      )
-    }
-
-    // Fall back to JPEG
-    return compress(imageData, quality: quality)
   }
 
   // MARK: - Private Helpers
@@ -221,81 +186,5 @@ enum ImageCompressor {
     return renderer.image { _ in
       image.draw(in: CGRect(origin: .zero, size: newSize))
     }
-  }
-
-  /// Convert image data to WebP format
-  private static func convertToWebP(_ imageData: Data, quality: CGFloat) -> Data? {
-    guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
-      let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
-    else {
-      return nil
-    }
-
-    // Check if WebP encoding is supported
-    let supportedTypes = CGImageDestinationCopyTypeIdentifiers() as? [String] ?? []
-    guard supportedTypes.contains(UTType.webP.identifier) else {
-      return nil
-    }
-
-    let webpData = NSMutableData()
-    let webpUTType = UTType.webP.identifier as CFString
-
-    guard
-      let destination = CGImageDestinationCreateWithData(
-        webpData,
-        webpUTType,
-        1,
-        nil
-      )
-    else {
-      return nil
-    }
-
-    let options: [CFString: Any] = [
-      kCGImageDestinationLossyCompressionQuality: quality
-    ]
-
-    CGImageDestinationAddImage(destination, cgImage, options as CFDictionary)
-
-    guard CGImageDestinationFinalize(destination) else {
-      return nil
-    }
-
-    return webpData as Data
-  }
-
-  /// Convert image data to HEIC format
-  private static func convertToHEIC(_ imageData: Data, quality: CGFloat) -> Data? {
-    guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
-      let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
-    else {
-      return nil
-    }
-
-    let heicData = NSMutableData()
-    let heicUTType = UTType.heic.identifier as CFString
-
-    guard
-      let destination = CGImageDestinationCreateWithData(
-        heicData,
-        heicUTType,
-        1,
-        nil
-      )
-    else {
-      return nil
-    }
-
-    let options: [CFString: Any] = [
-      kCGImageDestinationLossyCompressionQuality: quality
-    ]
-
-    CGImageDestinationAddImage(destination, cgImage, options as CFDictionary)
-
-    guard CGImageDestinationFinalize(destination) else {
-      return nil
-    }
-
-    return heicData as Data
   }
 }

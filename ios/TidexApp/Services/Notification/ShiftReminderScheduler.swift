@@ -219,23 +219,6 @@ final class ShiftReminderScheduler {
     }
   }
 
-  /// Cancel reminders for a specific shift
-  /// - Parameter shiftId: The shift ID
-  func cancelReminders(forShiftId shiftId: String) async {
-    let center = UNUserNotificationCenter.current()
-    let pendingRequests = await center.pendingNotificationRequests()
-
-    let matchingIds =
-      pendingRequests
-      .map(\.identifier)
-      .filter { $0.hasPrefix("\(Self.identifierPrefix)\(shiftId)-") }
-
-    if !matchingIds.isEmpty {
-      center.removePendingNotificationRequests(withIdentifiers: matchingIds)
-      logger.debug("Cancelled \(matchingIds.count) reminders for shift \(shiftId.prefix(8))")
-    }
-  }
-
   // MARK: - Private Methods
 
   /// Schedule a single notification

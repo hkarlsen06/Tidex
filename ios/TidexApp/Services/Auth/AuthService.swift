@@ -72,11 +72,6 @@ final class AuthService: EmailAuthProviding {
     return try await AuthSessionManager.shared.getSession()
   }
 
-  /// Check if user is currently authenticated
-  func checkAuthentication() async -> Bool {
-    return await AuthSessionManager.shared.getSessionIfAvailable() != nil
-  }
-
   // MARK: - Email/Password Authentication
 
   /// Sign in with email and password

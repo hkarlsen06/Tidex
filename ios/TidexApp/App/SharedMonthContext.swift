@@ -157,13 +157,4 @@ final class SharedMonthContext {
     displayMonth = month
     monthChangedSubject.send((year: displayYear, month: displayMonth))
   }
-
-  /// Reset to current month without animation (for initial load)
-  func resetToCurrentMonth() {
-    let current = Date.currentYearMonth()
-    navigationDirection = nil
-    displayYear = current.year
-    displayMonth = current.month
-    monthChangedSubject.send((year: displayYear, month: displayMonth))
-  }
 }

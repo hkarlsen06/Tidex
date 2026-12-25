@@ -40,10 +40,6 @@ struct ShiftChangeAffectedMonth: Hashable, Comparable {
     self.month = yearMonth.month
   }
 
-  var cacheKey: String {
-    String(format: "%04d-%02d", year, month)
-  }
-
   static func < (lhs: Self, rhs: Self) -> Bool {
     if lhs.year == rhs.year {
       return lhs.month < rhs.month
@@ -165,7 +161,6 @@ struct ShiftChangeNotificationPayload: Equatable {
   }
 }
 
-typealias ShiftChangeMonth = ShiftChangeAffectedMonth
 typealias ShiftChangeContext = ShiftChangeNotificationPayload
 
 extension ShiftChangeNotificationPayload {

@@ -64,11 +64,6 @@ struct ShareableShiftCard: View {
     return false
   }
 
-  private var baseWageRate: Double {
-    guard shift.computed.paidHours > 0 else { return 0 }
-    return shift.computed.basePay / shift.computed.paidHours
-  }
-
   private var supplementSegments: [SupplementSegment] {
     SupplementSegment.grouped(from: shift.computed.classifiedWagePeriods)
   }

@@ -28,13 +28,6 @@ enum TermsVersion {
 
   // MARK: - Public API
 
-  /// Fetch the current legal version reference from the API
-  /// Uses a cached value if available and not expired
-  /// Returns fallback version if API is unavailable (timeout/error)
-  static func fetchCurrentVersionReference() async -> String {
-    await fetchLiveVersionReference() ?? fallbackVersionReference
-  }
-
   /// Like `fetchCurrentVersionReference`, but returns nil when the manifest can't be reached.
   /// Callers use nil to tell "offline" apart from "the fallback says re-accept".
   @MainActor
@@ -99,17 +92,6 @@ enum TermsVersion {
     // The async fetch happens in AppCoordinator before this is called
     let currentVersionReference = cachedVersionReference ?? fallbackVersionReference
 
-    return compareDates(acceptedAt: termsAcceptedAt, versionReference: currentVersionReference)
-  }
-
-  /// Async version that fetches the latest version date first
-  static func needsTermsReAcceptanceAsync(_ termsAcceptedAt: String?) async -> Bool {
-    guard let termsAcceptedAt, !termsAcceptedAt.isEmpty else {
-      // Never accepted terms
-      return true
-    }
-
-    let currentVersionReference = await fetchCurrentVersionReference()
     return compareDates(acceptedAt: termsAcceptedAt, versionReference: currentVersionReference)
   }
 
