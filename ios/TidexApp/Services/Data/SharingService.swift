@@ -150,11 +150,6 @@ struct FriendsTabBootstrapRPCResponse: Decodable {
 final class SharingService {
   static let shared = SharingService()
 
-  private(set) var sharers: [SharedUser] = []
-  private(set) var isLoadingSharers = false
-  private(set) var isLoadingShifts = false
-  private(set) var error: Error?
-
   /// Cache for shift previews (by sharer ID)
   private var previewCache: [String: CachedPreview] = [:]
 
@@ -172,11 +167,6 @@ final class SharingService {
       return nil
     }
     return cached.preview
-  }
-
-  /// Clear all preview cache
-  func clearPreviewCache() {
-    previewCache.removeAll()
   }
 
   // MARK: - Sharer List
@@ -241,36 +231,9 @@ final class SharingService {
     )
   }
 
-  /// Fetch users who have shared their shifts with the current user.
-  func fetchSharers(for userId: String) async throws -> [SharedUser] {
-    _ = userId  // Signature stability for existing callers
-    isLoadingSharers = true
-    error = nil
-    defer { isLoadingSharers = false }
-
-    return try await withTaskCancellationHandler {
-      do {
-        // Check for cancellation before making network request
-        try Task.checkCancellation()
-
-        let bootstrap = try await fetchFriendsTabBootstrap()
-        try Task.checkCancellation()
-
-        sharers = bootstrap.sharers
-        logger.info("Loaded \(bootstrap.sharers.count) sharers for user")
-        return bootstrap.sharers
-
-      } catch is CancellationError {
-        logger.info("Sharers fetch was cancelled")
-        throw CancellationError()
-      } catch {
-        let mapped = mapRPCError(error)
-        self.error = mapped
-        throw mapped
-      }
-    } onCancel: {
-      logger.info("Sharers fetch cancellation requested")
-    }
+  /// Clear all preview cache
+  func clearPreviewCache() {
+    previewCache.removeAll()
   }
 
   // MARK: - Shared Shifts
@@ -281,10 +244,6 @@ final class SharingService {
     year: Int,
     month: Int
   ) async throws -> SharedShiftsResponse {
-    isLoadingShifts = true
-    error = nil
-    defer { isLoadingShifts = false }
-
     return try await withTaskCancellationHandler {
       do {
         // Check for cancellation before making network request
@@ -320,9 +279,7 @@ final class SharingService {
         logger.info("Shared shifts fetch was cancelled")
         throw CancellationError()
       } catch {
-        let mapped = mapRPCError(error)
-        self.error = mapped
-        throw mapped
+        throw mapRPCError(error)
       }
     } onCancel: {
       logger.info("Shared shifts fetch cancellation requested")

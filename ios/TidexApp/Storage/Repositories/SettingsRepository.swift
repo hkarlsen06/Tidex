@@ -55,44 +55,6 @@ final class SettingsRepository {
     }
   }
 
-  /// Get the raw LocalUserSettings object
-  /// - Parameter userId: User ID
-  /// - Returns: LocalUserSettings if found
-  func getLocalSettings(for userId: String) -> LocalUserSettings? {
-    let context = localStore.mainContext
-
-    let descriptor = FetchDescriptor<LocalUserSettings>(
-      predicate: #Predicate { $0.userId == userId }
-    )
-
-    do {
-      return try context.fetch(descriptor).first
-    } catch {
-      logger.error("Failed to fetch local settings: \(error.localizedDescription)")
-      return nil
-    }
-  }
-
-  /// Check if settings have a sync conflict
-  /// - Parameter userId: User ID
-  /// - Returns: True if settings are in conflict state
-  func hasConflict(for userId: String) -> Bool {
-    guard let localSettings = getLocalSettings(for: userId) else {
-      return false
-    }
-    return localSettings.syncStatus == .conflict
-  }
-
-  /// Check if settings have pending changes
-  /// - Parameter userId: User ID
-  /// - Returns: True if settings are dirty
-  func hasPendingChanges(for userId: String) -> Bool {
-    guard let localSettings = getLocalSettings(for: userId) else {
-      return false
-    }
-    return localSettings.syncStatus == .dirty
-  }
-
   // MARK: - Write Operations (Local with Dirty Tracking)
 
   /// Get or create user settings
@@ -200,38 +162,4 @@ final class SettingsRepository {
   }
 
   // MARK: - Conflict Resolution
-
-  /// Resolve a conflict by keeping the local version
-  /// - Parameter userId: User ID
-  func resolveConflictKeepLocal(for userId: String) async throws {
-    do {
-      try await localStore.storeActor.resolveStoredUserSettingsConflictKeepLocal(userId: userId)
-      logger.info("Resolved settings conflict (kept local) for user: \(userId)")
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Settings not found for conflict resolution: \(userId)")
-    } catch LocalStoreWriteError.notInConflict {
-      logger.warning("Settings are not in conflict state: \(userId)")
-    } catch LocalStoreWriteError.missingConflictSnapshot {
-      logger.error("No server snapshot found for settings conflict: \(userId)")
-    } catch {
-      throw error
-    }
-  }
-
-  /// Resolve a conflict by accepting the server version
-  /// - Parameter userId: User ID
-  func resolveConflictKeepServer(for userId: String) async throws {
-    do {
-      try await localStore.storeActor.resolveStoredUserSettingsConflictKeepServer(userId: userId)
-      logger.info("Resolved settings conflict (kept server) for user: \(userId)")
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Settings not found for conflict resolution: \(userId)")
-    } catch LocalStoreWriteError.notInConflict {
-      logger.warning("Settings are not in conflict state: \(userId)")
-    } catch LocalStoreWriteError.missingConflictSnapshot {
-      logger.error("No server snapshot found for settings conflict: \(userId)")
-    } catch {
-      throw error
-    }
-  }
 }

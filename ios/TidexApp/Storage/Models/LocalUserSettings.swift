@@ -120,11 +120,6 @@ final class LocalUserSettings {
     }
   }
 
-  /// Effective payroll day (defaults to 1 if not set)
-  var effectivePayrollDay: Int {
-    payrollDay ?? 1
-  }
-
   /// Effective calendar content color style
   var effectiveCalendarContentColorStyle: String {
     guard let style = calendarContentColorStyle else { return "workplace" }

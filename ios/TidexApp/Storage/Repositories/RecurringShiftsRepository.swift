@@ -347,40 +347,6 @@ extension RecurringShiftsRepository {
 
   // MARK: - Conflict Resolution
 
-  /// Resolve a conflict by keeping the local version
-  /// - Parameter id: Recurring shift ID
-  func resolveConflictKeepLocal(id: String) async throws {
-    do {
-      try await localStore.storeActor.resolveStoredRecurringShiftConflictKeepLocal(id: id)
-      logger.info("Resolved conflict (kept local) for recurring shift: \(id)")
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Recurring shift not found for conflict resolution: \(id)")
-    } catch LocalStoreWriteError.notInConflict {
-      logger.warning("Recurring shift is not in conflict state: \(id)")
-    } catch LocalStoreWriteError.missingConflictSnapshot {
-      logger.error("No server snapshot found for conflict: \(id)")
-    } catch {
-      throw error
-    }
-  }
-
-  /// Resolve a conflict by accepting the server version
-  /// - Parameter id: Recurring shift ID
-  func resolveConflictKeepServer(id: String) async throws {
-    do {
-      try await localStore.storeActor.resolveStoredRecurringShiftConflictKeepServer(id: id)
-      logger.info("Resolved conflict (kept server) for recurring shift: \(id)")
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Recurring shift not found for conflict resolution: \(id)")
-    } catch LocalStoreWriteError.notInConflict {
-      logger.warning("Recurring shift is not in conflict state: \(id)")
-    } catch LocalStoreWriteError.missingConflictSnapshot {
-      logger.error("No server snapshot found for conflict: \(id)")
-    } catch {
-      throw error
-    }
-  }
-
   // MARK: - Local Shift Access (For Sync)
 
   /// Get the raw LocalRecurringShift object

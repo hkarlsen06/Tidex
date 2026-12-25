@@ -54,61 +54,8 @@ enum AnyJSON: Codable, Hashable, Sendable {
     }
   }
 
-  /// Decodes this value as `T`.
-  func decode<T: Decodable>(as _: T.Type = T.self) throws -> T {
-    try Self.decoder.decode(T.self, from: Self.encoder.encode(self))
-  }
-
-  /// The value as Foundation types: `NSNull`, `Bool`, `Int`, `Double`, `String`,
-  /// `[String: Any]` or `[Any]`.
-  var value: Any {
-    switch self {
-    case .null: NSNull()
-    case .bool(let value): value
-    case .integer(let value): value
-    case .double(let value): value
-    case .string(let value): value
-    case .object(let value): value.mapValues(\.value)
-    case .array(let value): value.map(\.value)
-    }
-  }
-
-  var isNil: Bool { self == .null }
-
-  var boolValue: Bool? {
-    if case .bool(let value) = self { return value }
-    return nil
-  }
-
-  /// Whole doubles count too, since Convex sends every number as a double.
-  var intValue: Int? {
-    switch self {
-    case .integer(let value): value
-    case .double(let value): Int(exactly: value)
-    default: nil
-    }
-  }
-
-  var doubleValue: Double? {
-    switch self {
-    case .integer(let value): Double(value)
-    case .double(let value): value
-    default: nil
-    }
-  }
-
   var stringValue: String? {
     if case .string(let value) = self { return value }
-    return nil
-  }
-
-  var objectValue: [String: AnyJSON]? {
-    if case .object(let value) = self { return value }
-    return nil
-  }
-
-  var arrayValue: [AnyJSON]? {
-    if case .array(let value) = self { return value }
     return nil
   }
 }

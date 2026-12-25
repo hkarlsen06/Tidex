@@ -74,9 +74,7 @@ final class ImpersonationManager {
   /// - Parameters:
   ///   - targetUserId: The user ID to impersonate
   ///   - reason: Reason for impersonation (min 5 chars, required for audit)
-  /// - Returns: The impersonation result with session details
-  func startImpersonation(targetUserId: String, reason: String) async throws -> ImpersonationResult
-  {
+  func startImpersonation(targetUserId: String, reason: String) async throws {
     guard reason.count >= kMinimumImpersonationReasonLength else {
       throw ImpersonationError.reasonTooShort
     }
@@ -115,18 +113,12 @@ final class ImpersonationManager {
     }
 
     // The user row now shows the target.
-    let target = try? await AuthSessionManager.shared.forceRefresh()
+    _ = try? await AuthSessionManager.shared.forceRefresh()
     setSession(info)
     await AppCoordinator.shared.completeUserSwitch()
 
     let targetName = impersonatedUserName ?? targetUserId
     logger.info("Impersonation started: target=\(targetName)")
-
-    return ImpersonationResult(
-      sessionId: info.id,
-      targetName: target?.user.name ?? target?.user.email ?? targetName,
-      expiresAt: info.expiresAtDate
-    )
   }
 
   /// Stop the current impersonation and go back to the admin's own data

@@ -110,27 +110,15 @@ final class LocalUserShift {
 
   /// Decoded custom supplements
   var decodedCustomSupplements: CustomSupplementsData? {
-    get {
-      guard let data = customSupplements else { return nil }
-      return try? kSyncJSONDecoder.decode(CustomSupplementsData.self, from: data)
-    }
-    set {
-      customSupplements = newValue.flatMap { try? kCanonicalJSONEncoder.encode($0) }
-    }
+    guard let data = customSupplements else { return nil }
+    return try? kSyncJSONDecoder.decode(CustomSupplementsData.self, from: data)
   }
 
   /// Decoded custom pause windows
   var decodedCustomPauseWindows: CustomPauseWindows? {
-    get {
-      guard let data = customPauseWindows else { return nil }
-      return PauseWindowSupport.normalize(
-        try? kSyncJSONDecoder.decode(CustomPauseWindows.self, from: data))
-    }
-    set {
-      customPauseWindows = PauseWindowSupport.normalize(newValue).flatMap {
-        try? kCanonicalJSONEncoder.encode($0)
-      }
-    }
+    guard let data = customPauseWindows else { return nil }
+    return PauseWindowSupport.normalize(
+      try? kSyncJSONDecoder.decode(CustomPauseWindows.self, from: data))
   }
 
   /// Shift date as ISO string (YYYY-MM-DD)
@@ -141,18 +129,6 @@ final class LocalUserShift {
   /// Whether this shift is soft-deleted
   var isDeleted: Bool {
     serverDeletedAt != nil
-  }
-
-  /// Whether this shift is pending deletion (not yet synced)
-  /// Used to avoid stringly-typed status checks
-  var isPendingDelete: Bool {
-    syncStatusRaw == "pendingDelete"
-  }
-
-  /// Whether this shift should be counted as "existing" for month gating
-  /// Excludes deleted and pending-delete shifts
-  var isActiveShift: Bool {
-    serverDeletedAt == nil && !isPendingDelete
   }
 
   // MARK: - Initialization

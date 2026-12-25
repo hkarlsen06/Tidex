@@ -269,71 +269,9 @@ actor TariffVersionService {
     return latest
   }
 
-  /// Get the default tariff type
-  /// - Returns: The default tariff type, or nil if none found
-  /// - Throws: Error if the fetch fails
-  func getDefaultTariffType() async throws -> TariffType? {
-    let types = try await getTariffTypes()
-    let defaultType: TariffType? = types.first(where: \.is_default)
-
-    if let defaultType {
-      logger.debug("Default tariff type: \(defaultType.id)")
-    } else {
-      logger.warning("No default tariff type found")
-    }
-
-    return defaultType
-  }
-
-  // MARK: - Cache Management
-
-  /// Clear all cached data
-  /// Call this when user logs out or when you need to force a refresh
-  func clearCache() {
-    cachedTypes = nil
-    cachedVersions.removeAll()
-    typesCacheTimestamp = nil
-    versionsCacheTimestamp.removeAll()
-    persist()
-    logger.info("Tariff version cache cleared")
-  }
-
-  /// Clear cached versions for a specific tariff type
-  /// - Parameter tariffType: The tariff type ID to clear cache for
-  func clearVersionsCache(for tariffType: String) {
-    cachedVersions.removeValue(forKey: tariffType)
-    versionsCacheTimestamp.removeValue(forKey: tariffType)
-    persist()
-    logger.debug("Cleared tariff version cache for \(tariffType)")
-  }
-
   /// Check if the cache is valid for tariff types
   var hasValidTypesCache: Bool {
     guard let timestamp = typesCacheTimestamp else { return false }
     return Date().timeIntervalSince(timestamp) < cacheValiditySeconds
-  }
-
-  /// Check if the cache is valid for a specific tariff type's versions
-  /// - Parameter tariffType: The tariff type ID to check
-  func hasValidVersionsCache(for tariffType: String) -> Bool {
-    guard let timestamp = versionsCacheTimestamp[tariffType] else { return false }
-    return Date().timeIntervalSince(timestamp) < cacheValiditySeconds
-  }
-}
-
-// MARK: - Tariff Version Service Errors
-
-enum TariffVersionServiceError: Error, LocalizedError {
-  case noVersionsFound(tariffType: String)
-  case networkError(underlying: Error)
-
-  var errorDescription: String? {
-    switch self {
-    case .noVersionsFound:
-      return String(localized: .settingsPayErrorNoTariffVersions)
-
-    case .networkError(let error):
-      return String(localized: .commonErrorNetwork(error.localizedDescription))
-    }
   }
 }

@@ -176,41 +176,6 @@ final class SharedShiftsRepository {
     }
   }
 
-  /// Get the last cache time for shared shifts from a specific owner/month
-  /// - Parameters:
-  ///   - ownerId: The owner's user ID
-  ///   - viewerId: The current user's ID
-  ///   - year: Year
-  ///   - month: Month (1-12)
-  /// - Returns: Cache timestamp or nil if not cached
-  func getLastCacheTime(
-    ownerId: String,
-    viewerId: String,
-    year: Int,
-    month: Int
-  ) -> Date? {
-    guard calendarCacheIsCurrent(viewerId: viewerId)
-    else { return nil }
-    let context = localStore.mainContext
-
-    var descriptor = FetchDescriptor<LocalSharedShift>(
-      predicate: #Predicate { shift in
-        shift.ownerId == ownerId && shift.viewerId == viewerId && shift.year == year
-          && shift.month == month
-      },
-      sortBy: [SortDescriptor(\LocalSharedShift.cachedAt, order: .reverse)]
-    )
-    descriptor.fetchLimit = 1
-
-    do {
-      let result = try context.fetch(descriptor)
-      return result.first?.cachedAt
-    } catch {
-      logger.error("Failed to get cache time: \(error.localizedDescription)")
-      return nil
-    }
-  }
-
   /// Clear all cached shared shifts for a viewer
   /// - Parameter viewerId: The current user's ID
   func clearAllCachedData(for viewerId: String) async {

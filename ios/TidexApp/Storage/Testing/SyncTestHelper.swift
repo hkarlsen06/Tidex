@@ -40,10 +40,7 @@
 
       enum LogCategory: String, CaseIterable {
         case sync = "SYNC"
-        case pull = "PULL"
-        case push = "PUSH"
         case conflict = "CONFLICT"
-        case merge = "MERGE"
         case validation = "VALIDATION"
         case error = "ERROR"
       }
@@ -357,8 +354,6 @@
       return results
     }
 
-    // MARK: - Sync Operation Tracking
-
     /// Log a sync operation start
     func logSyncStart(reason: SyncReason, userId: String) {
       log(
@@ -380,54 +375,6 @@
       } else {
         log(.error, "Sync failed", details: String(describing: result.outcome))
       }
-    }
-
-    /// Log a pull operation
-    func logPullOperation(table: SyncTable, rowsProcessed: Int, newConflicts: Int, autoMerged: Int)
-    {
-      log(
-        .pull, "Pulled \(table.rawValue)",
-        details: """
-          Rows: \(rowsProcessed)
-          Auto-merged: \(autoMerged)
-          Conflicts: \(newConflicts)
-          """)
-    }
-
-    /// Log a push operation
-    func logPushOperation(table: SyncTable, rowsPushed: Int, rebased: Int, newConflicts: Int) {
-      log(
-        .push, "Pushed \(table.rawValue)",
-        details: """
-          Rows: \(rowsPushed)
-          Rebased: \(rebased)
-          Conflicts: \(newConflicts)
-          """)
-    }
-
-    /// Log a conflict detection
-    func logConflictDetected(entityType: String, entityId: String, overlappingFields: [String]) {
-      log(
-        .conflict, "Conflict detected",
-        details: """
-          Type: \(entityType)
-          ID: \(entityId.prefix(8))...
-          Overlapping fields: \(overlappingFields.joined(separator: ", "))
-          """)
-    }
-
-    /// Log a field-level merge
-    func logAutoMerge(
-      entityType: String, entityId: String, serverFields: [String], localFields: [String]
-    ) {
-      log(
-        .merge, "Auto-merged \(entityType)",
-        details: """
-          ID: \(entityId.prefix(8))...
-          Server changed: \(serverFields.joined(separator: ", "))
-          Local changed: \(localFields.joined(separator: ", "))
-          No overlap - merged successfully
-          """)
     }
 
     /// Log a conflict resolution

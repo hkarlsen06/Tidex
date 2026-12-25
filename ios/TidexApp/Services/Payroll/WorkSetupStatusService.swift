@@ -7,8 +7,6 @@ extension Notification.Name {
 
 struct WorkSetupStatus: Equatable {
   let isWorkSetupComplete: Bool
-  let hasActiveJob: Bool
-  let hasBaselineSnapshotForActiveSetupJob: Bool
   let activeSetupJobId: String?
 }
 
@@ -60,8 +58,6 @@ enum WorkSetupStatusResolver {
 
     return WorkSetupStatus(
       isWorkSetupComplete: activeSetupJobId != nil && hasBaselineSnapshotForActiveSetupJob,
-      hasActiveJob: activeSetupJobId != nil,
-      hasBaselineSnapshotForActiveSetupJob: hasBaselineSnapshotForActiveSetupJob,
       activeSetupJobId: activeSetupJobId
     )
   }

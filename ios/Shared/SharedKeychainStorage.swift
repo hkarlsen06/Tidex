@@ -37,8 +37,6 @@ enum SharedKeychainStorage {
     case unableToStore(status: OSStatus)
     case unableToRetrieve(status: OSStatus)
     case unableToDelete(status: OSStatus)
-    case tokenExpired
-    case tokenNotFound
 
     var errorDescription: String? {
       switch self {
@@ -50,12 +48,6 @@ enum SharedKeychainStorage {
 
       case .unableToDelete(let status):
         return "Unable to delete from Keychain: \(status)"
-
-      case .tokenExpired:
-        return "Access token has expired"
-
-      case .tokenNotFound:
-        return "Access token not found in Keychain"
       }
     }
   }
@@ -146,11 +138,6 @@ enum SharedKeychainStorage {
     }
 
     return token
-  }
-
-  /// Check if a valid (non-expired) token exists
-  static var hasValidToken: Bool {
-    getValidAccessToken() != nil
   }
 
   // MARK: - Private Keychain Operations

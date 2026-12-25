@@ -73,8 +73,6 @@ final class WorkSetupStatusResolverTests: XCTestCase {
     }
 
     XCTAssertFalse(status.isWorkSetupComplete)
-    XCTAssertFalse(status.hasActiveJob)
-    XCTAssertFalse(status.hasBaselineSnapshotForActiveSetupJob)
     XCTAssertNil(status.activeSetupJobId)
   }
 
@@ -87,8 +85,6 @@ final class WorkSetupStatusResolverTests: XCTestCase {
     }
 
     XCTAssertTrue(status.isWorkSetupComplete)
-    XCTAssertTrue(status.hasActiveJob)
-    XCTAssertTrue(status.hasBaselineSnapshotForActiveSetupJob)
     XCTAssertEqual(status.activeSetupJobId, "job-default")
   }
 
@@ -113,8 +109,6 @@ final class WorkSetupStatusResolverTests: XCTestCase {
     }
 
     XCTAssertFalse(status.isWorkSetupComplete)
-    XCTAssertTrue(status.hasActiveJob)
-    XCTAssertFalse(status.hasBaselineSnapshotForActiveSetupJob)
     XCTAssertEqual(status.activeSetupJobId, "job-default")
   }
 
@@ -162,8 +156,6 @@ final class WorkSetupStatusResolverTests: XCTestCase {
   func testPresentationStatePrefersReadyEvenBeforeInitialSyncCompletes() {
     let status = WorkSetupStatus(
       isWorkSetupComplete: true,
-      hasActiveJob: true,
-      hasBaselineSnapshotForActiveSetupJob: true,
       activeSetupJobId: "job-default"
     )
 

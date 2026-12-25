@@ -33,58 +33,48 @@ extension LocalRecurringShift {
 
   /// Decoded selected days
   internal var decodedSelectedDays: SelectedDays {
-    get {
-      if let decoded = try? kSyncJSONDecoder.decode(SelectedDays.self, from: selectedDays),
-        !decoded.isEmpty
-      {
-        return decoded
-      }
-
-      if let snapshot = RecurringShiftServerSnapshot.decode(from: lastSyncedSnapshot),
-        let fallback = try? kSyncJSONDecoder.decode(SelectedDays.self, from: snapshot.selectedDays),
-        !fallback.isEmpty
-      {
-        SyncLogger.shared.log(
-          "Recovered corrupt selectedDays for recurring shift \(id) from last synced snapshot",
-          level: .warning
-        )
-        return fallback
-      }
-
-      return [:]
+    if let decoded = try? kSyncJSONDecoder.decode(SelectedDays.self, from: selectedDays),
+      !decoded.isEmpty
+    {
+      return decoded
     }
-    set {
-      selectedDays = (try? kCanonicalJSONEncoder.encode(newValue)) ?? Data()
+
+    if let snapshot = RecurringShiftServerSnapshot.decode(from: lastSyncedSnapshot),
+      let fallback = try? kSyncJSONDecoder.decode(SelectedDays.self, from: snapshot.selectedDays),
+      !fallback.isEmpty
+    {
+      SyncLogger.shared.log(
+        "Recovered corrupt selectedDays for recurring shift \(id) from last synced snapshot",
+        level: .warning
+      )
+      return fallback
     }
+
+    return [:]
   }
 
   /// Decoded end condition
   internal var decodedEndCondition: EndCondition? {
-    get {
-      guard let data: Data = endCondition else {
-        return nil
-      }
-      if let decoded = try? kSyncJSONDecoder.decode(EndCondition.self, from: data) {
-        return decoded
-      }
-
-      if let snapshot = RecurringShiftServerSnapshot.decode(from: lastSyncedSnapshot),
-        let fallback = snapshot.endCondition.flatMap({ endCondition in
-          try? kSyncJSONDecoder.decode(EndCondition.self, from: endCondition)
-        })
-      {
-        SyncLogger.shared.log(
-          "Recovered corrupt endCondition for recurring shift \(id) from last synced snapshot",
-          level: .warning
-        )
-        return fallback
-      }
-
+    guard let data: Data = endCondition else {
       return nil
     }
-    set {
-      endCondition = newValue.flatMap { try? kCanonicalJSONEncoder.encode($0) }
+    if let decoded = try? kSyncJSONDecoder.decode(EndCondition.self, from: data) {
+      return decoded
     }
+
+    if let snapshot = RecurringShiftServerSnapshot.decode(from: lastSyncedSnapshot),
+      let fallback = snapshot.endCondition.flatMap({ endCondition in
+        try? kSyncJSONDecoder.decode(EndCondition.self, from: endCondition)
+      })
+    {
+      SyncLogger.shared.log(
+        "Recovered corrupt endCondition for recurring shift \(id) from last synced snapshot",
+        level: .warning
+      )
+      return fallback
+    }
+
+    return nil
   }
 
   /// Decoded exclusions
@@ -221,10 +211,5 @@ extension LocalRecurringShift {
         try? kCanonicalJSONEncoder.encode(notes)
       }
     }
-  }
-
-  /// Whether this recurring shift is soft-deleted
-  internal var isDeleted: Bool {
-    serverDeletedAt != nil
   }
 }

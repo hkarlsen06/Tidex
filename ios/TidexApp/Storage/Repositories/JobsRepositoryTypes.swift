@@ -24,7 +24,6 @@ enum JobsRepositoryError: LocalizedError {
   case cannotArchiveDefaultJob
   case cannotDeleteUnarchivedJob
   case cannotDeleteDefaultJob
-  case cannotDeleteJobWithHistory
   case deletionSyncRequired
   case deletionChanged
   case deletionRefreshFailed
@@ -53,9 +52,6 @@ enum JobsRepositoryError: LocalizedError {
     case .cannotDeleteDefaultJob:
       return String(localized: .settingsPayErrorCannotDeleteDefaultJob)
 
-    case .cannotDeleteJobWithHistory:
-      return String(localized: .settingsPayErrorCannotDeleteWorkplaceWithHistoryMessage)
-
     case .deletionSyncRequired:
       return String(localized: .settingsPayErrorDeletionSyncRequired)
 
@@ -67,16 +63,6 @@ enum JobsRepositoryError: LocalizedError {
 
     case .cannotSetArchivedOrDeletedDefault:
       return String(localized: .settingsPayErrorCannotSetInactiveDefault)
-    }
-  }
-
-  var alertTitle: String? {
-    switch self {
-    case .cannotDeleteJobWithHistory:
-      return String(localized: .settingsPayErrorCannotDeleteWorkplaceWithHistoryTitle)
-
-    default:
-      return nil
     }
   }
 }

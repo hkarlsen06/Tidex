@@ -83,7 +83,6 @@ struct TariffVersion: Codable, Identifiable, Equatable {
     case id, name, rates, supplements, overtime, categories
     case tariff_type_id, effective_date  // swiftlint:disable:this identifier_name
     case sourceURLString = "source_url"
-    case verifiedOn = "verified_on"
     case coverageNoteFallback = "coverage_note"
     case coverageNoteEnglish = "coverage_note_en"
     case coverageNoteNorwegian = "coverage_note_nb"
@@ -112,16 +111,6 @@ struct TariffVersion: Codable, Identifiable, Equatable {
   /// Get all available wage levels sorted
   var availableLevels: [Int] {
     rates.keys.compactMap { Int($0) }.sorted()
-  }
-
-  /// Get the minimum available wage rate
-  var minimumRate: Double? {
-    rates.values.min()
-  }
-
-  /// Get the maximum available wage rate
-  var maximumRate: Double? {
-    rates.values.max()
   }
 
   var effectiveOvertime: OvertimeConfig {

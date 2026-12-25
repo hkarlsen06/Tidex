@@ -11,14 +11,10 @@ struct ImpersonationStartResponse: Decodable {
 /// Info about the impersonation session stored in the database
 struct ImpersonationSessionInfo: Decodable {
   let id: String
-  let adminUserId: String
-  let targetUserId: String
   let expiresAt: String
 
   enum CodingKeys: String, CodingKey {
     case id
-    case adminUserId = "admin_user_id"
-    case targetUserId = "target_user_id"
     case expiresAt = "expires_at"
   }
 
@@ -35,20 +31,9 @@ struct ImpersonationSessionInfo: Decodable {
   }
 }
 
-// MARK: - Result Types
-
-/// Result of a successful impersonation start
-struct ImpersonationResult {
-  let sessionId: String
-  let targetName: String
-  let expiresAt: Date?
-}
-
 // MARK: - Errors
 
 enum ImpersonationError: Error, LocalizedError {
-  case notAuthenticated
-  case notAdmin
   case noActiveSession
   case serverError(String)
   case reasonTooShort
@@ -68,12 +53,6 @@ enum ImpersonationError: Error, LocalizedError {
 
   var errorDescription: String? {
     switch self {
-    case .notAuthenticated:
-      return "You must be logged in to impersonate"
-
-    case .notAdmin:
-      return "Admin privileges required"
-
     case .noActiveSession:
       return "No active impersonation session"
 

@@ -8,7 +8,6 @@ private let logger = Logger(subsystem: "com.tidex.app", category: "WorkPatternAn
 struct WorkPatternAnalyzer {
   struct WorkPattern {
     let typicalWorkDays: [Int: DayPattern]  // weekday -> pattern (0=Sun)
-    let computedAt: Date
     static let minimumWeeksRequired = 6
   }
 
@@ -21,9 +20,6 @@ struct WorkPatternAnalyzer {
   }
 
   struct DayPattern {
-    let weekday: Int
-    let frequency: Double
-    let medianStartMinutes: Int
     let medianEndMinutes: Int
   }
 
@@ -231,21 +227,11 @@ struct WorkPatternAnalyzer {
       let frequency = Double(Set(dayShifts.map(\.dateISO)).count) / Double(weeksCount)
       guard frequency >= frequencyThreshold else { continue }
 
-      let startMinutes: [Int] = dayShifts.map(\.startMinutes).sorted()
       let endMinutes: [Int] = dayShifts.map(\.endMinutes).sorted()
 
-      guard let medianStart = median(of: startMinutes),
-        let medianEnd = median(of: endMinutes)
-      else {
-        continue
-      }
+      guard let medianEnd = median(of: endMinutes) else { continue }
 
-      typicalWorkDays[weekday] = DayPattern(
-        weekday: weekday,
-        frequency: frequency,
-        medianStartMinutes: medianStart,
-        medianEndMinutes: medianEnd
-      )
+      typicalWorkDays[weekday] = DayPattern(medianEndMinutes: medianEnd)
     }
 
     if typicalWorkDays.isEmpty {
@@ -255,7 +241,7 @@ struct WorkPatternAnalyzer {
 
     logger.info(
       "Detected \(typicalWorkDays.count) typical work days (threshold: \(self.frequencyThreshold))")
-    return .success(WorkPattern(typicalWorkDays: typicalWorkDays, computedAt: now))
+    return .success(WorkPattern(typicalWorkDays: typicalWorkDays))
   }
 
   private static func parseMinutes(_ time: String) -> Int? {

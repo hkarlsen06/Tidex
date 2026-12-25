@@ -1,11 +1,5 @@
 import Foundation
 import Security
-import os.log
-
-private let calendarSubscriptionLogger = Logger(
-  subsystem: "com.tidex.app",
-  category: "CalendarSubscriptionService"
-)
 
 enum CalendarSubscriptionContentMode: String, CaseIterable, Identifiable, Codable, Sendable {
   case eventsOnly = "events_only"

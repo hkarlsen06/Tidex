@@ -175,59 +175,6 @@ final class LocalSyncState {
     self.lastNotificationPreferencesUpdatedAtTieId = lastNotificationPreferencesUpdatedAtTieId
   }
 
-  // MARK: - Convenience Methods
-
-  /// Whether any data has been synced for this user
-  var hasSyncedBefore: Bool {
-    lastSuccessfulSyncAt != nil
-  }
-
-  /// Whether the last sync was successful
-  var isLastSyncSuccessful: Bool {
-    lastSyncError == nil && lastSuccessfulSyncAt != nil
-  }
-
-  // MARK: - Postgres Cursor Methods (no longer used by the pull)
-
-  /// Get updated_at cursor for a specific table
-  func updatedAtCursor(for table: SyncTable) -> SyncCursor {
-    switch table {
-    case .jobs:
-      return SyncCursor(
-        updatedAt: lastJobsUpdatedAt, tieId: lastJobsUpdatedAtTieId ?? "")
-
-    case .userShifts:
-      return SyncCursor(
-        updatedAt: lastUserShiftsUpdatedAt, tieId: lastUserShiftsUpdatedAtTieId ?? "")
-
-    case .events:
-      return SyncCursor(
-        updatedAt: lastEventsUpdatedAt, tieId: lastEventsUpdatedAtTieId ?? "")
-
-    case .recurringShifts:
-      return SyncCursor(
-        updatedAt: lastRecurringShiftsUpdatedAt, tieId: lastRecurringShiftsUpdatedAtTieId ?? "")
-
-    case .wageSnapshots:
-      return SyncCursor(
-        updatedAt: lastWageSnapshotsUpdatedAt, tieId: lastWageSnapshotsUpdatedAtTieId ?? "")
-
-    case .payrollAdjustments:
-      return SyncCursor(
-        updatedAt: lastPayrollAdjustmentsUpdatedAt,
-        tieId: lastPayrollAdjustmentsUpdatedAtTieId ?? "")
-
-    case .userSettings:
-      return SyncCursor(
-        updatedAt: lastUserSettingsUpdatedAt, tieId: lastUserSettingsUpdatedAtTieId ?? "")
-
-    case .notificationPreferences:
-      return SyncCursor(
-        updatedAt: lastNotificationPreferencesUpdatedAt,
-        tieId: lastNotificationPreferencesUpdatedAtTieId ?? "")
-    }
-  }
-
   // MARK: - Revision Cursor Methods
 
   /// Get the revision cursor for a specific table
@@ -323,32 +270,6 @@ final class LocalSyncState {
   func resetCursorsForConvex(at date: Date = Date()) {
     resetAllCursors()
     convexCursorsResetAt = date
-  }
-}
-
-// MARK: - Sync Cursor Type
-
-/// Cursor for incremental sync using updated_at timestamp with tie-breaker
-struct SyncCursor {
-  /// Server updated_at timestamp (nil means start from beginning)
-  let updatedAt: Date?
-
-  /// Tie-breaker ID (used when multiple rows share the same timestamp)
-  let tieId: String
-
-  /// Whether this is the initial sync (no cursor set)
-  var isInitial: Bool {
-    updatedAt == nil
-  }
-
-  /// Format the cursor for logging
-  var description: String {
-    if let updatedAt {
-      let formattedUpdatedAt = FormatterCache.iso8601Formatter().string(from: updatedAt)
-      return
-        "updated_at: \(formattedUpdatedAt), tieId: \(tieId.prefix(8))..."
-    }
-    return "initial (no cursor)"
   }
 }
 

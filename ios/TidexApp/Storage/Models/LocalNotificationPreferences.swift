@@ -108,33 +108,11 @@ struct NotificationPreferencesRow: Codable {
   let shift_reminders_enabled: Bool
   let shift_reminder_minutes_array: [Int]?
   let updated_at: String
-
-  /// Parse updated_at string to Date
-  var updatedAtDate: Date? {
-    FormatterCache.iso8601Formatter().date(from: updated_at)
-  }
 }
 
 // MARK: - Conversion Extensions
 
 extension LocalNotificationPreferences {
-  /// Create from a server response row
-  static func from(
-    serverRow: NotificationPreferencesRow,
-    serverUpdatedAt: Date
-  ) -> LocalNotificationPreferences {
-    LocalNotificationPreferences(
-      userId: serverRow.user_id,
-      shiftRemindersEnabled: serverRow.shift_reminders_enabled,
-      shiftReminderMinutesArray: serverRow.shift_reminder_minutes_array ?? defaultReminderMinutes,
-      sharedShiftsEnabled: serverRow.shared_shifts_enabled,
-      smartNotificationsEnabled: true,
-      serverUpdatedAt: serverUpdatedAt,
-      syncStatus: .clean,
-      localUpdatedAt: Date()
-    )
-  }
-
   /// Update from server row (preserves local changes if dirty)
   func updateFromServer(row: NotificationPreferencesRow, serverUpdatedAt: Date) {
     // An edit that has not been pushed wins over the server row.

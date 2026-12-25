@@ -95,13 +95,6 @@ final class NotificationPreferencesRepository {
     return preferences
   }
 
-  /// Check if preferences have pending changes to sync
-  /// - Parameter userId: User ID
-  /// - Returns: True if preferences need to be pushed to server
-  func hasPendingChanges(for userId: String) -> Bool {
-    getPreferences(for: userId)?.isDirty ?? false
-  }
-
   // MARK: - Write Operations (Local with Dirty Tracking)
 
   /// Update notification preferences
@@ -237,6 +230,4 @@ final class NotificationPreferencesRepository {
       logger.error("Failed to mark preferences as clean: \(error.localizedDescription)")
     }
   }
-
-  // MARK: - Cleanup
 }

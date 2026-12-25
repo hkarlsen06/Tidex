@@ -13,7 +13,6 @@ enum ErrorTranslations {
       SharingServiceError.decodingError(let underlying),
       FriendsMessagingServiceError.networkError(let underlying),
       FriendsMessagingServiceError.decodingError(let underlying),
-      TariffVersionServiceError.networkError(let underlying),
       ShiftsError.dataLoadFailed(let underlying),
       DashboardError.dataLoadFailed(let underlying),
       SharingError.loadFailed(let underlying),
@@ -39,7 +38,7 @@ enum ErrorTranslations {
     case is JobsRepositoryError, is ShiftSaveError, is CalendarSubscriptionStoreError,
       is AuthSessionManagerError, is AuthError, is AppCoordinator.UserIdError,
       is SharingServiceError,
-      is FriendsMessagingServiceError, is TariffVersionServiceError, is ShiftsError,
+      is FriendsMessagingServiceError, is ShiftsError,
       is DashboardError, is SharingError, is StatsServiceError, is ExportError,
       is JobPaySetupError:
       return (error as? LocalizedError)?.errorDescription
@@ -59,7 +58,6 @@ enum ErrorTranslations {
       SharingServiceError.decodingError(let underlying),
       FriendsMessagingServiceError.networkError(let underlying),
       FriendsMessagingServiceError.decodingError(let underlying),
-      TariffVersionServiceError.networkError(let underlying),
       ShiftsError.dataLoadFailed(let underlying),
       DashboardError.dataLoadFailed(let underlying),
       SharingError.loadFailed(let underlying),
@@ -76,8 +74,7 @@ enum ErrorTranslations {
     case SharingServiceError.networkError(let underlying),
       SharingServiceError.decodingError(let underlying),
       FriendsMessagingServiceError.networkError(let underlying),
-      FriendsMessagingServiceError.decodingError(let underlying),
-      TariffVersionServiceError.networkError(let underlying):
+      FriendsMessagingServiceError.decodingError(let underlying):
       return isOffline(underlying)
     case FriendsAPIError.offline:
       return true

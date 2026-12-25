@@ -133,23 +133,13 @@ final class LocalWageSnapshot {
 
   /// Decoded supplement rules
   var decodedSupplements: SupplementRulesSnapshot {
-    get {
-      (try? kSyncJSONDecoder.decode(SupplementRulesSnapshot.self, from: supplements))
-        ?? SupplementRulesSnapshot(rules: [])
-    }
-    set {
-      supplements = (try? kCanonicalJSONEncoder.encode(newValue)) ?? Data()
-    }
+    (try? kSyncJSONDecoder.decode(SupplementRulesSnapshot.self, from: supplements))
+      ?? SupplementRulesSnapshot(rules: [])
   }
 
   /// Decoded overtime config
   var decodedOvertime: OvertimeConfig {
-    get {
-      (try? kSyncJSONDecoder.decode(OvertimeConfig.self, from: overtime)) ?? .disabled
-    }
-    set {
-      overtime = (try? kCanonicalJSONEncoder.encode(newValue)) ?? Data()
-    }
+    (try? kSyncJSONDecoder.decode(OvertimeConfig.self, from: overtime)) ?? .disabled
   }
 
   /// from_date as ISO string (YYYY-MM-DD) or nil for baseline
@@ -176,37 +166,6 @@ final class LocalWageSnapshot {
   /// Whether this snapshot should appear in regular user-facing reads
   var isVisible: Bool {
     serverDeletedAt == nil && !isPendingDelete
-  }
-
-  /// Effective tax enabled (defaults to false if nil)
-  var effectiveTaxEnabled: Bool {
-    taxEnabled ?? false
-  }
-
-  /// Effective tax percentage (defaults to 0 if nil)
-  var effectiveTaxPercentage: Double {
-    taxPercentage ?? 0
-  }
-
-  /// Effective break enabled (defaults to true if nil)
-  var effectiveBreakEnabled: Bool {
-    breakEnabled ?? true
-  }
-
-  /// Effective break threshold hours (defaults to 5.5 if nil)
-  var effectiveBreakThresholdHours: Double {
-    breakThresholdHours ?? 5.5
-  }
-
-  /// Effective break deduction minutes (defaults to 30 if nil)
-  var effectiveBreakDeductionMinutes: Int {
-    breakDeductionMinutes ?? 30
-  }
-
-  /// Parsed break method enum
-  var effectiveBreakMethod: BreakMethod {
-    guard let method = breakMethod else { return .proportional }
-    return BreakMethod(rawValue: method) ?? .proportional
   }
 
   // MARK: - Initialization

@@ -595,10 +595,7 @@
     private func colorForCategory(_ category: SyncTestHelper.TestLogEntry.LogCategory) -> Color {
       switch category {
       case .sync: return .blue
-      case .pull: return .cyan
-      case .push: return .indigo
       case .conflict: return .red
-      case .merge: return .orange
       case .validation: return .purple
       case .error: return .red
       }

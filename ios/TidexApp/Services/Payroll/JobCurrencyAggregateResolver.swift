@@ -128,25 +128,6 @@ enum JobCurrencyAggregateResolver {
     }
   }
 
-  static func matches(
-    entry: JobCurrencyAggregateEntry,
-    jobId: String?,
-    jobs: [Job],
-    fallbackCurrency: String,
-    defaultJobId: String? = nil
-  ) -> Bool {
-    let context = ResolutionContext(jobs: jobs, fallbackCurrency: fallbackCurrency)
-    let effectiveJobId = jobId ?? defaultJobId ?? context.defaultJobId
-    guard !effectiveJobId.isEmpty else { return false }
-
-    let jobCurrency = context.jobsById[effectiveJobId]?.currency ?? fallbackCurrency
-    if entry.key.hasPrefix(currencyAggregateKeyPrefix) {
-      return jobCurrency == entry.currency
-    }
-
-    return effectiveJobId == entry.jobId && jobCurrency == entry.currency
-  }
-
   /// Compare earnings across periods by currency, even when the contributing jobs change.
   static func shifts(
     in shifts: [ShiftWithComputations],

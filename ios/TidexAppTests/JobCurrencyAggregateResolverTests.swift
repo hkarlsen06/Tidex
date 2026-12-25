@@ -64,13 +64,6 @@ final class JobCurrencyAggregateResolverTests: XCTestCase {
     XCTAssertEqual(resolution.secondary.count, 1)
     XCTAssertEqual(resolution.secondary.first?.jobId, "job-usd")
     XCTAssertEqual(Set(primaryShifts.map(\.id)), Set(["s-default", "s-extra"]))
-    func primaryMatches(_ jobId: String) -> Bool {
-      JobCurrencyAggregateResolver.matches(
-        entry: resolution.primary, jobId: jobId, jobs: jobs, fallbackCurrency: "kr")
-    }
-    XCTAssertTrue(primaryMatches("job-default"))
-    XCTAssertTrue(primaryMatches("job-extra"))
-    XCTAssertFalse(primaryMatches("job-usd"))
   }
 
   private func marchDayShift(

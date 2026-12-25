@@ -360,34 +360,6 @@ final class LocalSharer {
 
   // MARK: - Computed Properties
 
-  var displayName: String {
-    if let firstName, !firstName.isEmpty {
-      return firstName
-    }
-    if let email, !email.isEmpty {
-      return email.components(separatedBy: "@").first ?? email
-    }
-    if let phone, !phone.isEmpty {
-      return phone
-    }
-    return String(localized: .shareRecipientUnknown)
-  }
-
-  var avatarUrl: String? {
-    profilePictureUrl ?? oauthAvatarUrl
-  }
-
-  var initials: String {
-    let name = firstName ?? email ?? phone ?? "?"
-    let components = name.components(separatedBy: " ")
-    if components.count >= 2 {
-      let first = components[0].prefix(1)
-      let last = components[1].prefix(1)
-      return "\(first)\(last)".uppercased()
-    }
-    return String(name.prefix(2)).uppercased()
-  }
-
   // MARK: - Initialization
 
   init(

@@ -299,7 +299,7 @@
         ),
         year: 2_026, monthNumber: 9, currency: "kr",
         showEarnings: true, jobs: [], selectedDates: $selectedDates,
-        confirmingDelete: false, isDeleting: false, selectedEarnings: nil,
+        isDeleting: false, selectedEarnings: nil,
         selectedCurrencyAggregate: nil, selectedHasTaxEnabled: true,
         isCopyMode: false, isMoveMode: false, isCopying: false, isMoving: false
       )

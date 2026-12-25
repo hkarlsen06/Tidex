@@ -126,27 +126,6 @@ final class SnapshotsRepository {
     }
   }
 
-  /// Get a single wage snapshot by ID
-  /// - Parameter id: Snapshot ID
-  /// - Returns: WageSnapshot if found
-  func getSnapshot(id: String) -> WageSnapshot? {
-    let context = localStore.mainContext
-
-    let descriptor = FetchDescriptor<LocalWageSnapshot>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    do {
-      guard let localSnapshot = try context.fetch(descriptor).first else {
-        return nil
-      }
-      return localSnapshot.toWageSnapshot()
-    } catch {
-      logger.error("Failed to fetch snapshot by ID: \(error.localizedDescription)")
-      return nil
-    }
-  }
-
   /// Find the applicable snapshot for a specific date
   /// Uses binary search for efficiency
   /// - Parameters:
@@ -377,40 +356,6 @@ extension SnapshotsRepository {
   }
 
   // MARK: - Conflict Resolution
-
-  /// Resolve a conflict by keeping the local version
-  /// - Parameter id: Snapshot ID
-  func resolveConflictKeepLocal(id: String) async throws {
-    do {
-      try await localStore.storeActor.resolveStoredWageSnapshotConflictKeepLocal(id: id)
-      logger.info("Resolved conflict (kept local) for snapshot: \(id)")
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Snapshot not found for conflict resolution: \(id)")
-    } catch LocalStoreWriteError.notInConflict {
-      logger.warning("Snapshot is not in conflict state: \(id)")
-    } catch LocalStoreWriteError.missingConflictSnapshot {
-      logger.error("No server snapshot found for conflict: \(id)")
-    } catch {
-      throw error
-    }
-  }
-
-  /// Resolve a conflict by accepting the server version
-  /// - Parameter id: Snapshot ID
-  func resolveConflictKeepServer(id: String) async throws {
-    do {
-      try await localStore.storeActor.resolveStoredWageSnapshotConflictKeepServer(id: id)
-      logger.info("Resolved conflict (kept server) for snapshot: \(id)")
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Snapshot not found for conflict resolution: \(id)")
-    } catch LocalStoreWriteError.notInConflict {
-      logger.warning("Snapshot is not in conflict state: \(id)")
-    } catch LocalStoreWriteError.missingConflictSnapshot {
-      logger.error("No server snapshot found for conflict: \(id)")
-    } catch {
-      throw error
-    }
-  }
 
   // MARK: - Local Snapshot Access (For Sync)
 
