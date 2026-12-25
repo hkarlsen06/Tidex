@@ -45,11 +45,7 @@ private struct PauseWindowDraft: Identifiable, Equatable {
       return Date()
     }
 
-    let calendar = Calendar.gregorianCurrent
-    var dateComponents = calendar.dateComponents([.year, .month, .day], from: Date())
-    dateComponents.hour = hour == 24 ? 0 : hour
-    dateComponents.minute = minute
-    return calendar.date(from: dateComponents) ?? Date()
+    return Date.clockTime(hour: hour, minute: minute) ?? Date()
   }
 
   private static func minutes(for hhmm: String) -> Int {

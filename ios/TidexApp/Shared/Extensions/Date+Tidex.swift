@@ -211,6 +211,13 @@ extension Date {
 // MARK: - Shift Time Helpers
 
 extension Date {
+  /// A clock time for a time picker, where only the hour and minute count. The day is fixed, as
+  /// today may be the day the clocks skip an hour. 24:00 is midnight.
+  static func clockTime(hour: Int, minute: Int) -> Date? {
+    Calendar.gregorianCurrent.date(
+      from: DateComponents(year: 2_001, month: 1, day: 1, hour: hour % 24, minute: minute))
+  }
+
   /// Build a Date from ISO date string and HH:MM time string
   /// - Parameters:
   ///   - dateString: ISO date string (YYYY-MM-DD)
