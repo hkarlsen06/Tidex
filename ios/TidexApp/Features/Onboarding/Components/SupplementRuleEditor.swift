@@ -284,6 +284,8 @@ struct SupplementRuleEditor: View {
   private func selectType(_ type: OnboardingSupplementRule.SupplementType) {
     Haptics.play(.light)
     MotionTokens.animate(.pageTransition, reduceMotion: reduceMotion) {
+      // 200 kr an hour is not 200%, so an amount doesn't carry over to the other type.
+      if hasSelectedType, editedRule.type != type { editedRule.value = 0 }
       editedRule.type = type
       hasSelectedType = true
       if currentStep == .type { currentStep = .value }
@@ -419,10 +421,7 @@ extension SupplementRuleEditor {
 
     if hours == 24, minutes != 0 { return nil }  // swiftlint:disable:this conditional_returns_on_newline line_length no_magic_numbers
 
-    var components = Calendar.gregorianCurrent.dateComponents([.year, .month, .day], from: Date())
-    components.hour = hours == 24 ? 0 : hours
-    components.minute = minutes
-    return Calendar.gregorianCurrent.date(from: components)
+    return Date.clockTime(hour: hours, minute: minutes)
   }
 
   private func formatSupplementTime(_ date: Date?) -> String {
