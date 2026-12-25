@@ -270,7 +270,7 @@ extension WageScreen {
       let types = try await TariffVersionService.shared.getTariffTypes()
       await MainActor.run {
         data.availableTariffTypes = types
-
+        tariffLoadFailed = false
       }
 
       // Load latest version for the selected tariff type
