@@ -64,14 +64,6 @@ final class AuthService: EmailAuthProviding {
 
   private init() {}
 
-  // MARK: - Session Management
-
-  /// Get the current session, resolving the Tidex user if needed.
-  /// Uses AuthSessionManager to prevent concurrent refresh race conditions.
-  func getSession() async throws -> AuthSession? {
-    return try await AuthSessionManager.shared.getSession()
-  }
-
   // MARK: - Email/Password Authentication
 
   /// Sign in with email and password

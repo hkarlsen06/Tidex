@@ -562,8 +562,6 @@ final class AppCoordinator {
     }
     guard AuthSessionManager.shared.isCurrentForPresentation(session) else { return }
     let user = session.user
-    // Load onboarding state before the state change so post-auth onboarding doesn't flash.
-    loadOnboardingStateFromUser(user)
     SyncStatusManager.shared.resetInitialSync()
     if let local = AuthSessionManager.shared.localPresentationSession(),
       local.normalizedUserId == user.normalizedId
@@ -1347,14 +1345,10 @@ final class AppCoordinator {
     appState = .loading
 
     do {
-      let session = try await authService.getSession()
+      _ = try await AuthSessionManager.shared.getSession()
       guard authStateUpdateToken == token else { return }
-      if session != nil {
-        resetLaunchSessionTimeoutCount()
-        await checkTermsAndUpdateState()
-      } else {
-        appState = .unauthenticated
-      }
+      resetLaunchSessionTimeoutCount()
+      await checkTermsAndUpdateState()
     } catch {
       guard authStateUpdateToken == token else { return }
       if isLaunchSessionTimeoutError(error) {
