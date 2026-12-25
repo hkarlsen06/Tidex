@@ -430,60 +430,6 @@ internal struct ShiftWidgetProviderHelper {
     return abs(components.day ?? 0)
   }
 
-  /// Determine if the shift has already started by comparing the given time to shift start
-  /// Returns true if `now` is at or past the shift's start time on the shift date
-  internal func hasShiftStarted(shiftDateString: String, startTime: String, at now: Date) -> Bool {
-    guard let shiftStartDateTime = shiftDateTime(shiftDateString: shiftDateString, time: startTime)
-    else {
-      return false
-    }
-
-    return now >= shiftStartDateTime
-  }
-
-  /// Determine if the shift has already ended by comparing the given time to shift end
-  /// Returns true ONLY if the shift end time is today (relative to `now`) and we're past it
-  /// For past day shifts, returns false (those use pastShift layout with countdown instead)
-  /// Note: For cross-midnight shifts (end <= start), adds 1 day to end time
-  internal func hasShiftEnded(
-    shiftDateString: String, startTime: String, endTime: String, at now: Date
-  ) -> Bool {
-    guard
-      let (_, shiftEndDateTime) = shiftInterval(
-        shiftDateString: shiftDateString,
-        startTime: startTime,
-        endTime: endTime
-      )
-    else {
-      return false
-    }
-
-    let calendar = Calendar.gregorianCurrent
-    guard now >= shiftEndDateTime else {
-      return false
-    }
-
-    // Only treat as "ended" if the end time is today
-    return calendar.isDate(shiftEndDateTime, inSameDayAs: now)
-  }
-
-  /// True while "now" is between start and end (supports cross-midnight).
-  internal func isShiftActive(
-    shiftDateString: String, startTime: String, endTime: String, at now: Date
-  ) -> Bool {
-    guard
-      let interval = shiftInterval(
-        shiftDateString: shiftDateString,
-        startTime: startTime,
-        endTime: endTime
-      )
-    else {
-      return false
-    }
-
-    return now >= interval.start && now < interval.end
-  }
-
   /// Determine the layout state based on midnight crossings
   /// - 0 crossings: today (State A)
   /// - 1 crossing: tomorrow (State A)
@@ -573,23 +519,15 @@ internal struct ShiftWidgetProviderHelper {
       at: now
     )
 
-    // Check if shift has already started (for time emphasis swap)
-    let shiftStarted = hasShiftStarted(
-      shiftDateString: shift.shiftDate, startTime: shift.startTime, at: now)
-
-    // Check if shift has already ended (for showing "Ferdig" / "Done")
-    let shiftEnded = hasShiftEnded(
-      shiftDateString: shift.shiftDate,
-      startTime: shift.startTime,
-      endTime: shift.endTime,
-      at: now
-    )
-    let shiftActive = isShiftActive(
-      shiftDateString: shift.shiftDate,
-      startTime: shift.startTime,
-      endTime: shift.endTime,
-      at: now
-    )
+    let interval = shiftInterval(
+      shiftDateString: shift.shiftDate, startTime: shift.startTime, endTime: shift.endTime)
+    let shiftStarted = interval.map { now >= $0.start } ?? false
+    let shiftActive = interval.map { now >= $0.start && now < $0.end } ?? false
+    // "Done" shows only on the day the shift ends. After that it uses the past shift layout.
+    let shiftEnded =
+      interval.map {
+        now >= $0.end && Calendar.gregorianCurrent.isDate($0.end, inSameDayAs: now)
+      } ?? false
 
     // Adjust layout state for active/ended shifts
     // Preserve pastShift layout for past shifts - they should show "X days ago"
@@ -612,8 +550,6 @@ internal struct ShiftWidgetProviderHelper {
     // Using action=highlight so tapping the widget only highlights the shift in the calendar
     // (as opposed to action=open which opens the shift details sheet - used by notifications)
     let deepLinkURL = URL(string: "tidex://shifts?dates=\(shift.shiftDate)&action=highlight")
-    let interval = shiftInterval(
-      shiftDateString: shift.shiftDate, startTime: shift.startTime, endTime: shift.endTime)
 
     return ShiftWidgetEntry(
       date: now,
