@@ -131,10 +131,6 @@ struct ShiftSupplementRuleCard: View {
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-  private var currencyConfig: CurrencyOption {
-    CurrencyConfig.get(currency)
-  }
-
   /// Spoken time range, for example "21:00 to 06:00".
   private var timeRangeDescription: String {
     String(

@@ -286,10 +286,6 @@ final class SharingViewModel {
     monthContext.goToNextMonth()
   }
 
-  func goToCurrentMonth() {
-    monthContext.goToCurrentMonth()
-  }
-
   /// Deep links share the initial load, including its empty and failure outcomes.
   func waitForSharersLoaded() async {
     guard !hasFinishedInitialSharersLoad else { return }
@@ -916,11 +912,6 @@ final class SharingViewModel {
   }
 
   // MARK: - Computed Properties
-
-  /// Shift count for the current month
-  var shiftCount: Int {
-    sharedShifts.count
-  }
 
   // MARK: - Superimpose Computed Properties
 

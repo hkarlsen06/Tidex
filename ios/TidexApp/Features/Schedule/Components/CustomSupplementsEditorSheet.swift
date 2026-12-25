@@ -145,7 +145,6 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   let onSave: (CustomSupplementsData?) -> Void
   let onCancel: () -> Void
 
-  @Environment(\.dismiss) private var dismiss
   @ScaledMetric(relativeTo: .largeTitle) private var emptyIconSize: CGFloat = 40
 
   /// Current list of supplement rules (with IDs for list management)

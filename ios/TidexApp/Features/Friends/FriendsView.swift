@@ -15,7 +15,6 @@ private enum FriendsRoute: AddShiftPathElement {
 /// Sharing tab view - displays shifts from users who share with the current user
 struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl file_types_order type_body_length line_length
   @Environment(AppCoordinator.self) private var coordinator
-  @Environment(\.userCurrency) private var currency
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   @Binding var selectedTab: MainTabView.Tab

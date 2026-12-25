@@ -48,12 +48,6 @@ final class SharedMonthContext {
 
   // MARK: - Computed Properties
 
-  /// Whether viewing the current (real) month
-  var isCurrentMonth: Bool {
-    let current = Date.currentYearMonth()
-    return displayYear == current.year && displayMonth == current.month
-  }
-
   /// Computed month name for immediate display (localized)
   var displayMonthName: String {
     var components = DateComponents()

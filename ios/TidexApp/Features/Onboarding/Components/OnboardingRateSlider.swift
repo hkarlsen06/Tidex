@@ -81,7 +81,6 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
   @State private var showingCustomInput = false
   @State private var inputText = ""
   @FocusState private var isInputFocused: Bool
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @ScaledMetric(relativeTo: .title) private var fullInputWidth: CGFloat = 148
 

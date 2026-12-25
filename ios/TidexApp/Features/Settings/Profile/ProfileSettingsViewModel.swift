@@ -276,10 +276,6 @@ final class ProfileSettingsViewModel {
     usernameErrorMessage = nil
   }
 
-  var canSaveUsername: Bool {
-    !isOfflineProfileFallback && !isSavingUsername && username != originalUsername
-  }
-
   func saveUsername() async {
     let normalizedUsername = Self.normalizeUsername(username)
     if username != normalizedUsername {

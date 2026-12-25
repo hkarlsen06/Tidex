@@ -74,7 +74,6 @@ final class PreAuthAddShiftSimulatorViewModel: AddShiftCalendarViewModeling {
   let conflictDates: Set<String> = []
   let existingShiftHours: [String: HoursData] = [:]
 
-  private static let payrollDay = 15
   private static let taxPercentage = 20.0
 
   init(

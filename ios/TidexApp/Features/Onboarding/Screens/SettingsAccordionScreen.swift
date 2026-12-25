@@ -377,34 +377,6 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
 
 // MARK: - Payday Button
 
-private struct PaydayButton: View {
-  let day: Int
-  let isLast: Bool
-  let isSelected: Bool
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: {
-      Haptics.play(.light)
-      action()
-    }) {
-      Text(isLast ? String(localized: .onboardingPersonalizePaydayLastDay) : "\(day)")
-        .font(.tidexButton)
-        .monospacedDigit()
-        .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
-        .frame(minWidth: 56, minHeight: 44)
-        .background(isSelected ? Color.tidexBlue : Color.tidexBackground)
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
-        .overlay(
-          RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous)
-            .stroke(isSelected ? Color.clear : Color.tidexBorder, lineWidth: 1)
-        )
-    }
-    .buttonStyle(TidexPressStyle())
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
-  }
-}
-
 #Preview {
   SettingsAccordionScreen(data: OnboardingData(), onContinue: {})
 }

@@ -42,8 +42,6 @@ enum PayChangeItem: Hashable, CaseIterable {
     }
   }
 
-  var changesPayout: Bool { self == .payday || self == .payPeriod }
-
   var title: LocalizedStringResource {
     switch self {
     case .wage: .settingsPayReviewHourlyWage

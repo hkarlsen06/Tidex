@@ -80,17 +80,6 @@ extension Date {
 
   // MARK: - Month Boundaries
 
-  /// Build an ISO date string (YYYY-MM-DD) from year/month/day components.
-  static func isoDateString(year: Int, month: Int, day: Int) -> String? {
-    var calendar = gregorianCalendar
-    calendar.timeZone = localTimeZone
-    var components = DateComponents()
-    components.year = year
-    components.month = month
-    components.day = day
-    return calendar.date(from: components)?.toISODateString()
-  }
-
   /// Get number of days in a month
   static func daysInMonth(year: Int, month: Int) -> Int {
     var components = DateComponents()

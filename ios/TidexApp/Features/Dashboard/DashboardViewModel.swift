@@ -118,12 +118,6 @@ final class DashboardViewModel {  // swiftlint:disable:this explicit_acl explici
   /// Currently displayed month 1-12 - synced from SharedMonthContext
   var displayMonth: Int { monthContext.displayMonth }  // swiftlint:disable:this explicit_acl type_contents_order
 
-  /// Whether viewing the current (real) month
-  var isCurrentMonth: Bool { monthContext.isCurrentMonth }  // swiftlint:disable:this explicit_acl type_contents_order
-
-  /// Computed month name for display before `dashboardData` loads
-  var displayMonthName: String { monthContext.displayMonthName }  // swiftlint:disable:this explicit_acl line_length type_contents_order
-
   /// All non-deleted jobs used for dashboard workplace metadata.
   var displayJobs: [Job] = []  // swiftlint:disable:this explicit_acl type_contents_order
 

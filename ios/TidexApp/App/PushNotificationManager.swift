@@ -107,12 +107,6 @@ final class PushNotificationManager {
     setAlertDismissed(true)
   }
 
-  /// Reset state (e.g., on logout)
-  func reset() {
-    registrationState = .unknown
-    setAlertDismissed(false)
-  }
-
   private func setAlertDismissed(_ value: Bool) {
     hasUserDismissedAlert = value
     UserDefaults.standard.set(value, forKey: alertDismissedKey)

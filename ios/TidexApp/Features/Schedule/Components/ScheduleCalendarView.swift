@@ -107,7 +107,6 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   private let toggleHaptic = UIImpactFeedbackGenerator(style: .light)
   private let warningHaptic = UINotificationFeedbackGenerator()
 
-  private let calendar = Calendar.gregorianCurrent
   private let selectionTip = ShiftSelectionTip()
 
   init(
