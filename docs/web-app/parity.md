@@ -460,7 +460,7 @@ The council's launch checklist, at this commit:
 - Uploads re-encoded to JPEG, avatar fallback. Done. The server still accepts any image type for a profile picture, and JPEG, PNG, WebP, HEIC or HEIF for a chat image, as it does for iOS.
 - attachments:record returns metadata for send(). Done.
 - Orphan storage sweep. Done, with a cursor instead of a fixed window, logged 04:22.
-- Open-on-the-web link on the marketing invite page. Committed as 29573d282 on this branch, not on main, so tidex.no doesn't show it.
+- Open-on-the-web link on the marketing invite page. Done.
 - appActivity, setLocale and setLastSyncedAt. All three follow the log.
 - Service worker. Done. `sw.js` has no fetch handler, and the share target's worker answers only under /share-target, so page loads pass neither.
 - `web/.env.production`. It points at production Convex and the live Clerk key, as iOS does.

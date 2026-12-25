@@ -19,7 +19,7 @@ When you change the Terms of Service or Privacy Policy copy, update the client-f
 
 Leave `ios/TidexApp/App/TermsVersion.swift` alone. Its version is only a fallback for when the manifest can't be fetched.
 
-A manifest bump makes every iOS user accept the policy again on next launch. For an edit that only discloses existing processing or follows a product change, ask Hjalmar whether to bump the manifests or only `lastUpdatedDate`. The Terms page date (2026-09-30) is newer than `termsVersionDate` (2026-05-30) on purpose, so leave that gap alone.
+A manifest bump makes every iOS user accept the policy again on next launch. For an edit that only discloses existing processing or follows a product change, ask Hjalmar whether to bump the manifests or only `lastUpdatedDate`. The Terms page date is newer than `termsVersionDate` on purpose, so leave that gap alone.
 
 ## Maintenance screen
 

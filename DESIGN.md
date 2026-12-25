@@ -1,29 +1,6 @@
 ---
 name: Tidex
 description: Serious, transparent product UI for shift pay clarity.
-colors:
-  ink-navy: "#020817"
-  night-surface: "#16243a"
-  night-surface-raised: "#1b2c45"
-  paper-mist: "#f5f8fc"
-  paper-surface: "#ffffff"
-  paper-surface-muted: "#f6f7f8"
-  text-primary-dark: "#f2f7fc"
-  text-secondary-dark: "#c6d7e6"
-  text-muted-dark: "#9db4c8"
-  text-primary-light: "#031425"
-  text-secondary-light: "#405c72"
-  text-muted-light: "#596b80"
-  workday-blue: "#4c86ea"
-  workday-blue-light: "#3a84e0"
-  ledger-cyan: "#22d3ee"
-  signal-green: "#22c55e"
-  payroll-amber: "#fbbf24"
-  error-red: "#ef4444"
-  border-dark: "#384761"
-  border-dark-subtle: "#303d52"
-  border-light: "#c7d1db"
-  border-light-subtle: "#d9e0e8"
 ---
 
 # Design System: Tidex
@@ -49,6 +26,8 @@ It explicitly rejects the anti-references in PRODUCT.md: a joke, a toy calculato
 ## 2. Colors
 
 The palette is a restrained ledger palette: deep ink and paper neutrals, one workday blue accent, and semantic colors reserved for real state.
+
+The values are in the `Tidex*` colour sets in `ios/TidexApp/Resources` and in `web/src/styles/app.css`.
 
 ### Primary
 
@@ -90,12 +69,14 @@ The palette is a restrained ledger palette: deep ink and paper neutrals, one wor
 
 ### Hierarchy
 
-- **Display** (700, 56pt, 1.0): Large currency displays and dashboard stat values. Use only where the number is the point of the screen.
-- **Headline** (700, 28pt, 1.15): Screen titles, onboarding headings, and major task starts.
-- **Title** (700, 22pt, 1.2): Card headers, section titles, and dense review blocks.
-- **Body** (400, 16pt, 1.35): Default app reading text, field content, and explanatory rows. Keep prose near 65-75 characters on web surfaces.
-- **Label** (500, 14pt, 1.25): Form labels, secondary emphasis, button text, badges, and action links.
-- **Mono** (500, 13pt, 1.25): MFA codes, time chips, chart labels, and precise system values.
+The sizes and weights are the `Font.tidex*` tokens in `ios/TidexApp/Shared/Typography.swift` and the `--text-*` tokens in `web/src/styles/app.css`.
+
+- **Display** (`tidexDisplay`): Large currency displays and dashboard stat values. Use only where the number is the point of the screen.
+- **Headline** (`tidexScreenTitle`): Screen titles, onboarding headings, and major task starts.
+- **Title** (`tidexTitle`): Card headers, section titles, and dense review blocks.
+- **Body** (`tidexBody`): Default app reading text, field content, and explanatory rows. Keep prose near 65-75 characters on web surfaces.
+- **Label** (`tidexLabel`): Form labels, secondary emphasis, button text, badges, and action links.
+- **Mono** (`tidexMonoCaption`): MFA codes, time chips, chart labels, and precise system values.
 
 ### Named Rules
 
@@ -113,7 +94,6 @@ Tidex uses tonal layering first and adaptive shadows second. In light mode, subt
 - **Card** (`radius 8pt, y 2pt, light opacity 0.10; dark radius 6pt, y 2pt, opacity 0.30`): Standard shift cards, settings rows, and review panels.
 - **Elevated** (`radius 16pt, y 4pt, light opacity 0.15; dark radius 10pt, y 3pt, opacity 0.40`): Sheets, popovers, and overlays.
 - **Floating** (`radius 24pt, y 8pt, light opacity 0.20; dark radius 14pt, y 5pt, opacity 0.50`): Floating action surfaces and persistent bottom affordances.
-- **Chip** (`radius 3pt, y 1pt, light opacity 0.15; dark radius 2pt, y 1pt, opacity 0.35`): Small badges and status chips.
 
 ### Named Rules
 

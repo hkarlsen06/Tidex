@@ -13,7 +13,7 @@ bun run screenshots --duo-only \
   --locales en-US no
 ```
 
-Omit `--locales` to capture every App Store locale. Omit `--duo-only` to run the existing iPhone and iPad workflow after Duo. The existing iPhone and iPad capture defaults require simulator models that are no longer installed on this Mac and create simulator copies. Use the Duo-only command above for this task.
+Omit `--locales` to capture every App Store locale. Omit `--duo-only` to run the existing iPhone and iPad workflow after Duo. The existing iPhone and iPad capture defaults require simulator models that are no longer installed on this Mac and create simulator copies.
 
 4. Inspect the finished artwork in `ios/ASConnectScreenshots/<version>/3d-duo/<locale>/`. The five-image story starts with earnings on the closed Duo, unfolds for the calendar, adding a shift and the pay breakdown, then closes for progress over time. Every finished image uses the same 2853 x 2007 landscape canvas, with filenames `Duo-01.png` through `Duo-05.png`. The frames follow the actual open or closed capture proportions. The images reuse the iPhone renderer's Poppins headings, cyan emphasis, gradient, lighting and 3D metal frames. English and Norwegian have Duo-specific copy; other locales retain the existing translated feature copy in the new story order. All ten raw captures remain in `duo/<locale>/`.
 5. Check that all images show the expected content. Some Duo XCTest captures have been black even when the journey passed. The exporter rejects solid-black RGB captures before publication. Dimension and blank-image checks do not replace visual review. A hinge-angle warning is accepted only for the known runtime read failure; the exported images must still match the selected display dimensions.

@@ -55,7 +55,7 @@ The app reads each synced table in pages and one row it can't decode stops that 
 | `update_shift` | overwrites | Updates any shift by its `id` from `get_schedule` (one-off shift or recurring occurrence). A new `start` without `end` keeps the length. On a recurring occurrence, changing only `note` updates that date's note on the series; changing date, times or job converts that date into a one-off shift. |
 | `delete_shifts` | deletes | Deletes 1 to 50 shifts by their `ids` from `get_schedule`. One-off shifts are soft-deleted and recurring occurrences are skipped on their series. |
 
-`lib/mcp/payPeriod.ts` ports `ios/Shared/PayPeriod.swift`, and `lib/mcp/earnings.ts` mirrors `SharingComputeCore.computeShiftsInRange` and `PayrollAdjustmentCalculator.swift`: weekly overtime from the start of the ISO week, conflict exclusion, payout-date tax snapshot lookup and Norwegian half-tax months (`november` or `december`). Adding a shift queues the same debounced friend notification as adding it in the app.
+`lib/shared/payroll/payPeriod.ts` ports `ios/Shared/PayPeriod.swift`, and `lib/mcp/earnings.ts` mirrors `SharingComputeCore.computeShiftsInRange` and `PayrollAdjustmentCalculator.swift`: weekly overtime from the start of the ISO week, conflict exclusion, payout-date tax snapshot lookup and Norwegian half-tax months (`november` or `december`). Adding a shift queues the same debounced friend notification as adding it in the app.
 
 ### Recurring shifts, events, adjustments and settings
 

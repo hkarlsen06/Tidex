@@ -64,7 +64,7 @@ Publishing the reviewed catalogue happens through a reviewed backend deployment.
 
 The internal maintenance queries require a deployment administrator key. They are not exposed to app sessions. Use an explicit env file so the deployment is visible in the command.
 
-Before inspecting jobs, identify the exact App Review account ID and supply it with `--exclude-user-id`. This work did not identify or read that account. An empty exclusion list is rejected. Do not guess the account from its demo job names.
+Before inspecting jobs, identify the exact App Review account ID and supply it with `--exclude-user-id`. An empty exclusion list is rejected. Do not guess the account from its demo job names.
 
 ```sh
 bun backend/scripts/tariffs.ts impact \
@@ -76,7 +76,7 @@ bun backend/scripts/tariffs.ts impact \
 
 The query paginates active jobs and emits only aggregate counts. It compares the applicable saved rate with the reviewed category. A higher saved wage is not an error. Custom pay and an unknown category are not automatically mapped to the minimum.
 
-Production wage corrections require approval. Read-only inventory is permitted. No production wage inventory or correction was run during this implementation.
+Production wage corrections require approval. Read-only inventory is permitted.
 
 ## Prepare a future wage correction
 
@@ -118,5 +118,3 @@ These limits are explicit records in `unavailableTariffs` and user-visible cover
 Merge and deploy the compatible backend before releasing the client. Verify the reviewed 50-choice query and the unchanged five-choice legacy query. Release the client only after its source, category, and saved-pay journeys pass. Monitor capability errors from older devices before preparing any existing-job corrections.
 
 Before any reviewed wage snapshots exist, the feature can be rolled back with the client and backend changes together. Once rich snapshots have been saved, keep the capability checks and compatible payroll engines. Rolling the backend back past those checks would let older clients misread or erase saved rules. Correct the affected catalogue entry and ship a compatible fix instead. Do not delete or rewrite saved snapshots to make rollback easier.
-
-The baseline and tariff PR are integrated into local `main`. Local `main` still contains unpublished work. The user authorized the matching backend for the phone build. The compatible backend and additive family metadata were deployed on 6 November after backups and live verification. Existing wage snapshots were not migrated.

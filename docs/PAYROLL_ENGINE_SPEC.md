@@ -86,13 +86,15 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 
 ## B) Data Model and Schema Mapping
 
+The tables live in Convex (`backend/convex/schema.ts`). The types below are the wire format the clients see: `uuid`, `date` and `timestamptz` values are strings. Convex has no foreign keys, unique constraints or defaults, so `NOT NULL`, defaults and uniqueness are enforced in the functions that write the rows.
+
 ### B.1 `user_shifts` — Core Shift Data
 
 | Column | Type | Nullable | Purpose |
 |--------|------|----------|---------|
 | `id` | `uuid` | No | Primary key, unique shift identifier |
-| `user_id` | `uuid` | Yes | Foreign key to `auth.users` |
-| `job_id` | `uuid` | No | Foreign key to `public.jobs` (NOT NULL; assigned by DB trigger when client omits it) |
+| `user_id` | `uuid` | Yes | The user's `users.id` |
+| `job_id` | `uuid` | No | The job's `id` (required) |
 | `shift_date` | `date` | No | The date of the shift (ISO: `YYYY-MM-DD`) |
 | `start_time` | `text` | No | Start time in `HH:MM` format |
 | `end_time` | `text` | No | End time in `HH:MM` format (supports cross-midnight) |
@@ -108,15 +110,14 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 - When `end_time <= start_time`, shift crosses midnight (e.g., 22:00 to 06:00)
 - `custom_pause_windows` is normalized before persistence; empty or fully invalid payloads become `NULL`
 - `custom_supplements` when present completely replaces snapshot supplements for this shift
-- Legacy clients that do not send `job_id` are automatically assigned the user's default job by a DB trigger
 
 ### B.2 `recurring_shifts` — Recurring Shift Templates
 
 | Column | Type | Nullable | Purpose |
 |--------|------|----------|---------|
 | `id` | `uuid` | No | Primary key |
-| `user_id` | `uuid` | No | Foreign key to `auth.users` |
-| `job_id` | `uuid` | No | Foreign key to `public.jobs` (NOT NULL; all generated virtual shifts inherit this job) |
+| `user_id` | `uuid` | No | The user's `users.id` |
+| `job_id` | `uuid` | No | The job's `id` (required; all generated virtual shifts inherit this job) |
 | `start_time` | `timetz` | No | Shift start time with timezone |
 | `end_time` | `timetz` | No | Shift end time with timezone |
 | `repeat_interval_weeks` | `smallint` | No | 0 = every week, 1 = every 2 weeks, ..., 8 = every 9 weeks |
@@ -142,8 +143,8 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 | Column | Type | Nullable | Default | Purpose |
 |--------|------|----------|---------|---------|
 | `id` | `uuid` | No | - | Primary key |
-| `user_id` | `uuid` | No | - | Foreign key to `auth.users` |
-| `job_id` | `uuid` | No | - | Foreign key to `public.jobs` (NOT NULL; controls which job's wage history is used) |
+| `user_id` | `uuid` | No | - | The user's `users.id` |
+| `job_id` | `uuid` | No | - | The job's `id` (required; controls which job's wage history is used) |
 | `from_date` | `date` | Yes | - | Effective date (`NULL` = baseline snapshot for this job) |
 | `hourly_wage` | `numeric` | No | - | Base hourly wage in the job currency |
 | `wage_level` | `integer` | Yes | - | Tariff level (1-9) or `NULL` for custom wage |
@@ -162,7 +163,7 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 | `revision` | `bigint` | No | `1` | Local-first sync revision |
 | `deleted_at` | `timestamptz` | Yes | `NULL` | Soft-delete marker |
 
-**Unique constraints (updated for multi-job):**
+**Unique rows (checked in code on write):**
 - `UNIQUE (user_id, job_id) WHERE from_date IS NULL AND deleted_at IS NULL` — one baseline per (user, job)
 - `UNIQUE (user_id, job_id, from_date) WHERE from_date IS NOT NULL AND deleted_at IS NULL` — one snapshot per (user, job, date)
 
@@ -183,7 +184,7 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 
 | Column | Type | Nullable | Default | Purpose |
 |--------|------|----------|---------|---------|
-| `user_id` | `uuid` | No | - | Primary key, FK to `auth.users` |
+| `user_id` | `uuid` | No | - | Primary key, the user's `users.id` |
 | `payroll_day` | `integer` | Yes | - | Day of month (1-31) when payroll is received |
 | `half_tax_month` | `integer` | Yes | - | Month (11 or 12) for half-tax; `NULL` = disabled |
 | `monthly_goal` | `integer` | Yes | `20000` | Monthly earnings goal in the active/default job currency |
@@ -193,7 +194,6 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 | `default_startup_tab` | `text` | No | `'home'` | App tab opened at launch |
 | `currency` | `text` | Yes | `'kr'` | Currency display symbol |
 | `theme` | `text` | No | `'dark'` | UI theme preference (`light`, `dark`, `system`) |
-| `profile_picture_url` | `text` | Yes | - | User's profile picture URL |
 | `created_at` | `timestamptz` | Yes | `now()` | Creation timestamp |
 | `updated_at` | `timestamptz` | No | `now()` | Last update timestamp |
 | `last_active` | `timestamptz` | Yes | `now()` | Last activity timestamp |
@@ -201,19 +201,19 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 **Behavior notes:**
 - Wage settings have been moved to `wage_snapshots` (historical accuracy)
 - `payroll_day`, `half_tax_month`, `monthly_goal` are now primarily owned by the `jobs` table; `user_settings` keeps mirrored copies for legacy client compatibility during the transition window
-- DB triggers keep `user_settings` and the default job in sync in both directions
+- `jobs.ts` and `userSettings.ts` copy changes to these fields between `user_settings` and the default job in both directions
 - `payroll_day` is used to calculate payout dates for snapshot selection. The pay engines take the payday of the shift's job, or of the default job for a shift without a job, then `user_settings.payroll_day`, then 1
 - The MCP tools end that chain on 15 instead of 1. They show and create a job with payday 15 when none is set (`backend/convex/lib/mcp/pay.ts`), and their earnings pass `user_settings.payroll_day` to `payoutScheduleFor`, which uses 15 when it gets none
 - `half_tax_month` applies to payout month, not worked month
 
 ### B.4.5 `jobs` — Employer/Workplace Entities
 
-Each user has one or more jobs. New table added in the multi-job rollout.
+Each user has one or more jobs.
 
 | Column | Type | Nullable | Default | Purpose |
 |--------|------|----------|---------|---------|
 | `id` | `uuid` | No | `gen_random_uuid()` | Primary key |
-| `user_id` | `uuid` | No | - | Foreign key to `auth.users` (ON DELETE CASCADE) |
+| `user_id` | `uuid` | No | - | The user's `users.id` |
 | `name` | `text` | No | - | Display name (1-100 chars) |
 | `color` | `text` | Yes | `NULL` | Hex color string (`#RRGGBB`) or NULL |
 | `is_default` | `boolean` | No | `false` | Exactly one active default per user |
@@ -228,14 +228,14 @@ Each user has one or more jobs. New table added in the multi-job rollout.
 | `archived_at` | `timestamptz` | Yes | `NULL` | Set when archived; hides from Add Shift pickers |
 | `deleted_at` | `timestamptz` | Yes | `NULL` | Soft-delete; retained for historical data |
 | `created_at` | `timestamptz` | No | `now()` | Creation timestamp |
-| `updated_at` | `timestamptz` | No | `now()` | Last update timestamp (maintained by trigger) |
+| `updated_at` | `timestamptz` | No | `now()` | Last update timestamp |
 | `revision` | `bigint` | No | `1` | Incremented on each update (for sync) |
 
-**Unique constraints:**
+**Unique rows (checked in code on write):**
 - `UNIQUE (user_id) WHERE is_default = true AND deleted_at IS NULL AND archived_at IS NULL` — one active default per user
 
 **Behavior notes:**
-- Every user gets a default job ("Jobb") created automatically on sign-up
+- The app creates the default job during onboarding or work setup
 - A default job cannot be deleted; the user must designate another job as default first
 - Archived jobs (`archived_at IS NOT NULL`) remain visible in historical shift views but are excluded from Add Shift pickers
 - Soft-deleted jobs (`deleted_at IS NOT NULL`) are excluded from all active queries
@@ -249,7 +249,7 @@ Payroll adjustments are payout-level amounts that are not tied to a single shift
 | Column | Type | Nullable | Default | Purpose |
 |--------|------|----------|---------|---------|
 | `id` | `uuid` | No | `gen_random_uuid()` | Primary key |
-| `user_id` | `uuid` | No | - | Foreign key to `auth.users` |
+| `user_id` | `uuid` | No | - | The user's `users.id` |
 | `job_id` | `uuid` | Yes | `NULL` | Optional job scope; `NULL` resolves to the default job for display and tax lookup |
 | `amount` | `numeric` | No | - | Adjustment amount in the row currency |
 | `currency` | `text` | No | `'kr'` | Display currency |
@@ -335,7 +335,7 @@ From `PayrollCalculator.presetWageRates` and `backend/convex/lib/shared/payroll/
 
 ## C) Active App Values Map
 
-The active product surfaces are the native iOS app and the web app in `web/`. This section maps the iOS views. The web app computes pay through `@payroll` (`computeShiftsForMonth` in `web/src/features/home/data.ts`). The historical Next.js app components (`components/app/TotalCard.tsx`, `NextPayrollCard`, `ShiftCard`, DAL cache tags, and SSR prefetch windows) are retired and are not part of the live payroll behavior.
+The active product surfaces are the native iOS app and the web app in `web/`. This section maps the iOS views. The web app computes pay through `@payroll` (`computeShiftsForMonth` in `web/src/features/home/data.ts`).
 
 ### C.1 Dashboard Total Card
 
@@ -410,7 +410,6 @@ Monthly totals remain shift-only. Payroll adjustments are shown in payout cards 
 Mirrors `ios/TidexApp/Models/*` and `backend/convex/lib/shared/payroll/types.ts`:
 
 ```typescript
-// ShiftRow now includes job_id
 type ShiftRow = {
   id: string;
   user_id: string;
@@ -426,7 +425,6 @@ type ShiftRow = {
   recurring_anchor_weekday?: number;
 };
 
-// WageSnapshot now includes job_id
 type WageSnapshot = {
   id: string;
   user_id: string;
@@ -445,7 +443,6 @@ type WageSnapshot = {
   created_at?: string;
 };
 
-// New Job type
 type Job = {
   id: string;
   user_id: string;
@@ -460,18 +457,6 @@ type Job = {
   deleted_at?: string | null;
   created_at?: string;
   updated_at?: string;
-};
-
-// ShiftData now includes jobs array
-type ShiftData = {
-  shifts: readonly ShiftWithComputations[];
-  defaultView: string;
-  settings: UserSettings;
-  jobs: readonly Job[];            // All active (non-deleted) jobs for the user
-  aggregates: ShiftsAggregates;
-  payoutTaxSettings: PayoutTaxSettings;
-  currentPayoutTaxSettings: PayoutTaxSettings;
-  breakDeductionEnabled: boolean;
 };
 
 type ShiftWithComputations = ShiftRow & {
@@ -791,7 +776,7 @@ Steps 3 and 4 keep snapshots from before the multi-job backfill (`job_id = NULL`
 
 ### E.4 Multiple Snapshots Same Date
 
-If multiple snapshots have the same `from_date` for the same `(user_id, job_id)`, behavior is undefined in the in-memory resolver, but the database constraint prevents it. The unique index `idx_wage_snapshots_unique_date` enforces one dated snapshot per `(user_id, job_id, from_date)` and `idx_wage_snapshots_baseline` enforces one baseline per `(user_id, job_id)`.
+If multiple snapshots have the same `from_date` for the same `(user_id, job_id)`, behavior is undefined in the in-memory resolver. The backend rejects a second live snapshot for the same `(user_id, job_id, from_date)` and a second baseline for the same `(user_id, job_id)`.
 
 ---
 
@@ -1314,15 +1299,11 @@ function shiftsOverlap(a, b): boolean {
 2. Preserve all shift data for viewing
 3. Give visual feedback (strikethrough) for excluded shifts
 
-### G.7 Historical Web Caching Note
-
-The retired Next.js app previously used React request caching and Next.js tag invalidation around payroll-derived reads. That web-specific behavior is historical context only and is no longer part of the active product surface.
-
 ---
 
 ## H) Active Data Access and Sync
 
-The active iOS app is local-first. Payroll reads are assembled from SwiftData repositories and are recalculated in memory from local rows. Convex is the sync backend and the shared server-side source for server tools, and the retired Next.js SSR windowing and cache-tag invalidation model is no longer part of the app behavior.
+The active iOS app is local-first. Payroll reads are assembled from SwiftData repositories and are recalculated in memory from local rows. Convex is the sync backend and the shared server-side source for server tools.
 
 ### H.1 iOS Local Read Context
 

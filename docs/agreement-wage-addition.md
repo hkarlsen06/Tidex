@@ -1,10 +1,10 @@
 # Your own hourly wage on agreement pay
 
 People on a collective agreement often earn more than the agreement's table rate for their level, for
-example with a trade certificate supplement (fagbrevstillegg) or local pay. Before this change the
-editors forced the table rate, so people switched to custom pay and lost the agreement's supplements,
-overtime and upkeep, or added an all-day local supplement that the agreement's evening supplements
-swallowed. Now an agreement entry can carry its own hourly wage.
+example with a trade certificate supplement (fagbrevstillegg) or local pay. An agreement
+entry can carry its own hourly wage, because forcing the table rate would push these people to custom
+pay without the agreement's supplements, overtime and upkeep, or to an all-day local supplement that
+the agreement's evening supplements swallow.
 
 ## Data
 
