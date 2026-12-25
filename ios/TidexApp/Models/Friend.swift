@@ -160,7 +160,7 @@ struct Friend: Codable, Identifiable, Equatable {
     if let phone, !phone.isEmpty {
       return formatPhoneNumber(phone)
     }
-    return "Unknown"
+    return String(localized: .shareRecipientUnknown)
   }
 
   /// Best available avatar URL

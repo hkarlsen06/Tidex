@@ -225,7 +225,7 @@ enum FriendsAPIClient {
         id: sharer.id,
         displayName: sharer.firstName ?? formattedUsername(sharer.username)
           ?? sharer.email?.components(separatedBy: "@").first
-          ?? "Unknown",
+          ?? String(localized: .shareRecipientUnknown),
         initials: makeInitials(
           from: sharer.firstName ?? sharer.username ?? sharer.email?.components(separatedBy: "@")
             .first

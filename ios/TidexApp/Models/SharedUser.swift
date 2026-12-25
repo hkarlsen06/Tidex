@@ -133,7 +133,7 @@ internal struct SharedUser: Codable, Identifiable, Equatable, Hashable {
     if let phone, !phone.isEmpty {
       return phone
     }
-    return "Unknown"
+    return String(localized: .shareRecipientUnknown)
   }
 
   /// First name only (first word of displayName), for compact toolbar display

@@ -387,7 +387,7 @@ final class LocalSharer {
     if let phone, !phone.isEmpty {
       return phone
     }
-    return "Unknown"
+    return String(localized: .shareRecipientUnknown)
   }
 
   var avatarUrl: String? {
