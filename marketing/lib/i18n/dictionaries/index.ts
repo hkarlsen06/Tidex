@@ -24,5 +24,5 @@ const dictionaries = {
 export type Dictionary = (typeof dictionaries)[Locale];
 
 export function getMarketingDictionary(locale: Locale): Dictionary {
-  return dictionaries[locale] ?? dictionaries.no;
+  return dictionaries[locale];
 }

@@ -564,7 +564,7 @@ net            = gross * (1 - tax_percent / 100)`,
           list: [
             '`ios/TidexApp/Services/Payroll/PayrollEngine.swift` handles months, tax lookup and overtime.',
             '`ios/TidexApp/Services/Payroll/PayrollCalculator.swift` prices one shift.',
-            '`ios/TidexApp/Services/Payroll/BreakDeduction.swift` and `ConflictExclusion.swift` handle breaks and overlaps.',
+            '`ios/Shared/BreakDeduction.swift` handles breaks and `ios/TidexApp/Services/Payroll/ConflictExclusion.swift` handles overlaps.',
             '`ios/Shared/PayPeriod.swift` works out pay periods and paydays.',
             '`backend/convex/lib/shared/payroll/calc.ts` is the TypeScript version used by server-side tools.',
           ],

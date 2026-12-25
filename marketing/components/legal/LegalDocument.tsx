@@ -11,7 +11,6 @@ interface LegalSection {
   heading: string;
   paragraphs?: readonly string[];
   importantNote?: { label: string; text: string };
-  listIntro?: string;
   list?: readonly LegalListItem[];
   subsections?: readonly { subheading: string; text: string }[];
   closingParagraph?: string;
@@ -32,7 +31,7 @@ export function LegalDocument({ content, headerAction }: LegalDocumentProps) {
       <div className="mb-2 flex flex-wrap items-start gap-3">
         <div>
           <h1 className="text-text-primary text-3xl font-semibold">{content.title}</h1>
-          <p className="text-text-muted" suppressHydrationWarning>
+          <p className="text-text-muted">
             {content.lastUpdatedLabel}: {formattedDate}
           </p>
         </div>
@@ -55,8 +54,6 @@ export function LegalDocument({ content, headerAction }: LegalDocumentProps) {
               <strong>{section.importantNote.label}</strong> {section.importantNote.text}
             </p>
           )}
-
-          {section.listIntro ? <p>{section.listIntro}</p> : null}
 
           {section.list && (
             <ul className="list-disc space-y-2 pl-5 text-sm text-text-secondary">

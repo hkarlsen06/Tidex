@@ -103,7 +103,6 @@ export function PayrollDocsPage({ docs }: { docs: PayrollDocs }) {
         </div>
       </nav>
 
-      {/* Main Content */}
       <main className="mx-auto box-content max-w-4xl px-6 py-12 sm:px-8 sm:py-16 lg:py-20">
         <div className="space-y-20 sm:space-y-24">
           {docs.sections.map((section) => (
@@ -115,7 +114,6 @@ export function PayrollDocsPage({ docs }: { docs: PayrollDocs }) {
 
         <hr className="my-16 border-border-subtle sm:my-20" />
 
-        {/* Bug Report CTA */}
         <section className="rounded-xl border border-border-subtle bg-surface-secondary p-10 text-center sm:p-12">
           <div className="mx-auto max-w-xl space-y-5">
             <h2 className="text-xl font-semibold leading-tight text-text-primary sm:text-2xl">
@@ -134,7 +132,6 @@ export function PayrollDocsPage({ docs }: { docs: PayrollDocs }) {
         </section>
       </main>
 
-      {/* Footer */}
       <footer className="border-t border-border-subtle py-8">
         <div className="container mx-auto px-6 text-center sm:px-8">
           <p className="text-sm text-text-muted">© 2026 Tidex</p>

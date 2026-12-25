@@ -1,6 +1,6 @@
 // The live maintenance switch. `scripts/app-status` writes it to the KV key `status` in the
 // `APP_STATUS` namespace, and `functions/app-config.json.js` lays it over app-config.json, so it
-// reaches every app without a deploy. Both use these two functions, so they agree on what is valid.
+// reaches every app without a deploy. Both check it with `parseLiveStatus`, so they agree on what is valid.
 
 const words = (value) => (typeof value === "string" && value.trim() !== "" ? value : undefined);
 

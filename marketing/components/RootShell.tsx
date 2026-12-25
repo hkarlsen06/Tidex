@@ -35,7 +35,7 @@ export const rootViewport: Viewport = {
 
 export function RootShell({ lang, children }: { lang: string; children: ReactNode }) {
   return (
-    <html lang={lang} className="dark">
+    <html lang={lang}>
       <body className={`${poppins.variable} bg-background text-foreground`}>
         {children}
       </body>
