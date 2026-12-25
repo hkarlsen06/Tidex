@@ -441,19 +441,16 @@ extension ProfileSettingsViewModel {
 
   /// Sends the image to the deployment, which stores it and replaces the previous one.
   /// - Returns: The URL of the stored picture.
-  private func uploadAvatarFile(_ preparedUpload: ProfileAvatarEncoder.PreparedUpload) async throws
-    -> String
-  {
+  private func uploadAvatarFile(_ jpeg: Data) async throws -> String {
     var forceRefresh = false
     while true {
       var request = URLRequest(url: ConvexAPI.configuredSiteURL.appending(path: "profile-picture"))
       request.httpMethod = "POST"
-      request.setValue(preparedUpload.contentType, forHTTPHeaderField: "Content-Type")
+      request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
       if let token = try await AuthSessionManager.shared.convexToken(forceRefresh: forceRefresh) {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
       }
-      let (data, response) = try await URLSession.shared.upload(
-        for: request, from: preparedUpload.data)
+      let (data, response) = try await URLSession.shared.upload(for: request, from: jpeg)
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       if status == 401, !forceRefresh {
         forceRefresh = true
@@ -467,8 +464,9 @@ extension ProfileSettingsViewModel {
   }
 
   /// Upload a new profile picture
-  /// - Parameter imageData: The image data to upload (will be converted to WebP)
-  func uploadProfilePicture(_ imageData: Data) async {
+  /// - Parameter jpeg: The cropped picture. It stays a JPEG, because Chrome and Firefox can't show
+  ///   HEIC in the web app and iOS can't write WebP.
+  func uploadProfilePicture(_ jpeg: Data) async {
     // Prevent duplicate taps
     guard !isUploadingAvatar else { return }
     guard let currentUserId = userId else { return }
@@ -479,11 +477,7 @@ extension ProfileSettingsViewModel {
     let previousUrl = profilePictureUrl
 
     do {
-      // Convert to modern format for smaller file size off-main.
-      // Priority: WebP > HEIC > JPEG.
-      let preparedUpload = await ProfileAvatarEncoder.prepareUpload(imageData)
-
-      let publicUrl = try await uploadAvatarFile(preparedUpload)
+      let publicUrl = try await uploadAvatarFile(jpeg)
       _ = try await settingsRepository.updateSettings(
         for: currentUserId, profilePictureUrl: publicUrl)
 
