@@ -47,7 +47,6 @@ export const registerPush = mutation({
   args: {
     platform: literals("ios", "android", "web"),
     apns_token: v.optional(v.string()),
-    fcm_token: v.optional(v.string()),
     device_id: v.optional(v.string()),
     device_model: v.optional(v.string()),
     app_version: v.optional(v.string()),
@@ -55,54 +54,39 @@ export const registerPush = mutation({
   handler: async (ctx, args) => {
     const { actor: user } = await requireViewer(ctx);
     const apns = args.apns_token || undefined;
-    const fcm = args.fcm_token || undefined;
-    if (apns === undefined && fcm === undefined) reject("invalid", "Either apnsToken or fcmToken is required");
+    if (apns === undefined) reject("invalid", "apns_token is required");
     // A token of an ended session passes for up to a minute, and an open app registers again.
     const identity = await ctx.auth.getUserIdentity();
     const sessionId = identity === null ? undefined : clerkSessionId(identity);
     if (sessionId !== undefined && (await endedSession(ctx, sessionId)) !== null) reject("session_ended");
 
     // A device token belongs to whoever registered it last.
-    if (apns !== undefined) {
-      for (const d of await ctx.db
-        .query("push_devices")
-        .withIndex("by_apns_token", (q) => q.eq("apns_token", apns))
-        .collect()) {
-        if (d.user_id !== user.id) await ctx.db.delete(d._id);
-      }
+    for (const d of await ctx.db
+      .query("push_devices")
+      .withIndex("by_apns_token", (q) => q.eq("apns_token", apns))
+      .collect()) {
+      if (d.user_id !== user.id) await ctx.db.delete(d._id);
     }
     const matches = args.device_id === undefined ? [] : await matchingDevices(ctx, user.id, args.device_id);
     let existing = newest(matches);
     if (existing === undefined) {
       const mine = await ownDevices(ctx, user.id);
-      if (fcm !== undefined) {
-        existing = mine.find((d) => d.fcm_token === fcm);
-      } else {
-        // A reinstall can keep the token under a new device id. A row that lost its alert
-        // token still names it in fcm_token, and would block the insert below.
-        const sameToken = mine.filter((d) => d.apns_token === apns || d.fcm_token === apnsPlaceholder(apns!));
-        // Older clients omit the device id. Any other row is another of the user's phones
-        // and keeps its registration.
-        existing = newest(sameToken) ?? newest(mine.filter((d) => d.platform === args.platform && d.device_id === undefined));
-      }
+      // A reinstall can keep the token under a new device id. A row that lost its alert
+      // token still names it in fcm_token, and would block the insert below.
+      const sameToken = mine.filter((d) => d.apns_token === apns || d.fcm_token === apnsPlaceholder(apns));
+      // Older clients omit the device id. Any other row is another of the user's phones
+      // and keeps its registration.
+      existing = newest(sameToken) ?? newest(mine.filter((d) => d.platform === args.platform && d.device_id === undefined));
     }
 
     if (existing !== undefined) {
-      // An fcm_token belongs to one device, so an update can't take another row's.
-      if (fcm !== undefined && fcm !== existing.fcm_token) {
-        const holder = await ctx.db
-          .query("push_devices")
-          .withIndex("by_fcm_token", (q) => q.eq("fcm_token", fcm))
-          .first();
-        if (holder !== null) reject("conflict", "fcm token is registered to another device");
-      }
       await updateRegistration(ctx, existing, {
         device_id: args.device_id,
         device_model: args.device_model,
         app_version: args.app_version,
-        apns_environment: apns !== undefined && apns !== existing.apns_token ? undefined : existing.apns_environment,
-        apns_token: apns ?? existing.apns_token,
-        fcm_token: fcm ?? existing.fcm_token,
+        apns_environment: apns !== existing.apns_token ? undefined : existing.apns_environment,
+        apns_token: apns,
+        fcm_token: existing.fcm_token,
         clerk_session_id: sessionId,
       });
       for (const d of matches) {
@@ -111,7 +95,7 @@ export const registerPush = mutation({
       return { success: true, action: "updated" };
     }
 
-    const fcmToken = fcm ?? apnsPlaceholder(apns!);
+    const fcmToken = apnsPlaceholder(apns);
     const taken = await ctx.db
       .query("push_devices")
       .withIndex("by_fcm_token", (q) => q.eq("fcm_token", fcmToken))
