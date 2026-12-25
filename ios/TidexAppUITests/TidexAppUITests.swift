@@ -755,7 +755,7 @@ final class TidexAppUITests: XCTestCase {
     let composer = waitForComposerInput(in: app, timeout: defaultTimeout)
     composer.tap()
     composer.typeText(sentMessageText)
-    sendButton(in: app).tap()
+    tapOnceStill(sendButton(in: app))
     XCTAssertTrue(
       waitForComposerToClear(in: app, timeout: defaultTimeout),
       "Expected composer to clear after submitting message")
@@ -938,6 +938,23 @@ final class TidexAppUITests: XCTestCase {
     app.descendants(matching: .any)
       .matching(NSPredicate(format: "label CONTAINS %@", label))
       .firstMatch
+  }
+
+  /// Typing can hide the keyboard and bring it back, which moves the composer. A tap in between
+  /// lands where the button was.
+  @MainActor
+  private func tapOnceStill(_ element: XCUIElement) {
+    let deadline = Date().addingTimeInterval(defaultTimeout)
+    var frame = element.frame
+    var stillSince = Date()
+    while Date().timeIntervalSince(stillSince) < 1, Date() < deadline {
+      RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+      if element.frame != frame {
+        frame = element.frame
+        stillSince = Date()
+      }
+    }
+    element.tap()
   }
 
   private func sendButton(in app: XCUIApplication) -> XCUIElement {
