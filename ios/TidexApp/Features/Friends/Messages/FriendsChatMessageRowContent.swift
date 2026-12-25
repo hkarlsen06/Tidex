@@ -154,6 +154,10 @@ struct FriendsChatMessageRowContent: View {
       )
     }
     .motionProbe("reply-swipe", renderedReplySwipeOffset)
+    .sensoryFeedback(.impact(weight: .medium), trigger: hasTriggeredReplySwipeHaptic) {
+      _, newValue in
+      newValue
+    }
   }
 
   @ViewBuilder
@@ -212,7 +216,7 @@ struct FriendsChatMessageRowContent: View {
           groupContext: payloadGroupContext(
             at: layout.imagePayloadStartIndex + index, layout: layout),
           canReact: message.canReact,
-          isHighlighted: false,
+          isHighlighted: isHighlighted,
           onOpenImageAttachment: onOpenImageAttachment,
           onShowReactionMenu: onShowReactionMenu
         )
@@ -627,10 +631,6 @@ struct FriendsChatMessageRowContent: View {
       } actionLabel: {
         replySwipeActionLabel
           .opacity(replySwipeActionOpacity(for: id))
-      }
-      .sensoryFeedback(.impact(weight: .medium), trigger: hasTriggeredReplySwipeHaptic) {
-        _, newValue in
-        newValue
       }
     } else {
       content()
