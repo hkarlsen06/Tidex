@@ -89,6 +89,25 @@ final class AssistantPrivacyTests: XCTestCase {
     XCTAssertTrue(index.deletedAll)
   }
 
+  func testASlowCleanupDoesNotWipeTheNextSignInsItems() async {
+    let index = RecordingIndex()
+    index.holdsDeleteAll = true
+    let queue = AssistantCleanupQueue()
+    let cleanup = AssistantSpotlight.startRemoveAll(index: index, cleanupQueue: queue)
+
+    // Returns while the cleanup is stuck, so the refresh that calls it can go on.
+    await AssistantSpotlight.reindex(
+      userId: userId, shifts: shifts, jobs: jobs, now: now, access: .user(id: userId),
+      index: index, cleanupQueue: queue)
+    XCTAssertEqual(index.indexed, [])
+
+    index.releaseDeleteAll()
+    await cleanup.value
+
+    XCTAssertTrue(index.deletedAll)
+    XCTAssertEqual(index.indexed, ["ShiftEntity:tomorrow", "JobEntity:cafe"])
+  }
+
   func testSignOutRemovesDonatedJobActions() async throws {
     let donations = IntentDonationManager.shared
     let intent = AddShiftIntent(
@@ -165,6 +184,14 @@ private final class RecordingIndex: AssistantSearchIndex {
   var indexed: [String] = []
   var deletedTypes: [String] = []
   var deletedAll = false
+  var holdsDeleteAll = false
+  private var heldDeleteAll: CheckedContinuation<Void, Never>?
+
+  func releaseDeleteAll() {
+    holdsDeleteAll = false
+    heldDeleteAll?.resume()
+    heldDeleteAll = nil
+  }
 
   func indexAppEntities(_ appEntities: [some IndexedEntity], priority: Int) {
     indexed += appEntities.map { "\(type(of: $0)):\($0.id)" }
@@ -174,7 +201,12 @@ private final class RecordingIndex: AssistantSearchIndex {
     deletedTypes.append("\(entityType)")
   }
 
-  func deleteAllSearchableItems() {
+  func deleteAllSearchableItems() async {
+    if holdsDeleteAll {
+      await withCheckedContinuation { heldDeleteAll = $0 }
+    }
+    // A late delete also takes what was indexed before it finished.
+    indexed = []
     deletedAll = true
   }
 }

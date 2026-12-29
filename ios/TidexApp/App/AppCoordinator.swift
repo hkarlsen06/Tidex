@@ -366,7 +366,7 @@ final class AppCoordinator {
         appState: String(describing: appState),
         authEvent: "initial_session"
       )
-      await AssistantSpotlight.removeAll()
+      AssistantSpotlight.startRemoveAll()
       appState = .unauthenticated
       return
     }
@@ -1299,7 +1299,7 @@ final class AppCoordinator {
     OnboardingFirstShiftCarryoverStore.clear()
 
     // After the cached user is gone, so a refresh still in flight can't index again.
-    await AssistantSpotlight.removeAll()
+    AssistantSpotlight.startRemoveAll()
   }
 
   private func resetPayrollCaches() {

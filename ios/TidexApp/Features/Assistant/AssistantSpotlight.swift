@@ -15,6 +15,37 @@ protocol AssistantSearchIndex: Sendable {
 // CSSearchableIndex is documented as safe to use from any thread.
 extension CSSearchableIndex: @retroactive @unchecked Sendable, AssistantSearchIndex {}
 
+/// Lets Spotlight cleanups run without holding up launch or sign-out. A cleanup deletes
+/// everything, so a reindex that arrives meanwhile runs after it.
+@MainActor
+final class AssistantCleanupQueue {
+  static let shared = AssistantCleanupQueue()
+
+  private var runningCount = 0
+  private var pendingReindex: (@MainActor () async -> Void)?
+
+  func start(_ cleanup: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+    runningCount += 1
+    // It belongs to the account that is leaving.
+    pendingReindex = nil
+    return Task {
+      await cleanup()
+      runningCount -= 1
+      guard runningCount == 0, let reindex = pendingReindex else { return }
+      pendingReindex = nil
+      await reindex()
+    }
+  }
+
+  /// Keeps the latest `reindex` for when the cleanups end.
+  /// - Returns: false when no cleanup is running, so the caller should go ahead itself.
+  func postpone(_ reindex: @escaping @MainActor () async -> Void) -> Bool {
+    guard runningCount > 0 else { return false }
+    pendingReindex = reindex
+    return true
+  }
+}
+
 /// Keeps Spotlight's copy of the user's shifts and jobs in step with the local store.
 @MainActor
 enum AssistantSpotlight {
@@ -23,7 +54,8 @@ enum AssistantSpotlight {
   /// Replaces the indexed shifts and jobs with `userId`'s. Deleted shifts drop out because
   /// every call starts from an empty index. Indexes nothing unless `userId` is signed in and
   /// acting for themself. Skips the CoreSpotlight XPC round-trip when the indexed payload
-  /// matches the last persisted SHA256 digest.
+  /// matches the last persisted SHA256 digest. Returns at once while a cleanup is running, and
+  /// indexes after it.
   static func reindex(
     userId: String,
     shifts: [ShiftWithComputations],
@@ -31,8 +63,20 @@ enum AssistantSpotlight {
     now: Date = Date(),
     access: AssistantAccess? = nil,
     index: any AssistantSearchIndex = CSSearchableIndex.default(),
-    digestStore: UserDefaults? = nil
+    digestStore: UserDefaults? = nil,
+    cleanupQueue: AssistantCleanupQueue? = nil
   ) async {
+    let queue = cleanupQueue ?? (index is CSSearchableIndex ? .shared : nil)
+    if let queue,
+      queue.postpone({
+        await reindex(
+          userId: userId, shifts: shifts, jobs: jobs, now: now, access: access, index: index,
+          digestStore: digestStore)
+      })
+    {
+      return
+    }
+
     let store = digestStore ?? (index is CSSearchableIndex ? .standard : nil)
     let normalizedUserId = userId.lowercased()
     let currentAccess = access ?? .current
@@ -78,6 +122,15 @@ enum AssistantSpotlight {
   }
 
   /// Sign-out and account switches call this, so the next account never finds these items.
+  /// Doesn't wait for the system, which can take many seconds to answer.
+  @discardableResult
+  static func startRemoveAll(
+    index: any AssistantSearchIndex = CSSearchableIndex.default(),
+    cleanupQueue: AssistantCleanupQueue = .shared
+  ) -> Task<Void, Never> {
+    cleanupQueue.start { await removeAll(index: index) }
+  }
+
   static func removeAll(
     index: any AssistantSearchIndex = CSSearchableIndex.default(),
     digestStore: UserDefaults? = nil
