@@ -72,7 +72,7 @@ function toArgs(f: Filters, openedSince: string | undefined): ListArgs {
 
 /** AdminUsersView: a searchable, sortable, filterable table of accounts, and one account's detail. */
 export function Users() {
-  const { user: userId, since } = useSearch({ from: "/_app/settings/admin/users" });
+  const { user: userId, since, stat, days } = useSearch({ from: "/_app/settings/admin/users" });
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<Filters>(DEFAULTS);
@@ -114,13 +114,13 @@ export function Users() {
   };
 
   const open = (user: AdminUser) => void navigate({ to: "/settings/admin/users", search: { user: user.id }, replace: false });
-  const close = () => void navigate({ to: "/settings/admin/users", search: {} });
+  const close = () => void (stat ? navigate({ to: "/settings/admin/stats", search: { stat, days } }) : navigate({ to: "/settings/admin/users", search: {} }));
 
   if (userId) {
     const known = rows.find((u) => u.id === userId) ?? overrides[userId] ?? null;
     return (
       <Pane id={userId} depth={1}>
-        <UserById userId={userId} known={known} onChange={(u) => setOverrides((o) => ({ ...o, [u.id]: u }))} onBack={close} />
+        <UserById userId={userId} known={known} onChange={(u) => setOverrides((o) => ({ ...o, [u.id]: u }))} onBack={close} backLabel={stat ? "Stats" : "Users"} />
       </Pane>
     );
   }
@@ -237,7 +237,7 @@ export function Users() {
 }
 
 /** The detail for an id: the row from the list when it is loaded, else one fetched by id. */
-function UserById({ userId, known, onChange, onBack }: { userId: string; known: AdminUser | null; onChange: (user: AdminUser) => void; onBack: () => void }) {
+function UserById({ userId, known, onChange, onBack, backLabel }: { userId: string; known: AdminUser | null; onChange: (user: AdminUser) => void; onBack: () => void; backLabel: string }) {
   const lookup = useRead(api.admin.listUsers, known ? null : { page: 1, per_page: 5, search: userId });
   const user = known ?? lookup.data?.users.find((u) => u.id === userId) ?? null;
   const state = user ? "user" : lookup.error !== undefined ? "error" : lookup.data ? "missing" : "loading";
@@ -245,7 +245,7 @@ function UserById({ userId, known, onChange, onBack }: { userId: string; known: 
     <Swap id={state}>
       <Present>
         {user ? (
-          <UserDetail user={user} onChange={onChange} onBack={onBack} />
+          <UserDetail user={user} onChange={onChange} onBack={onBack} backLabel={backLabel} />
         ) : lookup.error !== undefined ? (
           <ErrorNote message={adminError(lookup.error)} />
         ) : lookup.data ? (

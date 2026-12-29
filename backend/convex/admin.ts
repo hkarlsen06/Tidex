@@ -1,6 +1,6 @@
 import { isLive } from "./jobs";
 import { isTimeZone } from "./lib/scheduleTimeZone";
-import { addDays, isoWeekMonday } from "./lib/shared/payroll/dates";
+import { addDays } from "./lib/shared/payroll/dates";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
@@ -27,16 +27,16 @@ import { softDeleteMessage } from "./messages";
 // The functions behind the app's admin screens, which decode their JSON keys. The admin
 // role is the check.
 //
-// ponytail: the stats and user list read whole tables in one query. The largest,
-// user_shifts, had 3,283 rows in October 2026. Move them to a paginating action when a
-// table nears Convex's per-query read limit.
+// ponytail: the user list reads whole tables in one query. The largest, user_shifts, had
+// 9,249 rows in December 2026. Page it, as adminStats.ts does, when it nears Convex's
+// limit of 32,000 rows per query.
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
 type Json = Record<string, unknown>;
 
 /** The signed-in admin, not the impersonated user. */
-async function requireAdmin(ctx: QueryCtx) {
+export async function requireAdmin(ctx: QueryCtx) {
   const { actor } = await requireViewer(ctx);
   if (actor.role !== "admin") throw new ConvexError({ code: "forbidden", message: "Admin access required" });
   return actor;
@@ -62,51 +62,14 @@ async function logAction(
   });
 }
 
-const language = (locale: string | undefined) => (/^(no|nb|nn)([-_].*)?$/i.test(locale ?? "") ? "no" : "en");
-const percent = (part: number, whole: number) => (whole === 0 ? "–" : `${Math.round((100 * part) / whole)}%`);
-
-function requireTimeZone(timeZone: string) {
+export const language = (locale: string | undefined) => (/^(no|nb|nn)([-_].*)?$/i.test(locale ?? "") ? "no" : "en");
+export function requireTimeZone(timeZone: string) {
   if (!isTimeZone(timeZone)) throw new ConvexError({ code: "invalid", message: `Unknown time zone ${timeZone}` });
 }
 
-/** One point per week for the last `weeks` weeks. */
-function weeklyCounts(times: (string | undefined)[], localDate: (ms: number) => string, weeks: number) {
-  const counts = new Map<string, number>();
-  for (const t of times) {
-    if (t === undefined) continue;
-    const week = isoWeekMonday(localDate(Date.parse(t)));
-    counts.set(week, (counts.get(week) ?? 0) + 1);
-  }
-  const thisWeek = isoWeekMonday(localDate(Date.now()));
-  return Array.from({ length: weeks }, (_, i) => addDays(thisWeek, -7 * (weeks - 1 - i))).map((date) => ({
-    date,
-    value: counts.get(date) ?? 0,
-  }));
-}
+export const nameOf = (u: Doc<"users"> | null | undefined) => u?.name ?? null;
 
-/** The top 8 labels and "Other". */
-function breakdown(title: string, labels: (string | null | undefined)[]): Json {
-  const counts = new Map<string, number>();
-  for (const label of labels) {
-    const key = label === null || label === undefined || label === "" ? "Unknown" : label;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  const ranked = [...counts.entries()].sort(([la, a], [lb, b]) => b - a || la.localeCompare(lb));
-  const grouped = new Map(ranked.slice(0, 8));
-  const other = ranked.slice(8).reduce((sum, [, n]) => sum + n, 0);
-  if (other > 0) grouped.set("Other", (grouped.get("Other") ?? 0) + other);
-  return {
-    kind: "bars",
-    title,
-    rows: [...grouped.entries()]
-      .sort(([la, a], [lb, b]) => Number(la === "Other") - Number(lb === "Other") || b - a || la.localeCompare(lb))
-      .map(([label, value]) => ({ label, value })),
-  };
-}
-
-const nameOf = (u: Doc<"users"> | null | undefined) => u?.name ?? null;
-
-async function avatarOf(ctx: QueryCtx, user: Doc<"users"> | null) {
+export async function avatarOf(ctx: QueryCtx, user: Doc<"users"> | null) {
   if (user === null) return null;
   const settings = await ctx.db
     .query("user_settings")
@@ -487,364 +450,6 @@ export const activeUsersChart = query({
       users: dailyUsers.get(date)?.size ?? 0,
     }));
     return { hours, days };
-  },
-});
-
-// ---------- Dashboard ----------
-
-export const stats = query({
-  args: { time_zone: v.optional(v.string()) },
-  handler: async (ctx, args) => {
-    const admin = await requireAdmin(ctx);
-    const tz = args.time_zone ?? "Europe/Oslo";
-    requireTimeZone(tz);
-    const dateFormatter = new Intl.DateTimeFormat("en-CA", { timeZone: tz });
-    const localDate = (ms: number) => dateFormatter.format(new Date(ms));
-    const users = await ctx.db.query("users").collect();
-    const lastActive = await lastActiveByUser(ctx);
-    const others = users.filter((u) => u.id !== admin.id);
-    const active7 = others.filter((u) => (lastActive.get(u.id) ?? "") >= since(7)).length;
-    const active30 = new Set(others.filter((u) => (lastActive.get(u.id) ?? "") >= since(30)).map((u) => u.id));
-    const activity = await ctx.db.query("user_app_activity").collect();
-    const openers = activity.filter((a) => a.last_active_at >= since(30) && a.user_id !== admin.id);
-    const accounts = users.length;
-    const providerLabel: Json = { apple: "Apple", google: "Google", email: "Email", phone: "Phone" };
-
-    const usersSection = {
-      title: "Users",
-      items: [
-        {
-          kind: "tiles",
-          tiles: [
-            { label: "Accounts", value: String(accounts) },
-            { label: "New in 30 days", value: String(users.filter((u) => u.created_at >= since(30)).length) },
-            { label: "Active in 7 days", value: String(active7) },
-            { label: "Active in 30 days", value: String(active30.size) },
-          ],
-        },
-        { kind: "series", title: "New accounts per week", points: weeklyCounts(users.map((u) => u.created_at), localDate, 26) },
-        breakdown(
-          "Sign-in method",
-          users.map((u) => {
-            const p = u.providers?.[0];
-            return p === undefined ? undefined : ((providerLabel[p] as string | undefined) ?? p);
-          }),
-        ),
-      ],
-    };
-
-    const preauth = await ctx.db.query("onboarding_preauth_steps").collect();
-    const cohort = new Set(preauth.filter((p) => p.step === "welcome" && p.reached_at >= since(30)).map((p) => p.install_id));
-    const preauthCount = (step: string) => preauth.filter((p) => p.step === step && cohort.has(p.install_id)).length;
-    const beforeSignup = {
-      title: "Before sign-up",
-      items: [
-        {
-          kind: "funnel",
-          title: "Installs in the last 30 days",
-          rows: [
-            { label: "Saw the welcome screen", value: preauthCount("welcome") },
-            { label: "Opened the demo", value: preauthCount("add_shift_simulator") },
-            { label: "Saved a demo shift", value: preauthCount("demo_shift_added") },
-            { label: "Reached sign-up", value: preauthCount("signup_screen") },
-          ],
-        },
-        {
-          kind: "list",
-          rows: [
-            { label: "Skipped the demo", value: String(preauthCount("demo_skipped")) },
-            { label: "Went to log in", value: String(preauthCount("login_screen")) },
-          ],
-        },
-        breakdown(
-          "Installs by platform",
-          preauth.filter((p) => p.step === "welcome" && cohort.has(p.install_id)).map((p) => (p.platform === "web" ? "Web" : "iOS")),
-        ),
-      ],
-    };
-
-    const funnel = await ctx.db.query("onboarding_funnel_steps").collect();
-    const stepCount = (step: string) => funnel.filter((f) => f.step === step).length;
-    const split = (title: string, steps: [string, string][]): Json => ({
-      kind: "bars",
-      title,
-      rows: steps.map(([step, label]) => ({ label, value: stepCount(step) })),
-    });
-    const viaLabels: Json = { manual: "Add screen", recurring: "Recurring schedule", clock: "Clock in", calendar_import: "Calendar import" };
-    const setup = {
-      title: "Setup after sign-up",
-      items: [
-        {
-          kind: "funnel",
-          title: "Setup",
-          rows: [
-            ["postauth_purpose", "Purpose"],
-            ["postauth_jobBasics", "Job"],
-            ["postauth_wage", "Wage"],
-            ["onboarding_completed", "Finished setup"],
-            ["first_shift_added", "Added a first shift"],
-          ].map(([step, label]) => ({ label, value: stepCount(step!) })),
-        },
-        breakdown(
-          "Finished setup on",
-          funnel.filter((f) => f.step === "onboarding_completed").map((f) => (f.platform === "web" ? "Web" : "iOS")),
-        ),
-        breakdown(
-          "First shift added with",
-          funnel
-            .filter((f) => f.step.startsWith("first_shift_via_"))
-            .map((f) => {
-              const via = f.step.slice("first_shift_via_".length);
-              return (viaLabels[via] as string | undefined) ?? via;
-            }),
-        ),
-        split("Purpose", [
-          ["purpose_pay", "Track pay"],
-          ["purpose_friends", "See friends' shifts"],
-          ["purpose_invited", "Skipped, opened an invite"],
-        ]),
-        split("Wage type", [
-          ["wage_hourly", "Own hourly wage"],
-          ["wage_tariff", "Tariff"],
-        ]),
-        split("Demo shift after setup", [
-          ["demo_shift_saved", "Kept"],
-          ["demo_shift_dismissed", "Declined"],
-        ]),
-        { kind: "list", rows: [{ label: "Started from the demo shift", value: String(stepCount("demo_shift_prefilled")) }] },
-      ],
-    };
-
-    const shifts = await ctx.db.query("user_shifts").collect();
-    const recurring = await ctx.db.query("recurring_shifts").collect();
-    const firstShift = new Map<string, string>();
-    for (const s of [...shifts, ...recurring]) {
-      if (s.created_at === undefined) continue;
-      const current = firstShift.get(s.user_id);
-      if (current === undefined || s.created_at < current) firstShift.set(s.user_id, s.created_at);
-    }
-    const accountRows = users.map((u) => ({ u, first: firstShift.get(u.id), active: active30.has(u.id) }));
-    const within = (r: (typeof accountRows)[number], days: number) =>
-      r.first !== undefined && Date.parse(r.first) < Date.parse(r.u.created_at) + days * DAY_MS;
-    const recent = accountRows.filter((r) => r.u.created_at >= since(97) && r.u.created_at < since(7));
-    const settled = accountRows.filter((r) => r.u.created_at >= since(120) && r.u.created_at < since(30));
-    const dayOne = recent.filter((r) => within(r, 1)).length;
-    const firstWeek = recent.filter((r) => within(r, 7)).length;
-    const returned = settled.filter((r) => r.active).length;
-    const monthStart = `${localDate(Date.now()).slice(0, 7)}-01`;
-    const cohortStart = (() => {
-      const d = new Date(`${monthStart}T00:00:00Z`);
-      d.setUTCMonth(d.getUTCMonth() - 5);
-      return d.toISOString().slice(0, 7);
-    })();
-    const cohorts = new Map<string, { total: number; logged: number; active: number }>();
-    for (const r of accountRows) {
-      const month = localDate(Date.parse(r.u.created_at)).slice(0, 7);
-      if (month < cohortStart) continue;
-      const c = cohorts.get(month) ?? { total: 0, logged: 0, active: 0 };
-      c.total += 1;
-      if (r.first !== undefined) c.logged += 1;
-      if (r.active) c.active += 1;
-      cohorts.set(month, c);
-    }
-    const monthName = (month: string) =>
-      new Date(`${month}-01T00:00:00Z`).toLocaleString("en", { month: "short", timeZone: "UTC" });
-    const activation = {
-      title: "Activation",
-      items: [
-        {
-          kind: "tiles",
-          tiles: [
-            { label: "Shift on day one", value: percent(dayOne, recent.length), caption: `of ${recent.length} new accounts`, progress: recent.length > 0 ? dayOne / recent.length : null },
-            { label: "Shift in week one", value: percent(firstWeek, recent.length), caption: `of ${recent.length} new accounts`, progress: recent.length > 0 ? firstWeek / recent.length : null },
-            { label: "Came back", value: percent(returned, settled.length), caption: "after 30+ days", progress: settled.length > 0 ? returned / settled.length : null },
-          ],
-        },
-        {
-          kind: "cohorts",
-          title: "By sign-up month",
-          rows: [...cohorts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([month, c]) => ({ label: monthName(month), ...c })),
-        },
-      ],
-    };
-
-    const snapshots = (await ctx.db.query("wage_snapshots").collect()).filter((w) => w.deleted_at === undefined);
-    // DISTINCT ON (user_id) ... ORDER BY from_date DESC NULLS LAST, created_at DESC
-    const latestWage = new Map<string, Doc<"wage_snapshots">>();
-    for (const w of [...snapshots].sort(
-      (a, b) =>
-        Number(a.from_date === undefined) - Number(b.from_date === undefined) ||
-        (b.from_date ?? "").localeCompare(a.from_date ?? "") ||
-        (b.created_at ?? "").localeCompare(a.created_at ?? ""),
-    )) {
-      if (!latestWage.has(w.user_id)) latestWage.set(w.user_id, w);
-    }
-    const prefs = await ctx.db.query("notification_preferences").collect();
-    const jobs = await ctx.db.query("jobs").collect();
-    const liveJobsPerUser = jobs
-      .filter(isLive)
-      .reduce((m, j) => m.set(j.user_id, (m.get(j.user_id) ?? 0) + 1), new Map<string, number>());
-    const distinctLive = async (table: "payroll_adjustments" | "recurring_shifts" | "events") =>
-      new Set((await ctx.db.query(table).collect()).filter((r) => r.deleted_at === undefined).map((r) => r.user_id)).size;
-    const shiftWeeks = new Map<string, string>();
-    for (const s of shifts) {
-      if (s.created_at === undefined) continue;
-      const key = `${s.user_id}:${isoWeekMonday(localDate(Date.parse(s.created_at)))}`;
-      const current = shiftWeeks.get(key);
-      if (current === undefined || s.created_at < current) shiftWeeks.set(key, s.created_at);
-    }
-    const settingsRows = await ctx.db.query("user_settings").collect();
-    const feeds = new Set(
-      (await ctx.db.query("calendar_subscription_tokens").collect()).filter((t) => t.revoked_at === undefined).map((t) => t.user_id),
-    );
-    const shiftsSection = {
-      title: "Shifts and pay",
-      items: [
-        {
-          kind: "tiles",
-          tiles: [
-            { label: "Shifts added", value: String(shifts.filter((s) => (s.created_at ?? "") >= since(30)).length), caption: "last 30 days" },
-            { label: "People adding", value: String(new Set(shifts.filter((s) => (s.created_at ?? "") >= since(30)).map((s) => s.user_id)).size), caption: "last 30 days" },
-            { label: "Shifts saved", value: String(shifts.filter((s) => s.deleted_at === undefined).length), caption: "in total" },
-          ],
-        },
-        { kind: "series", title: "Shifts added per week", points: weeklyCounts(shifts.map((s) => s.created_at), localDate, 26) },
-        { kind: "series", title: "People adding shifts per week", collapsed: true, points: weeklyCounts([...shiftWeeks.values()], localDate, 26) },
-        breakdown("Pay setup", [...latestWage.values()].map((w) => (w.tariff_type_id !== undefined ? "Tariff" : "Own hourly wage"))),
-        breakdown("Tax deduction", [...latestWage.values()].map((w) => (w.tax_enabled ? "On" : "Off"))),
-        {
-          kind: "bars",
-          title: "Features in use",
-          total: accounts,
-          rows: [
-            { label: "Shift reminders", value: prefs.filter((p) => p.shift_reminders_enabled).length },
-            { label: "Friend shift alerts", value: prefs.filter((p) => p.shared_shifts_enabled).length },
-            { label: "More than one job", value: [...liveJobsPerUser.values()].filter((n) => n > 1).length },
-            { label: "Pay adjustments", value: await distinctLive("payroll_adjustments") },
-            { label: "Recurring schedules", value: await distinctLive("recurring_shifts") },
-            { label: "Calendar events", value: await distinctLive("events") },
-            { label: "Calendar feed", value: feeds.size },
-          ].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label)),
-        },
-        { ...breakdown("Currency", settingsRows.map((s) => s.currency)), collapsed: true },
-      ],
-    };
-
-    const isBlocked = await blockedShareCheck(ctx);
-    const shares = (await ctx.db.query("shift_shares").collect()).filter((s) => !isBlocked(s));
-    const messages = await ctx.db.query("messages").collect();
-    const threadCount = (await ctx.db.query("threads").collect()).length;
-    const friendsSection = {
-      title: "Friends",
-      items: [
-        {
-          kind: "tiles",
-          tiles: [
-            { label: "Shares", value: String(shares.length) },
-            { label: "People sharing", value: String(new Set(shares.map((s) => s.owner_id)).size) },
-            { label: "Messages", value: String(messages.filter((m) => m.created_at >= since(30)).length), caption: "last 30 days" },
-          ],
-        },
-        { kind: "series", title: "Messages per week", points: weeklyCounts(messages.map((m) => m.created_at), localDate, 26) },
-        {
-          kind: "list",
-          rows: [
-            { label: "People messaging in 30 days", value: String(new Set(messages.filter((m) => m.created_at >= since(30)).map((m) => m.sender_user_id)).size) },
-            { label: "Chats", value: String(threadCount) },
-          ],
-        },
-        {
-          kind: "list",
-          title: "Invites",
-          rows: [
-            ["friend_invite_sent", "People who sent an invite"],
-            ["friend_invite_opened", "People who opened an invite"],
-            ["friend_added", "People who added a friend"],
-          ].map(([step, label]) => ({ label: label!, value: String(stepCount(step!)) })),
-        },
-      ],
-    };
-
-    const devices = await ctx.db.query("push_devices").collect();
-    const latestDevice = new Map<string, Doc<"push_devices">>();
-    for (const d of devices) {
-      if (d.last_seen_at < since(30) || d.user_id === admin.id) continue;
-      const current = latestDevice.get(d.user_id);
-      if (current === undefined || d.last_seen_at > current.last_seen_at) latestDevice.set(d.user_id, d);
-    }
-    const withToken = new Set(devices.filter((d) => d.apns_token !== undefined).map((d) => d.user_id));
-    const activeWithToken = [...withToken].filter((id) => active30.has(id)).length;
-    const relabel = (map: Json) => (value: string | undefined) => (value === undefined ? undefined : ((map[value] as string | undefined) ?? value));
-    const collapsed = (item: Json) => ({ ...item, collapsed: true });
-    const app = {
-      title: "App and devices",
-      items: [
-        {
-          kind: "tiles",
-          tiles: [
-            { label: "Accounts with a push token", value: percent(withToken.size, accounts), caption: `${withToken.size} of ${accounts}`, progress: accounts > 0 ? withToken.size / accounts : null },
-            {
-              label: "Active people with a push token",
-              value: percent(activeWithToken, active30.size),
-              caption: `${activeWithToken} of ${active30.size} active in 30 days`,
-              progress: active30.size > 0 ? activeWithToken / active30.size : null,
-            },
-          ],
-        },
-        breakdown("App version", [...latestDevice.values()].map((d) => d.app_version)),
-        collapsed(breakdown("iOS version", openers.map((o) => o.os_version?.match(/^iOS [0-9]+/)?.[0]))),
-        collapsed(breakdown("Device", openers.map((o) => deviceName(o.device_model)))),
-        collapsed(breakdown("App language", openers.map((o) => o.app_language))),
-        collapsed(
-          breakdown(
-            "Notifications",
-            openers.map((o) =>
-              relabel({ authorized: "Allowed", denied: "Denied", not_determined: "Not asked yet", provisional: "Provisional", ephemeral: "Ephemeral" })(
-                o.notification_permission,
-              ),
-            ),
-          ),
-        ),
-        collapsed(breakdown("Background refresh", openers.map((o) => relabel({ available: "On", denied: "Off", restricted: "Restricted" })(o.background_refresh)))),
-        {
-          ...breakdown("Widgets", [
-            ...openers.flatMap((o) => (o.widget_kinds ?? []).map((k) => k.replace(/Widget$/, ""))),
-            ...openers.filter((o) => (o.widget_kinds?.length ?? 0) === 0).map(() => "None"),
-          ]),
-          collapsed: true,
-          total: openers.length,
-        },
-        collapsed(breakdown("Appearance", openers.map((o) => relabel({ light: "Light", dark: "Dark" })(o.appearance)))),
-        collapsed(breakdown("Text size", openers.map((o) => o.text_size))),
-        collapsed(breakdown("Reduce Motion", openers.map((o) => (o.reduce_motion === undefined ? undefined : o.reduce_motion ? "On" : "Off")))),
-      ],
-    };
-
-    const problems = (
-      await ctx.db
-        .query("auth_diagnostic_events")
-        .withIndex("by_occurred_at", (q) => q.gte("occurred_at", since(7)))
-        .collect()
-    ).filter((e) => e.severity === "warning" || e.severity === "error");
-    const signIn = {
-      title: "Sign-in problems",
-      items: [
-        {
-          kind: "tiles",
-          tiles: [
-            { label: "Warnings and errors", value: String(problems.length), caption: "last 7 days" },
-            { label: "Installs", value: String(new Set(problems.map((e) => e.metadata?.install_id).filter((x) => x !== undefined)).size) },
-            { label: "Signed-in people", value: String(new Set(problems.map((e) => e.user_id).filter((x) => x !== undefined)).size) },
-          ],
-        },
-        collapsed(breakdown("By event", problems.map((e) => e.event_type.replaceAll("_", " ") + (e.severity === "error" ? " (error)" : "")))),
-      ],
-    };
-
-    return {
-      generatedAt: new Date().toISOString(),
-      sections: [usersSection, beforeSignup, setup, activation, shiftsSection, friendsSection, app, signIn],
-    };
   },
 });
 

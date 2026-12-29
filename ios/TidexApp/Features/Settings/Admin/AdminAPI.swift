@@ -1,6 +1,6 @@
 import Foundation
 
-/// Typed calls to the `admin` module in `backend/convex/admin.ts`.
+/// Typed calls to the `admin` and `adminStats` modules in `backend/convex/`.
 /// The server checks the admin role on every call.
 enum AdminAPI {
   /// Only this account can grant or revoke admin. Matches `SUPERADMIN_USER_ID` in `admin.ts`.
@@ -43,9 +43,25 @@ enum AdminAPI {
     try await read("admin:activeUsersChart", ["time_zone": .string(TimeZone.current.identifier)])
   }
 
-  /// Weeks and months follow the admin's own time zone.
-  static func stats() async throws -> AdminStats {
-    try await read("admin:stats", ["time_zone": .string(TimeZone.current.identifier)])
+  // MARK: Stats
+
+  /// Days follow the admin's own time zone.
+  static func stats(period: AdminStats.Period) async throws -> AdminStats {
+    try await ConvexAPI.app.action("adminStats:overview", statsArgs(period))
+  }
+
+  /// What a tap on the number with `key` opens.
+  static func statDetail(key: String, period: AdminStats.Period) async throws -> AdminStatDetail {
+    var args = statsArgs(period)
+    args["key"] = .string(key)
+    return try await ConvexAPI.app.action("adminStats:detail", args)
+  }
+
+  private static func statsArgs(_ period: AdminStats.Period) -> [String: AnyJSON] {
+    [
+      "days": .integer(period.rawValue),
+      "time_zone": .string(TimeZone.current.identifier),
+    ]
   }
 
   // MARK: Feedback

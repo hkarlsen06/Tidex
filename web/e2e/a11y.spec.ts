@@ -272,11 +272,13 @@ test("admin", async ({ page, accounts }) => {
   const user = await accounts.create();
   await makeAdmin(accounts, user);
   await accounts.signIn(page, user);
-  for (const path of ["", "/users", "/stats", "/feedback", "/reports", "/shares", "/broadcast", "/audit"]) {
+  for (const path of ["", "/users", "/stats", "/stats?stat=active", "/feedback", "/reports", "/shares", "/broadcast", "/audit"]) {
     await page.goto(`/settings/admin${path}`);
     await expect(page.getByRole("heading").first()).toBeVisible();
     await page.waitForLoadState("networkidle");
-    await axe.scan(`admin${path.replace("/", "-")}`);
+    // The stats arrive over the socket, which networkidle doesn't wait for.
+    if (path.startsWith("/stats")) await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
+    await axe.scan(`admin${path.replace(/[/?=]/g, "-")}`);
   }
   axe.done();
 });

@@ -1,116 +1,183 @@
 import Foundation
 
-/// Numbers for the Stats screen from `admin:stats`. The server picks the sections and
-/// their items, and the app draws each item by its kind.
+/// The Stats page from `adminStats:overview`. The server picks the sections, their wording and what
+/// each item is, and the app draws each item by its kind.
 struct AdminStats: Decodable, Sendable {
+  /// The spans the page can count. Every section that follows the picked one says so.
+  enum Period: Int, CaseIterable, Identifiable, Sendable {
+    case week = 7
+    case month = 30
+    case twelveWeeks = 84
+
+    var id: Int { rawValue }
+    var title: String { self == .twelveWeeks ? "12 weeks" : "\(rawValue) days" }
+  }
+
   let sections: [Section]
 
   struct Section: Decodable, Identifiable, Sendable {
     let title: String
+    /// Who and when everything in the section counts.
+    let base: String
     let items: [Item]
 
     var id: String { title }
   }
 
-  struct Item: Decodable, Sendable {
-    let title: String?
-    /// Shown as a row that expands, for numbers that are only sometimes interesting.
-    let isCollapsed: Bool
-    let content: Content
-
-    enum Content: Sendable {
-      /// Headline numbers in a row.
-      case tiles([Tile])
-      /// Weekly counts, oldest first.
-      case series([Point])
-      /// A breakdown. Without a total each row is a share of the sum. With a total, rows can
-      /// overlap and each is a share of the total.
-      case bars([Row], total: Int?)
-      /// Steps in order, each a share of the first.
-      case funnel([Row])
-      case list([ListRow])
-      /// Sign-up months, oldest first.
-      case cohorts([Cohort])
-      /// A kind this build doesn't know, from a newer server.
-      case unknown
-    }
+  enum Item: Decodable, Sendable {
+    case metrics([Metric])
+    case alerts([Alert])
+    case bars(title: String?, [Bar])
+    case columns(title: String, note: String?, [Column])
+    case answers([Answer])
+    /// A kind this build doesn't know, from a newer server.
+    case unknown
 
     private enum CodingKeys: String, CodingKey {
-      case kind, title, collapsed, tiles, points, rows, total
+      case kind, title, note, metrics, alerts, bars, columns, answers
     }
 
     init(from decoder: Decoder) throws {
       let container = try decoder.container(keyedBy: CodingKeys.self)
-      title = try container.decodeIfPresent(String.self, forKey: .title)
-      isCollapsed = try container.decodeIfPresent(Bool.self, forKey: .collapsed) ?? false
+      let title = try container.decodeIfPresent(String.self, forKey: .title)
       switch try container.decode(String.self, forKey: .kind) {
-      case "tiles":
-        content = .tiles(try container.decode([Tile].self, forKey: .tiles))
+      case "metrics":
+        self = .metrics(try container.decode([Metric].self, forKey: .metrics))
 
-      case "series":
-        content = .series(try container.decode([Point].self, forKey: .points))
+      case "alerts":
+        self = .alerts(try container.decode([Alert].self, forKey: .alerts))
 
       case "bars":
-        content = .bars(
-          try container.decode([Row].self, forKey: .rows),
-          total: try container.decodeIfPresent(Int.self, forKey: .total))
+        self = .bars(title: title, try container.decode([Bar].self, forKey: .bars))
 
-      case "funnel":
-        content = .funnel(try container.decode([Row].self, forKey: .rows))
+      case "columns":
+        self = .columns(
+          title: title ?? "", note: try container.decodeIfPresent(String.self, forKey: .note),
+          try container.decode([Column].self, forKey: .columns))
 
-      case "list":
-        content = .list(try container.decode([ListRow].self, forKey: .rows))
-
-      case "cohorts":
-        content = .cohorts(try container.decode([Cohort].self, forKey: .rows))
+      case "answers":
+        self = .answers(try container.decode([Answer].self, forKey: .answers))
 
       default:
-        content = .unknown
+        self = .unknown
       }
     }
   }
 
-  struct Tile: Decodable, Identifiable, Sendable {
+  // Each `key` opens the stat behind the number, from `adminStats:detail`.
+
+  struct Metric: Decodable, Identifiable, Sendable {
+    let key: String
     let label: String
     let value: String
-    let caption: String?
-    /// From 0 to 1 when the value is a share, drawn as a ring.
-    let progress: Double?
+    let change: Change?
+    /// The same number over the period, oldest first.
+    let trend: [Int]?
+
+    var id: String { key }
+  }
+
+  /// How a number compares with the period before, such as "from 72".
+  struct Change: Decodable, Sendable {
+    enum Direction: String, Decodable, Sendable {
+      case up, down, flat
+    }
+
+    let text: String
+    let direction: Direction
+  }
+
+  struct Alert: Decodable, Identifiable, Sendable {
+    let key: String
+    let title: String
+    let detail: String
+    let value: String
+
+    var id: String { key }
+  }
+
+  struct Bar: Decodable, Identifiable, Sendable {
+    let key: String?
+    let label: String
+    let text: String
+    /// From 0 to 1.
+    let share: Double
 
     var id: String { label }
+  }
+
+  struct Column: Decodable, Identifiable, Sendable {
+    let key: String?
+    let label: String
+    let value: Int
+    let text: String
+
+    var id: String { label }
+  }
+
+  /// A question with its most common answer.
+  struct Answer: Decodable, Identifiable, Sendable {
+    let key: String
+    let label: String
+    let value: String
+    let share: String
+
+    var id: String { key }
+  }
+}
+
+/// What one number counts and who is in it, from `adminStats:detail`.
+struct AdminStatDetail: Decodable, Sendable {
+  let title: String
+  let value: String
+  /// Who and when the number counts.
+  let base: String
+  let explanation: String?
+  let chart: Chart?
+  let bars: [BarGroup]
+  var people: [PeopleGroup]
+
+  struct Chart: Decodable, Sendable {
+    let title: String
+    let points: [Point]
   }
 
   struct Point: Decodable, Identifiable, Sendable {
-    /// The Monday that starts the week, a date such as "2026-09-28".
-    let date: String
-    let value: Int
-
-    var id: String { date }
-    var week: Date? { adminDay(date) }
-  }
-
-  struct Row: Decodable, Identifiable, Sendable {
     let label: String
     let value: Int
 
     var id: String { label }
   }
 
-  struct ListRow: Decodable, Identifiable, Sendable {
-    let label: String
-    let value: String
-    let detail: String?
+  struct BarGroup: Decodable, Identifiable, Sendable {
+    let title: String
+    let bars: [AdminStats.Bar]
 
-    var id: String { label }
+    var id: String { title }
   }
 
-  /// Accounts made in one month, and how many of them logged a shift and are active now.
-  struct Cohort: Decodable, Identifiable, Sendable {
-    let label: String
+  struct PeopleGroup: Decodable, Identifiable, Sendable {
+    let title: String
+    /// Everyone in the group. `people` stops at 500.
     let total: Int
-    let logged: Int
-    let active: Int
+    var people: [Person]
 
-    var id: String { label }
+    var id: String { title }
+  }
+
+  struct Person: Decodable, Identifiable, Sendable {
+    var user: AdminUser
+    let note: String?
+
+    var id: String { user.id }
+  }
+
+  /// Puts a user changed on their own screen, such as a ban, back in the lists.
+  mutating func replace(_ user: AdminUser) {
+    for group in people.indices {
+      for index in people[group].people.indices where people[group].people[index].id == user.id {
+        people[group].people[index].user = user
+      }
+    }
   }
 }

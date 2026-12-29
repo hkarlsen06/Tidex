@@ -22,6 +22,8 @@
         switch screen {
         case "admin-activity":
           DesignReviewAdminActivity()
+        case "admin-stats", "admin-stat-detail":
+          DesignReviewAdminStats(showsDetail: screen == "admin-stat-detail")
         case "tariff-supplements", "admin-supplements":
           tariffSupplements
         case "tariff-pay-editor":

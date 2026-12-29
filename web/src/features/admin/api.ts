@@ -8,7 +8,9 @@ import { errorMessage } from "@/data/errors";
 /** Matches `SUPERADMIN_USER_ID` in backend/convex/admin.ts: only this account grants or revokes admin. */
 export const SUPERADMIN_USER_ID = "032d8c2a-9af6-4777-99f0-24e2c4058bf3";
 
-type Ret<F extends FunctionReference<"query">> = FunctionReturnType<F>;
+type Ret<F extends FunctionReference<"query" | "action">> = FunctionReturnType<F>;
+export type AdminStatsPage = Ret<typeof api.adminStats.overview>;
+export type AdminStatDetail = Ret<typeof api.adminStats.detail>;
 export type AdminUsersPage = Ret<typeof api.admin.listUsers>;
 export type AdminUser = AdminUsersPage["users"][number];
 export type AdminUserStats = Ret<typeof api.admin.userStats>;
@@ -20,20 +22,27 @@ export type AdminShare = NonNullable<Ret<typeof api.admin.shares>["shares"]>[num
 export type AdminAuditEntry = NonNullable<Ret<typeof api.admin.auditLog>["entries"]>[number];
 export type AdminBroadcast = Ret<typeof api.admin.broadcastHistory>["broadcasts"][number];
 
+type Read<F extends FunctionReference<"query" | "action">> = { data?: Ret<F>; error?: unknown; loading: boolean; latest?: Ret<F> };
+
 /**
  * A query that runs once and again when `refresh` changes, not a live subscription: the
  * user list, stats and user detail scan whole tables, so they must not rerun on every write.
  * Pass `null` as `args` to wait. `latest` is the last answer, kept while a new one loads or fails,
- * for screens that keep showing it rather than blank out.
+ * for screens that keep showing it rather than blank out. Convex can't tell a query from an action
+ * by its reference, so say `"action"` for one.
  */
-export function useRead<F extends FunctionReference<"query">>(fn: F, args: FunctionArgs<F> | null, refresh = 0) {
+export function useRead<F extends FunctionReference<"query">>(fn: F, args: FunctionArgs<F> | null, refresh?: number): Read<F>;
+export function useRead<F extends FunctionReference<"action">>(fn: F, args: FunctionArgs<F> | null, refresh: number, kind: "action"): Read<F>;
+export function useRead<F extends FunctionReference<"query" | "action">>(fn: F, args: FunctionArgs<F> | null, refresh = 0, kind: "query" | "action" = "query"): Read<F> {
   const convex = useConvex();
   const key = JSON.stringify([getFunctionName(fn), args, refresh]);
   const [state, setState] = useState<{ key: string; data?: Ret<F>; error?: unknown; latest?: Ret<F> }>({ key: "" });
   useEffect(() => {
     if (args === null) return;
     let alive = true;
-    convex.query(fn, args).then(
+    const answer: Promise<Ret<F>> =
+      kind === "action" ? convex.action(fn as FunctionReference<"action">, args) : convex.query(fn as FunctionReference<"query">, args);
+    answer.then(
       (data) => alive && setState({ key, data, latest: data }),
       (error) => alive && setState((prev) => ({ key, error, latest: prev.latest })),
     );

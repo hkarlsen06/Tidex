@@ -10,6 +10,7 @@
 
 import type * as account from "../account.js";
 import type * as admin from "../admin.js";
+import type * as adminStats from "../adminStats.js";
 import type * as agreementUpkeep from "../agreementUpkeep.js";
 import type * as appActivity from "../appActivity.js";
 import type * as attachments from "../attachments.js";
@@ -24,6 +25,7 @@ import type * as http from "../http.js";
 import type * as images from "../images.js";
 import type * as impersonation from "../impersonation.js";
 import type * as jobs from "../jobs.js";
+import type * as lib_adminStats from "../lib/adminStats.js";
 import type * as lib_agreementUpkeep from "../lib/agreementUpkeep.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_blocks from "../lib/blocks.js";
@@ -150,6 +152,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   account: typeof account;
   admin: typeof admin;
+  adminStats: typeof adminStats;
   agreementUpkeep: typeof agreementUpkeep;
   appActivity: typeof appActivity;
   attachments: typeof attachments;
@@ -164,6 +167,7 @@ declare const fullApi: ApiFromModules<{
   images: typeof images;
   impersonation: typeof impersonation;
   jobs: typeof jobs;
+  "lib/adminStats": typeof lib_adminStats;
   "lib/agreementUpkeep": typeof lib_agreementUpkeep;
   "lib/auth": typeof lib_auth;
   "lib/blocks": typeof lib_blocks;

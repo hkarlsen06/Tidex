@@ -65,8 +65,7 @@ export function UserLabel({ user, avatar = true }: { user: Pick<AdminUser, "id" 
 }
 
 /**
- * AdminStatTile and AdminStatsTiles in one: an optional icon, a number with an optional accessory
- * such as a ring, a label and a caption. A link when `to` is given.
+ * AdminStatTile: an optional icon, a number, a label and a caption. A link when `to` is given.
  */
 export function StatTile({
   label,
@@ -74,7 +73,6 @@ export function StatTile({
   caption,
   icon: Icon,
   tint = "text-link",
-  accessory,
   to,
 }: {
   label: string;
@@ -82,18 +80,16 @@ export function StatTile({
   caption?: string | null;
   icon?: LucideIcon;
   tint?: string;
-  accessory?: ReactNode;
   to?: LinkProps["to"];
 }) {
   const missing = value === null || value === undefined;
   const body = (
     <>
       {Icon && <Icon className={cn("mb-1 size-4", tint)} aria-hidden />}
-      <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+      <span className="flex">
         <InlineSwap id={missing ? "missing" : "value"} className="min-w-0 text-title3 font-semibold text-text tabular-nums">
           {typeof value === "number" ? <RollingNumber value={value} /> : missing ? number(value) : value}
         </InlineSwap>
-        {accessory}
       </span>
       <span className="mt-1 block text-caption font-medium text-text-2">{label}</span>
       {caption && <span className="block text-caption text-text-3">{caption}</span>}

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { cn } from "@/ui/cn";
 
 type Point = { label: string; value: number };
@@ -117,82 +117,6 @@ export function AreaChart({ points, every = 10, label }: { points: Point[]; ever
   );
 }
 
-/** A progress ring for tiles whose value is a share. */
-export function Ring({ progress, size = 36 }: { progress: number; size?: number }) {
-  const r = 15;
-  const c = 2 * Math.PI * r;
-  const share = clamp(progress);
-  return (
-    <svg viewBox="0 0 36 36" width={size} height={size} role="img" aria-label={`${Math.round(share * 100)}%`} className="shrink-0 -rotate-90">
-      <circle cx="18" cy="18" r={r} fill="none" strokeWidth="4" className="stroke-surface-2" />
-      {share > 0 && (
-        <circle
-          cx="18"
-          cy="18"
-          r={r}
-          fill="none"
-          strokeWidth="4"
-          strokeLinecap="round"
-          className="stroke-brand [stroke-dasharray:var(--dash)] [transition:stroke-dasharray_var(--spring-size)] starting:[stroke-dasharray:0_100]"
-          style={{ "--dash": `${share * c} ${c}` } as CSSProperties}
-        />
-      )}
-    </svg>
-  );
-}
-
-const SLICES = ["stroke-brand", "stroke-purple", "stroke-success", "stroke-warning"];
-const DOTS = ["bg-brand", "bg-purple", "bg-success", "bg-warning"];
-
-/** A few options that add up to the whole. A single option gets its row only, because its ring would be one solid circle. */
-export function Donut({ rows, title }: { rows: Point[]; title?: ReactNode }) {
-  const sum = rows.reduce((total, r) => total + r.value, 0);
-  const ring = rows.length > 1;
-  const r = 15.9155;
-  let offset = 0;
-  return (
-    <div className="flex flex-wrap items-center justify-center gap-4">
-      {ring && <svg viewBox="0 0 40 40" className="size-28 shrink-0 -rotate-90" role="img" aria-label={typeof title === "string" ? title : undefined}>
-        <circle cx="20" cy="20" r={r} fill="none" strokeWidth="6" className="stroke-surface-2" />
-        {sum > 0 &&
-          rows.map((row, i) => {
-            const length = (row.value / sum) * 100;
-            const slice = (
-              <circle
-                key={row.label}
-                cx="20"
-                cy="20"
-                r={r}
-                fill="none"
-                strokeWidth="6"
-                className={cn(
-                  SLICES[i % SLICES.length],
-                  "[stroke-dasharray:var(--dash)] [stroke-dashoffset:var(--offset)] [transition:stroke-dasharray_var(--spring-size),stroke-dashoffset_var(--spring-size)] starting:[stroke-dasharray:0_100]",
-                )}
-                style={{ "--dash": `${length} ${100 - length}`, "--offset": -offset } as CSSProperties}
-              />
-            );
-            offset += length;
-            return slice;
-          })}
-      </svg>}
-      <ul className="min-w-0 grow basis-52 space-y-2 text-subheadline">
-        {rows.map((row, i) => (
-          <li key={row.label} className="flex items-center gap-2">
-            {ring && <span className={cn("size-2.5 shrink-0 rounded-full", DOTS[i % DOTS.length])} aria-hidden />}
-            <span className="min-w-0 flex-1 wrap-anywhere text-text">{row.label}</span>
-            <span className="shrink-0 tabular-nums text-text-2">{row.value.toLocaleString("en")}</span>
-            <span className="w-10 shrink-0 text-end text-footnote tabular-nums text-text-3">{percent(row.value, sum)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** "43%", or a dash when there is nothing to divide by. */
-export const percent = (value: number, whole: number) => (whole > 0 ? `${Math.round((value / whole) * 100)}%` : "–");
-
 /** A vertical bar inside a clipping column: full height, lowered by the share it doesn't reach. */
 export function BarFill({ share, className }: { share: number; className?: string }) {
   return (
@@ -220,22 +144,16 @@ export function TrackFill({ share, className }: { share: number; className?: str
   );
 }
 
-/** Horizontal bars, each a share of `whole`. */
-export function HBars({ rows, whole, tone = "bg-brand" }: { rows: Point[]; whole: number; tone?: string }) {
+/** A tile's trend: bars with no axis, the latest one in full colour. Its number and its detail say the rest. */
+export function Spark({ values }: { values: number[] }) {
+  const top = Math.max(...values, 1);
   return (
-    <ul className="space-y-2.5">
-      {rows.map((row) => (
-        <li key={row.label}>
-          <div className="mb-1 flex items-baseline gap-2 text-subheadline">
-            <span className="min-w-0 flex-1 wrap-anywhere text-text">{row.label}</span>
-            <span className="shrink-0 tabular-nums text-text">{row.value.toLocaleString("en")}</span>
-            <span className="w-10 shrink-0 text-end text-footnote tabular-nums text-text-3">{percent(row.value, whole)}</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-            <TrackFill share={whole > 0 ? row.value / whole : 0} className={tone} />
-          </div>
-        </li>
+    <span className="flex h-7 items-end gap-px" aria-hidden>
+      {values.map((value, i) => (
+        <span key={i} className="block h-full min-w-0 flex-1 overflow-hidden">
+          <BarFill share={value / top} className={i === values.length - 1 ? "bg-brand" : "bg-brand/40"} />
+        </span>
       ))}
-    </ul>
+    </span>
   );
 }

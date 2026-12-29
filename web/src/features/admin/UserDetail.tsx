@@ -19,7 +19,7 @@ import { canToggleBan, useUserActions } from "./userActions";
 const MIN_REASON = 5;
 
 /** AdminUserDetailView: who they are, how they use the app, their pay setup, and what an admin can do. */
-export function UserDetail({ user: initial, onChange, onBack }: { user: AdminUser; onChange: (user: AdminUser) => void; onBack: () => void }) {
+export function UserDetail({ user: initial, onChange, onBack, backLabel }: { user: AdminUser; onChange: (user: AdminUser) => void; onBack: () => void; backLabel: string }) {
   const viewer = useViewer();
   const [user, setUser] = useState(initial);
   const stats = useRead(api.admin.userStats, { user_id: user.id });
@@ -37,7 +37,7 @@ export function UserDetail({ user: initial, onChange, onBack }: { user: AdminUse
 
   return (
     <div>
-      <BackButton onClick={onBack}>Users</BackButton>
+      <BackButton onClick={onBack}>{backLabel}</BackButton>
       <header className="mb-5 flex flex-col items-center gap-2 text-center sm:flex-row sm:items-center sm:gap-4 sm:text-start">
         <Avatar src={user.avatarUrl} name={name} size={64} decorative />
         <div className="min-w-0">

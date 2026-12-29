@@ -623,6 +623,7 @@ export default defineSchema({
     created_at: ts,
   })
     .index("by_occurred_at", ["occurred_at"])
+    .index("by_severity_occurred_at", ["severity", "occurred_at"])
     .index("by_user_install_time", ["user_id", "metadata.install_id", "occurred_at"])
     .index("by_user_occurred_at", ["user_id", "occurred_at"]),
 

@@ -1,183 +1,226 @@
-import Charts
 import SwiftUI
 
-/// Usage numbers from across the app. The server groups them into sections, and each item is
-/// drawn by its kind, so new numbers only need a server change.
+/// How people use Tidex. One period runs the whole page, each section says who and when it counts,
+/// and every number opens the people behind it.
 struct AdminStatsView: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var period = AdminStats.Period.month
   @State private var stats: AdminStats?
+  @State private var loadedPeriod: AdminStats.Period?
   @State private var loadFailed = false
   @State private var errorMessage: String?
+  @State private var openStat: AdminStatLink?
 
   var body: some View {
     List {
-      if let stats {
-        ForEach(stats.sections) { section in
-          AdminStatsSection(section: section)
+      Section {
+        Picker("Period", selection: $period) {
+          ForEach(AdminStats.Period.allCases) { Text(verbatim: $0.title).tag($0) }
         }
+        .modifier(AdminFilterPickerStyle())
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+      }
+      if let stats {
+        AdminStatsSections(stats: stats, period: loadedPeriod ?? period) { openStat = $0 }
       } else {
         AdminLoadPlaceholder(failed: loadFailed, retry: load)
           .listRowInsets(EdgeInsets())
           .listRowBackground(Color.clear)
       }
     }
-    .listSectionSpacing(.compact)
+    // The last page stays up, dimmed, while another period loads.
+    .opacity(stats == nil || loadedPeriod == period ? 1 : 0.5)
     .tidexListBackground()
     .navigationTitle("Stats")
     .navigationBarTitleDisplayMode(.inline)
+    .navigationDestination(item: $openStat) { AdminStatDetailView(link: $0) }
     .refreshable { await load() }
-    .task { await load() }
+    .task(id: period) {
+      // Coming back from a stat runs this again. Pull to refresh reloads the same period.
+      if loadedPeriod != period { await load() }
+    }
     .adminErrorAlert($errorMessage)
   }
 
   private func load() async {
+    let requested = period
     do {
-      stats = try await AdminAPI.stats()
+      let result = try await AdminAPI.stats(period: requested)
+      guard requested == period, !Task.isCancelled else { return }
+      MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+        stats = result
+        loadedPeriod = requested
+      }
       loadFailed = false
     } catch {
+      guard requested == period, !Task.isCancelled else { return }
       loadFailed = true
       errorMessage = error.localizedDescription
+      // The numbers on screen are still the last period's, so the picker goes back to it.
+      if let loadedPeriod { period = loadedPeriod }
     }
   }
 }
 
-/// One stats section. Tiles that open a section get their own list section on the plain
-/// background, so the card with the rest starts below them.
-private struct AdminStatsSection: View {
-  let section: AdminStats.Section
+/// The page's sections as list sections. A modifier on them as a whole, such as a navigation
+/// destination, would make the list draw them all as one row, so those go on the list.
+struct AdminStatsSections: View {
+  let stats: AdminStats
+  let period: AdminStats.Period
+  let open: (AdminStatLink) -> Void
 
   var body: some View {
-    if case .tiles(let tiles)? = section.items.first?.content {
+    ForEach(stats.sections) { section in
       Section {
-        AdminStatsTiles(tiles: tiles)
+        ForEach(Array(section.items.enumerated()), id: \.offset) { _, item in
+          AdminStatsItem(item: item, period: period) {
+            open(AdminStatLink(key: $0, period: period))
+          }
+        }
+        .listRowBackground(Color.tidexSurfacePrimary)
       } header: {
-        Text(verbatim: section.title)
-      }
-      let rest: [AdminStats.Item] = Array(section.items.dropFirst())
-      if !rest.isEmpty {
-        Section {
-          rows(rest)
+        AdminStatsHeading(title: section.title, base: section.base)
+      } footer: {
+        if section.id == stats.sections.last?.id {
+          Text(verbatim: "Your own account is not counted anywhere on this page.")
         }
       }
-    } else {
-      Section {
-        rows(section.items)
-      } header: {
-        Text(verbatim: section.title)
-      }
     }
-  }
-
-  private func rows(_ items: [AdminStats.Item]) -> some View {
-    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-      AdminStatsItemRow(item: item)
-    }
-    .listRowBackground(Color.tidexSurfacePrimary)
   }
 }
 
-/// One item, either in full or as a row that expands.
-private struct AdminStatsItemRow: View {
+/// One stat to open, counted over one period.
+struct AdminStatLink: Hashable {
+  let key: String
+  let period: AdminStats.Period
+}
+
+/// What a group is about, and under it who and when it counts.
+private struct AdminStatsHeading: View {
+  let title: String
+  let base: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.micro) {
+      Text(verbatim: title)
+        .font(.tidexTitle)
+        .foregroundStyle(Color.tidexTextPrimary)
+        .accessibilityAddTraits(.isHeader)
+      Text(verbatim: base)
+        .font(.tidexFootnote)
+        .foregroundStyle(Color.tidexTextSecondary)
+    }
+    .textCase(nil)
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.bottom, Spacing.xxs)
+  }
+}
+
+private struct AdminStatsItem: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let item: AdminStats.Item
+  let period: AdminStats.Period
+  let open: (String) -> Void
 
   var body: some View {
-    if item.isCollapsed {
-      DisclosureGroup {
-        AdminStatsItemContent(content: item.content, title: nil)
-      } label: {
-        Text(verbatim: item.title ?? "")
-          .foregroundStyle(Color.tidexTextPrimary)
+    switch item {
+    case .metrics(let metrics):
+      AdminStatsMetrics(metrics: metrics, open: open)
+
+    case .alerts(let alerts):
+      if alerts.isEmpty {
+        Label {
+          Text(verbatim: "Nothing to look at")
+        } icon: {
+          Image(systemName: "checkmark.circle").foregroundStyle(Color.tidexSuccess)
+        }
       }
-    } else {
-      AdminStatsItemContent(content: item.content, title: item.title)
-    }
-  }
-}
+      ForEach(alerts) { alert in
+        link(alert.key) { AdminStatsAlertRow(alert: alert) }
+      }
 
-private struct AdminStatsItemContent: View {
-  let content: AdminStats.Item.Content
-  let title: String?
+    case .bars(let title, let bars):
+      AdminStatsBars(title: title, note: nil, bars: bars, period: period)
 
-  var body: some View {
-    switch content {
-    case .tiles(let tiles):
-      AdminStatsTiles(tiles: tiles)
-
-    case .series(let points):
-      AdminStatsWeeklyChart(title: title, points: points)
-
-    case .bars(let rows, let total):
-      // A few options that add up to the whole read best as a donut.
-      if total == nil, (1...4).contains(rows.count) {
-        AdminStatsDonut(title: title, rows: rows)
+    case .columns(let title, let note, let columns):
+      if dynamicTypeSize >= .xLarge {
+        AdminStatsBars(title: title, note: note, bars: columns.asBars, period: period)
       } else {
-        AdminStatsBars(
-          title: title, rows: rows, whole: total ?? rows.reduce(0) { $0 + $1.value },
-          tint: .tidexBlue)
+        AdminStatsColumns(title: title, note: note, columns: columns, open: open)
       }
 
-    case .funnel(let rows):
-      AdminStatsBars(title: title, rows: rows, whole: rows.first?.value ?? 0, tint: .tidexPurple)
-
-    case .list(let rows):
-      if let title {
-        AdminStatsTitle(text: title)
-      }
-      ForEach(rows) { row in
-        LabeledContent {
-          Text(verbatim: row.value)
-        } label: {
-          Text(verbatim: row.label)
-          if let detail = row.detail {
-            Text(verbatim: detail)
+    case .answers(let answers):
+      ForEach(answers) { answer in
+        link(answer.key) {
+          TidexValueRow {
+            Text(verbatim: answer.label).foregroundStyle(Color.tidexTextPrimary)
+          } value: {
+            Text(verbatim: "\(answer.value) · \(answer.share)")
+              .foregroundStyle(Color.tidexTextSecondary)
           }
         }
       }
-
-    case .cohorts(let cohorts):
-      AdminStatsCohortChart(title: title, cohorts: cohorts)
 
     case .unknown:
       EmptyView()
     }
   }
-}
 
-// MARK: - Pieces
-
-private struct AdminStatsTitle: View {
-  let text: String
-
-  var body: some View {
-    Text(verbatim: text)
-      .font(.tidexFootnoteStrong)
-      .foregroundStyle(Color.tidexTextSecondary)
+  private func link(_ key: String, @ViewBuilder label: () -> some View) -> some View {
+    NavigationLink {
+      AdminStatDetailView(link: AdminStatLink(key: key, period: period))
+    } label: {
+      label()
+    }
   }
 }
 
-private struct AdminStatsEmpty: View {
-  var body: some View {
-    Text(verbatim: "No data yet")
-      .font(.tidexFootnote)
-      .foregroundStyle(Color.tidexTextMuted)
+extension [AdminStats.Column] {
+  /// The same numbers as rows, for text sizes that don't fit side by side.
+  fileprivate var asBars: [AdminStats.Bar] {
+    let top = Double(Swift.max(map(\.value).max() ?? 0, 1))
+    return map {
+      AdminStats.Bar(key: $0.key, label: $0.label, text: $0.text, share: Double($0.value) / top)
+    }
   }
 }
 
-/// "43%", or a dash when there is nothing to divide by.
-private func adminStatsPercent(_ value: Int, of whole: Int) -> String {
-  guard whole > 0 else { return "–" }
-  return (Double(value) / Double(whole)).formatted(.percent.precision(.fractionLength(0)))
+private struct AdminStatsAlertRow: View {
+  let alert: AdminStats.Alert
+
+  var body: some View {
+    HStack(spacing: Spacing.sm) {
+      Image(systemName: "exclamationmark.triangle.fill")
+        .foregroundStyle(Color.tidexWarning)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: Spacing.micro) {
+        Text(verbatim: alert.title)
+          .foregroundStyle(Color.tidexTextPrimary)
+        Text(verbatim: alert.detail)
+          .font(.tidexFootnote)
+          .foregroundStyle(Color.tidexTextSecondary)
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      Spacer(minLength: 0)
+      Text(verbatim: alert.value)
+        .font(.tidexTitle2)
+        .monospacedDigit()
+        .foregroundStyle(Color.tidexTextPrimary)
+    }
+    .accessibilityElement(children: .combine)
+  }
 }
 
 /// Headline numbers, two or three to a row, one to a row at accessibility text sizes.
-/// A tile whose value is a share gets a ring.
-private struct AdminStatsTiles: View {
+private struct AdminStatsMetrics: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  let tiles: [AdminStats.Tile]
+  let metrics: [AdminStats.Metric]
+  let open: (String) -> Void
 
   private var columnCount: Int {
     if dynamicTypeSize.isAccessibilitySize { return 1 }
-    let limit = dynamicTypeSize >= .xLarge || tiles.count == 4 ? 2 : 3
-    return min(max(tiles.count, 1), limit)
+    return metrics.count == 3 && dynamicTypeSize < .xLarge ? 3 : 2
   }
 
   var body: some View {
@@ -185,268 +228,205 @@ private struct AdminStatsTiles: View {
       columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.xs), count: columnCount),
       spacing: Spacing.xs
     ) {
-      ForEach(tiles) { tile in
-        tileView(tile)
+      ForEach(metrics) { metric in
+        Button {
+          open(metric.key)
+        } label: {
+          AdminStatsMetricTile(metric: metric)
+        }
+        .buttonStyle(TidexPressStyle())
       }
     }
     .listRowInsets(EdgeInsets())
     .listRowBackground(Color.clear)
+    .listRowSeparator(.hidden)
   }
+}
 
-  private func tileView(_ tile: AdminStats.Tile) -> some View {
+private struct AdminStatsMetricTile: View {
+  let metric: AdminStats.Metric
+
+  var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xxs) {
-      let value = Text(verbatim: tile.value)
-        .font(.tidexTitle)
-        .foregroundStyle(Color.tidexTextPrimary)
-        .monospacedDigit()
-      ViewThatFits(in: .horizontal) {
-        if let progress = tile.progress {
-          HStack(spacing: Spacing.xxs) {
-            value
-            Spacer(minLength: 0)
-            Gauge(value: min(max(progress, 0), 1)) { EmptyView() }
-              .gaugeStyle(.accessoryCircularCapacity)
-              .tint(Color.tidexBlue)
-              .scaleEffect(0.5)
-              .frame(width: 30, height: 30)
-              .accessibilityHidden(true)
-          }
-        }
-        value.minimumScaleFactor(0.8)
-      }
-      .fixedSize(horizontal: false, vertical: true)
-      Text(verbatim: tile.label)
+      Text(verbatim: metric.label)
         .font(.tidexCaptionRegular)
         .foregroundStyle(Color.tidexTextSecondary)
-      if let caption = tile.caption {
-        Text(verbatim: caption)
-          .font(.tidexCaptionRegular)
-          .foregroundStyle(Color.tidexTextMuted)
+        .multilineTextAlignment(.leading)
+      Text(verbatim: metric.value)
+        .font(.tidexLargeTitle)
+        .foregroundStyle(Color.tidexTextPrimary)
+        .minimumScaleFactor(0.7)
+        .lineLimit(1)
+      if let change = metric.change {
+        changeLabel(change)
+      }
+      Spacer(minLength: 0)
+      if let trend = metric.trend {
+        AdminStatsSpark(values: trend)
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .monospacedDigit()
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .padding(Spacing.sm)
     .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.md))
+    .contentShape(.rect(cornerRadius: CornerRadius.md))
     .accessibilityElement(children: .combine)
   }
-}
 
-/// Weekly counts as bars, with this week's count above the chart.
-private struct AdminStatsWeeklyChart: View {
-  let title: String?
-  let points: [AdminStats.Point]
+  private func changeLabel(_ change: AdminStats.Change) -> some View {
+    HStack(spacing: Spacing.micro) {
+      switch change.direction {
+      case .up:
+        Image(systemName: "arrow.up")
+          .foregroundStyle(Color.tidexSuccess)
+          .accessibilityLabel(Text(verbatim: "Up"))
 
-  var body: some View {
-    // Whole-number ticks, so small counts don't get half-step gridlines.
-    let top: Int = max(points.map(\.value).max() ?? 0, 1)
-    VStack(alignment: .leading, spacing: Spacing.xxs) {
-      if let title {
-        AdminStatsTitle(text: title)
+      case .down:
+        Image(systemName: "arrow.down")
+          .foregroundStyle(Color.tidexWarning)
+          .accessibilityLabel(Text(verbatim: "Down"))
+
+      case .flat:
+        EmptyView()
       }
-      Text(verbatim: points.last.map { "\($0.value) this week" } ?? "–")
-        .font(.tidexBodyMedium)
-        .monospacedDigit()
-        .foregroundStyle(Color.tidexTextPrimary)
-      Chart(points) { point in
-        if let week = point.week {
-          BarMark(x: .value("Week", week, unit: .weekOfYear), y: .value("Count", point.value))
-            .foregroundStyle(Color.tidexBlue)
-        }
-      }
-      .chartYScale(domain: 0...top)
-      .chartYAxis {
-        AxisMarks(position: .leading, values: Array(Set([0, top / 2, top])).sorted()) { _ in
-          AxisGridLine().foregroundStyle(Color.tidexSeparator)
-          AxisValueLabel().foregroundStyle(Color.tidexTextSecondary)
-        }
-      }
-      .chartXAxis {
-        AxisMarks(values: .stride(by: .month)) { _ in
-          AxisValueLabel(format: .dateTime.month(.abbreviated))
-        }
-      }
-      .frame(height: 120)
+      Text(verbatim: change.text)
+        .foregroundStyle(Color.tidexTextSecondary)
     }
-    .padding(.vertical, Spacing.xxs)
+    .font(.tidexCaptionRegular)
   }
 }
 
-/// A few options as a donut, with a legend that has each count and share.
-private struct AdminStatsDonut: View {
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  let title: String?
-  let rows: [AdminStats.Row]
-
-  private static let colors: [Color] = [.tidexBlue, .tidexPurple, .tidexSuccess, .tidexWarning]
+/// A tile's trend: bars with no axis, the latest one in full color. The stat it opens has the numbers.
+private struct AdminStatsSpark: View {
+  let values: [Int]
 
   var body: some View {
-    let sum: Int = rows.reduce(0) { $0 + $1.value }
-    let layout: AnyLayout =
-      dynamicTypeSize >= .xLarge
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
-      : AnyLayout(HStackLayout(spacing: Spacing.lg))
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      if let title {
-        AdminStatsTitle(text: title)
-      }
-      if sum == 0 {
-        AdminStatsEmpty()
-      } else {
-        layout {
-          donut
-          legend(sum: sum)
-        }
+    let top = CGFloat(max(values.max() ?? 0, 1))
+    HStack(alignment: .bottom, spacing: 1) {
+      ForEach(Array(values.enumerated()), id: \.offset) { index, value in
+        UnevenRoundedRectangle(topLeadingRadius: 1, topTrailingRadius: 1)
+          .fill(Color.tidexBlue.opacity(index == values.count - 1 ? 1 : 0.4))
+          .frame(height: 28 * CGFloat(value) / top)
       }
     }
-    .padding(.vertical, Spacing.xxs)
-  }
-
-  private var donut: some View {
-    Chart {
-      ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-        SectorMark(angle: .value("Count", row.value), innerRadius: .ratio(0.62), angularInset: 1.5)
-          .foregroundStyle(Self.colors[index % Self.colors.count])
-      }
-    }
-    .frame(width: 88, height: 88)
+    .frame(maxWidth: .infinity, minHeight: 28, alignment: .bottom)
+    .padding(.top, Spacing.xxs)
     .accessibilityHidden(true)
   }
+}
 
-  private func legend(sum: Int) -> some View {
-    VStack(alignment: .leading, spacing: Spacing.xs) {
-      ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-        TidexValueRow {
-          HStack(spacing: Spacing.xs) {
-            Circle()
-              .fill(Self.colors[index % Self.colors.count])
-              .frame(width: 8, height: 8)
-              .accessibilityHidden(true)
-            Text(verbatim: row.label)
-              .foregroundStyle(Color.tidexTextPrimary)
-          }
-        } value: {
-          Text(verbatim: "\(row.value.formatted()) · \(adminStatsPercent(row.value, of: sum))")
-            .foregroundStyle(Color.tidexTextSecondary)
-        }
-        .font(.tidexFootnote)
-        .accessibilityElement(children: .combine)
+private struct AdminStatsItemTitle: View {
+  let title: String
+  let note: String?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.micro) {
+      Text(verbatim: title)
+        .font(.tidexFootnoteStrong)
+        .foregroundStyle(Color.tidexTextPrimary)
+      if let note {
+        Text(verbatim: note)
+          .font(.tidexFootnote)
+          .foregroundStyle(Color.tidexTextSecondary)
       }
     }
+    .fixedSize(horizontal: false, vertical: true)
   }
 }
 
-/// Labeled bars with a count and each row's share of `whole`. Rows show even when `whole` is 0,
-/// because a funnel can have later steps without the first, for example after resumed setup.
-private struct AdminStatsBars: View {
+/// A list row per bar. A row with a key opens what it counts.
+struct AdminStatsBars: View {
   let title: String?
-  let rows: [AdminStats.Row]
-  let whole: Int
-  let tint: Color
+  let note: String?
+  let bars: [AdminStats.Bar]
+  let period: AdminStats.Period
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      if let title {
-        AdminStatsTitle(text: title)
-      }
-      if rows.isEmpty {
-        AdminStatsEmpty()
-      } else {
-        ForEach(rows) { row in
-          bar(row)
+    if let title {
+      AdminStatsItemTitle(title: title, note: note)
+        .listRowSeparator(.hidden, edges: .bottom)
+    }
+    ForEach(bars) { bar in
+      if let key = bar.key {
+        NavigationLink {
+          AdminStatDetailView(link: AdminStatLink(key: key, period: period))
+        } label: {
+          row(bar)
         }
+      } else {
+        row(bar)
       }
     }
-    .padding(.vertical, Spacing.xxs)
+    .listRowSeparator(.hidden)
   }
 
-  private func bar(_ row: AdminStats.Row) -> some View {
+  private func row(_ bar: AdminStats.Bar) -> some View {
     VStack(alignment: .leading, spacing: Spacing.xxxs) {
       TidexValueRow {
-        Text(verbatim: row.label)
+        Text(verbatim: bar.label)
           .foregroundStyle(Color.tidexTextPrimary)
       } value: {
-        Text(verbatim: "\(row.value.formatted()) · \(adminStatsPercent(row.value, of: whole))")
+        Text(verbatim: bar.text)
           .foregroundStyle(Color.tidexTextSecondary)
       }
-      .font(.tidexFootnote)
-      ProgressView(value: whole > 0 ? min(Double(row.value) / Double(whole), 1) : 0)
-        .tint(tint)
+      .font(.tidexSubheadline)
+      ProgressView(value: min(max(bar.share, 0), 1))
+        .tint(Color.tidexBlue)
         .accessibilityHidden(true)
     }
     .accessibilityElement(children: .combine)
   }
 }
 
-/// For each sign-up month, the share of accounts that logged a shift and the share active in
-/// the last 30 days. The number of accounts sits under each month.
-private struct AdminStatsCohortChart: View {
-  let title: String?
-  let cohorts: [AdminStats.Cohort]
-
-  private static let logged = "Logged a shift"
-  private static let active = "Active now"
+/// A few labeled columns, each one a button.
+private struct AdminStatsColumns: View {
+  private static let height: CGFloat = 96
+  let title: String
+  let note: String?
+  let columns: [AdminStats.Column]
+  let open: (String) -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.xs) {
-      if let title {
-        AdminStatsTitle(text: title)
-      }
-      if cohorts.isEmpty {
-        AdminStatsEmpty()
-      } else {
-        chart
+    let top = CGFloat(max(columns.map(\.value).max() ?? 0, 1))
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      AdminStatsItemTitle(title: title, note: note)
+      HStack(alignment: .bottom, spacing: Spacing.xxs) {
+        ForEach(columns) { column in
+          Button {
+            if let key = column.key { open(key) }
+          } label: {
+            columnView(column, top: top)
+          }
+          .buttonStyle(TidexPressStyle())
+          .disabled(column.key == nil)
+        }
       }
     }
     .padding(.vertical, Spacing.xxs)
   }
 
-  private var chart: some View {
-    Chart {
-      ForEach(cohorts) { cohort in
-        bar(cohort, metric: Self.logged, count: cohort.logged)
-        bar(cohort, metric: Self.active, count: cohort.active)
-      }
-    }
-    .chartForegroundStyleScale([Self.logged: Color.tidexBlue, Self.active: Color.tidexPurple])
-    .chartLegend(position: .top, alignment: .leading)
-    .chartYScale(domain: 0...1)
-    .chartYAxis {
-      AxisMarks(position: .leading, values: [0, 0.5, 1]) { value in
-        AxisGridLine().foregroundStyle(Color.tidexSeparator)
-        AxisValueLabel {
-          if let share = value.as(Double.self) {
-            Text(share, format: .percent)
-          }
-        }
+  private func columnView(_ column: AdminStats.Column, top: CGFloat) -> some View {
+    VStack(spacing: Spacing.xxs) {
+      Text(verbatim: column.text)
+        .font(.tidexCaption)
+        .foregroundStyle(Color.tidexTextPrimary)
+      UnevenRoundedRectangle(
+        topLeadingRadius: CornerRadius.xxs, topTrailingRadius: CornerRadius.xxs
+      )
+      .fill(Color.tidexBlue)
+      .frame(maxWidth: 36)
+      .frame(height: max(Self.height * CGFloat(column.value) / top, 1))
+      Text(verbatim: column.label)
+        .font(.tidexMicro)
         .foregroundStyle(Color.tidexTextSecondary)
-      }
     }
-    .chartXAxis {
-      AxisMarks { value in
-        AxisValueLabel {
-          if let month = value.as(String.self) {
-            VStack(spacing: 0) {
-              Text(verbatim: month)
-              if let cohort = cohorts.first(where: { $0.label == month }) {
-                Text(cohort.total, format: .number)
-                  .foregroundStyle(Color.tidexTextMuted)
-              }
-            }
-          }
-        }
-      }
-    }
-    .frame(height: 170)
-  }
-
-  private func bar(_ cohort: AdminStats.Cohort, metric: String, count: Int) -> some ChartContent {
-    BarMark(
-      x: .value("Month", cohort.label),
-      y: .value("Share", cohort.total > 0 ? Double(count) / Double(cohort.total) : 0)
-    )
-    .foregroundStyle(by: .value("Measure", metric))
-    .position(by: .value("Measure", metric))
+    .monospacedDigit()
+    .lineLimit(1)
+    .minimumScaleFactor(0.8)
+    .frame(maxWidth: .infinity)
+    .contentShape(Rectangle())
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: "\(column.label), \(column.text)"))
   }
 }
 

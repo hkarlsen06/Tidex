@@ -40,11 +40,23 @@ test("an admin opens stats and users, impersonates a user who has not accepted t
   await expect(page.getByText("Users who opened the app")).toBeVisible();
   await shot(page, "admin", "overview");
 
-  // Stats: the server's sections, drawn by kind.
+  // Stats: a number opens the people it counts, one of them opens their account, and Back returns to the number.
   await adminTabs(page).getByRole("link", { name: "Stats" }).click();
-  await expect(heading(page, "Shifts and pay", 2)).toBeVisible();
-  await expect(heading(page, "Sign-in problems", 2)).toBeVisible();
+  await expect(heading(page, "Worth a look", 2)).toBeVisible();
+  await expect(heading(page, "What people use", 2)).toBeVisible();
   await shot(page, "admin", "stats");
+  await page.getByRole("radio", { name: "7 days" }).click();
+  await expect(page).toHaveURL(/days=7/);
+  await page.getByRole("button", { name: /^New accounts/ }).click();
+  await expect(heading(page, "New accounts", 2)).toBeVisible();
+  const counted = page.getByRole("region", { name: "Newest first" }).getByRole("button").filter({ hasText: target.email });
+  await expect(counted).toBeVisible();
+  await shot(page, "admin", "stat-detail");
+  await counted.click();
+  await expect(heading(page, "Bjørn Impersonert", 2)).toBeVisible();
+  await page.getByRole("button", { name: "Stats", exact: true }).or(page.getByRole("link", { name: "Back", exact: true })).locator("visible=true").first().click();
+  await expect(heading(page, "New accounts", 2)).toBeVisible();
+  await expect(page).toHaveURL(/days=7/);
 
   // Users: search, open the account, see their detail.
   await adminTabs(page).getByRole("link", { name: "Users" }).click();
