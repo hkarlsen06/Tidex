@@ -35,11 +35,12 @@ export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?
   );
 }
 
-export function UserBadges({ user }: { user: Pick<AdminUser, "isSuperAdmin" | "isAdmin" | "isBanned"> }) {
+export function UserBadges({ user }: { user: Pick<AdminUser, "isSuperAdmin" | "isAdmin" | "isBanned" | "leftOutOfStats"> }) {
   return (
     <>
       {user.isSuperAdmin ? <Badge tone="purple">Superadmin</Badge> : user.isAdmin ? <Badge tone="brand">Admin</Badge> : null}
       {user.isBanned && <Badge tone="danger">Banned</Badge>}
+      {user.leftOutOfStats && <Badge>Not in stats</Badge>}
     </>
   );
 }

@@ -81,10 +81,6 @@ struct AdminStatsSections: View {
         .listRowBackground(Color.tidexSurfacePrimary)
       } header: {
         AdminStatsHeading(title: section.title, base: section.base)
-      } footer: {
-        if section.id == stats.sections.last?.id {
-          Text(verbatim: "Your own account is not counted anywhere on this page.")
-        }
       }
     }
   }
@@ -156,8 +152,10 @@ private struct AdminStatsItem: View {
           TidexValueRow {
             Text(verbatim: answer.label).foregroundStyle(Color.tidexTextPrimary)
           } value: {
-            Text(verbatim: "\(answer.value) · \(answer.share)")
-              .foregroundStyle(Color.tidexTextSecondary)
+            Text(
+              verbatim: [answer.value, answer.share].compactMap(\.self).joined(separator: " · ")
+            )
+            .foregroundStyle(Color.tidexTextSecondary)
           }
         }
       }

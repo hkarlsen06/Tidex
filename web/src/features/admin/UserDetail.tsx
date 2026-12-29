@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
-import { Bell, Calendar, Clock, ListChecks, MessagesSquare, Share2, ShieldHalf, UserRoundCog, UserRoundX } from "lucide-react";
+import { Bell, Calendar, ChartColumn, Clock, ListChecks, MessagesSquare, Share2, ShieldHalf, UserRoundCog, UserRoundX } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { useViewer } from "@/data/viewer";
@@ -70,6 +70,9 @@ export function UserDetail({ user: initial, onChange, onBack, backLabel }: { use
 
           <ListSection header="Actions">
             <ListRow to="/settings/admin/broadcast" search={{ to: user.id }} title="Send notification" icon={Bell} />
+            {!user.isSuperAdmin && (
+              <ListRow title={user.leftOutOfStats ? "Count in stats" : "Leave out of stats"} icon={ChartColumn} onClick={async () => apply(await actions.toggleLeftOutOfStats(user))} />
+            )}
             {canToggleBan(user) && (
               <ListRow title={user.isBanned ? "Unban user" : "Ban user"} icon={UserRoundX} destructive={!user.isBanned} onClick={async () => apply(await actions.toggleBan(user))} />
             )}
@@ -105,9 +108,13 @@ export function UserDetail({ user: initial, onChange, onBack, backLabel }: { use
 }
 
 /** The role and ban badges, which come and go as a ban or admin change lands. */
-function LiveBadges({ user }: { user: Pick<AdminUser, "isSuperAdmin" | "isAdmin" | "isBanned"> }) {
+function LiveBadges({ user }: { user: Pick<AdminUser, "isSuperAdmin" | "isAdmin" | "isBanned" | "leftOutOfStats"> }) {
   const role = user.isSuperAdmin ? <Badge tone="purple">Superadmin</Badge> : user.isAdmin ? <Badge tone="brand">Admin</Badge> : null;
-  const badges = [role && { key: "role", badge: role }, user.isBanned && { key: "banned", badge: <Badge tone="danger">Banned</Badge> }].filter((b) => !!b);
+  const badges = [
+    role && { key: "role", badge: role },
+    user.isBanned && { key: "banned", badge: <Badge tone="danger">Banned</Badge> },
+    user.leftOutOfStats && { key: "left-out", badge: <Badge>Not in stats</Badge> },
+  ].filter((b) => !!b);
   const pop = usePop(0.8);
   const reduce = useReducedMotion();
   return (

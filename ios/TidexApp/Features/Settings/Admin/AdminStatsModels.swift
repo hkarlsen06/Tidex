@@ -120,7 +120,7 @@ struct AdminStats: Decodable, Sendable {
     let key: String
     let label: String
     let value: String
-    let share: String
+    let share: String?
 
     var id: String { key }
   }

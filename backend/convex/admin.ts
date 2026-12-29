@@ -14,6 +14,7 @@ import {
   query,
 } from "./_generated/server";
 import { clerkUserIds, requireViewer, SUPERADMIN_USER_ID, userByUuid } from "./lib/auth";
+import { isLeftOutOfStats } from "./lib/adminStats";
 import { blockedShareCheck, deleteShareKeepingBlock } from "./lib/blocks";
 import { deviceName } from "./lib/deviceNames";
 import { getClerkUser, setClerkBan } from "./lib/clerk";
@@ -92,6 +93,10 @@ async function lastActiveByUser(ctx: QueryCtx) {
 const since = (days: number) => new Date(Date.now() - days * DAY_MS).toISOString();
 const isAdminOrSuper = (u: Doc<"users">) => u.role === "admin" || u.id === SUPERADMIN_USER_ID;
 
+/** Who the stats and the active-user charts don't count: the admin who is looking, tests and jokes. */
+const leftOutOfStats = async (ctx: QueryCtx, admin: Doc<"users">) =>
+  new Set([admin.id, ...(await ctx.db.query("users").collect()).filter(isLeftOutOfStats).map((u) => u.id)]);
+
 // ---------- Users ----------
 
 export const listUsers = query({
@@ -122,7 +127,8 @@ export const listUsers = query({
       const hours = await ctx.db.query("app_activity_hours")
         .withIndex("by_hour_user", (q) => q.gte("hour", new Date(start).toISOString()))
         .collect();
-      openers = new Set(hours.filter((r) => r.user_id !== admin.id).map((r) => r.user_id));
+      const leftOut = await leftOutOfStats(ctx, admin);
+      openers = new Set(hours.filter((r) => !leftOut.has(r.user_id)).map((r) => r.user_id));
     }
     const page = Math.max(Math.floor(args.page ?? 1), 1);
     const perPage = Math.min(Math.max(Math.floor(args.per_page ?? 20), 1), 100);
@@ -248,6 +254,7 @@ export const listUsers = query({
           createdAt: r.u.created_at,
           language: r.language,
           isBanned: r.u.banned_at !== undefined,
+          leftOutOfStats: isLeftOutOfStats(r.u),
           isAdmin: r.u.role === "admin",
           isSuperAdmin: r.u.id === SUPERADMIN_USER_ID,
           appVersion: r.appVersion ?? null,
@@ -414,13 +421,14 @@ export const userWageSetup = query({
   },
 });
 
-/** Distinct other people per hour for the last 24 hours and per day for the last 30. */
+/** Distinct people the stats count, per hour for the last 24 hours and per day for the last 30. */
 export const activeUsersChart = query({
   args: { time_zone: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const admin = await requireAdmin(ctx);
     const timeZone = args.time_zone ?? "Europe/Oslo";
     requireTimeZone(timeZone);
+    const leftOut = await leftOutOfStats(ctx, admin);
     const hourMs = 3_600_000;
     const currentHour = Math.floor(Date.now() / hourMs) * hourMs;
     const rows = (
@@ -428,7 +436,7 @@ export const activeUsersChart = query({
         .query("app_activity_hours")
         .withIndex("by_hour_user", (q) => q.gte("hour", new Date(currentHour - 31 * DAY_MS).toISOString()))
         .collect()
-    ).filter((r) => r.user_id !== admin.id);
+    ).filter((r) => !leftOut.has(r.user_id));
     const dateFormatter = new Intl.DateTimeFormat("en-CA", { timeZone });
     const hourlyCounts = new Map<number, number>();
     const dailyUsers = new Map<string, Set<string>>();
@@ -1035,6 +1043,23 @@ export const setAdmin = mutation({
       new_value: { role: grant ? "admin" : null },
     });
     return { success: true, message: grant ? "Admin privileges granted" : "Admin privileges revoked" };
+  },
+});
+
+/** Leaves a test or joke account out of the stats, or counts it again. */
+export const setLeftOutOfStats = mutation({
+  args: { target_user_id: v.string(), left_out: v.boolean() },
+  handler: async (ctx, { target_user_id, left_out }) => {
+    const admin = await requireAdmin(ctx);
+    const target = await userByUuid(ctx, target_user_id);
+    if (target === null) return { success: false, status: 404, error: "User not found" };
+    // Only admin screens read it, so the app needs no new revision.
+    await ctx.db.patch(target._id, { left_out_of_stats: left_out });
+    await logAction(ctx, admin, left_out ? "leave_out_of_stats" : "count_in_stats", target_user_id, target.email, {
+      old_value: { left_out_of_stats: target.left_out_of_stats ?? null },
+      new_value: { left_out_of_stats: left_out },
+    });
+    return { success: true };
   },
 });
 

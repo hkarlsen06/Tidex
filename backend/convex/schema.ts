@@ -58,6 +58,8 @@ export default defineSchema({
     // Sign-in methods, such as "apple", "google" and "email".
     providers: v.optional(v.array(v.string())),
     banned_at: optTs,
+    // An admin's choice for the admin stats. Without one, `isLeftOutOfStats` decides.
+    left_out_of_stats: v.optional(v.boolean()),
     last_sign_in_at: optTs,
     created_at: ts,
     revision: v.number(),

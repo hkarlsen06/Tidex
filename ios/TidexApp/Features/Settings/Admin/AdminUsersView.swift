@@ -257,6 +257,9 @@ struct AdminUserBadges: View {
       if user.isBanned {
         AdminBadge("Banned", color: .tidexError)
       }
+      if user.leftOutOfStats {
+        AdminBadge("Not in stats", color: .tidexTextSecondary)
+      }
     }
   }
 }

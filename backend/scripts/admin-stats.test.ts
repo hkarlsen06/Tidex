@@ -9,13 +9,13 @@ type T = ReturnType<typeof convexTest>;
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 const uuid = () => crypto.randomUUID();
 
-async function addUser(t: T, opts: { createdDaysAgo: number; openedDaysAgo?: number; role?: "admin" }) {
+async function addUser(t: T, opts: { createdDaysAgo: number; openedDaysAgo?: number; role?: "admin"; email?: string; build?: string }) {
   const id = uuid();
   await t.run(async (ctx) => {
-    await ctx.db.insert("users", { id, clerk_user_id: `user_${id}`, created_at: daysAgo(opts.createdDaysAgo), revision: 1, role: opts.role });
+    await ctx.db.insert("users", { id, clerk_user_id: `user_${id}`, created_at: daysAgo(opts.createdDaysAgo), revision: 1, role: opts.role, email: opts.email });
     if (opts.openedDaysAgo === undefined) return;
     await ctx.db.insert("user_app_activity", {
-      user_id: id, first_active_at: daysAgo(opts.createdDaysAgo), last_active_at: daysAgo(opts.openedDaysAgo), open_count: 9, active_days: 6, app_version: "3.5.2",
+      user_id: id, first_active_at: daysAgo(opts.createdDaysAgo), last_active_at: daysAgo(opts.openedDaysAgo), open_count: 9, active_days: 6, app_version: "3.5.2", build_number: opts.build,
     });
   });
   return { id, as: t.withIdentity({ subject: `user_${id}` }) };
@@ -64,6 +64,38 @@ test("a number counts its period, leaves out the admin, and opens exactly the pe
   expect(ids(await detail("answer-version-3.5.2"))).toEqual([[recent.id, quiet.id]]);
 
   expect(await errorCode(detail("nope"))).toBe("not_found");
+});
+
+test("test accounts, accounts an admin leaves out and development builds are not counted", async () => {
+  const t = convexTest(schema, modules);
+  const admin = await addUser(t, { createdDaysAgo: 3, openedDaysAgo: 0, role: "admin" });
+  const real = await addUser(t, { createdDaysAgo: 5, openedDaysAgo: 2, email: "kari@example.com", build: "100" });
+  const joke = await addUser(t, { createdDaysAgo: 5, openedDaysAgo: 2, email: "ola@example.com", build: "100" });
+  const tester = await addUser(t, { createdDaysAgo: 6, openedDaysAgo: 2, email: "kari+test@example.com", build: "999" });
+  for (const user of [real, joke, tester]) await addShifts(t, user.id, 2, 3);
+  await t.run(async (ctx) => {
+    for (const build_number of ["100", "999"]) {
+      await ctx.db.insert("auth_diagnostic_events", {
+        id: uuid(), occurred_at: daysAgo(1), created_at: daysAgo(1), event_type: "session_fetch_failed", severity: "error",
+        build_number, metadata: { install_id: `phone-${build_number}` },
+      });
+    }
+  });
+  const detail = (key: string) => admin.as.action(api.adminStats.detail, { days: 30, key });
+  const ids = async (key: string) => (await detail(key)).people.flatMap((g) => g.people.map((p) => p.user.id)).sort();
+
+  expect(await ids("shifts")).toEqual([real.id, joke.id].sort());
+  expect((await detail("sign-in")).value).toBe("1");
+
+  await admin.as.mutation(api.admin.setLeftOutOfStats, { target_user_id: joke.id, left_out: true });
+  expect(await ids("shifts")).toEqual([real.id]);
+  expect((await detail("shifts")).value).toBe("3");
+  expect(await ids("left-out")).toEqual([admin.id, joke.id, tester.id].sort());
+
+  // An admin's choice wins over the address.
+  await admin.as.mutation(api.admin.setLeftOutOfStats, { target_user_id: tester.id, left_out: false });
+  expect(await ids("shifts")).toEqual([real.id, tester.id].sort());
+  expect(await errorCode(real.as.mutation(api.admin.setLeftOutOfStats, { target_user_id: joke.id, left_out: false }))).toBe("forbidden");
 });
 
 test("every number on the page opens something", () => {

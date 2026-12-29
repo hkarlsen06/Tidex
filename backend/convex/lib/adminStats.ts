@@ -1,4 +1,5 @@
 import type { Doc, TableNames } from "../_generated/dataModel";
+import { SUPERADMIN_USER_ID } from "./auth";
 import { deviceName } from "./deviceNames";
 import { addDays, isoWeekday, zonedInstant, zonedISODate, zonedWallClock } from "./shared/payroll/dates";
 
@@ -14,9 +15,9 @@ const HOUR_MS = 3_600_000;
 
 /** The columns each table is read with. Message text, notes and tokens stay in the database. */
 export const FIELDS = {
-  users: ["id", "created_at", "finished_onboarding", "providers"],
+  users: ["id", "created_at", "finished_onboarding", "providers", "email", "left_out_of_stats"],
   user_app_activity: [
-    "user_id", "first_active_at", "last_active_at", "active_days", "app_version", "os_version", "device_model",
+    "user_id", "first_active_at", "last_active_at", "active_days", "app_version", "build_number", "previous_build_number", "os_version", "device_model",
     "time_zone", "app_language", "notification_permission", "widget_kinds", "appearance",
   ],
   app_activity_hours: ["hour", "user_id"],
@@ -36,6 +37,14 @@ export const FIELDS = {
   push_devices: ["id", "user_id"],
 } as const satisfies { [T in TableNames]?: readonly (keyof Doc<T>)[] };
 
+/**
+ * Whether an account is a test or a joke, so the stats don't count it. The developer never counts, and
+ * an address with a "+" is a test account unless an admin says otherwise.
+ */
+export const isLeftOutOfStats = (u: Pick<Doc<"users">, "id" | "email" | "left_out_of_stats">) =>
+  u.id === SUPERADMIN_USER_ID || (u.left_out_of_stats ?? isTestAddress(u.email));
+export const isTestAddress = (email: string | undefined) => email?.includes("+") === true;
+
 export type StatsTable = keyof typeof FIELDS;
 export type Row<T extends StatsTable> = Pick<Doc<T>, (typeof FIELDS)[T][number] & keyof Doc<T>>;
 export type StatsRows = { [T in StatsTable]: Row<T>[] };
@@ -43,7 +52,7 @@ export type StatsRows = { [T in StatsTable]: Row<T>[] };
 /** Rows that are looked up by time instead of read whole. */
 export type RecentRows = {
   /** Sign-in warnings and errors from the last 7 days. */
-  signIn: { user_id?: string; install_id?: string; event_type: string; app_version?: string; occurred_at: string }[];
+  signIn: { user_id?: string; install_id?: string; event_type: string; app_version?: string; build_number?: string; occurred_at: string }[];
   /** Pushes that failed in the last 7 days. */
   failedPushes: { recipient_id: string; notification_type: string; error_message?: string; created_at: string }[];
   /** When people deleted their own account, over the last 30 days. */
@@ -68,7 +77,7 @@ export type Item =
   | { kind: "alerts"; alerts: Alert[] }
   | { kind: "bars"; title: string | null; bars: Bar[] }
   | { kind: "columns"; title: string; note: string | null; columns: { key: string | null; label: string; value: number; text: string }[] }
-  | { kind: "answers"; answers: { key: string; label: string; value: string; share: string }[] };
+  | { kind: "answers"; answers: { key: string; label: string; value: string; share: string | null }[] };
 export type Section = { title: string; base: string; items: Item[] };
 export type Overview = { generatedAt: string; sections: Section[] };
 
@@ -196,9 +205,11 @@ export function buildStats(all: StatsRows, recent: RecentRows, options: { adminI
     direction: value === previous ? "flat" : value > previous ? "up" : "down",
   });
 
-  // ---- Rows, without the admin who is looking ----
-  const mine = <T extends { user_id: string }>(rows: T[]) => rows.filter((r) => r.user_id !== adminId);
-  const users = all.users.filter((u) => u.id !== adminId);
+  // ---- Rows, without the admin who is looking and the accounts left out ----
+  const notCounted = all.users.filter((u) => u.id === adminId || isLeftOutOfStats(u));
+  const leftOut = new Set([adminId, ...notCounted.map((u) => u.id)]);
+  const mine = <T extends { user_id: string }>(rows: T[]) => rows.filter((r) => !leftOut.has(r.user_id));
+  const users = all.users.filter((u) => !leftOut.has(u.id));
   const known = new Set(users.map((u) => u.id));
   const created = new Map(users.map((u) => [u.id, u.created_at]));
   const activity = new Map(mine(all.user_app_activity).filter((a) => known.has(a.user_id)).map((a) => [a.user_id, a]));
@@ -332,8 +343,14 @@ export function buildStats(all: StatsRows, recent: RecentRows, options: { adminI
     if (n > 0) alerts.push(a);
   };
 
-  const signInDevices = new Set(recent.signIn.map((e) => e.install_id ?? e.user_id ?? ""));
-  const signInPeople = countBy(recent.signIn, (e) => e.user_id);
+  // Development builds report sign-in errors too, mostly signed out. A build is real once someone who
+  // counts has opened it.
+  const realBuilds = new Set([...activity.values()].flatMap((a) => [a.build_number, a.previous_build_number]));
+  const signIn = recent.signIn.filter(
+    (e) => (e.user_id === undefined || !leftOut.has(e.user_id)) && (e.build_number === undefined || realBuilds.has(e.build_number)),
+  );
+  const signInDevices = new Set(signIn.map((e) => e.install_id ?? e.user_id ?? ""));
+  const signInPeople = countBy(signIn, (e) => e.user_id);
   const breakdownOf = <T>(title: string, rows: T[], label: (row: T) => string): Detail["bars"][number] => ({
     title,
     bars: ranked(countBy(rows, label)).slice(0, 10).map(([name, n]) => ({ key: null, label: name, text: `${num(n)} · ${pct(n, rows.length)}`, share: ratio(n, rows.length) })),
@@ -342,12 +359,12 @@ export function buildStats(all: StatsRows, recent: RecentRows, options: { adminI
     key: add("sign-in", {
       title: "Sign-in errors",
       value: num(signInDevices.size),
-      base: `Devices with a sign-in warning or error in the last 7 days, ${plural(recent.signIn.length, "report")} in all`,
-      explanation: "The app sends these when it can't load a session or signs someone out itself. A device that was signed out often can't say who used it, so the list of people is shorter.",
-      chart: chart("Reports per day", recent.signIn, (e) => e.occurred_at, undefined, 7, 1),
+      base: `Devices with a sign-in warning or error in the last 7 days, ${plural(signIn.length, "report")} in all`,
+      explanation: "The app sends these when it can't load a session or signs someone out itself. A device that was signed out often can't say who used it, so the list of people is shorter. Development builds are left out.",
+      chart: chart("Reports per day", signIn, (e) => e.occurred_at, undefined, 7, 1),
       bars: [
-        breakdownOf("What went wrong", recent.signIn, (e) => EVENTS[e.event_type] ?? humanize(e.event_type)),
-        breakdownOf("App version", recent.signIn, (e) => e.app_version ?? NOT_REPORTED),
+        breakdownOf("What went wrong", signIn, (e) => EVENTS[e.event_type] ?? humanize(e.event_type)),
+        breakdownOf("App version", signIn, (e) => e.app_version ?? NOT_REPORTED),
       ],
       people: [{ title: "Known people", people: people(signInPeople.keys(), counted(signInPeople, "report").note, counted(signInPeople, "report").order) }],
     }),
@@ -375,7 +392,7 @@ export function buildStats(all: StatsRows, recent: RecentRows, options: { adminI
     value: num(failedActivities.length),
   });
 
-  const failedPushes = recent.failedPushes.filter((p) => p.recipient_id !== adminId);
+  const failedPushes = recent.failedPushes.filter((p) => !leftOut.has(p.recipient_id));
   const failedPushPeople = countBy(failedPushes, (p) => p.recipient_id);
   alert(failedPushes.length, {
     key: add("failed-pushes", {
@@ -611,9 +628,9 @@ export function buildStats(all: StatsRows, recent: RecentRows, options: { adminI
   const jobCounts = countBy(liveJobs, (j) => j.user_id);
   const blockedPairs = new Set(all.user_blocks.flatMap((b) => [`${b.blocker_id} ${b.blocked_id}`, `${b.blocked_id} ${b.blocker_id}`]));
   const shares = all.shift_shares.filter(
-    (s) => s.owner_id !== adminId && s.viewer_id !== adminId && s.blocked_by_user_id === undefined && !blockedPairs.has(`${s.owner_id} ${s.viewer_id}`),
+    (s) => !leftOut.has(s.owner_id) && !leftOut.has(s.viewer_id) && s.blocked_by_user_id === undefined && !blockedPairs.has(`${s.owner_id} ${s.viewer_id}`),
   );
-  const messages = live(all.messages).filter((m) => m.sender_user_id !== adminId && m.message_type === "user");
+  const messages = live(all.messages).filter((m) => !leftOut.has(m.sender_user_id) && m.message_type === "user");
   const sent = messages.filter((m) => inPeriod(m.created_at));
   const sentBefore = messages.filter((m) => inBefore(m.created_at));
   const usage: [string, string, Iterable<string>, string | null][] = [
@@ -879,9 +896,40 @@ export function buildStats(all: StatsRows, recent: RecentRows, options: { adminI
     ],
   };
 
+  // ---- 11. Who is left out ----
+  const reasonLeftOut = (u: Row<"users">) => {
+    if (u.id === adminId) return "You";
+    if (u.id === SUPERADMIN_USER_ID) return "The developer";
+    return u.left_out_of_stats === true ? "Left out by an admin" : "Test address, with a + in it";
+  };
+  const leftOutBase = "Test accounts, joke accounts and your own account";
+  const outside: Section = {
+    title: "Not counted",
+    base: `${leftOutBase} are left out of everything above. So are sign-in errors from development builds.`,
+    items: [
+      {
+        kind: "answers",
+        answers: [
+          {
+            key: add("left-out", {
+              title: "Accounts left out",
+              value: num(notCounted.length),
+              base: leftOutBase,
+              explanation: "Open someone's page to leave them out or count them again.",
+              people: [{ title: "Newest first", people: notCounted.sort((a, b) => b.created_at.localeCompare(a.created_at)).map((u) => ({ id: u.id, note: reasonLeftOut(u) })) }],
+            }),
+            label: "Accounts left out",
+            value: num(notCounted.length),
+            share: null,
+          },
+        ],
+      },
+    ],
+  };
+
   const overview: Overview = {
     generatedAt: iso(now),
-    sections: [headline, problems, firstVisits, newPeople, staying, using, work, timeOfDay, friends, phones],
+    sections: [headline, problems, firstVisits, newPeople, staying, using, work, timeOfDay, friends, phones, outside],
   };
   return { overview, details };
 }

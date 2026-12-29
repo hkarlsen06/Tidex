@@ -63,7 +63,9 @@
           {"key":"hour-18","label":"18–21","value":92,"text":"92"},{"key":"hour-21","label":"21–24","value":88,"text":"88"}]}]},
         {"title":"Phones and settings","base":"The most common answer among 134 people who opened the iPhone app in the last 30 days","items":[{"kind":"answers","answers":[
           {"key":"answer-version","label":"App version","value":"3.5.2","share":"46%"},
-          {"key":"answer-language","label":"Language","value":"Norwegian Bokmål","share":"57%"}]}]}]}
+          {"key":"answer-language","label":"Language","value":"Norwegian Bokmål","share":"57%"}]}]},
+        {"title":"Not counted","base":"Test accounts, joke accounts and your own account are left out of everything above. So are sign-in errors from development builds.","items":[{"kind":"answers","answers":[
+          {"key":"left-out","label":"Accounts left out","value":"9","share":null}]}]}]}
       """#
 
     private static let detail = #"""
@@ -76,8 +78,8 @@
        "bars":[{"title":"Signed up with","bars":[
          {"key":null,"label":"Apple","text":"48 · 65%","share":0.65},{"key":null,"label":"Google","text":"26 · 35%","share":0.35}]}],
        "people":[{"title":"Newest first","total":74,"people":[
-         {"note":"Signed up today","user":{"id":"1","email":"kari@example.com","name":"Kari Nordmann","avatarUrl":null,"lastSignInAt":null,"createdAt":"2026-12-29T08:00:00.000Z","language":"no","isBanned":false,"isAdmin":false,"isSuperAdmin":false}},
-         {"note":"Signed up 3 days ago","user":{"id":"2","email":"ola@example.com","name":null,"avatarUrl":null,"lastSignInAt":null,"createdAt":"2026-12-26T08:00:00.000Z","language":"no","isBanned":false,"isAdmin":false,"isSuperAdmin":false}}]}]}
+         {"note":"Signed up today","user":{"id":"1","email":"kari@example.com","name":"Kari Nordmann","avatarUrl":null,"lastSignInAt":null,"createdAt":"2026-12-29T08:00:00.000Z","language":"no","isBanned":false,"leftOutOfStats":false,"isAdmin":false,"isSuperAdmin":false}},
+         {"note":"Signed up 3 days ago","user":{"id":"2","email":"ola@example.com","name":null,"avatarUrl":null,"lastSignInAt":null,"createdAt":"2026-12-26T08:00:00.000Z","language":"no","isBanned":false,"leftOutOfStats":false,"isAdmin":false,"isSuperAdmin":false}}]}]}
       """#
   }
 #endif

@@ -30,6 +30,12 @@ enum AdminAPI {
     try await write("admin:setAdmin", ["target_user_id": .string(user.id), "grant": .bool(admin)])
   }
 
+  static func setLeftOutOfStats(_ leftOut: Bool, for user: AdminUser) async throws {
+    try await write(
+      "admin:setLeftOutOfStats",
+      ["target_user_id": .string(user.id), "left_out": .bool(leftOut)])
+  }
+
   static func userStats(id: String) async throws -> AdminUserStats {
     try await read("admin:userStats", ["user_id": .string(id)])
   }

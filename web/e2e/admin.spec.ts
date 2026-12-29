@@ -32,7 +32,9 @@ test("an admin opens stats and users, impersonates a user who has not accepted t
   const jobName = `Bakeri ${randomUUID().slice(0, 6)}`;
   const admin = await accounts.create();
   await makeAdmin(accounts, admin);
-  const { target } = await seedTarget(accounts, jobName);
+  const { target, tidexId } = await seedTarget(accounts, jobName);
+  // Test accounts have a "+" in their address, which the stats leave out unless an admin counts them.
+  await accounts.seed(admin, (convex) => convex.mutation(api.admin.setLeftOutOfStats, { target_user_id: tidexId, left_out: false }));
 
   await accounts.signIn(page, admin);
   await page.goto("/settings/admin");
@@ -54,9 +56,14 @@ test("an admin opens stats and users, impersonates a user who has not accepted t
   await shot(page, "admin", "stat-detail");
   await counted.click();
   await expect(heading(page, "Bjørn Impersonert", 2)).toBeVisible();
+  // Left out of the stats, they are gone from the number on the way back.
+  await page.getByRole("button", { name: "Leave out of stats" }).click();
+  await expect(page.getByText("Not in stats", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Count in stats" })).toBeVisible();
   await page.getByRole("button", { name: "Stats", exact: true }).or(page.getByRole("link", { name: "Back", exact: true })).locator("visible=true").first().click();
   await expect(heading(page, "New accounts", 2)).toBeVisible();
   await expect(page).toHaveURL(/days=7/);
+  await expect(counted).toHaveCount(0);
 
   // Users: search, open the account, see their detail.
   await adminTabs(page).getByRole("link", { name: "Users" }).click();

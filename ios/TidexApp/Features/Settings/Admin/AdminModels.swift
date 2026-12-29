@@ -31,6 +31,8 @@ struct AdminUser: Decodable, Identifiable, Hashable, Sendable {
   var isBanned: Bool
   var isAdmin: Bool
   let isSuperAdmin: Bool
+  /// A test or joke account that the stats don't count.
+  var leftOutOfStats: Bool = false
   /// "no" or "en", the language this user gets broadcasts in.
   var language: String?
   var lastActiveAt: String?

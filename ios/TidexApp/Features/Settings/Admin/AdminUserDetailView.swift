@@ -156,6 +156,18 @@ struct AdminUserDetailView: View {
       } label: {
         Label("Send notification", systemImage: "bell.badge")
       }
+      if !user.isSuperAdmin {
+        Button(
+          user.leftOutOfStats ? "Count in stats" : "Leave out of stats", systemImage: "chart.bar"
+        ) {
+          run {
+            try await AdminAPI.setLeftOutOfStats(!user.leftOutOfStats, for: user)
+          } then: {
+            $0.leftOutOfStats.toggle()
+          }
+        }
+        .foregroundStyle(Color.tidexBlueText)
+      }
       if canToggleBan {
         Button(user.isBanned ? "Unban user" : "Ban user", systemImage: "nosign") {
           confirmBan = true

@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { action, type ActionCtx, internalQuery } from "./_generated/server";
 import { avatarOf, DAY_MS, language, nameOf, requireAdmin, requireTimeZone } from "./admin";
-import { buildStats, type Detail, FIELDS, type Overview, type PeriodDays, type RecentRows, type StatsRows, type StatsTable } from "./lib/adminStats";
+import { buildStats, type Detail, FIELDS, isLeftOutOfStats, isTestAddress, type Overview, type PeriodDays, type RecentRows, type StatsRows, type StatsTable } from "./lib/adminStats";
 import { SUPERADMIN_USER_ID, userByUuid } from "./lib/auth";
 
 // The admin Stats page: `overview` is the page and `detail` is what a tap on one of its numbers opens.
@@ -48,16 +48,15 @@ export const recent = internalQuery({
     }
     return {
       adminId: admin.id,
-      signIn: signIn
-        .map((e) => ({
-          // A signed-out app can't prove who it is, so this id is what it claims.
-          user_id: e.user_id ?? text(e.metadata?.reported_user_id),
-          install_id: text(e.metadata?.install_id),
-          event_type: e.event_type,
-          app_version: e.app_version,
-          occurred_at: e.occurred_at,
-        }))
-        .filter((e) => e.user_id !== admin.id),
+      signIn: signIn.map((e) => ({
+        // A signed-out app can't prove who it is, so this id is what it claims.
+        user_id: e.user_id ?? text(e.metadata?.reported_user_id),
+        install_id: text(e.metadata?.install_id),
+        event_type: e.event_type,
+        app_version: e.app_version,
+        build_number: e.build_number,
+        occurred_at: e.occurred_at,
+      })),
       failedPushes: (
         await ctx.db
           .query("notifications_outbox")
@@ -70,7 +69,7 @@ export const recent = internalQuery({
           .withIndex("by_created_at", (q) => q.gte("created_at", since(30)))
           .collect()
       )
-        .filter((e) => e.action === "user_deleted_self")
+        .filter((e) => e.action === "user_deleted_self" && !isTestAddress(e.target_email))
         .map((e) => e.created_at),
     };
   },
@@ -95,6 +94,7 @@ export const people = internalQuery({
             createdAt: user.created_at,
             language: language(user.locale),
             isBanned: user.banned_at !== undefined,
+            leftOutOfStats: isLeftOutOfStats(user),
             isAdmin: user.role === "admin",
             isSuperAdmin: id === SUPERADMIN_USER_ID,
           },
@@ -131,7 +131,7 @@ export const overview = action({
   handler: async (ctx, args): Promise<Overview> => (await build(ctx, args)).overview,
 });
 
-type ListedUser = { id: string; email: string | null; name: string | null; avatarUrl: string | null; lastSignInAt: string | null; createdAt: string; language: string; isBanned: boolean; isAdmin: boolean; isSuperAdmin: boolean };
+type ListedUser = { id: string; email: string | null; name: string | null; avatarUrl: string | null; lastSignInAt: string | null; createdAt: string; language: string; isBanned: boolean; leftOutOfStats: boolean; isAdmin: boolean; isSuperAdmin: boolean };
 type PeopleGroup = { title: string; total: number; people: { user: ListedUser; note: string | null }[] };
 
 export const detail = action({

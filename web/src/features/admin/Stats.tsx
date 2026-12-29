@@ -98,7 +98,6 @@ export function Stats() {
                   </div>
                 ))}
               </div>
-              <p className="px-4 text-footnote text-text-3">Your own account is not counted anywhere on this page.</p>
             </div>
           )}
         </Present>
