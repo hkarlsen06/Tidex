@@ -290,9 +290,10 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     presentationPolicy.showsEarningsDetails
   }
 
-  /// Whether this shift has supplement pay to show breakdown
+  /// Whether the supplement row shows. A shift with its own supplements keeps the row at 0, so its
+  /// badge explains why the job's supplements are missing.
   var hasSupplementBreakdown: Bool {
-    displayedSupplementPay > 0 && !supplementSegments.isEmpty
+    hasCustomSupplements || (displayedSupplementPay > 0 && !supplementSegments.isEmpty)
   }
 
   var hasOvertimeBreakdown: Bool {

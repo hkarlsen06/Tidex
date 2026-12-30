@@ -81,24 +81,28 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
     ? t("shifts.breakDeduction.explanation.fixedOffset", fixedWindow.start, fixedWindow.end)
     : t(explanation[audit.source]);
   const context = priced.calculationContext;
-  const showsCard = breakdown.hasComponents || breakdown.tax !== null;
+  // A shift with its own supplements keeps the row at 0, so its badge explains why the job's supplements are missing.
+  const showsComponents = breakdown.hasComponents || customized;
+  const showsCard = showsComponents || breakdown.tax !== null;
+  const customizedBadge = customized && (
+    <span className="rounded-full bg-brand/15 px-2 py-0.5 text-caption2 font-semibold text-link">{t("shifts.customized")}</span>
+  );
 
   return (
     <div className="flex flex-col gap-3" data-testid="shift-earnings">
       {showsCard && (
         <div className="divide-y divide-separator rounded-lg bg-surface px-4 shadow-subtle">
-          {breakdown.hasComponents && (
+          {showsComponents && (
             <>
               <Row label={t("shifts.basePay")} value={money(breakdown.base)} />
+              {customized && breakdown.supplement.segments.length === 0 && (
+                <Row label={<>{t("shifts.totalSupplement")}{customizedBadge}</>} value={money(0)} />
+              )}
               {breakdown.supplement.segments.length > 0 && (
                 <Expandable
                   label={t("shifts.totalSupplement")}
                   value={money(breakdown.supplement.amount)}
-                  badge={
-                    customized && (
-                      <span className="rounded-full bg-brand/15 px-2 py-0.5 text-caption2 font-semibold text-link">{t("shifts.customized")}</span>
-                    )
-                  }
+                  badge={customizedBadge}
                 >
                   {breakdown.supplement.segments.map((segment) => (
                     <DetailCard
