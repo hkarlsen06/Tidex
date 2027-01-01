@@ -63,7 +63,7 @@ export function PayrollDocsPage({ docs }: { docs: PayrollDocs }) {
           <h2 className="mt-10 text-sm font-medium text-text-secondary sm:mt-12">
             {docs.quickLinksHeading}
           </h2>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="container-outset-lg mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {docs.quickLinks.map((link) => (
               <li key={link.id}>
                 <a
@@ -113,7 +113,7 @@ export function PayrollDocsPage({ docs }: { docs: PayrollDocs }) {
 
         <hr className="my-16 border-border-subtle sm:my-20" />
 
-        <section className="rounded-xl border border-border-subtle bg-surface-secondary p-10 text-center sm:p-12">
+        <section className="container-outset-lg rounded-xl border border-border-subtle bg-surface-secondary p-10 text-center sm:p-12">
           <div className="mx-auto max-w-xl space-y-5">
             <h2 className="text-xl font-semibold leading-tight text-text-primary sm:text-2xl">
               {docs.bugReportCta.heading}

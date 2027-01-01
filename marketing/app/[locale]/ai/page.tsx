@@ -296,14 +296,14 @@ export default async function LocaleAIPage({ params }: LocaleAIPageProps) {
           <p className="max-w-2xl text-base text-text-secondary sm:text-lg">{copy.description}</p>
         </div>
 
-        <section className={card}>
+        <section className={`container-outset-xl ${card}`}>
           <h2 className="text-lg font-semibold">{copy.requirementTitle}</h2>
           <p className="mt-3 text-sm leading-6 text-text-secondary">{copy.requirementBody}</p>
           <p className="mt-5 text-sm font-medium text-text-muted">{copy.serverLabel}</p>
           <p className="mt-2 break-all font-mono text-base font-semibold">{serverURL}</p>
         </section>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="container-outset-xl grid gap-4 sm:grid-cols-2">
           <section className={card}>
             <h2 className="text-lg font-semibold">{copy.claudeTitle}</h2>
             <Steps steps={claudeListingURL ? copy.claudeListedSteps : copy.claudeSteps} />
@@ -328,7 +328,7 @@ export default async function LocaleAIPage({ params }: LocaleAIPageProps) {
           </section>
         </div>
 
-        <section className={card}>
+        <section className={`container-outset-xl ${card}`}>
           <h2 className="text-lg font-semibold">{copy.promptsTitle}</h2>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-text-secondary">
             {copy.prompts.map((prompt) => (
@@ -339,7 +339,7 @@ export default async function LocaleAIPage({ params }: LocaleAIPageProps) {
 
         <section className="space-y-4">
           <h2 className="text-2xl font-semibold">{copy.toolsTitle}</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="container-outset-xl grid gap-4 sm:grid-cols-2">
             {copy.toolGroups.map((group) => (
               <section key={group.title} className={card}>
                 <h3 className="text-base font-semibold">{group.title}</h3>
@@ -356,7 +356,7 @@ export default async function LocaleAIPage({ params }: LocaleAIPageProps) {
           </div>
         </section>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="container-outset-xl grid gap-4 sm:grid-cols-3">
           <section className={card}>
             <h2 className="text-lg font-semibold">{copy.appOnlyTitle}</h2>
             <p className="mt-3 text-sm leading-6 text-text-secondary">{copy.appOnlyBody}</p>

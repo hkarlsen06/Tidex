@@ -80,7 +80,7 @@ export default async function LocaleSupportPage({ params }: LocaleSupportPagePro
           <p className="max-w-2xl text-base text-text-secondary sm:text-lg">{copy.description}</p>
         </div>
 
-        <div className="grid gap-4 rounded-xl border border-border-subtle bg-surface-primary p-6 sm:grid-cols-2">
+        <div className="container-outset-xl grid gap-4 rounded-xl border border-border-subtle bg-surface-primary p-6 sm:grid-cols-2">
           <div>
             <p className="text-sm font-medium text-text-muted">{copy.emailLabel}</p>
             <a className="mt-2 inline-block text-lg font-semibold hover:underline" href={`mailto:${email}`}>
@@ -93,7 +93,7 @@ export default async function LocaleSupportPage({ params }: LocaleSupportPagePro
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="container-outset-xl grid gap-4 sm:grid-cols-3">
           <section className="rounded-xl border border-border-subtle bg-surface-primary p-6">
             <h2 className="text-lg font-semibold">{copy.webTitle}</h2>
             <p className="mt-3 text-sm leading-6 text-text-secondary">{copy.webBody}</p>

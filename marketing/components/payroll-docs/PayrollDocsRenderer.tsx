@@ -39,7 +39,7 @@ function Inline({ text }: { text: string }) {
 
 function CodeBlock({ content }: { content: string }) {
   return (
-    <pre className="overflow-x-auto rounded-lg bg-[#1e1e1e] p-5 text-sm leading-relaxed text-[#d4d4d4] shadow-md sm:p-6">
+    <pre className="container-outset-lg overflow-x-auto rounded-lg bg-[#1e1e1e] p-5 text-sm leading-relaxed text-[#d4d4d4] shadow-md sm:p-6">
       <code>{content}</code>
     </pre>
   );
@@ -50,7 +50,7 @@ export function PayrollDocsRenderer({ section }: { section: PayrollDocsSection }
     <article>
       <header className="mb-8 space-y-4 sm:mb-10">
         <h2 className="text-3xl font-bold text-text-primary sm:text-4xl">{section.title}</h2>
-        <p className="max-w-3xl rounded-lg border-l-4 border-brand-gradient-start bg-surface-secondary px-5 py-4 text-base font-medium leading-relaxed text-text-primary sm:text-lg">
+        <p className="container-outset-lg max-w-3xl rounded-lg border-l-4 border-brand-gradient-start bg-surface-secondary px-5 py-4 text-base font-medium leading-relaxed text-text-primary sm:text-lg">
           <Inline text={section.summary} />
         </p>
       </header>
@@ -95,7 +95,7 @@ export function PayrollDocsRenderer({ section }: { section: PayrollDocsSection }
               )}
 
               {subsection.table && (
-                <div className="overflow-x-auto rounded-lg border border-border shadow-xs">
+                <div className="container-outset-lg overflow-x-auto rounded-lg border border-border shadow-xs">
                   <table className="w-full border-collapse">
                     <thead>
                       <tr className="bg-surface-secondary/50">

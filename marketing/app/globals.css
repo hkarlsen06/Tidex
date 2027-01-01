@@ -18,6 +18,15 @@
 }
 
 /*
+  Moves a rounded box out into the gutter by its corner radius / pi, so a title or label above it
+  looks lined up with the box while all text keeps one left edge. Named by the radius token:
+  container-outset-xl goes with rounded-xl. DESIGN.md has the rule.
+*/
+@utility container-outset-* {
+  margin-inline: calc(--value(--radius-*) / pi * -1);
+}
+
+/*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
   looks the same as it did with Tailwind CSS v3.
