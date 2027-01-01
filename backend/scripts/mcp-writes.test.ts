@@ -12,7 +12,9 @@ const USER = "user-1";
 const JOB = "job-1";
 const NOW = "2026-12-01T00:00:00.000Z";
 
-// The mutations read today from the clock, so the tests that depend on the date set it.
+// The mutations read today from the clock, so account() sets it before the first write.
+// convex-test never runs a transaction earlier than the last commit, so a test can only move
+// the clock forward from there. Moving it back is ignored.
 const TODAY = new Date("2026-12-15T12:00:00Z");
 afterEach(() => setSystemTime());
 
@@ -35,8 +37,9 @@ const wage = (id: string, fields: Record<string, unknown> = {}) => ({
   ...fields,
 });
 
-/** A user with the job "Shop" and its base pay. */
+/** A user with the job "Shop" and its base pay, on TODAY. */
 async function account() {
+  setSystemTime(TODAY);
   const t = convexTest(schema, modules);
   await t.run(async (ctx) => {
     await ctx.db.insert("users", { id: USER, created_at: NOW, revision: 1 });
@@ -112,7 +115,6 @@ describe("set_pay on a job with dated pay changes", () => {
   const run = (t: Awaited<ReturnType<typeof account>>, args: Record<string, unknown>) => {
     const parsed = setPay.parse({ job: JOB, ...args });
     if (parsed.action !== "set") throw new Error("expected set");
-    setSystemTime(TODAY);
     return t.mutation(internal.mcpPay.setPay, { user_id: USER, job: JOB, from_date: parsed.from_date, settings: parsed.settings });
   };
 
