@@ -133,7 +133,7 @@ export function PayrollDocsPage({ docs }: { docs: PayrollDocs }) {
 
       <footer className="border-t border-border-subtle py-8">
         <div className="container mx-auto px-6 text-center sm:px-8">
-          <p className="text-sm text-text-muted">© 2026 Tidex</p>
+          <p className="text-sm text-text-muted">© 2027 Tidex</p>
         </div>
       </footer>
     </div>

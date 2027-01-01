@@ -110,6 +110,6 @@ export const marketingEn = {
     terms: 'Terms of use',
     support: 'Support',
     status: 'System status',
-    copyright: '© 2026 Hjalmar Karlsen',
+    copyright: '© 2027 Hjalmar Karlsen',
   },
 } as const;
