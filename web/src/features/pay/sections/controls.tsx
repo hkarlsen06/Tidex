@@ -114,10 +114,10 @@ export function Stepper({
 export function Group({ title, footer, children }: { title?: ReactNode; footer?: ReactNode; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      {title && <h3 className="text-subheadline font-medium text-text-2">{title}</h3>}
+      {title && <h3 className="label-inset-lg text-subheadline font-medium text-text-2">{title}</h3>}
       {children}
       <Collapse open={!!footer} gap={8}>
-        {footer && <p className="text-footnote text-text-2">{footer}</p>}
+        {footer && <p className="label-inset-lg text-footnote text-text-2">{footer}</p>}
       </Collapse>
     </section>
   );

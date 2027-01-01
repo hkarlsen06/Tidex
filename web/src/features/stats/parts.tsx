@@ -216,7 +216,7 @@ export function EmploymentInfoButton({ fullTimeHoursPerWeek }: { fullTimeHoursPe
         <Info className="size-[18px]" aria-hidden />
       </button>
       <Sheet open={open} onOpenChange={setOpen} title={t("stats.charts.employment.title")} size="sm">
-        <p id={id} className="pb-2 text-subheadline text-text-2">
+        <p id={id} className="label-inset-lg pb-2 text-subheadline text-text-2">
           {t("stats.charts.employment.info", hours)}
         </p>
       </Sheet>

@@ -226,7 +226,7 @@ export function EventDetailsSheet({
             {editing ? (
               <div className="flex flex-col gap-6">
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-footnote font-semibold text-text-3">{t("addShift.event.note.title")}</span>
+                  <span className="label-inset-lg text-footnote font-semibold text-text-3">{t("addShift.event.note.title")}</span>
                   <textarea
                     value={draft.note}
                     rows={3}
@@ -271,7 +271,7 @@ export function EventDetailsSheet({
                           <TimeTextField field="end" label={t("common.end")} value={draft.end} onValueChange={(end) => setDraft({ ...draft, end })} />
                         </div>
                         <Collapse open={!!timedInvalid} gap={12}>
-                          <p role="alert" className="text-caption text-danger">{t("addShift.submitRequirements.eventSameDay")}</p>
+                          <p role="alert" className="label-inset-lg text-caption text-danger">{t("addShift.submitRequirements.eventSameDay")}</p>
                         </Collapse>
                       </div>
                     )}
@@ -281,7 +281,7 @@ export function EventDetailsSheet({
             ) : (
               <div className="flex flex-col gap-6">
                 {/* Laid out like the shift sheet's toolbar, with the first icon under the title. */}
-                <div className="-ms-3 -me-3 -mb-3 flex items-center gap-1">
+                <div className="label-inset-lg -ms-3 -me-3 -mb-3 flex items-center gap-1">
                   <Button variant="icon" aria-label={t("shifts.actions.edit")} onClick={startEditing}>
                     <Pencil className="size-5" aria-hidden />
                   </Button>

@@ -96,7 +96,7 @@ export function PauseWindowsEditorSheet({
                   <TimeTextField field="start" label={t("common.start")} value={draft.start} onValueChange={(start) => change(draft.key, { start })} />
                   <TimeTextField field="end" label={t("common.end")} value={draft.end} onValueChange={(end) => change(draft.key, { end })} />
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="label-inset-lg flex items-center justify-between">
                   <span className="text-footnote text-text-3">{t("shifts.pause.editor.durationLabel")}</span>
                   <span className="text-body font-medium text-text tabular-nums">
                     {draft.start && draft.end ? `${shiftLengthMinutes(draft.start, draft.end)} ${t("common.min.short")}` : "—"}
@@ -118,7 +118,7 @@ export function PauseWindowsEditorSheet({
           {t("shifts.pause.editor.addWindow")}
         </button>
         <Collapse open={message !== null} gap={16}>
-          <p className="text-footnote text-danger" role="alert">
+          <p className="label-inset-lg text-footnote text-danger" role="alert">
             {message}
           </p>
         </Collapse>

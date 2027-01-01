@@ -36,7 +36,7 @@ function HomeFriendsShifts() {
   return (
     <Collapse open={next.length > 0} gap={24}>
       <section className="flex flex-col gap-3">
-        <h2 className="text-headline font-semibold text-text">{t("sharing.home.nextShifts")}</h2>
+        <h2 className="label-inset-card text-headline font-semibold text-text">{t("sharing.home.nextShifts")}</h2>
         <ul className="flex flex-col gap-3">
           {next.map((entry) => (
             <FriendCard key={entry.friend.id} entry={entry} now={now} selected={false} calendarOnly />

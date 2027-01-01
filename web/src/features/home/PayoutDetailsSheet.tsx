@@ -208,12 +208,12 @@ export function PayoutDetailsSheet({
                       <Highlight label={total.label} amount={payoutAmount(total)} currency={total.currency} />
                     </div>
                   ))}
-                  {totals.some((total) => total.mixedBasis) && <p className="text-footnote text-text-2">{t("dashboard.payrollDetails.mixedBasisNote")}</p>}
+                  {totals.some((total) => total.mixedBasis) && <p className="label-inset-lg text-footnote text-text-2">{t("dashboard.payrollDetails.mixedBasisNote")}</p>}
                 </>
               )}
             </div>
           </Swap>
-          <p className="mt-3 text-footnote text-text-2">{t("dashboard.payrollDetails.estimateHelp")}</p>
+          <p className="label-inset-lg mt-3 text-footnote text-text-2">{t("dashboard.payrollDetails.estimateHelp")}</p>
         </div>
       </Sheet>
       <PayrollAdjustmentFormSheet open={form !== null} onOpenChange={(next) => !next && setForm(null)} context={form} />
@@ -223,7 +223,7 @@ export function PayoutDetailsSheet({
 
 function Row({ label, value, strong }: { label: ReactNode; value: ReactNode; strong?: boolean; }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
+    <div className="label-inset-lg flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
       <span className={cn("min-w-0", strong ? "text-body font-medium text-text" : "text-subheadline text-text-2")}>{label}</span>
       <span className="tabular-nums ms-auto max-w-full text-end text-body font-medium wrap-anywhere text-text">{value}</span>
     </div>
@@ -232,7 +232,7 @@ function Row({ label, value, strong }: { label: ReactNode; value: ReactNode; str
 
 function Highlight({ label, amount, currency }: { label: ReactNode; amount: number; currency: string }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
+    <div className="label-inset-lg flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
       <span className="text-body font-medium text-text">{label}</span>
       <Money amount={amount} currency={currency} className="text-title3 font-semibold text-text" />
     </div>
@@ -272,12 +272,12 @@ function ExpandRow({
           data-testid={testId}
           aria-expanded={open}
           onClick={onToggle}
-          className="row-interactive flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm text-start"
+          className="row-interactive label-inset-lg flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm text-start"
         >
           {content}
         </button>
       ) : (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere" data-testid={testId}>{content}</div>
+        <div className="label-inset-lg flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere" data-testid={testId}>{content}</div>
       )}
       <Collapse open={open} gap={8}>
         <div className="flex flex-col gap-2">{children}</div>
@@ -288,12 +288,14 @@ function ExpandRow({
 
 function DetailLine({ title, detail, amount }: { title: ReactNode; detail?: ReactNode; amount: string }) {
   return (
-    <div className="flex items-start justify-between gap-3 ps-4" dir="auto">
+    <div className="label-inset-lg" dir="auto">
+      <div className="flex items-start justify-between gap-3 ps-4">
       <span className="min-w-0">
         <span className="block text-footnote text-text">{title}</span>
         {detail && <span className="tabular-nums block text-footnote text-text-3">{detail}</span>}
       </span>
       <span className="tabular-nums shrink-0 text-footnote text-text">{amount}</span>
+      </div>
     </div>
   );
 }
@@ -360,13 +362,13 @@ function SectionView({
 
   return (
     <div className="flex flex-col gap-3" data-testid="payout-details-section">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+      <div className="label-inset-lg flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <h3 className="min-w-0">
           <WorkplaceName name={section.name} color={section.color} />
         </h3>
         <span className="text-subheadline text-text-3">{dayMonth(section.payoutDate)}</span>
       </div>
-      {section.periodStart && <p className="text-footnote text-text-2">{earningsPeriodText(section.periodStart, section.periodEnd)}</p>}
+      {section.periodStart && <p className="label-inset-lg text-footnote text-text-2">{earningsPeriodText(section.periodStart, section.periodEnd)}</p>}
 
       {shiftParts && <Row strong label={t("shifts.basePay")} value={money(shiftParts.basePay, currency)} />}
 
@@ -441,7 +443,7 @@ function SectionView({
       <hr />
       <Highlight label={t(taxEnabled ? "dashboard.payrollDetails.net" : "dashboard.payrollDetails.beforeTax")} amount={payoutAmount(section)} currency={currency} />
 
-      {!taxEnabled && section.isJobCurrency && <p className="text-footnote text-text-2">{t("settings.pay.review.taxOff")}</p>}
+      {!taxEnabled && section.isJobCurrency && <p className="label-inset-lg text-footnote text-text-2">{t("settings.pay.review.taxOff")}</p>}
 
       {section.jobId && section.periodStart && (
         <Link
@@ -449,7 +451,7 @@ function SectionView({
           params={{ jobId: section.jobId }}
           search={{ date: section.periodStart }}
           onClick={onClose}
-          className="flex min-h-11 w-full items-center gap-2 rounded-md text-callout font-medium text-link hover:underline"
+          className="label-inset-lg flex min-h-11 w-full items-center gap-2 rounded-md text-callout font-medium text-link hover:underline"
         >
           <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
           <span className="flex-1">{t("settings.pay.review.open")}</span>
@@ -547,7 +549,7 @@ function AdjustmentCard({ adjustment, currency, onEdit }: { adjustment: PayrollA
         ))}
       {curatedDescription && (
         <Sheet open={curatedOpen} onOpenChange={setCuratedOpen} size="sm" title={adjustment.description}>
-          <p className="pt-2 text-body whitespace-pre-line text-text">{curatedDescription}</p>
+          <p className="label-inset-lg pt-2 text-body whitespace-pre-line text-text">{curatedDescription}</p>
           {link && (
             <a
               href={link}

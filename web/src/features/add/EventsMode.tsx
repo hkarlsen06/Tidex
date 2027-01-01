@@ -37,7 +37,7 @@ export function EventsMode({
     <div className={`${MODE_GRID} gap-y-6`}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <label htmlFor="event-note" className="text-title2 font-bold text-text">
+          <label htmlFor="event-note" className="label-inset-lg text-title2 font-bold text-text">
             {t("addShift.event.note.title")}
           </label>
           <textarea
@@ -67,7 +67,7 @@ export function EventsMode({
         {/* All day trades the times for the run of days, and the reminders below slide to make room. */}
         <Swap id={event.allDay ? "range" : "times"}>
           {event.allDay ? (
-            <p className="flex items-center gap-1 text-footnote text-text-3" data-testid="event-range">
+            <p className="label-inset-lg flex items-center gap-1 text-footnote text-text-3" data-testid="event-range">
               <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden />
               {rangeSummary(first, last)}
             </p>
@@ -75,7 +75,7 @@ export function EventsMode({
             <div className="flex flex-col gap-4">
               <TimeRangeInput start={draft.start} end={draft.end} onChange={({ start, end }) => dispatch({ type: "times", start, end })} chips={chips} />
               <Collapse open={crossesMidnight} gap={16}>
-                <p className="px-1 text-footnote text-text-3">{t("addShift.submitRequirements.eventSameDay")}</p>
+                <p className="label-inset-lg text-footnote text-text-3">{t("addShift.submitRequirements.eventSameDay")}</p>
               </Collapse>
             </div>
           )}

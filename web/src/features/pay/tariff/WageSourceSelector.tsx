@@ -60,7 +60,7 @@ export function WageSourceSelector({
 
   return (
     <div className="flex flex-col gap-4">
-      <h3 className="text-subheadline font-medium text-text-2">{t("settings.pay.editor.wageSource")}</h3>
+      <h3 className="label-inset-lg text-subheadline font-medium text-text-2">{t("settings.pay.editor.wageSource")}</h3>
       {showTariffOption && (
         <div className="flex gap-3">
           <SourceTile icon={Building2} title={t("onboarding.wage.tariff")} selected={usePreset} onSelect={() => onUsePresetChange(true)} />

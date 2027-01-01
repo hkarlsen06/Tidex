@@ -244,7 +244,7 @@ function Form({ open, onOpenChange, context, onSaved }: FormProps) {
         </div>
 
         <Collapse open={failed}>
-          <p role="alert" className="pb-6 text-subheadline text-danger">
+          <p role="alert" className="label-inset-lg pb-6 text-subheadline text-danger">
             {t("dashboard.payrollDetails.adjustmentSaveFailed")}
           </p>
         </Collapse>

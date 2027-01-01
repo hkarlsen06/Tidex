@@ -23,16 +23,16 @@ export function TaxDeductionSection({ enabled, percentage, onChange }: TaxDeduct
   const shown = new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 1 }).format(percentage);
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
+      <div className="label-inset-lg flex items-center justify-between gap-4">
         <h2 className="text-headline text-text">{t("settings.pay.editor.taxTitle")}</h2>
         <Toggle checked={enabled} onCheckedChange={(next) => onChange({ enabled: next })} aria-label={t("settings.pay.editor.taxTitle")} />
       </div>
-      <p className="-mt-2 text-footnote text-text-2">{t("settings.pay.editor.taxDescription")}</p>
+      <p className="label-inset-lg -mt-2 text-footnote text-text-2">{t("settings.pay.editor.taxDescription")}</p>
 
       <Collapse open={enabled} gap={16}>
         <div className="flex flex-col gap-4">
           <div className="@container flex flex-col gap-2">
-            <span className="text-subheadline font-medium text-text-2">{t("settings.pay.editor.taxPercentage")}</span>
+            <span className="label-inset-lg text-subheadline font-medium text-text-2">{t("settings.pay.editor.taxPercentage")}</span>
             <div className="grid grid-cols-5 gap-1 @[21rem]:gap-2">
               {QUICK_PERCENTAGES.map((value) => (
                 <Chip key={value} selected={percentage === value} onClick={() => onChange({ percentage: value })}>
@@ -63,11 +63,11 @@ export function TaxDeductionSection({ enabled, percentage, onChange }: TaxDeduct
               />
             </div>
           </div>
-          <p className="text-footnote text-text-2">{t("settings.pay.editor.taxFlatRateHint")}</p>
+          <p className="label-inset-lg text-footnote text-text-2">{t("settings.pay.editor.taxFlatRateHint")}</p>
         </div>
       </Collapse>
 
-      <p className="text-footnote text-text-2">{t("settings.pay.review.dateExplanation")}</p>
+      <p className="label-inset-lg text-footnote text-text-2">{t("settings.pay.review.dateExplanation")}</p>
     </section>
   );
 }

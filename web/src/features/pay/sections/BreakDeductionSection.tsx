@@ -46,15 +46,15 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
+      <div className="label-inset-lg flex items-center justify-between gap-4">
         <h2 className="text-headline text-text">{t("settings.pay.editor.breakTitle")}</h2>
         <Toggle checked={enabled} onCheckedChange={setEnabled} aria-label={t("settings.pay.editor.breakTitle")} />
       </div>
-      <p className="-mt-2 text-footnote text-text-2">{t("settings.pay.editor.breakDescription")}</p>
+      <p className="label-inset-lg -mt-2 text-footnote text-text-2">{t("settings.pay.editor.breakDescription")}</p>
 
       <Collapse open={enabled} gap={16}>
         <div className="flex flex-col gap-4">
-          <p className="text-footnote tabular-nums text-text-2">{t("settings.pay.review.breakSummary", formatDeduction(deductionMinutes), formatThreshold(thresholdHours))}</p>
+          <p className="label-inset-lg text-footnote tabular-nums text-text-2">{t("settings.pay.review.breakSummary", formatDeduction(deductionMinutes), formatThreshold(thresholdHours))}</p>
           <div className="flex flex-col">
             <button
               type="button"
@@ -89,7 +89,7 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
                   onChange={(next) => onChange({ deductionMinutes: next })}
                 />
                 <div role="radiogroup" onKeyDown={radioNavigation} aria-label={t("settings.pay.editor.breakMethod")} className="flex flex-col gap-1">
-                  <span className="text-subheadline font-medium text-text-2">{t("settings.pay.editor.breakMethod")}</span>
+                  <span className="label-inset-lg text-subheadline font-medium text-text-2">{t("settings.pay.editor.breakMethod")}</span>
                   {METHODS.map((option) => {
                     const selected = shownMethod === option.value;
                     return (
@@ -124,10 +124,10 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
                       step={PAY_LIMITS.breakOffsetMinutes.step}
                       onChange={(next) => onChange({ offsetMinutes: next })}
                     />
-                    <p className="text-footnote text-text-2">{t("settings.pay.editor.breakOffsetFooter")}</p>
+                    <p className="label-inset-lg text-footnote text-text-2">{t("settings.pay.editor.breakOffsetFooter")}</p>
                   </div>
                 </Collapse>
-                <p className="text-footnote text-text-2">{t("settings.pay.editor.breakMethodGuidance")}</p>
+                <p className="label-inset-lg text-footnote text-text-2">{t("settings.pay.editor.breakMethodGuidance")}</p>
               </div>
             </Collapse>
           </div>
@@ -140,7 +140,7 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
 function StepperField({ label, text, value, min, max, step, onChange }: { label: string; text: string; value: number; min: number; max: number; step: number; onChange: (next: number) => void }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-subheadline font-medium text-text-2">{label}</span>
+      <span className="label-inset-lg text-subheadline font-medium text-text-2">{label}</span>
       <div role="group" aria-label={label} className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 p-1.5 ps-3">
         <span className="text-body font-medium text-text tabular-nums" aria-live="polite">
           {text}

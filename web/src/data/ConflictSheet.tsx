@@ -96,7 +96,7 @@ export function useConflictSheet<T extends IdTable>() {
     >
       {fields.length > 0 && (
         <div className="grid grid-cols-2 gap-3" data-testid="conflict-fields">
-          <p className="text-footnote font-semibold text-text-2">{t("web.conflict.yours")}</p>
+          <p className="label-inset-lg text-footnote font-semibold text-text-2">{t("web.conflict.yours")}</p>
           <p className="text-footnote font-semibold text-text-2">{t("web.conflict.saved")}</p>
           {fields.map((f, i) => (
             <div key={i} className="col-span-2 grid grid-cols-2 gap-3 rounded-lg bg-surface p-3">

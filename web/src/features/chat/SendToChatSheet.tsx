@@ -105,9 +105,9 @@ export function SendToChatSheet({
           />
         ) : (
           <>
-            <p className="mb-3 px-1 text-footnote text-text-2">{t("friends.chat.send_to_chat.prompt")}</p>
+            <p className="label-inset-lg mb-3 text-footnote text-text-2">{t("friends.chat.send_to_chat.prompt")}</p>
             <Collapse open={error !== null}>
-              <p className="flex items-center gap-2 px-1 pb-3 text-footnote text-danger" role="alert">
+              <p className="label-inset-lg flex items-center gap-2 pb-3 text-footnote text-danger" role="alert">
                 <WifiOff className="size-4 shrink-0" aria-hidden />
                 {error}
               </p>

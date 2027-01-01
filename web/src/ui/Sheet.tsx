@@ -18,6 +18,7 @@ export type SheetProps = {
   onOpenChangeComplete?: (open: boolean) => void;
   title: ReactNode;
   description?: ReactNode;
+  /** Boxes go edge to edge here. Text outside a box takes `label-inset-lg`, which puts it on the title's line. */
   children?: ReactNode;
   /** Buttons pinned under the content. */
   footer?: ReactNode;
@@ -250,7 +251,7 @@ export function Sheet({
             )}
           </Collapse>
         </div>
-        <div ref={body} className={cn("min-h-0 flex-1 scroll-py-4 overflow-y-auto overscroll-contain px-5", shown.footer ? "pb-4" : "pb-[max(1.25rem,env(safe-area-inset-bottom))]")}>
+        <div ref={body} className={cn("min-h-0 flex-1 scroll-py-4 overflow-y-auto overscroll-contain sheet-gutter", shown.footer ? "pb-4" : "pb-[max(1.25rem,env(safe-area-inset-bottom))]")}>
           {/* Content that grows or shrinks while the sheet is open glides the sheet to its new height. */}
           <AutoHeight>{shown.children}</AutoHeight>
         </div>
@@ -261,7 +262,7 @@ export function Sheet({
           {shown.footer && (
             <div
               className={cn(
-                "flex flex-col gap-2 border-t px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] transition-colors",
+                "flex flex-col gap-2 border-t sheet-gutter pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] transition-colors",
                 contentBelow ? "border-separator" : "border-transparent",
               )}
             >

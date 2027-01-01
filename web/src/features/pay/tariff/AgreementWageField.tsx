@@ -45,7 +45,7 @@ export function AgreementWageField({
       />
       {/* A wage over the table already reads as the supplement above; one under it says so here. */}
       <Collapse open={difference < 0} gap={8}>
-        <div className="flex flex-col items-start">
+        <div className="label-inset-lg flex flex-col items-start">
           <p className="text-footnote text-text-2" aria-live="polite">
             {t("web.pay.agreementWage.below", money(-difference), money(tableRate))}
           </p>

@@ -71,7 +71,7 @@ export function CurrencyField({ value, onChange }: { value: string; onChange(cur
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <span id={`${id}-label`} className="text-subheadline font-medium text-text-2">
+      <span id={`${id}-label`} className="label-inset-lg text-subheadline font-medium text-text-2">
         {t("onboarding.currency.label")}
       </span>
       <button

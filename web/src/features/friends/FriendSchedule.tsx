@@ -163,7 +163,7 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
             <p className="text-body font-medium text-text">{t("shifts.empty.noShiftsThisMonth")}</p>
           </div>
         ) : (
-          <div className="flex flex-col gap-5">
+          <div className="container-outset-card flex flex-col gap-5">
             {timeNode}
             {weeks.map(({ key, week, shifts }) => {
               const totals = earningsOf(shifts, currencyOf).map((e) => ({ currency: e.currency, amount: e.net }));
@@ -171,7 +171,7 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
               const totalText = !showEarnings ? formatEmptyMoney(currency) : totals.map((a) => formatMoney(a.amount, a.currency)).join(" + ");
               return (
                 <section key={key} aria-label={totalText ? t("shifts.accessibility.weekTotal", `${t("shifts.weekLabel")} ${week}`, totalText) : `${t("shifts.weekLabel")} ${week}`}>
-                  <h3 className="tabular-nums mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 px-1">
+                  <h3 className="tabular-nums mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 label-inset-card">
                     <span className="text-footnote text-text-2">
                       {t("shifts.weekLabel")} <span className="font-semibold text-text">{week}</span>
                     </span>
@@ -316,8 +316,8 @@ function ScheduleSkeleton({ calendar, year, month, showEarnings }: { calendar: b
   const label = t("sharing.loadingShifts");
   if (!calendar) {
     return (
-      <div role="status" aria-label={label} className="flex flex-col gap-2">
-        <Skeleton className="mx-1 mb-1 h-3.5 w-16 rounded-full" />
+      <div role="status" aria-label={label} className="container-outset-card flex flex-col gap-2">
+        <Skeleton className="mx-[calc(var(--radius-card)/pi)] mb-1 h-3.5 w-16 rounded-full" />
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-[72px] rounded-card" />
         ))}

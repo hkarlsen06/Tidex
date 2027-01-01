@@ -91,14 +91,14 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
 
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="label-inset-lg flex items-center justify-between gap-2">
         <h2 className="text-headline text-text">{t("settings.pay.editor.supplementsTitle")}</h2>
         {!usePreset && addButton}
       </div>
 
       {usePreset ? (
         <>
-          <p className="text-footnote text-text-2">{t("settings.pay.editor.supplementsTariff")}</p>
+          <p className="label-inset-lg text-footnote text-text-2">{t("settings.pay.editor.supplementsTariff")}</p>
           <ul className="flex flex-col gap-2">
             {supplementRates(agreementRules(presetRules)).map((rate, index) => (
               <li key={index} className="rounded-lg bg-surface-2 px-3">
@@ -106,11 +106,11 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
               </li>
             ))}
           </ul>
-          <div className="mt-4 flex items-center justify-between gap-2">
+          <div className="label-inset-lg mt-4 flex items-center justify-between gap-2">
             <h3 className="text-subheadline font-semibold text-text">{t("supplements.local")}</h3>
             {addButton}
           </div>
-          <p className="-mt-1 text-footnote text-text-2">{t("supplements.local.hint")}</p>
+          <p className="label-inset-lg -mt-1 text-footnote text-text-2">{t("supplements.local.hint")}</p>
           <ul className="-mt-2">
             <AnimatePresence initial={false}>{supplements.filter(isLocalDraft).map(ruleRow)}</AnimatePresence>
           </ul>

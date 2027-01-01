@@ -455,6 +455,23 @@
   }
 }
 
+/* A straight label above a rounded box looks too far out at the box's own edge, because the corner
+   curves away from it. These move the two apart by the box's corner radius / pi, named by the radius
+   token so the offset follows it: label-inset-lg goes with rounded-lg. label-inset moves the text in.
+   Where a title or body text shares the label's edge, container-outset moves the boxes out instead and
+   the text stays on one line. DESIGN.md says which to use. */
+@utility label-inset-* {
+  padding-inline: calc(--value(--radius-*) / pi);
+}
+@utility container-outset-* {
+  margin-inline: calc(--value(--radius-*) / pi * -1);
+}
+
+/* A sheet's body and footer: boxes stand out past the title's line, and text with label-inset-lg lands on it. */
+@utility sheet-gutter {
+  padding-inline: calc(--spacing(5) - var(--radius-lg) / pi);
+}
+
 @utility time-field-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));

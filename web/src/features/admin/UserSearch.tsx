@@ -57,7 +57,7 @@ export function UserSearch({ label = "Name, email or ID", excluding = [], onSele
               ))}
             </ul>
           )}
-          {state === "empty" && <p role="status" className="mt-2 px-1 text-footnote text-text-2">No matching users</p>}
+          {state === "empty" && <p role="status" className="label-inset-lg mt-2 text-footnote text-text-2">No matching users</p>}
         </Present>
       </Swap>
     </div>

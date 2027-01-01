@@ -62,7 +62,7 @@ function EditJob({ job, open, usesTariff, onSave, onClose }: EditJobSheetProps) 
       <div className="flex flex-col gap-4 pt-2">
         <TextField label={t("settings.pay.add_job.name")} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
         <div className="flex flex-col gap-2">
-          <span className="text-subheadline font-medium text-text-2">{t("settings.pay.add_job.color_label")}</span>
+          <span className="label-inset-lg text-subheadline font-medium text-text-2">{t("settings.pay.add_job.color_label")}</span>
           <ColorGrid value={color} onChange={setColor} />
         </div>
         <ListSection footer={usesTariff ? t("settings.pay.currencyTariffWarning") : undefined} className="mb-0">

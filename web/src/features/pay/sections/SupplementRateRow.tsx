@@ -49,7 +49,7 @@ export function SupplementRateRow({ rate, currency, style, addsOnTop }: Props) {
       )}
       {hasDetails && (
         <Sheet open={open} onOpenChange={setOpen} title={title}>
-          <div className="flex flex-col gap-5 pt-2 wrap-anywhere">
+          <div className="label-inset-lg flex flex-col gap-5 pt-2 wrap-anywhere">
             <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 font-medium tabular-nums">
               <span>{subtitle}</span>
               <span className="ms-auto text-link">{value}</span>

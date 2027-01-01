@@ -47,7 +47,7 @@ export function RecurringPreviewSheet({
     >
       <div className="flex flex-col gap-4">
         {/* The badge sits on the title's row, so the subtitle gets the full width instead of wrapping beside it. */}
-        <div className="flex flex-col gap-1">
+        <div className="label-inset-lg flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className="flex min-w-0 items-center gap-2 text-title3 font-bold text-text tabular-nums" data-testid="preview-title">
               {indefinite ? t("preview.ongoingShifts") : t("preview.shiftsCount", preview.projected.length)}

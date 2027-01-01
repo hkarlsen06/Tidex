@@ -173,14 +173,14 @@ export function WageSnapshotEditorSheet(props: Props) {
           <section className="flex flex-col gap-2" aria-labelledby="pay-editor-timing">
             {entry === null ? (
               <>
-                <h3 id="pay-editor-timing" className="text-subheadline font-semibold text-text">
+                <h3 id="pay-editor-timing" className="label-inset-lg text-subheadline font-semibold text-text">
                   {t("settings.pay.editor.fromWhen")}
                 </h3>
                 <DateField label={t("settings.pay.editor.fromWhen")} hideLabel value={date} onValueChange={(v) => v && setDate(v)} />
-                <p className="text-footnote text-text-2">{newChangeHelp(changedSections ?? new Set(), date, firstTaxPayout)}</p>
+                <p className="label-inset-lg text-footnote text-text-2">{newChangeHelp(changedSections ?? new Set(), date, firstTaxPayout)}</p>
                 <Collapse open={taxOverride !== null} gap={8}>
                   {taxOverride && (
-                    <p className="text-footnote text-text-2" data-testid="pay-editor.tax-later-change">
+                    <p className="label-inset-lg text-footnote text-text-2" data-testid="pay-editor.tax-later-change">
                       {t("settings.pay.editor.taxLaterChangeOverrides", formatFullDate(taxOverride.start), formatFullDate(adjustedPayout(taxOverride.payout)))}
                     </p>
                   )}
@@ -190,18 +190,18 @@ export function WageSnapshotEditorSheet(props: Props) {
               <>
                 {entry.from_date != null && (
                   <>
-                    <h3 id="pay-editor-timing" className="text-subheadline font-semibold text-text">
+                    <h3 id="pay-editor-timing" className="label-inset-lg text-subheadline font-semibold text-text">
                       {t("settings.pay.editor.fromDateLabel")}
                     </h3>
                     <DateField label={t("settings.pay.editor.fromDateLabel")} hideLabel value={date} onValueChange={(v) => v && setDate(v)} />
                     <Collapse open={hasDateConflict} gap={8}>
-                      <p role="alert" className="text-footnote text-danger">
+                      <p role="alert" className="label-inset-lg text-footnote text-danger">
                         {t("settings.pay.editor.dateConflictHelp")}
                       </p>
                     </Collapse>
                   </>
                 )}
-                <p className="text-footnote text-text-2" data-testid="pay-editor.correction-impact">
+                <p className="label-inset-lg text-footnote text-text-2" data-testid="pay-editor.correction-impact">
                   {correctionImpact(entry, date, endDateOf(entry, snapshots), shiftCount(entry))}
                 </p>
               </>

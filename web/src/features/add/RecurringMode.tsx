@@ -18,7 +18,7 @@ export function RecurringMode({ draft, dispatch, data, pricing, year, month, tod
   // The heading spans both columns, so on wide screens it starts where the calendar does.
   return (
     <div className={`${MODE_GRID} gap-y-6`}>
-      <h2 className="text-title2 font-bold text-text lg:col-span-2">{t("addShift.recurring.header")}</h2>
+      <h2 className="label-inset-lg text-title2 font-bold text-text lg:col-span-2">{t("addShift.recurring.header")}</h2>
       <div className="flex flex-col gap-2">
         <TotalsHeader totals={pricing?.totals ?? null} currency={currency} />
         <AnchorCalendar

@@ -10,7 +10,7 @@ const appear = { initial: { opacity: 0 }, animate: { opacity: 1, transition: fad
 export function TotalsHeader({ totals, currency }: { totals: AddPricing["totals"]; currency: string }) {
   const primary = totals && totals.primary > 0 ? totals.primary : null;
   return (
-    <div className="relative flex min-h-9 flex-wrap items-baseline justify-between gap-x-2 gap-y-1 px-1 pb-2" data-testid="add-totals">
+    <div className="relative flex min-h-9 flex-wrap items-baseline justify-between gap-x-2 gap-y-1 label-inset-lg pb-2" data-testid="add-totals">
       {/* The dash and the total crossfade in place; a total that changes rolls to its new value. */}
       <AnimatePresence initial={false} mode="popLayout">
         {primary !== null ? (

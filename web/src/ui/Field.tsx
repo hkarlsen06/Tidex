@@ -29,7 +29,7 @@ export function FieldShell({ id, label, hideLabel, hint, error, className, child
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       {label && (
-        <label id={labelIdFor(id)} htmlFor={id} className={cn("text-subheadline font-medium text-text-2", hideLabel && "sr-only")}>
+        <label id={labelIdFor(id)} htmlFor={id} className={cn("label-inset-lg text-subheadline font-medium text-text-2", hideLabel && "sr-only")}>
           {label}
         </label>
       )}
@@ -37,14 +37,14 @@ export function FieldShell({ id, label, hideLabel, hint, error, className, child
       {/* They open and close in place, so the fields below slide instead of jumping. The gap is gap-1.5. */}
       <Collapse open={!!error} gap={6}>
         {error && (
-          <p id={errorId} className="text-footnote text-danger" role="alert">
+          <p id={errorId} className="label-inset-lg text-footnote text-danger" role="alert">
             {error}
           </p>
         )}
       </Collapse>
       <Collapse open={!!hint} gap={6}>
         {hint && (
-          <p id={hintId} className="text-footnote text-text-3">
+          <p id={hintId} className="label-inset-lg text-footnote text-text-3">
             {hint}
           </p>
         )}

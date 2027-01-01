@@ -78,7 +78,7 @@ export function ColorGrid({ value, onChange }: { value: string; onChange(hex: st
 function Card({ title, children }: { title?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-surface p-4">
-      {title && <h3 className="text-subheadline font-medium text-text-2">{title}</h3>}
+      {title && <h3 className="label-inset-lg text-subheadline font-medium text-text-2">{title}</h3>}
       {children}
     </div>
   );

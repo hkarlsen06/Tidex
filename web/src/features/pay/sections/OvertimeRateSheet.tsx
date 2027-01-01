@@ -137,9 +137,12 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
               }}
             />
             <Collapse open={!allDay}>
-              <div className="time-field-pair px-4 py-3">
-                <TimeTextField field="start" label={t("common.start")} value={noTime.start ? null : timeValue(rate.start)} onValueChange={setStart} />
-                <TimeTextField field="end" label={t("common.end")} value={noTime.end ? null : timeValue(rate.end)} onValueChange={setEnd} />
+              <div className="px-4 py-3">
+                {/* The boxes stand out so their labels share a line with the rows' titles. */}
+                <div className="container-outset-lg time-field-pair">
+                  <TimeTextField field="start" label={t("common.start")} value={noTime.start ? null : timeValue(rate.start)} onValueChange={setStart} />
+                  <TimeTextField field="end" label={t("common.end")} value={noTime.end ? null : timeValue(rate.end)} onValueChange={setEnd} />
+                </div>
               </div>
             </Collapse>
             <Collapse open={rate.days.kind === "week" && rate.days.days.length !== ALL_DAYS.length}>

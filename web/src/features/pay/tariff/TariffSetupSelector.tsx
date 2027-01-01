@@ -81,7 +81,7 @@ export function TariffSetupSelector({
       <div className="flex flex-col gap-1.5">
         <ChoiceField label={t("tariff.agreement")} value={agreementName} onOpen={() => setShowAgreements(true)} testId="tariff.agreement" />
         <Collapse open={!!family && familyKind(family) === "statutory"} gap={6}>
-          <p className="text-footnote text-text-2">{t("tariff.statutoryMinimums")}</p>
+          <p className="label-inset-lg text-footnote text-text-2">{t("tariff.statutoryMinimums")}</p>
         </Collapse>
       </div>
       <AnimatePresence initial={false}>
@@ -92,9 +92,9 @@ export function TariffSetupSelector({
             <motion.div key={dimension.id} {...rowMotion}>
               {dimension.options.length === 1 ? (
                 <div className="flex flex-col gap-1.5 pt-4" data-testid={`tariff.dimension.${dimension.id}`}>
-                  <span className="text-subheadline font-medium text-text-2">{dimension.label}</span>
-                  <span className="text-body font-medium text-text">{optionLabel(only, norwegian)}</span>
-                  {dimension.help && dimension.isEnabled && <p className="text-footnote text-text-2">{dimension.help}</p>}
+                  <span className="label-inset-lg text-subheadline font-medium text-text-2">{dimension.label}</span>
+                  <span className="label-inset-lg text-body font-medium text-text">{optionLabel(only, norwegian)}</span>
+                  {dimension.help && dimension.isEnabled && <p className="label-inset-lg text-footnote text-text-2">{dimension.help}</p>}
                 </div>
               ) : (
                 <div className="pt-4" data-testid={`tariff.dimension.${dimension.id}`}>

@@ -42,7 +42,7 @@ export function ShiftEditForm({
           <TimeTextField field="end" label={t("common.end")} value={draft.end} onValueChange={(end) => onChange({ ...draft, end })} />
         </div>
         <Collapse open={crossesMidnight} gap={12}>
-          <p className="flex items-center gap-2 text-footnote text-text-2">
+          <p className="label-inset-lg flex items-center gap-2 text-footnote text-text-2">
             <Moon className="size-4 shrink-0" aria-hidden />
             {t("shifts.crossMidnightInfo")}
           </p>
@@ -56,13 +56,13 @@ export function ShiftEditForm({
           />
         )}
         <Collapse open={jobChanged && draft.supplements.kind === "changed"} gap={12}>
-          <p className="flex items-start gap-2 text-footnote text-text-2">
+          <p className="label-inset-lg flex items-start gap-2 text-footnote text-text-2">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             {t("web.shifts.edit.jobResetsSupplements")}
           </p>
         </Collapse>
         {isOccurrence && (
-          <p className="flex items-start gap-2 text-footnote text-text-2">
+          <p className="label-inset-lg flex items-start gap-2 text-footnote text-text-2">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             {t("shifts.virtualConversionInfo")}
           </p>
@@ -70,7 +70,7 @@ export function ShiftEditForm({
       </div>
 
       <label className="flex flex-col gap-2">
-        <span className="flex items-center gap-2 text-subheadline font-semibold text-text-2">
+        <span className="label-inset-lg flex items-center gap-2 text-subheadline font-semibold text-text-2">
           <NotebookPen className="size-4" aria-hidden />
           {t("shifts.details.note.title")}
         </span>

@@ -13,7 +13,7 @@ export function TariffSourceDetails({ version }: { version: TariffVersion }) {
   const source = httpsUrl(version.source_url);
   const [open, setOpen] = useState(false);
   return (
-    <div className="w-full" data-testid="tariff.source-details">
+    <div className="label-inset-lg w-full" data-testid="tariff.source-details">
       <button
         type="button"
         aria-expanded={open}
@@ -50,7 +50,7 @@ export function TariffSourceDetails({ version }: { version: TariffVersion }) {
 export function TariffCalculationCoverage({ overtime }: { overtime: OvertimeConfig }) {
   const runs = overtime.enabled && Number.isFinite(overtime.weeklyThresholdHours) && overtime.weeklyThresholdHours > 0 && overtime.rules.length > 0;
   return (
-    <p className="text-footnote text-text-2" data-testid="tariff.calculation-coverage">
+    <p className="label-inset-lg text-footnote text-text-2" data-testid="tariff.calculation-coverage">
       {t(!runs ? "tariff.overtimeManual" : overtime.dailyThresholdHours != null ? "tariff.overtimeWeeklyAndDaily" : "tariff.overtimeWeekly")}
     </p>
   );

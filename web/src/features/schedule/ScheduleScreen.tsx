@@ -68,12 +68,13 @@ function ScheduleError({ onRetry }: { onRetry: () => void }) {
 }
 
 /**
- * A side-by-side pane that scrolls on its own, to the window's bottom edge. The 8 px it reaches past
- * its column on each side keeps the rings of today, a selection and focus from being cut off. Content
- * scrolling past its top and bottom fades out over that padding instead of being cut off at a hard edge.
+ * A side-by-side pane that scrolls on its own, to the window's bottom edge. The 12 px it reaches past
+ * its column on each side keeps the list's cards and the rings of today, a selection and focus from
+ * being cut off. Content scrolling past its top and bottom fades out over that padding instead of
+ * being cut off at a hard edge.
  */
 const pane =
-  "-mx-2 -mt-2 overflow-y-auto px-2 pt-2 pb-8 [mask-image:linear-gradient(to_bottom,transparent,black_0.5rem,black_calc(100%-1.5rem),transparent)]";
+  "-mx-3 -mt-2 overflow-y-auto px-3 pt-2 pb-8 [mask-image:linear-gradient(to_bottom,transparent,black_0.5rem,black_calc(100%-1.5rem),transparent)]";
 
 /** The grid of two panes side by side. The calendar gives up width first near 1024 px: a list row with its menu, a Today chip and an excluded note needs about 22rem. */
 const splitGrid = "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(22rem,1fr)] grid-rows-1 gap-6 xl:gap-8";
@@ -96,8 +97,8 @@ function ScheduleSkeleton({ weeks, calendar, list, split }: { weeks: number; cal
         </div>
       )}
       {list && (
-        <div aria-hidden className="flex flex-col gap-2 pt-4">
-          <Skeleton className="mx-1 mb-1 h-5 w-20" />
+        <div aria-hidden className="container-outset-card flex flex-col gap-2 pt-4">
+          <Skeleton className="mx-[calc(var(--radius-card)/pi)] mb-1 h-5 w-20" />
           {Array.from({ length: 5 }, (_, i) => (
             <Skeleton key={i} className="h-[4.25rem] rounded-card" />
           ))}
@@ -388,27 +389,29 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
                     {t("jobs.filterTitle")}
                   </span>
                   {/* One scrolling row, as on iOS, padded so the selected chip's ring isn't clipped. */}
-                  <div className="-m-1 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none]">
-                    {[{ id: null, name: t("jobs.filterAll"), color: null }, ...data.activeJobs].map((job) => {
-                      const selected = activeFilter === job.id;
-                      const hex = parseJobColor(job.color);
-                      return (
-                        <button
-                          key={job.id ?? "all"}
-                          dir="auto"
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => setJobFilter(job.id)}
-                          style={hex ? { background: hex, color: contrastText(hex) } : undefined}
-                          className={cn(
-                            "pressable h-8 max-w-48 shrink-0 truncate rounded-full px-3 text-footnote font-semibold",
-                            hex ? (selected ? "ring-2 ring-text" : "") : selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text",
-                          )}
-                        >
-                          {job.name}
-                        </button>
-                      );
-                    })}
+                  <div className="container-outset-card">
+                    <div className="-m-1 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none]">
+                      {[{ id: null, name: t("jobs.filterAll"), color: null }, ...data.activeJobs].map((job) => {
+                        const selected = activeFilter === job.id;
+                        const hex = parseJobColor(job.color);
+                        return (
+                          <button
+                            key={job.id ?? "all"}
+                            dir="auto"
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => setJobFilter(job.id)}
+                            style={hex ? { background: hex, color: contrastText(hex) } : undefined}
+                            className={cn(
+                              "pressable h-8 max-w-48 shrink-0 truncate rounded-full px-3 text-footnote font-semibold",
+                              hex ? (selected ? "ring-2 ring-text" : "") : selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text",
+                            )}
+                          >
+                            {job.name}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               )}

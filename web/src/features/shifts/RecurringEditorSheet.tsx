@@ -23,7 +23,7 @@ const monthOf = (date: string | undefined, fallback: string) => {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-footnote font-semibold tracking-wide text-text-3 uppercase">{title}</h3>
+      <h3 className="label-inset-lg text-footnote font-semibold tracking-wide text-text-3 uppercase">{title}</h3>
       {children}
     </section>
   );
@@ -174,7 +174,7 @@ export function RecurringEditorSheet({
               {/* A restored date closes its place, and the last one gives way to the note that none are left. */}
               <Swap id={form.exclusions.length === 0 ? "none" : "dates"}>
                 {form.exclusions.length === 0 ? (
-                  <p className="text-footnote text-text-3">{t("recurring.exclusions.none")}</p>
+                  <p className="label-inset-lg text-footnote text-text-3">{t("recurring.exclusions.none")}</p>
                 ) : (
                   <ul className="flex flex-col gap-2">
                     <AnimatePresence initial={false}>
@@ -202,7 +202,7 @@ export function RecurringEditorSheet({
                   </ul>
                 )}
               </Swap>
-              <p className="text-footnote text-text-2">{t("recurring.exclusions.description")}</p>
+              <p className="label-inset-lg text-footnote text-text-2">{t("recurring.exclusions.description")}</p>
             </Section>
           )}
 

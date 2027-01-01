@@ -21,7 +21,7 @@ export function WeekdayChipBar({ days, onRemove, className }: { days: SelectedDa
     <Swap id={keys.length === 0 ? "hint" : "chips"} className={className}>
       <div className="flex min-h-11 items-center">
         {keys.length === 0 ? (
-          <p className="flex items-center gap-1 text-footnote text-text-3">
+          <p className="label-inset-lg flex items-center gap-1 text-footnote text-text-3">
             <Star className="size-3.5" aria-hidden />
             {t("addShift.selectAnchorDates")}
           </p>
@@ -103,7 +103,7 @@ export function RepeatIntervalPicker({ interval, onChange }: { interval: number;
   const options = Array.from({ length: 9 }, (_, n) => ({ value: String(n), label: t("addShift.everyNWeeks", n + 1) }));
   return (
     <div className="flex items-center gap-3">
-      <span className="text-body text-text">{t("addShift.repeat")}</span>
+      <span className="label-inset-lg text-body text-text">{t("addShift.repeat")}</span>
       <Select
         look="compact"
         label={t("addShift.repeat")}
@@ -153,7 +153,7 @@ export function EndConditionPicker({
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-2 text-footnote font-semibold tracking-wide text-text-3 uppercase">{t("addShift.duration")}</legend>
+      <legend className="label-inset-lg mb-2 text-footnote font-semibold tracking-wide text-text-3 uppercase">{t("addShift.duration")}</legend>
       <div className="flex flex-wrap gap-2" role="radiogroup" onKeyDown={radioNavigation} aria-label={t("addShift.duration")}>
         {DURATIONS.map((option) => (
           <button

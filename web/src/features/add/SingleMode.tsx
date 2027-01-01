@@ -48,7 +48,7 @@ export function SingleMode({
       </div>
       <div className="flex flex-col gap-3 lg:pt-9">
         <Collapse open={data.pairs.length < TIME_HINT_PAIRS} gap={12}>
-          <p className="flex items-center gap-1 text-caption text-text-3">
+          <p className="label-inset-lg flex items-center gap-1 text-caption text-text-3">
             <Info className="size-3.5 shrink-0" aria-hidden />
             {t("addShift.single.timeScopeHint")}
           </p>

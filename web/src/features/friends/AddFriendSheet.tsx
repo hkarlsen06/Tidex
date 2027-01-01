@@ -224,12 +224,12 @@ function HiddenAndBlocked({ bootstrap, onBack }: { bootstrap: Bootstrap | undefi
 
   return (
     <div className="pt-1">
-      <button type="button" onClick={onBack} className="-ms-2 mb-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link transition-opacity active:opacity-60">
+      <button type="button" onClick={onBack} className="ms-[calc(var(--radius-lg)/pi-(--spacing(2)))] mb-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link transition-opacity active:opacity-60">
         <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
         {t("sharing.addFriend")}
       </button>
       <Collapse open={error !== null}>
-        <p className="pb-3 text-footnote text-danger" role="alert">
+        <p className="label-inset-lg pb-3 text-footnote text-danger" role="alert">
           {error}
         </p>
       </Collapse>

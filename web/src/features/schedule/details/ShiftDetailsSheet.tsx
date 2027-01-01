@@ -214,7 +214,7 @@ export function ShiftDetailsSheet({
 
   // Pulled in by half an icon button's padding, so the first icon sits under the sheet's title.
   const toolbar = (
-    <div className="-ms-3 -me-3 -mb-3 flex items-center gap-1">
+    <div className="label-inset-lg -ms-3 -me-3 -mb-3 flex items-center gap-1">
       <Button variant="icon" aria-label={t("shifts.editButton")} onClick={() => setDraft(draftFrom(row, note))}>
         <Pencil className="size-5" aria-hidden />
       </Button>

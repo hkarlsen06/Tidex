@@ -73,7 +73,7 @@ export function AddHeader({ mode, onModeChange, trailing }: { mode?: AddMode; on
   const goesBack = useLocation({ select: (location) => backStaysInApp(location.state.__TSR_index ?? 0) });
   return (
     <header className={cn(MODE_WIDTH, "flex min-h-11 items-center gap-2 pt-4 pb-3")}>
-      <h1 className="sr-only lg:not-sr-only lg:text-large-title lg:font-bold lg:tracking-tight">{t("tabs.add")}</h1>
+      <h1 className="sr-only lg:label-inset-lg lg:not-sr-only lg:text-large-title lg:font-bold lg:tracking-tight">{t("tabs.add")}</h1>
       <Link
         to="/"
         aria-label={t("common.back")}

@@ -68,7 +68,7 @@ export function FriendShiftSheet({ shift, open, onOpenChange, ownerZone, display
         <div className="flex flex-col gap-6 pb-2">
           {/* These wait for the pay engine; they open in place rather than pushing the times down at once. */}
           <Collapse open={!!priced} gap={24}>
-            <div className="-ms-3 flex items-center gap-1">
+            <div className="label-inset-lg -ms-3 flex items-center gap-1">
               <Button variant="icon" aria-label={t("shifts.shareTitle")} onClick={() => setPanel("destination")}>
                 <Share className="size-5" aria-hidden />
               </Button>

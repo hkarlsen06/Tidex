@@ -99,7 +99,7 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
                   {t("common.error.loadFailed")}
                 </ErrorBanner>
               ) : types ? (
-                <p role="status" className="text-subheadline text-text-2">{t("tariff.noAgreements")}</p>
+                <p role="status" className="label-inset-lg text-subheadline text-text-2">{t("tariff.noAgreements")}</p>
               ) : (
                 <SkeletonRows variant="value" rows={1} />
               )}
@@ -123,7 +123,7 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
             </Collapse>
             <Collapse open={draft.usesSavedTariffRates} gap={8}>
               <div className="flex flex-col gap-2">
-                <p className="text-footnote text-text-2">{t("settings.pay.editor.savedTariff")}</p>
+                <p className="label-inset-lg text-footnote text-text-2">{t("settings.pay.editor.savedTariff")}</p>
                 <Button
                   variant="secondary"
                   disabled={draft.isLoadingTariff || !draft.tariffVersion || rateForLevel(draft.tariffVersion, draft.wageLevel) === undefined}
@@ -138,7 +138,7 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
               gap={8}
             >
               <div className="flex flex-col gap-2">
-                <p role="status" className="text-footnote text-warning">{t("settings.pay.editor.tariffUnavailable")}</p>
+                <p role="status" className="label-inset-lg text-footnote text-warning">{t("settings.pay.editor.tariffUnavailable")}</p>
                 <Button variant="secondary" onClick={lookup.retry}>
                   {t("common.retry")}
                 </Button>

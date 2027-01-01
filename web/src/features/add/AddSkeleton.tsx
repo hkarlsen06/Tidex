@@ -13,7 +13,7 @@ export function AddSkeleton({ year, month }: { year: number; month: number }) {
   return (
     <div role="status" aria-label={t("common.loading")} className={`${MODE_GRID} gap-y-4`}>
       <div aria-hidden>
-        <div className="flex min-h-9 items-center px-1 pb-2">
+        <div className="flex min-h-9 items-center label-inset-lg pb-2">
           <Skeleton className="h-5 w-28" />
         </div>
         <WeekdayHeader compact />

@@ -425,7 +425,7 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
         title={t("addShift.submitRequirements.title")}
         footer={<Button onClick={() => setRequirements(false)}>{t("common.ok")}</Button>}
       >
-        <ul className="list-disc ps-5 text-body text-text" data-testid="submit-requirements">
+        <ul className="ms-[calc(var(--radius-lg)/pi)] list-disc ps-5 text-body text-text" data-testid="submit-requirements">
           {(blockers.length > 0 ? blockers : (["addShift.submitRequirements.generic"] as const)).map((key) => (
             <li key={key}>{t(key)}</li>
           ))}

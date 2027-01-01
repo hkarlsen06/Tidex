@@ -64,7 +64,7 @@ function Form({ hasPassword, close }: { hasPassword: boolean; close: () => void 
         void submit();
       }}
     >
-      <p className="text-subheadline text-text-2">
+      <p className="label-inset-lg text-subheadline text-text-2">
         {t(hasPassword ? "security.password.changeInstructions" : "security.password.setInstructions")}
       </p>
       {hasPassword && (

@@ -128,6 +128,7 @@ Cards should read as ledger sections: grouped, calm, and close to the calculatio
 - **Shadow Strategy:** Use the Elevation vocabulary. Avoid stacking shadows on nested cards.
 - **No Nested Cards:** Do not place card-like rounded panels inside another card. Inside a card, use inline rows, dividers, typography, icons, chips, progress bars, or unframed tonal bands instead.
 - **Border:** Use 1pt semantic borders for fields, warning banners, and focused states.
+- **Label Alignment:** A straight label above a rounded container looks too far out at the container's own edge. The offset between them is the container's corner radius / π. Move the label in when no other text shares its edge (`label-inset-*` on the web, `.labelInset(_:)` on iOS). When a title or body text shares that edge, keep all text on one line and move the containers out into the gutter on both sides (`container-outset-*`, or a web sheet's own gutter). Use one offset per screen. Leave centered labels, labels already indented to their rows' text, and containers with no gutter to spare.
 - **Internal Padding:** 16pt for dense calculation cards, 24pt for primary cards, 8-12pt for nested detail rows.
 
 ### Inputs / Fields

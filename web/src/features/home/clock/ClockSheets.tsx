@@ -234,14 +234,14 @@ export function ClockOutReviewSheet({
           )}
         </div>
         <Collapse open={!!range?.crossesMidnight} gap={16}>
-          <p className="flex items-center gap-2 text-footnote text-text-2">
+          <p className="label-inset-lg flex items-center gap-2 text-footnote text-text-2">
             <Moon className="size-3.5 shrink-0" aria-hidden />
             {t("shifts.crossMidnightInfo")}
           </p>
         </Collapse>
         <Collapse open={!!error} gap={16}>
           {error && (
-            <p role="alert" className="text-footnote text-danger">
+            <p role="alert" className="label-inset-lg text-footnote text-danger">
               {error}
             </p>
           )}

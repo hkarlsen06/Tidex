@@ -92,7 +92,7 @@ export function OvertimeEditorSection({ value, onChange, onEnabledChange, curren
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-4">
+      <div className="label-inset-lg flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 className="text-headline text-text">{t("settings.pay.editor.overtime.title")}</h2>
           <p className="mt-1 text-footnote text-text-2">{t("settings.pay.editor.overtime.description")}</p>

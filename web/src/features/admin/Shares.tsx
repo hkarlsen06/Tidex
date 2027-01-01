@@ -113,7 +113,7 @@ function PickedUser({ title, hint, user, other, onPick }: { title: string; hint:
   }, [user]);
   return (
     <div ref={box} className="mb-5">
-      <h3 className="mb-1.5 text-footnote font-medium text-text-2 uppercase">{title}</h3>
+      <h3 className="label-inset-lg mb-1.5 text-footnote font-medium text-text-2 uppercase">{title}</h3>
       {/* Picking someone crossfades the search into their card, and the sheet glides to the new height. */}
       <Swap id={user ? "picked" : "search"}>
         <Present>
@@ -134,7 +134,7 @@ function PickedUser({ title, hint, user, other, onPick }: { title: string; hint:
           )}
         </Present>
       </Swap>
-      <p className="mt-1.5 text-footnote text-text-3">{hint}</p>
+      <p className="label-inset-lg mt-1.5 text-footnote text-text-3">{hint}</p>
     </div>
   );
 }
@@ -186,7 +186,7 @@ function CreateShare({ open, opens, onClose }: { open: boolean; opens: number; o
       <div className="overflow-hidden rounded-lg bg-surface">
         <ToggleRow title="Show earnings" checked={showEarnings} onCheckedChange={setShowEarnings} />
       </div>
-      <ErrorNote message={error} className="pt-3" />
+      <ErrorNote message={error} className="label-inset-lg pt-3" />
     </Sheet>
   );
 }
@@ -266,13 +266,13 @@ function EditShare({ share, open, opens, onClose }: { share: AdminShare | null; 
         <Fact label="Owner">{ownerName(share)}</Fact>
         <Fact label="Viewer">{viewerName(share)}</Fact>
       </dl>
-      <p className="mb-5 px-1 text-footnote text-text-3">To change who is in the share, delete it and create a new one.</p>
+      <p className="label-inset-lg mb-5 text-footnote text-text-3">To change who is in the share, delete it and create a new one.</p>
       <div className="grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle">
         <ToggleRow title="Show earnings" checked={showEarnings} onCheckedChange={setShowEarnings} />
         <ToggleRow title="Hidden" checked={blocked} onCheckedChange={setBlocked} />
         <ToggleRow title="Muted" checked={muted} onCheckedChange={setMuted} />
       </div>
-      <ErrorNote message={error} className="pt-3" />
+      <ErrorNote message={error} className="label-inset-lg pt-3" />
     </Sheet>
   );
 }

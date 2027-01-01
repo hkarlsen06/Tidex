@@ -22,7 +22,7 @@ export function AddJobPayDetailsCard({ payrollDay, onChange }: { payrollDay: num
 
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-surface p-4">
-      <h3 className="text-subheadline font-medium text-text-2">{t("settings.pay.add_job.payroll_day")}</h3>
+      <h3 className="label-inset-lg text-subheadline font-medium text-text-2">{t("settings.pay.add_job.payroll_day")}</h3>
       <div role="group" aria-label={t("settings.pay.add_job.payroll_day")} className="grid grid-cols-3 gap-2">
         {OPTIONS.map((day) => {
           const selected = payrollDay === day && !typing;

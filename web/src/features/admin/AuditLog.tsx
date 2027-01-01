@@ -160,9 +160,9 @@ function AuditEntrySheet({ entry, open, onClose }: { entry: AdminAuditEntry | nu
     >
       {entry && (
         <>
-          {blank(entry.targetEmail) && <p className="mb-3 text-subheadline wrap-anywhere text-text-2">Target: {entry.targetEmail}</p>}
+          {blank(entry.targetEmail) && <p className="label-inset-lg mb-3 text-subheadline wrap-anywhere text-text-2">Target: {entry.targetEmail}</p>}
           {details(entry).length === 0 ? (
-            <p className="text-footnote text-text-3">No details</p>
+            <p className="label-inset-lg text-footnote text-text-3">No details</p>
           ) : (
             <dl className="grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle">
               {details(entry).map((row) => (
