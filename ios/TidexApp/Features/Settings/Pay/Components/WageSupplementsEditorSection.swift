@@ -19,6 +19,7 @@ struct SupplementsEditorSection: View {
         Text(.settingsPayEditorSupplementsTitle)
           .font(.tidexButton)
           .foregroundStyle(Color.tidexTextPrimary)
+          .labelInset(CornerRadius.lg)
           .accessibilityAddTraits(.isHeader)
 
         Spacer()
@@ -30,6 +31,7 @@ struct SupplementsEditorSection: View {
         Text(.settingsPayEditorSupplementsTariff)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
+          .labelInset(CornerRadius.lg)
 
         ForEach(SupplementRate.rows(presetRules.agreementRules).enumerated(), id: \.offset) {
           _, rate in
@@ -65,6 +67,7 @@ struct SupplementsEditorSection: View {
         Text(.supplementsLocal)
           .font(.tidexLabelStrong)
           .foregroundStyle(Color.tidexTextPrimary)
+          .labelInset(CornerRadius.lg)
           .accessibilityAddTraits(.isHeader)
 
         Spacer()
@@ -76,6 +79,7 @@ struct SupplementsEditorSection: View {
         .font(.tidexFootnote)
         .foregroundStyle(Color.tidexTextSecondary)
         .fixedSize(horizontal: false, vertical: true)
+        .labelInset(CornerRadius.lg)
 
       let stackingRuleIds = stackingLocalRuleIds
       ForEach(supplements.filter(\.isLocal)) { rule in

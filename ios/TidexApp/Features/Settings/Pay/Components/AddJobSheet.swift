@@ -153,6 +153,8 @@ extension AddJobSheet {
 
       nameField(text: $name)
     }
+    // The card is the field here, but its text keeps the line of the cards below.
+    .labelInset(CornerRadius.lg)
     .addJobCardChrome()
     .tidexFieldOutline(
       isFocused: isNameFocused, hasError: validationError != nil, cornerRadius: CornerRadius.xxl)
@@ -175,6 +177,7 @@ extension AddJobSheet {
       Text(.settingsPayAddJobColorLabel)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       WorkplaceColorGrid(selectedHex: selectedColorHex) { selectedColorHex = $0 }
     }

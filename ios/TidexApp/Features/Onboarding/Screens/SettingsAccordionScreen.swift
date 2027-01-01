@@ -193,7 +193,9 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
 
+      // The card's own title and text share this label's edge, so the buttons move instead.
       taxPresetGrid
+        .containerOutset(CornerRadius.md)
 
       // Current value display - tappable
       HStack {

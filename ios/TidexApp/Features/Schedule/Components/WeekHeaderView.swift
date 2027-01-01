@@ -39,7 +39,7 @@ internal struct WeekHeaderView: View {
         .foregroundStyle(Color.tidexTextPrimary)
     }
     .monospacedDigit()
-    .padding(.horizontal, Spacing.xxs)
+    .labelInset(CornerRadius.card)
     .padding(.vertical, Spacing.xs)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(

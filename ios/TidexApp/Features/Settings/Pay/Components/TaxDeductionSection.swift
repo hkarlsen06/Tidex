@@ -22,11 +22,13 @@ struct TaxDeductionSection: View {
       }
       .accessibilityIdentifier("pay-settings.tax-toggle")
       .tint(.tidexBlue)
+      .labelInset(CornerRadius.lg)
 
       Text(.settingsPayEditorTaxDescription)
         .font(.tidexFootnote)
         .foregroundStyle(Color.tidexTextSecondary)
         .fixedSize(horizontal: false, vertical: true)
+        .labelInset(CornerRadius.lg)
 
       if enabled {
         percentageInput
@@ -36,6 +38,7 @@ struct TaxDeductionSection: View {
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
           .fixedSize(horizontal: false, vertical: true)
+          .labelInset(CornerRadius.lg)
           .transition(.opacity)
       }
 
@@ -43,6 +46,7 @@ struct TaxDeductionSection: View {
         .font(.tidexFootnote)
         .foregroundStyle(Color.tidexTextSecondary)
         .fixedSize(horizontal: false, vertical: true)
+        .labelInset(CornerRadius.lg)
     }
     .motionAnimation(.feedback, value: enabled, reduceMotion: reduceMotion)
   }
@@ -55,6 +59,7 @@ struct TaxDeductionSection: View {
       Text(.settingsPayEditorTaxPercentage)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       VStack(spacing: Spacing.sm) {
         quickPercentageGrid

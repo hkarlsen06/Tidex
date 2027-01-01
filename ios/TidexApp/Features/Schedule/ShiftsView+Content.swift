@@ -714,6 +714,7 @@ extension ShiftsView {
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexTextSecondary)
       }
+      .labelInset(CornerRadius.card)
 
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: Spacing.xs) {

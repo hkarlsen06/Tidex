@@ -31,10 +31,12 @@ struct AgreementWageField: View {
         .font(.tidexFootnote)
         .foregroundStyle(Color.tidexTextSecondary)
         .fixedSize(horizontal: false, vertical: true)
+        .labelInset(CornerRadius.lg)
 
       // A wage over the table already reads as the supplement above; one under it says so here.
       if difference < 0 {
         belowRow
+          .labelInset(CornerRadius.lg)
       }
     }
   }
@@ -114,6 +116,7 @@ private struct AgreementAmountRow: View {
     Text(label)
       .font(.tidexBodyMedium)
       .foregroundStyle(Color.tidexTextPrimary)
+      .labelInset(CornerRadius.lg)
   }
 
   private var field: some View {

@@ -151,6 +151,7 @@ struct WageScreen: View {
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
           .fixedSize(horizontal: false, vertical: true)
+          .labelInset(CornerRadius.lg)
       }
       .tidexContainerMargins()
       .adaptiveContentWidth()

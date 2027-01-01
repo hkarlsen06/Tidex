@@ -42,6 +42,7 @@ struct DurationPicker: View {
         .font(.tidexLabelStrong)
         .foregroundStyle(Color.tidexTextMuted)
         .textCase(.uppercase)
+        .labelInset(CornerRadius.field)
         .accessibilityAddTraits(.isHeader)
 
       AdaptiveCalendarPicker(

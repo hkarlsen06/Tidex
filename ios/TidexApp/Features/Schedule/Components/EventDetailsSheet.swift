@@ -503,6 +503,7 @@ struct EventDetailsSheet: View {
     }
     .foregroundStyle(Color.tidexTextMuted)
     .frame(maxWidth: .infinity, alignment: .leading)
+    .labelInset(CornerRadius.field)
   }
 
   private func remindersCard(isEditable: Bool, showsPastHint: Bool) -> some View {

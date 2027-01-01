@@ -362,6 +362,7 @@ struct FriendsWidgetView: View {
 
   nonisolated static let maxRows = 4
   nonisolated static let maxFooterAvatars = 7
+  private static let heroCornerRadius: CGFloat = 18
 
   /// Friends shown as the card and rows: the nearest shifts that fit.
   private var shiftFriends: [FriendPreview] {
@@ -386,6 +387,7 @@ struct FriendsWidgetView: View {
           .font(.system(size: 14, weight: .semibold))
           .foregroundStyle(renderingMode.secondaryText)
       }
+      .labelInset(Self.heroCornerRadius)
 
       if let first = shiftFriends.first {
         heroCard(first)
@@ -396,7 +398,7 @@ struct FriendsWidgetView: View {
           compactRow(friend)
         }
       }
-      .padding(.horizontal, 4)
+      .labelInset(Self.heroCornerRadius)
 
       Spacer(minLength: 0)
 
@@ -454,7 +456,7 @@ struct FriendsWidgetView: View {
     .padding(14)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(
-      RoundedRectangle(cornerRadius: 18, style: .continuous)
+      RoundedRectangle(cornerRadius: Self.heroCornerRadius, style: .continuous)
         .fill(isActive ? activeColor.opacity(0.14) : initialsBackground.opacity(0.5))
     )
     .accessibilityElement(children: .ignore)

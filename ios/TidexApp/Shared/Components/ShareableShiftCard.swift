@@ -119,6 +119,7 @@ struct ShareableShiftCard: View {
           .foregroundStyle(Color.tidexTextSecondary)
         Spacer()
       }
+      .labelInset(CornerRadius.xxl)
 
       HStack {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -162,6 +163,7 @@ struct ShareableShiftCard: View {
           .foregroundStyle(Color.tidexTextSecondary)
         Spacer()
       }
+      .labelInset(CornerRadius.xxl)
 
       VStack(spacing: Spacing.sm) {
         // Base Pay (only show when there are supplements)

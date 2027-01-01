@@ -33,6 +33,7 @@ struct AddJobPayDetailsCard: View {
       Text(.settingsPayAddJobPayrollDay)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       LazyVGrid(columns: columns, spacing: Spacing.xs) {
         ForEach(payrollDayOptions, id: \.self) { day in

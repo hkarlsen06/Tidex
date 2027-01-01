@@ -48,6 +48,7 @@ struct WageEditorTimingSection: View {
       .font(.tidexFootnote)
       .foregroundStyle(Color.tidexWarning)
       .fixedSize(horizontal: false, vertical: true)
+      .labelInset(CornerRadius.lg)
       .accessibilityIdentifier("pay-editor.tax-later-change")
     }
   }
@@ -77,6 +78,7 @@ struct WageEditorTimingSection: View {
         Text(.settingsPayEditorDateConflictHelp)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexError)
+          .labelInset(CornerRadius.lg)
           .announcesToVoiceOver(String(localized: .settingsPayEditorDateConflictHelp))
       }
     }
@@ -84,6 +86,7 @@ struct WageEditorTimingSection: View {
       .font(.tidexSubheadline)
       .foregroundStyle(Color.tidexTextPrimary)
       .fixedSize(horizontal: false, vertical: true)
+      .labelInset(CornerRadius.lg)
       .accessibilityIdentifier("pay-editor.correction-impact")
   }
 
@@ -122,6 +125,7 @@ struct WageEditorTimingSection: View {
     Text(title)
       .font(.tidexLabel)
       .foregroundStyle(Color.tidexTextSecondary)
+      .labelInset(CornerRadius.lg)
       .accessibilityAddTraits(.isHeader)
   }
 
@@ -141,5 +145,6 @@ struct WageEditorTimingSection: View {
       .font(.tidexFootnote)
       .foregroundStyle(Color.tidexTextSecondary)
       .fixedSize(horizontal: false, vertical: true)
+      .labelInset(CornerRadius.lg)
   }
 }

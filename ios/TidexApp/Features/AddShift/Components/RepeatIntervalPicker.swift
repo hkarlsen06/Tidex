@@ -12,6 +12,7 @@ internal struct RepeatIntervalPicker: View {
       Text(.addShiftRepeat)
         .font(.tidexBody)
         .foregroundStyle(Color.tidexTextPrimary)
+        .labelInset(CornerRadius.field)
     } value: {
       Menu {
         ForEach(0...Self.maxRepeatInterval, id: \.self) { intervalOption in

@@ -21,11 +21,13 @@ struct BreakDeductionSection: View {
           .foregroundStyle(Color.tidexTextPrimary)
       }
       .tint(.tidexBlue)
+      .labelInset(CornerRadius.lg)
 
       Text(.settingsPayEditorBreakDescription)
         .font(.tidexFootnote)
         .foregroundStyle(Color.tidexTextSecondary)
         .fixedSize(horizontal: false, vertical: true)
+        .labelInset(CornerRadius.lg)
 
       if enabled {
         VStack(spacing: Spacing.md) {
@@ -37,6 +39,7 @@ struct BreakDeductionSection: View {
           .foregroundStyle(Color.tidexTextSecondary)
           .frame(maxWidth: .infinity, alignment: .leading)
           .fixedSize(horizontal: false, vertical: true)
+          .labelInset(CornerRadius.lg)
 
           advancedMethodDisclosure
         }
@@ -76,6 +79,7 @@ struct BreakDeductionSection: View {
             .font(.tidexFootnote)
             .foregroundStyle(Color.tidexTextSecondary)
             .fixedSize(horizontal: false, vertical: true)
+            .labelInset(CornerRadius.lg)
         }
         .padding(.top, Spacing.sm)
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -129,6 +133,7 @@ struct BreakDeductionSection: View {
       Text(.settingsPayEditorBreakMethod)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       VStack(spacing: Spacing.xxxs) {
         ForEach(selectableBreakMethods, id: \.self) { breakMethod in
@@ -155,6 +160,7 @@ struct BreakDeductionSection: View {
       Text(.settingsPayEditorBreakThreshold)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       inputLayout {
         Text(formatThreshold(thresholdHours))
@@ -199,6 +205,7 @@ struct BreakDeductionSection: View {
       Text(.settingsPayEditorBreakOffset)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       inputLayout {
         Text(formatOffset(offsetMinutes))
@@ -223,6 +230,7 @@ struct BreakDeductionSection: View {
         .font(.tidexFootnote)
         .foregroundStyle(Color.tidexTextSecondary)
         .fixedSize(horizontal: false, vertical: true)
+        .labelInset(CornerRadius.lg)
     }
   }
 
@@ -240,6 +248,7 @@ struct BreakDeductionSection: View {
       Text(.settingsPayEditorBreakDeduction)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       inputLayout {
         Text(formatDeduction(deductionMinutes))

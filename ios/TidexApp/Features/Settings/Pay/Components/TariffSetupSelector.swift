@@ -57,6 +57,7 @@ struct TariffSetupSelector: View {
       Text(.tariffAgreement)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
       Button {
         showsAgreements = true
       } label: {
@@ -72,6 +73,7 @@ struct TariffSetupSelector: View {
         Text(.tariffStatutoryMinimums)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
+          .labelInset(CornerRadius.lg)
       }
     }
   }
@@ -81,10 +83,12 @@ struct TariffSetupSelector: View {
       Text(verbatim: dimension.label)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
       if dimension.options.count == 1, let option = dimension.options.first {
         Text(verbatim: option.valueLabel)
           .font(.tidexBodyMedium)
           .foregroundStyle(Color.tidexTextPrimary)
+          .labelInset(CornerRadius.lg)
       } else {
         dimensionMenu(dimension)
       }
@@ -92,6 +96,7 @@ struct TariffSetupSelector: View {
         Text(verbatim: help)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
+          .labelInset(CornerRadius.lg)
       }
     }
   }

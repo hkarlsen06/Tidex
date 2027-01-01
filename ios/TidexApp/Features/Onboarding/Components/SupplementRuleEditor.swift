@@ -258,6 +258,7 @@ struct SupplementRuleEditor: View {
       Text(.onboardingSupplementsTypeLabel)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       let layout =
         dynamicTypeSize.isAccessibilitySize
@@ -302,6 +303,7 @@ extension SupplementRuleEditor {
       Text(.onboardingSupplementsDaysLabel)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       WeekdayButtons(selection: editedRule.days, toggle: toggleDay)
 
@@ -358,6 +360,7 @@ extension SupplementRuleEditor {
       Text(.onboardingSupplementsTimeLabel)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       TimeRangePicker(
         startTime: supplementStartTimeBinding,

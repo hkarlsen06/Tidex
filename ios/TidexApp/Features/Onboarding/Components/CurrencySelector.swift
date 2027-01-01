@@ -14,6 +14,7 @@ struct CurrencySelector: View {
       Text(.onboardingCurrencyLabel)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
         .accessibilityHidden(true)
 
       Button(action: {

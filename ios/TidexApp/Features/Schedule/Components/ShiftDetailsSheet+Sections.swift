@@ -347,6 +347,7 @@ extension ShiftDetailsSheet {
 
         Spacer()
       }
+      .labelInset(CornerRadius.field)
 
       TextField(
         tidexPrompt: String(localized: .shiftsDetailsNotePlaceholder),

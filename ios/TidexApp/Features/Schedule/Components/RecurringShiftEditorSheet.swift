@@ -209,6 +209,7 @@ struct RecurringShiftEditorSheet: View {
         .font(.tidexLabelStrong)
         .foregroundStyle(Color.tidexTextMuted)
         .textCase(.uppercase)
+        .labelInset(CornerRadius.lg)
         .accessibilityAddTraits(.isHeader)
 
       content()
@@ -257,6 +258,7 @@ struct RecurringShiftEditorSheet: View {
         Text(.recurringExclusionsNone)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextMuted)
+          .labelInset(CornerRadius.lg)
       } else {
         VStack(spacing: Spacing.xs) {
           ForEach(editedExclusions, id: \.self) { dateISO in
@@ -267,6 +269,7 @@ struct RecurringShiftEditorSheet: View {
         Text(.recurringExclusionsDescription)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
+          .labelInset(CornerRadius.lg)
       }
     }
   }

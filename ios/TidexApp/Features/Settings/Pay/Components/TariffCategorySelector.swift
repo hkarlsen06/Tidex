@@ -12,6 +12,7 @@ struct TariffCategorySelector: View {
       Text(.tariffPayCategory)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
       Button {
         showsCategories = true
       } label: {

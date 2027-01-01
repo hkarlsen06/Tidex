@@ -94,7 +94,7 @@ private struct AuthFieldStyle: ViewModifier {
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexError)
           .fixedSize(horizontal: false, vertical: true)
-          .padding(.horizontal, Spacing.xxs)
+          .labelInset(CornerRadius.field)
           .announcesToVoiceOver(error)
       }
     }

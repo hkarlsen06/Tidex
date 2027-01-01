@@ -95,6 +95,7 @@ struct JobBasicsOnboardingScreen: View {
         Text(.settingsPayAddJobColorLabel)
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexTextSecondary)
+          .labelInset(CornerRadius.lg)
 
         WorkplaceColorGrid(
           selectedHex: data.jobColor ?? OnboardingData.defaultJobColor
@@ -121,6 +122,7 @@ struct JobBasicsOnboardingScreen: View {
       Text(.settingsPayAddJobName)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       TextField(
         "",

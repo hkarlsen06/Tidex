@@ -76,6 +76,7 @@ struct OvertimeEditorSection: View {
       }
     }
     .tint(.tidexBlue)
+    .labelInset(CornerRadius.lg)
     .accessibilityIdentifier("pay-settings.overtime-toggle")
   }
 

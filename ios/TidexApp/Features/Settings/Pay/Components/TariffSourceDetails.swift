@@ -34,6 +34,7 @@ struct TariffSourceDetails: View {
     }
     .tint(.tidexBlueText)
     .frame(maxWidth: .infinity, alignment: .leading)
+    .labelInset(CornerRadius.lg)
   }
 }
 
@@ -50,6 +51,7 @@ struct TariffCalculationCoverage: View {
       .font(.tidexFootnote)
       .foregroundStyle(Color.tidexTextSecondary)
       .frame(maxWidth: .infinity, alignment: .leading)
+      .labelInset(CornerRadius.lg)
       .accessibilityIdentifier("tariff.calculation-coverage")
   }
 }

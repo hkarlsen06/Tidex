@@ -42,6 +42,7 @@ struct FriendsNextShiftsList: View {
         Text(.sharingHomeNextShifts)
           .font(.tidexHeadline)
           .foregroundStyle(Color.tidexTextPrimary)
+          .labelInset(CornerRadius.card)
           .accessibilityAddTraits(.isHeader)
 
         ForEach(friendsWithShifts) { sharer in

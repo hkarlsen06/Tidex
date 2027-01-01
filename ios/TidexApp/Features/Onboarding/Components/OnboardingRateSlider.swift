@@ -136,6 +136,7 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
       Text(.onboardingPersonalizeWageLabel)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       rateControls
         .padding(Spacing.md)
@@ -145,6 +146,7 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
       Text(.onboardingPersonalizeWageHelper)
         .font(.tidexFootnote)
         .foregroundStyle(Color.tidexTextMuted)
+        .labelInset(CornerRadius.lg)
     }
   }
 

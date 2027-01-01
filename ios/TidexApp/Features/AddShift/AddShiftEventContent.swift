@@ -112,6 +112,7 @@ struct EventContent: View {
     }
     .foregroundStyle(Color.tidexTextMuted)
     .frame(maxWidth: .infinity, alignment: .leading)
+    .labelInset(CornerRadius.field)
   }
 
   private var rangeSummaryText: String {
@@ -156,6 +157,7 @@ struct EventNoteField: View {
       Text(.addShiftEventNoteTitle)
         .font(titleFont)
         .foregroundStyle(titleColor)
+        .labelInset(CornerRadius.field)
 
       TextField(
         tidexPrompt: String(localized: .addShiftSubmitRequirementsEventNote),

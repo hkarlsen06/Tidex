@@ -354,6 +354,7 @@
 				FriendsAPIClient.swift,
 				ISO8601Timestamp.swift,
 				NorwegianHolidays.swift,
+				OpticalAlignment.swift,
 				PayLimits.swift,
 				PayPeriod.swift,
 				SharedAuthToken.swift,

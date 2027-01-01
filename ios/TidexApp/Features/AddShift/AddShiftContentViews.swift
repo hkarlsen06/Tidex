@@ -44,6 +44,7 @@ struct SingleShiftContent: View {
         }
         .foregroundStyle(Color.tidexTextMuted)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .labelInset(CornerRadius.field)
       }
 
       if let reason = viewModel.paymentSuggestionReason {
@@ -146,6 +147,7 @@ struct RecurringShiftContent: View {
       .font(.tidexScreenTitle)
       .foregroundStyle(Color.tidexTextPrimary)
       .frame(maxWidth: .infinity, alignment: .leading)
+      .labelInset(CornerRadius.field)
   }
 }
 

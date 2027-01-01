@@ -119,6 +119,7 @@ struct WageEditorWageSection: View {
       }
 
       tariffRatesStatus
+        .labelInset(CornerRadius.lg)
     }
   }
 

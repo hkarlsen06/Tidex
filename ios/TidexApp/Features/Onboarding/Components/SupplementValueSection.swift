@@ -30,6 +30,7 @@ struct SupplementValueSection: View {
       Text(.onboardingSupplementsValueLabel)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
 
       // Quick value buttons. They wrap into a grid when large text makes the row too wide.
       quickValueButtons

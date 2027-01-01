@@ -56,6 +56,7 @@ struct WageSourceSelector: View {
       Text(.settingsPayEditorWageSource)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
+        .labelInset(CornerRadius.lg)
         .accessibilityAddTraits(.isHeader)
 
       if showTariffOption {
@@ -114,6 +115,7 @@ struct WageSourceSelector: View {
       }
       .font(.tidexFootnote)
       .foregroundStyle(Color.tidexTextSecondary)
+      .labelInset(CornerRadius.lg)
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier("pay-settings.hourly-wage")
     }
